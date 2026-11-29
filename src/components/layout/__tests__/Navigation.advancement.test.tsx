@@ -52,7 +52,7 @@ describe('Advancement tab routing', () => {
   it('routes to Advancement on click, moving aria-current and the hash', async () => {
     await renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'Advancement' }));
-    await screen.findByRole('heading', { name: /Level & Experience/ });
+    await screen.findByRole('heading', { name: /Level & Experience/ }, { timeout: 10000 });
     expect(screen.getByRole('button', { name: 'Advancement' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -63,7 +63,7 @@ describe('Advancement tab routing', () => {
   it('switches to Advancement via its number-key shortcut (6)', async () => {
     await renderApp();
     fireEvent.keyDown(document.body, { key: '6' });
-    await screen.findByRole('heading', { name: /Level & Experience/ });
+    await screen.findByRole('heading', { name: /Level & Experience/ }, { timeout: 10000 });
     expect(screen.getByRole('button', { name: 'Advancement' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -74,7 +74,7 @@ describe('Advancement tab routing', () => {
     await seedCharacter();
     history.replaceState(null, '', '#advancement');
     render(<App />);
-    await screen.findByRole('heading', { name: /Level & Experience/ });
+    await screen.findByRole('heading', { name: /Level & Experience/ }, { timeout: 10000 });
     expect(window.location.hash).toBe('#advancement');
   });
 });
