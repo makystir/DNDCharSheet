@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy } from 'lucide-react';
+import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { DM_PAGE_INFO } from '../../logic/dm-mode';
 import type { DmPage } from '../../logic/dm-mode';
@@ -22,6 +22,7 @@ import { LibraryPage } from './LibraryPage';
 import { JournalPage } from './JournalPage';
 import { GeneratorsPage } from './GeneratorsPage';
 import { TreasurePage } from './TreasurePage';
+import { PricesPage } from './PricesPage';
 import { XpPage } from './XpPage';
 import { DmSettingsPage } from './DmSettingsPage';
 import navStyles from '../layout/Navigation.module.css';
@@ -53,6 +54,7 @@ const DM_ICONS: Record<DmPage, LucideIcon> = {
   journal: NotebookPen,
   generators: Dices,
   treasure: Gem,
+  prices: Coins,
   xp: Trophy,
   settings: Settings,
 };
@@ -201,6 +203,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
           <GeneratorsPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenJournal={openJournal} />
         )}
         {page === 'treasure' && <TreasurePage dm={dm} onNotify={notify} onOpenJournal={() => openJournal()} encounterCrs={treasureCrs} onRolled={treasureEncounterId ? () => { const eid = treasureEncounterId; const cid = activeCampaign(dm.data)?.id; if (cid) dm.update((d) => markAfterCombat(d, cid, eid, { treasureRolled: true }, Date.now())); } : undefined} />}
+        {page === 'prices' && <PricesPage />}
         {page === 'xp' && <XpPage dm={dm} onNotify={notify} initialEncounterId={xpEncounterId} initialSharers={xpSharers} />}
         {page === 'settings' && (
           <DmSettingsPage dm={dm} theme={theme} onThemeToggle={onThemeToggle} onTurnOff={onTurnOff} onNotify={notify} onExported={() => setLastExportAt(getDmLastExportAt())} />

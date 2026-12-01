@@ -57,15 +57,16 @@ describe('DM palette index and shortcut groups', () => {
       'Go to Journal',
       'Go to Generators',
       'Go to Treasure',
+      'Go to Prices',
       'Go to Party XP',
       'Go to Settings',
     ]);
     expect(index.filter((e) => e.type === 'action').map((e) => e.id)).toEqual(['action-toggle-theme']);
   });
 
-  it('documents DM keys 1-9 and leaves the player groups untouched', () => {
+  it('documents DM keys 1-9 and 0 and leaves the player groups untouched', () => {
     const keys = DM_SHORTCUT_GROUPS[0].shortcuts.map((s) => s.keys);
-    expect(keys).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    expect(keys).toEqual(['1', '2', '3', '4', '5', '6', '7', '0', '8', '9']);
     expect(SHORTCUT_GROUPS[0].title).toBe('Navigation');
   });
 });
