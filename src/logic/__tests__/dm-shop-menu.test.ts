@@ -1,8 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { ATTRIBUTION, SHOP_ITEMS, type ShopItem } from '../../data/shop-catalog';
 import { SHOP_TYPES } from '../../data/dm-flavor-tables';
 import { LIMITED_STOCK_WEIGHT, MENU_SIZE, MENU_SOURCES, TAVERN_SOURCE, THEMES, type MenuLocale, type MenuTier } from '../../data/shop-menu-kinds';
-import { isAvailableInLocale } from '../dm-shop-prices';
+import { displayHeading, isAvailableInLocale } from '../dm-shop-prices';
 import { createSeededRng } from '../random';
 import {
   canReplaceMenuItem,
@@ -415,6 +415,19 @@ describe('T6 output text', () => {
     expect(text).not.toMatch(/\[\[/);
   });
 
+  it('shows a clean market heading while the catalog keeps the printed one', () => {
+    expect(displayHeading('Vendor/ Stand Items}')).toBe('Vendor/Stand Items');
+    expect(displayHeading('Room Prices, Inns/ Taverns')).toBe('Room Prices, Inns/Taverns');
+    expect(displayHeading('Two  spaces')).toBe('Two spaces');
+    expect(SHOP_ITEMS.some((i) => i.section[0] === 'Vendor/ Stand Items}')).toBe(true);
+    for (const kind of ['market', 'baker']) {
+      const m = generateShopMenu(createSeededRng(3), kind, opts());
+      const text = menuText(m, 'Stall');
+      expect(groupMenu(m).some((g) => g.heading === 'Vendor/Stand Items')).toBe(true);
+      expect(text).toContain('Vendor/Stand Items');
+      expect(text).not.toContain('Stand Items}');
+    }
+  });
   it('marks corrected cells and explains the mark', () => {
     for (let s = 1; s <= 40; s++) {
       const m = generateShopMenu(createSeededRng(s), 'stable', opts('urban', 'cheap'));

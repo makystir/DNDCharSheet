@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Shop menu generator for the DM Generators page.
  *
  * Every price comes from the printed cell of the chosen tier in the D&D Shop Catalog V-1.8 (src/data/shop-catalog.ts,
@@ -19,7 +19,7 @@ import {
   type MenuSource,
   type MenuTier,
 } from '../data/shop-menu-kinds';
-import { isAvailableInLocale, shopName } from './dm-shop-prices';
+import { displayHeading, isAvailableInLocale, shopName } from './dm-shop-prices';
 import { pick, type RNG } from './random';
 
 export interface MenuOptions {
@@ -294,7 +294,7 @@ export function groupMenu(menu: ShopMenu): MenuGroup[] {
     const key = item.section.slice(0, depth).join('\u0001');
     let g = byKey.get(key);
     if (!g) {
-      g = { heading: item.section[0] ?? '', subheading: depth === 2 ? item.section[1] : undefined, theme: false, entries: [] };
+      g = { heading: displayHeading(item.section[0] ?? ''), subheading: depth === 2 && item.section[1] !== undefined ? displayHeading(item.section[1]) : undefined, theme: false, entries: [] };
       byKey.set(key, g);
       groups.push(g);
     }

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DM Prices page: search-as-you-type price lookup over the D&D Shop Catalog V-1.8 (src/data/shop-catalog.ts).
  *
  * Third-party fan content, not official rules. Prices are shown as printed; no number is computed here, so there is
@@ -17,6 +17,7 @@ import {
   SHOP_ITEMS,
 } from '../../data/shop-catalog';
 import {
+  displayHeading,
   EMPTY_SHOP_FILTER,
   filterShopItems,
   shopName,
@@ -165,7 +166,7 @@ export function PricesPage() {
                 <tr key={item.id}>
                   <th scope="row" className={pr.itemCell}>
                     <span className={pr.itemName}>{item.name}</span> <ItemMarkers item={item} />
-                    <div className={styles.muted}>{[shopName(item.shop), ...item.section].join(' / ')}</div>
+                    <div className={styles.muted}>{[shopName(item.shop), ...item.section.map(displayHeading)].join(' / ')}</div>
                   </th>
                   {columns.map((c) => (
                     <td key={c.key}>
@@ -188,7 +189,7 @@ export function PricesPage() {
                 <div className={pr.itemName}>
                   {item.name} <ItemMarkers item={item} />
                 </div>
-                <div className={styles.muted}>{[shopName(item.shop), ...item.section].join(' / ')}</div>
+                <div className={styles.muted}>{[shopName(item.shop), ...item.section.map(displayHeading)].join(' / ')}</div>
                 <div className={pr.cardPrices}>
                   {columns.map((c) => (
                     <span key={c.key}>

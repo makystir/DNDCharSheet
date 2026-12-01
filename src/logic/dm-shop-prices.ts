@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Search and filter logic for the DM Prices page (src/data/shop-catalog.ts).
  *
  * Third-party fan content (D&D Shop Catalog V-1.8), not official D&D rules. Nothing here computes a price: the
@@ -25,6 +25,14 @@ const SHOP_NAME: Record<string, string> = Object.fromEntries(SHOPS.map((s) => [s
 
 export function shopName(id: ShopId): string {
   return SHOP_NAME[id] ?? id;
+}
+/**
+ * Display text for a catalog section heading. The catalog keeps headings as printed (including the stray "}" in
+ * "Vendor/ Stand Items}" and the space after "/"), so this tidies them for display only: drops braces, collapses
+ * doubled spaces and removes the space after a slash.
+ */
+export function displayHeading(heading: string): string {
+  return heading.replace(/[{}]/g, '').replace(/\/\s+/g, '/').replace(/\s{2,}/g, ' ').trim();
 }
 
 /**
