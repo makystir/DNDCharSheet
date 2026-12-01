@@ -121,7 +121,7 @@ export function balanceNotes(members: BudgetMember[], combatants: DmCombatant[],
   if (monsters.some((c) => c.xp === 0)) {
     notes.push('Creatures worth 0 XP should be used sparingly; for many small critters use swarms instead (DMG, CR 0 Creatures).');
   }
-  const kinds = new Set(monsters.map((c) => c.sourceLabel));
+  const kinds = new Set(monsters.map((c) => c.libraryKey ?? c.sourceLabel));
   if (kinds.size > 3) {
     notes.push(`${kinds.size} different stat blocks: more than two or three can be hard to run, especially complex ones (DMG, Number of Stat Blocks).`);
   }

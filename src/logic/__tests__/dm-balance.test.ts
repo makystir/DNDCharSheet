@@ -158,6 +158,10 @@ describe('advice from the DMG troubleshooting list', () => {
     expect(balanceNotes(party, blocks, cr).some((n) => n.includes('4 different stat blocks'))).toBe(true);
   });
 
+  it('counts NPCs that share one Library stat block as a single stat block', () => {
+    const npcs = ['Ann', 'Bo', 'Cy', 'Di'].map((n) => ({ ...mon(n, 10, '1/8', ` (Guard, MM 2024)`), libraryKey: 'npc:guard' }));
+    expect(balanceNotes(party, npcs, cr).some((n) => n.includes('different stat blocks'))).toBe(false);
+  });
   it('says nothing without a party', () => {
     expect(balanceNotes([], [mon('Ogre', 450, '2')], cr)).toEqual([]);
   });
