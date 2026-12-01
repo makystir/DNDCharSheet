@@ -8,7 +8,8 @@ import { DM_DATA_KEY } from '../../../storage/dm-store';
 import type { DmPage } from '../../../logic/dm-mode';
 import type { DmNote } from '../../../types/dm';
 import { createCampaign, emptyDmData } from '../../../logic/dm-campaign';
-import { createEncounter, openEncounter, saveEncounter } from '../../../logic/dm-encounter';
+import { addCombatants, createEncounter, openEncounter, saveEncounter } from '../../../logic/dm-encounter';
+import { combatantFromNpc, libraryMonsters } from '../../../logic/dm-library';
 import { generateNpc, saveNpcToJournal } from '../../../logic/dm-generators';
 import { createSeededRng } from '../../../logic/random';
 
@@ -88,6 +89,34 @@ describe('NPCs tab of the encounter builder', () => {
   });
 });
 
+/** Seed an encounter that already holds Mira Vance (Guard stats), optionally with her journal note deleted afterwards. */
+function seedWithAddedNpc(deleteNote: boolean) {
+  let d = createCampaign(emptyDmData(), { id: 'c', name: 'Test', now: 1 });
+  const npc = generateNpc(createSeededRng(3), { name: 'Mira Vance', species: 'human', role: 'ferryman' });
+  d = saveNpcToJournal(d, 'c', npc, { npc: 'n1' }, 5, { name: 'Guard', source: 'Monster Manual 2024, p.250', key: 'npc:guard' }).data;
+  const note = d.campaigns[0].journal[0];
+  const guard = libraryMonsters({ customMonsters: [] }).find((m) => m.key === 'npc:guard')!;
+  const enc = addCombatants(createEncounter('e', 'Ambush', 1), [combatantFromNpc(note, guard, 'x1')!]);
+  d = openEncounter(saveEncounter(d, 'c', enc, 1), 'c', 'e');
+  if (deleteNote) d = { ...d, campaigns: d.campaigns.map((c) => ({ ...c, journal: c.journal.filter((n) => n.id !== 'n1') })) };
+  localStorage.setItem(DM_DATA_KEY, JSON.stringify(d));
+  render(<Routed initial="encounter" />);
+}
+
+describe('link from a combatant to its NPC note', () => {
+  it('opens the journal on the NPC note', () => {
+    seedWithAddedNpc(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Open NPC notes for Mira Vance' }));
+    expect(screen.queryByRole('button', { name: 'Add combatants' })).toBeNull();
+    expect(screen.getAllByText(/Mira Vance/).length).toBeGreaterThan(0);
+  });
+  it('keeps the combatant and hides the link when the NPC note was deleted', () => {
+    seedWithAddedNpc(true);
+    expect(screen.getByText('Mira Vance')).toBeInTheDocument();
+    expect(screen.getByText(/Mira Vance \(Guard, /)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open NPC notes/ })).toBeNull();
+  });
+});
 describe('AddCombatantsDialog NPC notice', () => {
   it('marks an NPC that is already in the encounter', () => {
     const npcs: DmNote[] = [

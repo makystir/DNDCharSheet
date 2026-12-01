@@ -249,8 +249,7 @@ export interface DmNote {
   status: DmQuestStatus;
   /** Sessions only: 1, 2, 3... */
   sessionNumber: number | null;
-  /** NPC notes only: Library key (
-pc:<template id>) of the stat block chosen when the NPC was saved. Absent in older saves. */
+  /** NPC notes only: Library key (npc:<template id>) of the stat block chosen when the NPC was saved. Absent in older saves. */
   statBlockKey?: string;
   createdAt: number;
   updatedAt: number;

@@ -47,16 +47,6 @@ describe('generated NPCs in an encounter', () => {
     expect(xp.total.components).toEqual([]);
   });
 
-  it('keeps the combatant intact when the note is deleted (the link is only for navigation)', () => {
-    const data = withNpc().data;
-    const c = combatantFromNpc(data.campaigns[0].journal[0], guard(), 'x1')!;
-    const enc = addCombatants(createEncounter('e', 'E', 1), [c]);
-    const journalAfterDelete = data.campaigns[0].journal.filter((n) => n.id !== 'n1');
-    expect(journalAfterDelete.some((n) => n.id === enc.combatants[0].npcNoteId)).toBe(false);
-    expect(enc.combatants[0].name).toBe('Mira Vance');
-    expect(enc.combatants[0].hp.max).toBe(c.hp.max);
-  });
-
   it('lists only NPC notes and filters them by title or body text', () => {
     let d = withNpc().data;
     d = saveNote(d, 'c', { ...newNote(d.campaigns[0].journal, { id: 'q', kind: 'quest', now: 2, title: 'Find Mira' }) }, 2);
