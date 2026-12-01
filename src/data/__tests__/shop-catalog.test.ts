@@ -123,12 +123,12 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
     expect(ATTRIBUTION).toMatch(/not official/i);
   });
 
-  it('resolves every source issue as corrected, flagged or accepted (77 = 76 recorded + 1 found in the second pass)', () => {
+  it('resolves every source issue as corrected, flagged or accepted (77 = 76 recorded + 1 found in the second pass; all flagged items decided)', () => {
     const count = (r: string) => SOURCE_ISSUES.filter((i) => i.resolution === r).length;
     expect(SOURCE_ISSUES).toHaveLength(77);
-    expect(count('corrected')).toBe(17);
-    expect(count('flagged')).toBe(10);
-    expect(count('accepted')).toBe(50);
+    expect(count('corrected')).toBe(21);
+    expect(count('flagged')).toBe(0);
+    expect(count('accepted')).toBe(56);
     for (const i of SOURCE_ISSUES) {
       expect(i.resolutionNote.length, i.item).toBeGreaterThan(10);
       if (i.resolution === 'corrected') expect(i.corrected, i.item).toBeDefined();
@@ -146,16 +146,21 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
     expectCell('temple-faith-supplies-adventuring-gear-lantern-hooded', 'cheap', '3 gp', 300, '3 sp');
     expectCell('temple-faith-supplies-adventuring-gear-lantern-hooded', 'expensive', '8 gp', 800, '8 sp');
     expectCell('jeweler-stonecutter-services-stonecutting-value', 'expensive', '(n/a)', undefined, '(na/)');
+    expectCell('transportation-tack-drawn-vehicles-stabling-per-day', 'cheap', '3 sp', 30, '3 gp');
+    expectCell('transportation-tack-drawn-vehicles-stabling-per-day', 'expensive', '8 sp', 80, '8 gp');
+    expectCell('tattoo-shop-specialty-inks-price-per-size-beastial-ink-small', 'cheap', '88 gp', 8800, '163 gp');
+    const darkwoodId = SHOP_ITEMS.find((i) => i.shop === 'special-crafting-materials' && i.name === 'Darkwood')!.id;
+    expectCell(darkwoodId, 'expensive', '200 gp', 20000, '300 gp');
     const leather = SHOP_ITEMS.find((i) => i.shop === 'high-end-clothing' && i.name === 'Leather (Basic)')!;
     expect(leather.cheap).toEqual({ text: '3 gp', cp: 300, original: '3 sp' });
     // every correction keeps its printed value, and a corrected cell differs from it
     const corrected = SHOP_ITEMS.flatMap((i) => [i.normal, i.cheap, i.expensive]).filter((c) => c?.original !== undefined);
-    expect(corrected).toHaveLength(7);
+    expect(corrected).toHaveLength(12);
     for (const c of corrected) expect(c!.original).not.toBe(c!.text);
     // corrected prices now respect Cheap <= Normal <= Expensive wherever all three are numeric
     for (const i of SHOP_ITEMS) {
       const [a, b, c] = [i.cheap?.cp, i.normal?.cp, i.expensive?.cp];
-      if (a !== undefined && b !== undefined && c !== undefined && !i.id.endsWith('beastial-ink-small') && !i.id.endsWith('stabling-per-day')) expect(a <= b && b <= c, i.id).toBe(true); // Beastial Small and Stabling are flagged, left as printed
+      if (a !== undefined && b !== undefined && c !== undefined) expect(a <= b && b <= c, i.id).toBe(true);
     }
   });
   it('stores corrected names and headings with the printed spelling preserved', () => {
@@ -189,19 +194,41 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
     expect(b.cheap?.original).toBeUndefined();
     expect(b.expensive?.original).toBeUndefined();
   });
-  it('keeps flagged issues as printed', () => {
-    const small = SHOP_ITEMS.find((i) => i.id === 'tattoo-shop-specialty-inks-price-per-size-beastial-ink-small')!;
-    expect(small.cheap).toEqual({ text: '163 gp', cp: 16300 });
+  it('records the decisions on the formerly flagged items', () => {
+    const item = (id: string) => SHOP_ITEMS.find((i) => i.id === id)!;
+    const issues = (id: string) => SOURCE_ISSUES.filter((i) => i.itemId === id);
+    // Stabling, Beastial Ink Small and Darkwood: corrected, printed values kept (checked in the corrected-cells test)
+    const stabling = item('transportation-tack-drawn-vehicles-stabling-per-day');
+    expect(stabling.normal).toEqual({ text: '5 sp', cp: 50 });
+    expect(issues(stabling.id).map((i) => i.resolution)).toEqual(['corrected', 'corrected']);
+    expect(issues('tattoo-shop-specialty-inks-price-per-size-beastial-ink-small').map((i) => i.resolution)).toEqual(['corrected']);
     const darkwood = SHOP_ITEMS.find((i) => i.shop === 'special-crafting-materials' && i.name === 'Darkwood')!;
-    expect(darkwood.expensive).toEqual({ text: '300 gp', cp: 30000 });
-    expect(SHOP_ITEMS.find((i) => i.id === 'jeweler-stonecutter-services-stonecutting-value')!.normal).toEqual({ text: '0.25' });
-    const stabling = SHOP_ITEMS.find((i) => i.id === 'transportation-tack-drawn-vehicles-stabling-per-day')!;
-    expect([stabling.normal, stabling.cheap, stabling.expensive]).toEqual([{ text: '5 sp', cp: 50 }, { text: '3 gp', cp: 300 }, { text: '8 gp', cp: 800 }]);
-    const abacus = SHOP_ITEMS.find((i) => i.id === 'arcane-shop-adventuring-gear-abacus')!;
+    expect(darkwood.cheap).toEqual({ text: '60 gp', cp: 6000 });
+    expect(issues(darkwood.id).map((i) => i.resolution)).toEqual(['accepted', 'corrected']);
+    // Stonecutting: 0.25 read as a multiplier of the gem value, printed text kept, no copper sort value
+    const stone = item('jeweler-stonecutter-services-stonecutting-value');
+    expect(stone.normal?.text).toBe('x0.25 of gem value');
+    expect(stone.normal?.original).toBe('0.25');
+    expect(stone.normal?.cp).toBeUndefined();
+    expect(issues(stone.id).find((i) => i.field === 'normal')?.resolution).toBe('accepted');
+    // Abacus in the Arcane Shop: blank prices, treated as not sold here, nothing copied from the General Store
+    const abacus = item('arcane-shop-adventuring-gear-abacus');
     expect([abacus.normal, abacus.cheap, abacus.expensive]).toEqual([null, null, null]);
+    expect(abacus.note).toMatch(/not sold here/i);
+    expect(issues(abacus.id).map((i) => i.resolution)).toEqual(['accepted']);
+    // Component Pouch (Arcane Shop), Buffalo Ribeye, Sahuagin Caviar: availability unknown, accepted, no marks
+    for (const id of [
+      'arcane-shop-adventuring-gear-component-pouch',
+      'meals-and-inn-prices-typical-dinner-options-noble-buffalo-ribeye',
+      'meals-and-inn-prices-typical-dinner-options-noble-sahuagin-caviar',
+    ]) {
+      const it = item(id);
+      expect([it.rural, it.urban, it.premium], id).toEqual([null, null, null]);
+      expect(issues(id).map((i) => i.resolution), id).toEqual(['accepted']);
+    }
+    // Potion Shop: no Selling Cap line is added
     expect(SHOPS.find((s) => s.id === 'potion-shop')!.sellingCap).toBeUndefined();
-    const flagged = SOURCE_ISSUES.filter((i) => i.resolution === 'flagged').map((i) => i.field + '|' + i.shop);
-    expect(flagged).toHaveLength(10);
+    expect(SOURCE_ISSUES.find((i) => i.shop === 'potion-shop' && i.field === 'sellingCap')?.resolution).toBe('accepted');
   });
   it('adds the missing unit to every Hard Sell Expensive amount and keeps the printed amount', () => {
     const withHardSell = SHOPS.filter((s) => s.hardSell);

@@ -154,26 +154,42 @@ describe('Prices page', () => {
     expect(names[1]).toContain('Hard Bound');
     expect(within(rowOf('Hard Bound')).getByText('14 gp')).toBeInTheDocument();
   });
-  it('shows a flagged item as printed with a check source marker, and its explanation on hover, tap and keyboard focus', () => {
+  it('shows a decided correction with the printed value in its marker, on hover, tap and keyboard focus', () => {
     render(<Routed initial="prices" />);
     search('bestial small');
     const row = screen.getAllByRole('rowheader')[0].closest('tr') as HTMLElement;
-    expect(within(row).getByText('163 gp')).toBeInTheDocument();
-    const marker = within(row).getByRole('button', { name: 'check source' });
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(within(row).getByText('88 gp')).toBeInTheDocument();
+    expect(within(row).queryByText('163 gp')).not.toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'check source' })).not.toBeInTheDocument();
+    const marker = within(row).getByRole('button', { name: 'Corrected from source, printed 163 gp' });
     fireEvent.mouseEnter(marker);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('may have an error');
-    expect(screen.getByRole('tooltip')).toHaveTextContent('88 gp');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('The catalog prints "163 gp"');
     fireEvent.mouseLeave(marker);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     fireEvent.click(marker);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('printed');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('shown as "88 gp"');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     fireEvent.focus(marker);
     expect(screen.getByRole('tooltip')).toBeInTheDocument();
   });
-  it('shows no marker on an accepted item', () => {
+  it('shows Stonecutting as a multiplier of the gem value with the printed 0.25 in its marker', () => {
+    render(<Routed initial="prices" />);
+    search('stonecutting');
+    const row = screen.getAllByRole('rowheader')[0].closest('tr') as HTMLElement;
+    expect(within(row).getByText('x0.25 of gem value')).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: 'Corrected from source, printed 0.25' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('The catalog prints "0.25"');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('multiplier of the gem value');
+  });
+  it('keeps the Arcane Shop Abacus visible with blank prices and a Not sold here note', () => {
+    render(<Routed initial="prices" />);
+    select('Shop', 'arcane-shop');
+    search('abacus');
+    const row = screen.getAllByRole('rowheader')[0].closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent('Not sold here');
+    expect(within(row).getAllByText('-')).toHaveLength(3);
+  });  it('shows no marker on an accepted item', () => {
     render(<Routed initial="prices" />);
     search('elephant');
     expect(screen.queryByRole('button', { name: 'check source' })).not.toBeInTheDocument();

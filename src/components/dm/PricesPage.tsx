@@ -114,7 +114,10 @@ function Price({ cell, itemId, tier }: { cell: PriceCell | null; itemId: string;
         ariaLabel={`Corrected from source, printed ${cell.original}`}
         title="Corrected from source"
       >
-        <p>The catalog prints "{cell.original}". It is shown as "{cell.text}" because the printed value breaks the catalog's own pattern.</p>
+        <p>
+          The catalog prints "{cell.original}". It is shown as "{cell.text}"
+          {cell.note ? `. ${cell.note}` : " because the printed value breaks the catalog's own pattern."}
+        </p>
       </NoteMarker>
     </>
   );
@@ -127,6 +130,7 @@ function ItemMarkers({ item }: { item: ShopItem }) {
   const nameChanged = item.originalName !== undefined || item.originalSection !== undefined;
   return (
     <>
+      {item.note && <span className={styles.muted}>{item.note}</span>}
       {nameChanged && (
         <NoteMarker id={`corrected-name-${item.id}`} className={pr.corrected} label="corrected from source" title="Corrected from source">
           {item.originalName !== undefined && (
