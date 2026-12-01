@@ -237,6 +237,8 @@ export interface NotePatch {
   kind?: DmNoteKind;
   status?: DmQuestStatus;
   sessionNumber?: number | null;
+  /** NPC notes only: Library key of the stat block to attach, or '' to remove it. */
+  statBlockKey?: string;
 }
 
 /**
@@ -255,7 +257,7 @@ export function patchNote(data: DmData, campaignId: string, noteId: string, patc
       if (kind !== 'session') sessionNumber = null;
       else if (sessionNumber === null) sessionNumber = nextSessionNumber(c.journal);
       else sessionNumber = Math.min(9999, Math.max(1, Math.trunc(sessionNumber)));
-      return {
+      const next: DmNote = {
         ...n,
         kind,
         body: patch.body !== undefined ? patch.body.slice(0, MAX_BODY) : n.body,
@@ -263,6 +265,11 @@ export function patchNote(data: DmData, campaignId: string, noteId: string, patc
         sessionNumber,
         updatedAt: now,
       };
+      if (patch.statBlockKey !== undefined) {
+        if (patch.statBlockKey !== '' && kind === 'npc') next.statBlockKey = patch.statBlockKey;
+        else delete next.statBlockKey;
+      }
+      return next;
     }),
   }));
 }

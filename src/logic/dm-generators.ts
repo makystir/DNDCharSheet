@@ -267,6 +267,18 @@ export interface PlaceInput {
   menuText?: string;
 }
 
+/** The stat block an NPC note names: a Library entry, plus whether it is the no-match Commoner default. */
+export interface NpcStatBlockRef {
+  name: string;
+  source: string;
+  key?: string;
+  /** True when no stat block fit the role and Commoner was suggested. */
+  defaultPick?: boolean;
+}
+function statBlockText(sb: NpcStatBlockRef): string {
+  // The stat block is a Library entry, not a journal entry, so it is named in plain text rather than as a [[link]].
+  return `Stat block: ${sb.name} (${sb.source}), in the Library.${sb.defaultPick ? ' Default pick: no stat block fits this role.' : ''}`;
+}
 /** Add an NPC to a campaign's journal. Returns the title it was saved under. */
 export function saveNpcToJournal(
   data: DmData,
@@ -274,7 +286,7 @@ export function saveNpcToJournal(
   npc: GeneratedNpc,
   ids: { npc: string },
   now: number,
-  statBlock?: { name: string; source: string; key?: string },
+  statBlock?: NpcStatBlockRef,
 ): { data: DmData; title: string } {
   const journal = data.campaigns.find((c) => c.id === campaignId)?.journal ?? [];
   const title = uniqueTitle(journal, npc.name);
@@ -282,8 +294,7 @@ export function saveNpcToJournal(
     id: ids.npc,
     kind: 'npc',
     title,
-    // The stat block is a Library entry, not a journal entry, so it is named in plain text rather than as a [[link]].
-    body: npcJournalBody(npc, statBlock ? `Stat block: ${statBlock.name} (${statBlock.source}), in the Library.` : ''),
+    body: npcJournalBody(npc, statBlock ? statBlockText(statBlock) : ''),
     status: 'open',
     sessionNumber: null,
     ...(statBlock?.key ? { statBlockKey: statBlock.key } : {}),
@@ -305,6 +316,7 @@ export function savePlaceWithOwner(
   owner: GeneratedNpc,
   ids: { place: string; owner: string },
   now: number,
+  ownerStatBlock?: NpcStatBlockRef,
 ): { data: DmData; placeTitle: string; ownerTitle: string } {
   const journal = data.campaigns.find((c) => c.id === campaignId)?.journal ?? [];
   const ownerTitle = uniqueTitle(journal, owner.name);
@@ -314,9 +326,10 @@ export function savePlaceWithOwner(
     id: ids.owner,
     kind: 'npc',
     title: ownerTitle,
-    body: npcJournalBody(owner, `Owns [[${placeTitle}]].`),
+    body: npcJournalBody(owner, [`Owns [[${placeTitle}]].`, ownerStatBlock ? statBlockText(ownerStatBlock) : ''].filter(Boolean).join(' ')),
     status: 'open',
     sessionNumber: null,
+    ...(ownerStatBlock?.key ? { statBlockKey: ownerStatBlock.key } : {}),
     createdAt: now,
     updatedAt: now,
   };
