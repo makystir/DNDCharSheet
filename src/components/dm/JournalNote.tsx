@@ -13,6 +13,7 @@ import {
 } from '../../logic/dm-journal';
 import styles from './dm.module.css';
 import jr from './journal.module.css';
+import { JournalNpcStatBlock } from './NpcStatBlockRow';
 
 interface NoteViewProps {
   note: DmNote;
@@ -22,10 +23,12 @@ interface NoteViewProps {
   onEdit: () => void;
   onDelete: () => void;
   onStatus: (status: DmQuestStatus) => void;
+  /** NPC entries: store a Library stat block key ('' removes it). */
+  onStatBlock?: (key: string) => void;
 }
 
 /** One entry, read-only, with its `[[links]]` as buttons and the entries that link back to it. */
-export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDelete, onStatus }: NoteViewProps) {
+export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDelete, onStatus, onStatBlock }: NoteViewProps) {
   const segments = parseBody(note.body);
   const back = backlinks(journal, note);
   return (
@@ -88,6 +91,7 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
         )}
       </div>
 
+      {note.kind === 'npc' && onStatBlock && <JournalNpcStatBlock key={note.id} note={note} onAttach={onStatBlock} />}
       {back.length > 0 && (
         <section aria-label="Linked from">
           <h3 className={jr.sectionTitle}>Linked from</h3>

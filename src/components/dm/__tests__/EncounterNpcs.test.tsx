@@ -78,6 +78,8 @@ describe('NPCs tab of the encounter builder', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to encounter' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Pick an NPC from the list.');
     fireEvent.click(screen.getByRole('radio', { name: /Tomas Reed/ }));
+    // Tomas has no saved block, so the suggestion is preselected; choose No stat block to enter stats by hand.
+    fireEvent.change(screen.getByLabelText('Stat block'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add to encounter' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Armor Class must be a whole number from 0 to 40.');
     fireEvent.change(screen.getByLabelText('Armor Class (DM-entered)'), { target: { value: '12' } });
@@ -115,6 +117,22 @@ describe('link from a combatant to its NPC note', () => {
     expect(screen.getByText('Mira Vance')).toBeInTheDocument();
     expect(screen.getByText(/Mira Vance \(Guard, /)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Open NPC notes/ })).toBeNull();
+  });
+});
+describe('AddCombatantsDialog with an NPC saved before stat blocks', () => {
+  it('preselects the block the role suggests and says it is not saved', () => {
+    const onAdd = vi.fn();
+    const npcs: DmNote[] = [
+      { id: 'n1', kind: 'npc', title: 'Old Guard', body: 'Human, male, age 40. Guard.\nAlignment: Neutral.', status: 'open', sessionNumber: null, createdAt: 1, updatedAt: 1 },
+    ];
+    render(<AddCombatantsDialog party={[]} customMonsters={[]} presentMemberIds={[]} npcs={npcs} onAdd={onAdd} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'NPCs' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Old Guard/ }));
+    expect((screen.getByLabelText('Stat block') as HTMLSelectElement).value).toBe('npc:guard');
+    expect(screen.getByText(/suggested from the role, not saved on the note/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add to encounter' }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd.mock.calls[0][0][0]).toMatchObject({ name: 'Old Guard', npcNoteId: 'n1', xp: 25 });
   });
 });
 describe('AddCombatantsDialog NPC notice', () => {

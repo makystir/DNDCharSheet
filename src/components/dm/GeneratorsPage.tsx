@@ -3,7 +3,6 @@ import { Dices } from 'lucide-react';
 import { ALIGNMENTS, type Alignment } from '../../types/character';
 import { CLASS_LIST, type ClassId } from '../../data/classes';
 import { getSpecies, type SpeciesId } from '../../data/species';
-import { NPC_TEMPLATE_LIST } from '../../data/npc-templates';
 import { SHOP_TYPES } from '../../data/dm-flavor-tables';
 import { THEMES, type MenuLocale, type MenuTier } from '../../data/shop-menu-kinds';
 import type { ShopId } from '../../data/shop-catalog';
@@ -41,7 +40,9 @@ import {
 } from '../../logic/dm-shop-menu';
 import { clockNow } from '../../logic/dm-mode';
 import { createDefaultRng } from '../../logic/random';
+import { suggestStatBlock, templateById } from '../../logic/npc-stat-blocks';
 import { Card } from '../shared/Card';
+import { NpcStatBlockRow } from './NpcStatBlockRow';
 import { DmgGenerator, type DmgResult } from './DmgGenerator';
 import { ShopMenuView } from './ShopMenuView';
 import type { DmgGeneratorId } from '../../logic/dmg-generators';
@@ -60,10 +61,14 @@ interface GeneratorsPageProps {
 interface NpcResult {
   npc: GeneratedNpc;
   savedId?: string;
+  /** The DM's stat block pick: a template id, '' for none, or absent to follow the suggestion. */
+  statBlock?: string;
 }
 
 interface PlaceResult {
   place: { name: string; owner: GeneratedNpc; dmgType?: string };
+  /** The DM's stat block pick for the owner (as NpcResult.statBlock). Cleared with a new owner. */
+  ownerStatBlock?: string;
   /** The place's journal note (the owner's note is linked from it). */
   savedId?: string;
   /** The options in force when it was rolled, restored into the selects after a tab switch. */
@@ -115,7 +120,7 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 /** The NPC as read on screen: one block per part, each with its own "Roll again". */
-function NpcCard({ npc, onReroll }: { npc: GeneratedNpc; onReroll: (part: NpcPart) => void }) {
+function NpcCard({ npc, onReroll, footer }: { npc: GeneratedNpc; onReroll: (part: NpcPart) => void; footer?: React.ReactNode }) {
   const a = npc.appearance;
   const row = (part: NpcPart, content: React.ReactNode) => {
     const label = NPC_PARTS.find((p) => p.part === part)?.label ?? part;
@@ -155,10 +160,24 @@ function NpcCard({ npc, onReroll }: { npc: GeneratedNpc; onReroll: (part: NpcPar
           <strong>Long-term goal.</strong> {npc.longTermGoal}
         </span>,
       )}
+      {footer}
     </div>
   );
 }
 
+/**
+ * The stat block for a generated NPC: the app's suggestion unless the DM picked another block
+ * (`override`, '' meaning none). `ref` is what the saved note names; it is absent for "No stat block".
+ */
+function statBlockChoice(npc: GeneratedNpc, override: string | undefined) {
+  const suggestion = suggestStatBlock(npc);
+  const templateId = override ?? suggestion.templateId;
+  const template = templateById(templateId);
+  const ref = template
+    ? { name: template.name, source: `Monster Manual 2024, p.${template.page}`, key: `npc:${template.id}`, defaultPick: suggestion.basis === 'default' && suggestion.templateId === template.id }
+    : undefined;
+  return { suggestion, templateId: template ? templateId : '', ref };
+}
 /** Quick NPC: pick what you know, leave the rest random, roll parts again, save to the journal. */
 function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }: Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<NpcResult>) {
   const campaign = activeCampaign(dm.data);
@@ -168,9 +187,9 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }
   const [classId, setClassId] = useState<ClassId | ''>('');
   const [role, setRole] = useState('');
   const npc = current?.npc ?? null;
-  const [templateId, setTemplateId] = useState('');
-
-  const roll = () =>
+  // A new NPC follows the suggestion again; rolling one part again keeps the DM's pick.
+  const choice = npc ? statBlockChoice(npc, current?.statBlock) : null;
+  const roll = () => {
     onResult({
       npc: generateNpc(createDefaultRng(), {
         species: species || undefined,
@@ -180,16 +199,15 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }
         role,
       }),
     });
+  };
 
   const save = () => {
-    if (!npc || !campaign) return;
+    if (!npc || !campaign || !choice) return;
     const now = clockNow();
-    const template = NPC_TEMPLATE_LIST.find((t) => t.id === templateId);
-    const statBlock = template ? { name: template.name, source: `Monster Manual 2024, p.${template.page}`, key: `npc:${template.id}` } : undefined;
     const noteId = crypto.randomUUID();
-    const result = saveNpcToJournal(dm.data, campaign.id, npc, { npc: noteId }, now, statBlock);
+    const result = saveNpcToJournal(dm.data, campaign.id, npc, { npc: noteId }, now, choice.ref);
     dm.replace(result.data);
-    onResult({ npc, savedId: noteId });
+    onResult({ npc, savedId: noteId, statBlock: current?.statBlock });
     onNotify(`${result.title} saved to the journal of ${campaign.name}.`);
   };
 
@@ -276,26 +294,16 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }
         )}
         {npc && !campaign && <span className={styles.muted}>Create a campaign to save NPCs to its journal.</span>}
       </div>
-      {npc && (
-        <div className={styles.stack}>
-          <label className={styles.field} style={{ maxWidth: 420 }}>
-            <span className={styles.fieldLabel}>Use as a stat block (optional)</span>
-            <select className={styles.input} value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-              <option value="">None</option>
-              {NPC_TEMPLATE_LIST.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} (CR {t.stats.cr ?? '?'})
-                </option>
-              ))}
-            </select>
-          </label>
-          <span className={styles.muted}>
-            Picks an existing Monster Manual NPC stat block. The journal entry names it, and the same block is in the Library
-            for combat. The generated NPC gets no stats of its own.
-          </span>
-        </div>
+      {npc && choice && (
+        <NpcCard
+          npc={npc}
+          onReroll={(part) => onResult({ npc: rerollNpcPart(createDefaultRng(), npc, part), statBlock: current?.statBlock })}
+          footer={
+            // A different stat block is a change to the NPC, so it clears savedId like the other edits.
+            <NpcStatBlockRow suggestion={choice.suggestion} value={choice.templateId} onChange={(id) => onResult({ npc, statBlock: id })} />
+          }
+        />
       )}
-      {npc && <NpcCard npc={npc} onReroll={(part) => onResult({ npc: rerollNpcPart(createDefaultRng(), npc, part) })} />}
       <p className={styles.muted}>
         Names, looks and the description come from the same generators as the character wizard. Class flavor only changes how
         the description reads. It gives the NPC no class features, and the species is not a stat block.
@@ -316,7 +324,8 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
   const place = current?.place ?? null;
   const dmg = source === 'dmg';
   const choice: MenuChoice = { locale, tier, theme };
-  const withOpts = (r: Pick<PlaceResult, 'place' | 'kindId' | 'menu'>): PlaceResult => ({ ...r, source, trade, choice });
+  const withOpts = (r: Pick<PlaceResult, 'place' | 'kindId' | 'menu' | 'ownerStatBlock'>): PlaceResult => ({ ...r, source, trade, choice });
+  const ownerChoice = place ? statBlockChoice(place.owner, current?.ownerStatBlock) : null;
   const showTheme = kind === 'shop' && !dmg && (trade === 'random' || !!menuSourceFor(trade)?.themeable);
 
   const rollOwner = (role: string) => generateNpc(createDefaultRng(), { role: role.toLowerCase() });
@@ -357,10 +366,10 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
       // A new DMG type is a new kind of shop, so the menu is rebuilt for it.
       const dmgType = rollDmgShopType(createDefaultRng());
       const { kindId, menu } = rollMenu(dmgType);
-      onResult(withOpts({ place: build(place.owner, dmgType, kindId), kindId, menu }));
+      onResult(withOpts({ place: build(place.owner, dmgType, kindId), kindId, menu, ownerStatBlock: current.ownerStatBlock }));
       return;
     }
-    onResult(withOpts({ place: build(place.owner, undefined, current.kindId), kindId: current.kindId, menu: current.menu }));
+    onResult(withOpts({ place: build(place.owner, undefined, current.kindId), kindId: current.kindId, menu: current.menu, ownerStatBlock: current.ownerStatBlock }));
   };
 
   const newOwner = () => {
@@ -410,6 +419,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
       place.owner,
       { place: placeId, owner: crypto.randomUUID() },
       now,
+      ownerChoice?.ref,
     );
     dm.replace(result.data);
     onResult({ ...current, savedId: placeId, source: current.source, trade: current.trade });
@@ -517,7 +527,24 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
           <NpcCard
             npc={place.owner}
             onReroll={(part) =>
-              onResult(withOpts({ place: { ...place, owner: rerollNpcPart(createDefaultRng(), place.owner, part) }, kindId: current.kindId, menu: current.menu }))
+              onResult(
+                withOpts({
+                  place: { ...place, owner: rerollNpcPart(createDefaultRng(), place.owner, part) },
+                  kindId: current.kindId,
+                  menu: current.menu,
+                  ownerStatBlock: current.ownerStatBlock,
+                }),
+              )
+            }
+            footer={
+              ownerChoice && (
+                <NpcStatBlockRow
+                  suggestion={ownerChoice.suggestion}
+                  value={ownerChoice.templateId}
+                  label="Owner's stat block"
+                  onChange={(id) => onResult({ ...current, ownerStatBlock: id, savedId: undefined })}
+                />
+              )
             }
           />
           <ShopMenuView

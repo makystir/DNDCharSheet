@@ -72,10 +72,10 @@ describe('Generators page', () => {
   it('names the chosen NPC stat block in the saved entry', () => {
     seed();
     render(<Routed initial="generators" />);
-    expect(screen.queryByLabelText('Use as a stat block (optional)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Use as a stat block')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Generate NPC' }));
-    const pick = screen.getByLabelText('Use as a stat block (optional)') as HTMLSelectElement;
-    expect(pick.options.length).toBe(36); // None + the 35 Monster Manual NPC templates
+    const pick = screen.getByLabelText('Use as a stat block') as HTMLSelectElement;
+    expect(pick.options.length).toBe(36); // No stat block + the 35 Monster Manual NPC templates
     fireEvent.change(pick, { target: { value: pick.options[1].value } });
     fireEvent.click(screen.getByRole('button', { name: 'Save to journal' }));
     expect(journal()[0].body).toMatch(/Stat block: .+ \(Monster Manual 2024, p\.\d+\), in the Library\./);

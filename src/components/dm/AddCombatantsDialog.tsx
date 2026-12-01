@@ -4,6 +4,7 @@ import { combatantFromMember, customCombatant, makeCopies, parseCopyCount, MAX_C
 import { xpForCr } from '../../logic/dm-balance';
 import { combatantFromNpc, libraryCombatants, libraryMonsters, notAddableMessage, type LibraryMonster } from '../../logic/dm-library';
 import { filterNpcNotes } from '../../logic/dm-journal';
+import { suggestStatBlockForNote } from '../../logic/npc-stat-blocks';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -81,7 +82,7 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
   const [npcQuery, setNpcQuery] = useState('');
   const [npcId, setNpcId] = useState<string | null>(null);
   const [blockQuery, setBlockQuery] = useState('');
-  // '' means no stat block; undefined means untouched, so the one saved with the NPC is used.
+  // '' means no stat block; undefined means untouched, so the one saved with the NPC (or else the suggested one) is used.
   const [blockKey, setBlockKey] = useState<string | undefined>(undefined);
   const [npcManual, setNpcManual] = useState({ ac: '', hpMax: '', initiativeMod: '' });
   const [discarding, setDiscarding] = useState(false);
@@ -111,7 +112,11 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
   const count = parseCopyCount(qty);
   const npcMatches = useMemo(() => filterNpcNotes(npcs, npcQuery), [npcs, npcQuery]);
   const pickedNpc = npcs.find((n) => n.id === npcId);
-  const effectiveBlockKey = blockKey ?? (pickedNpc?.statBlockKey && entries.some((e) => e.key === pickedNpc.statBlockKey) ? pickedNpc.statBlockKey : '');
+  const savedBlockKey = pickedNpc?.statBlockKey && entries.some((e) => e.key === pickedNpc.statBlockKey) ? pickedNpc.statBlockKey : '';
+  // An NPC saved before stat blocks were generated gets the block its role suggests (DMG 2024 "Nonplayer Characters").
+  const suggestedBlockKey = pickedNpc && !savedBlockKey ? suggestStatBlockForNote(pickedNpc).key : '';
+  const effectiveBlockKey = blockKey ?? (savedBlockKey || (entries.some((e) => e.key === suggestedBlockKey) ? suggestedBlockKey : ''));
+  const usingSuggestion = blockKey === undefined && !savedBlockKey && effectiveBlockKey !== '';
   const blockEntry = entries.find((e) => e.key === effectiveBlockKey);
   const blockOptions = useMemo(() => {
     const q = blockQuery.trim().toLowerCase();
@@ -334,7 +339,10 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
                         </select>
                       </label>
                       {blockEntry ? (
-                        <p className={styles.muted}>{blockEntry.detail}</p>
+                        <p className={styles.muted}>
+                          {blockEntry.detail}
+                          {usingSuggestion && ' (suggested from the role, not saved on the note)'}
+                        </p>
                       ) : (
                         <>
                           <p className={styles.muted}>

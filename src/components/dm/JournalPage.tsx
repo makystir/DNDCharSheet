@@ -241,6 +241,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
               onEdit={() => setEditing(true)}
               onDelete={() => setDeleting(selected)}
               onStatus={(s) => patch(selected.id, { status: s })}
+              onStatBlock={(key) => patch(selected.id, { statBlockKey: key })}
             />
           )}
         </Card>
