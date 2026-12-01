@@ -89,7 +89,7 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
     const alms = byId('temple-faith-supplies-adventuring-gear-alms-box');
     expect([alms.rural, alms.urban, alms.premium]).toEqual(['clergy', 'clergy', 'clergy']);
     const glamor = SHOP_ITEMS.find((i) => i.shop === 'tattoo-shop' && i.section.includes('Glamor Ink (Choice Varies)') && i.name === 'Large')!;
-    expect(glamor.cheap).toEqual({ text: '2800 gp', cp: 280000 });
+    expect(glamor.cheap).toEqual({ text: '280 gp', cp: 28000, original: '2800 gp' });
   });
 
   it('has the availability tables and Creature Parts', () => {
@@ -112,8 +112,9 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
 
   it('records Hard Sell and Selling Cap lines', () => {
     const adv = SHOPS.find((s) => s.id === 'adventuring-supplies')!;
-    expect(adv.hardSell).toEqual({ normal: '750 gp', cheap: '562 gp', expensive: '1125' });
-    expect(adv.sellingCap?.expensive).toBe('2260 gp');
+    expect(adv.hardSell).toEqual({ normal: '750 gp', cheap: '562 gp', expensive: '1125 gp', original: { expensive: '1125' } });
+    expect(adv.sellingCap?.expensive).toBe('2250 gp');
+    expect(adv.sellingCap?.original).toEqual({ expensive: '2260 gp' });
     expect(adv.tradeGoods).toBe(true);
   });
 
@@ -122,25 +123,87 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
     expect(ATTRIBUTION).toMatch(/not official/i);
   });
 
-  it('lists the source issues without correcting them', () => {
-    const find = (shop: string, name: string, field: string, sec?: string) =>
-      SOURCE_ISSUES.find(
-        (i) =>
-          i.shop === shop &&
-          i.field === field &&
-          i.itemId &&
-          SHOP_ITEMS.find((x) => x.id === i.itemId)!.name === name &&
-          (!sec || SHOP_ITEMS.find((x) => x.id === i.itemId)!.section.includes(sec)),
-      );
-    expect(find('book-prices', 'Uncommon, Hard Bound', 'cheap')?.printed).toBe('14 sp');
-    expect(find('tattoo-shop', 'Large', 'cheap', 'Glamor Ink (Choice Varies)')?.printed).toBe('2800 gp');
-    expect(find('custom-armor-parts', 'Boots', 'row')?.printed).toBe('1 gp 3 gp 6 gp');
-    expect(find('tattoo-shop', 'Small', 'cheap', 'Beastial Ink')?.printed).toBe('163 gp');
+  it('resolves every source issue as corrected, flagged or accepted (77 = 76 recorded + 1 found in the second pass)', () => {
+    const count = (r: string) => SOURCE_ISSUES.filter((i) => i.resolution === r).length;
+    expect(SOURCE_ISSUES).toHaveLength(77);
+    expect(count('corrected')).toBe(21);
+    expect(count('flagged')).toBe(8);
+    expect(count('accepted')).toBe(48);
     for (const i of SOURCE_ISSUES) {
+      expect(i.resolutionNote.length, i.item).toBeGreaterThan(10);
+      if (i.resolution === 'corrected') expect(i.corrected, i.item).toBeDefined();
+      if (i.resolution === 'flagged') expect(i.candidates?.length, i.item).toBeGreaterThan(0);
       if (i.itemId) expect(SHOP_ITEMS.some((x) => x.id === i.itemId), i.itemId).toBe(true);
     }
-    // the data keeps the printed (wrong) value
-    const hard = SHOP_ITEMS.find((i) => i.shop === 'book-prices' && i.name === 'Uncommon, Hard Bound')!;
-    expect(hard.cheap?.text).toBe('14 sp');
+  });
+  it('stores corrected price cells with the printed text preserved and cp following the corrected value', () => {
+    const find = (id: string) => SHOP_ITEMS.find((i) => i.id === id)!;
+    const expectCell = (id: string, tier: 'normal' | 'cheap' | 'expensive', text: string, cp: number | undefined, original: string) =>
+      expect(find(id)[tier], `${id} ${tier}`).toEqual(cp === undefined ? { text, original } : { text, cp, original });
+    expectCell('book-prices-uncommon-hard-bound', 'cheap', '14 gp', 1400, '14 sp');
+    expectCell('tattoo-shop-specialty-inks-price-per-size-glamor-ink-choice-varies-large', 'cheap', '280 gp', 28000, '2800 gp');
+    expectCell('custom-armor-parts-custom-armor-parts-boots', 'normal', '4 gp', 400, '1 gp');
+    expectCell('temple-faith-supplies-adventuring-gear-lantern-hooded', 'cheap', '3 gp', 300, '3 sp');
+    expectCell('temple-faith-supplies-adventuring-gear-lantern-hooded', 'expensive', '8 gp', 800, '8 sp');
+    expectCell('transportation-tack-drawn-vehicles-stabling-per-day', 'cheap', '3 sp', 30, '3 gp');
+    expectCell('transportation-tack-drawn-vehicles-stabling-per-day', 'expensive', '8 sp', 80, '8 gp');
+    expectCell('jeweler-stonecutter-services-stonecutting-value', 'expensive', '(n/a)', undefined, '(na/)');
+    const leather = SHOP_ITEMS.find((i) => i.shop === 'high-end-clothing' && i.name === 'Leather (Basic)')!;
+    expect(leather.cheap).toEqual({ text: '3 gp', cp: 300, original: '3 sp' });
+    // every correction keeps its printed value, and a corrected cell differs from it
+    const corrected = SHOP_ITEMS.flatMap((i) => [i.normal, i.cheap, i.expensive]).filter((c) => c?.original !== undefined);
+    expect(corrected).toHaveLength(9);
+    for (const c of corrected) expect(c!.original).not.toBe(c!.text);
+    // corrected prices now respect Cheap <= Normal <= Expensive wherever all three are numeric
+    for (const i of SHOP_ITEMS) {
+      const [a, b, c] = [i.cheap?.cp, i.normal?.cp, i.expensive?.cp];
+      if (a !== undefined && b !== undefined && c !== undefined && !i.id.endsWith('beastial-ink-small')) expect(a <= b && b <= c, i.id).toBe(true); // Beastial Small is flagged, left as printed
+    }
+  });
+  it('stores corrected names and headings with the printed spelling preserved', () => {
+    const named = (id: string) => SHOP_ITEMS.find((i) => i.id === id)!;
+    const shawm = named('art-and-games-theme-tools-musical-instrument-shawn');
+    expect([shawm.name, shawm.originalName]).toEqual(['Shawm', 'Shawn']);
+    const orich = named('special-crafting-materials-name-per-unit-price-orichalum');
+    expect([orich.name, orich.originalName]).toEqual(['Orichalcum', 'Orichalum']);
+    expect(named('jeweler-stonecutter-1000-gp-gemstones-fire-opal-firey-red').name).toBe('Fire opal (Fiery red)');
+    expect(named('jeweler-stonecutter-1000-gp-gemstones-fire-opal-firey-red').originalName).toBe('Fire opal (Firey red)');
+    expect(named('meals-and-inn-prices-typical-breakfast-options-merchant-omelet-your-way').originalName).toBe('Omelet \u201cyour\u2019 Way');
+    const small = named('tattoo-shop-specialty-inks-price-per-size-beastial-ink-small');
+    expect(small.section[1]).toBe('Bestial Ink');
+    expect(small.originalSection?.[1]).toBe('Beastial Ink');
+    for (const t of REFERENCE_TABLES.filter((r) => r.corrections)) {
+      for (const x of t.corrections!) {
+        expect(JSON.stringify(t.rows)).toContain(x.corrected);
+        expect(JSON.stringify(t.rows)).not.toContain(x.original);
+      }
+    }
+    expect(REFERENCE_TABLES.flatMap((r) => r.corrections ?? []).map((x) => x.corrected).sort()).toEqual(['Less than twenty 10gp gemstones,', 'Telekinesis']);
+  });
+  it('keeps flagged issues as printed', () => {
+    const small = SHOP_ITEMS.find((i) => i.id === 'tattoo-shop-specialty-inks-price-per-size-beastial-ink-small')!;
+    expect(small.cheap).toEqual({ text: '163 gp', cp: 16300 });
+    const darkwood = SHOP_ITEMS.find((i) => i.shop === 'special-crafting-materials' && i.name === 'Darkwood')!;
+    expect(darkwood.expensive).toEqual({ text: '300 gp', cp: 30000 });
+    expect(SHOP_ITEMS.find((i) => i.id === 'jeweler-stonecutter-services-stonecutting-value')!.normal).toEqual({ text: '0.25' });
+    const abacus = SHOP_ITEMS.find((i) => i.id === 'arcane-shop-adventuring-gear-abacus')!;
+    expect([abacus.normal, abacus.cheap, abacus.expensive]).toEqual([null, null, null]);
+    expect(SHOPS.find((s) => s.id === 'potion-shop')!.sellingCap).toBeUndefined();
+    const flagged = SOURCE_ISSUES.filter((i) => i.resolution === 'flagged').map((i) => i.field + '|' + i.shop);
+    expect(flagged).toHaveLength(8);
+  });
+  it('adds the missing unit to every Hard Sell Expensive amount and keeps the printed amount', () => {
+    const withHardSell = SHOPS.filter((s) => s.hardSell);
+    expect(withHardSell).toHaveLength(10);
+    for (const s of withHardSell) {
+      expect(s.hardSell!.expensive, s.id).toMatch(/^\d+ gp$/);
+      expect(s.hardSell!.original?.expensive, s.id).toBe(s.hardSell!.expensive.replace(' gp', ''));
+    }
+    expect(SHOPS.find((s) => s.id === 'arcane-shop')!.sellingCap).toEqual({
+      normal: '1500 gp',
+      cheap: '1125 gp',
+      expensive: '2250 gp',
+      original: { expensive: '2260 gp' },
+    });
   });
 });

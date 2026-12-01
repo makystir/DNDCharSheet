@@ -8,7 +8,7 @@
  * ui-parity: PWACharSheet has no shop price feature, so this page reuses the shared DM page conventions (Card,
  * SectionHeader, dm.module.css fields) and the Library's filter-bar layout.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Coins } from 'lucide-react';
 import {
   ATTRIBUTION,
@@ -18,6 +18,7 @@ import {
   SOURCE_ISSUES,
   type PriceCell,
   type ShopItem,
+  type SourceIssue,
 } from '../../data/shop-catalog';
 import {
   EMPTY_SHOP_FILTER,
@@ -45,44 +46,117 @@ const TIERS: Array<{ key: 'normal' | 'cheap' | 'expensive'; label: string }> = [
   { key: 'expensive', label: 'Expensive' },
 ];
 
-const ISSUES_BY_ITEM = new Map<string, string[]>();
+/** Flagged issues (ambiguous, left as printed) by item id. */
+const FLAGGED_BY_ITEM = new Map<string, SourceIssue[]>();
+/** Corrected issues by item id, for the reason text of a corrected item. */
+const CORRECTED_BY_ITEM = new Map<string, SourceIssue[]>();
 for (const issue of SOURCE_ISSUES) {
   if (!issue.itemId) continue;
-  const list = ISSUES_BY_ITEM.get(issue.itemId) ?? [];
-  list.push(`${issue.field}: printed "${issue.printed}". ${issue.note}`);
-  ISSUES_BY_ITEM.set(issue.itemId, list);
+  const map = issue.resolution === 'flagged' ? FLAGGED_BY_ITEM : issue.resolution === 'corrected' ? CORRECTED_BY_ITEM : null;
+  if (!map) continue;
+  map.set(issue.itemId, [...(map.get(issue.itemId) ?? []), issue]);
 }
 
-function Price({ cell }: { cell: PriceCell | null }) {
-  return <>{cell ? cell.text : '-'}</>;
-}
-
-function CheckSource({ item }: { item: ShopItem }) {
-  const notes = ISSUES_BY_ITEM.get(item.id);
+/**
+ * A small button that opens the shared Tooltip on hover, focus, click or tap (the same mechanism as the other
+ * Prices markers). Closes on mouse leave, blur, Escape or a press outside.
+ */
+function NoteMarker({
+  id,
+  className,
+  label,
+  ariaLabel,
+  title,
+  children,
+}: {
+  id: string;
+  className: string;
+  label: string;
+  ariaLabel?: string;
+  title: string;
+  children: ReactNode;
+}) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  if (!notes) return null;
-  const id = `tooltip-check-${item.id}`;
-  // Opens on hover, focus, click or tap; closes on mouse leave, blur, Escape or a press outside (shared Tooltip).
+  const tipId = `tooltip-${id}`;
   return (
     <>
       <button
         type="button"
-        className={pr.check}
-        aria-describedby={anchorEl ? id : undefined}
+        className={className}
+        aria-label={ariaLabel}
+        aria-describedby={anchorEl ? tipId : undefined}
         onMouseEnter={(e) => setAnchorEl(e.currentTarget)}
         onMouseLeave={() => setAnchorEl(null)}
         onFocus={(e) => setAnchorEl(e.currentTarget)}
         onClick={(e) => setAnchorEl(e.currentTarget)}
       >
-        check source
+        {label}
       </button>
       {anchorEl && (
-        <Tooltip anchorEl={anchorEl} title="Check the source" id={id} onClose={() => setAnchorEl(null)}>
-          <p>The printed catalog may have an error here. The price is shown as printed.</p>
-          {notes.map((n) => (
-            <p key={n}>{n}</p>
-          ))}
+        <Tooltip anchorEl={anchorEl} title={title} id={tipId} onClose={() => setAnchorEl(null)}>
+          {children}
         </Tooltip>
+      )}
+    </>
+  );
+}
+
+function Price({ cell, itemId, tier }: { cell: PriceCell | null; itemId: string; tier: string }) {
+  if (!cell) return <>-</>;
+  if (cell.original === undefined) return <>{cell.text}</>;
+  return (
+    <>
+      {cell.text}
+      <NoteMarker
+        id={`corrected-${itemId}-${tier}`}
+        className={pr.corrected}
+        label="*"
+        ariaLabel={`Corrected from source, printed ${cell.original}`}
+        title="Corrected from source"
+      >
+        <p>The catalog prints "{cell.original}". It is shown as "{cell.text}" because the printed value breaks the catalog's own pattern.</p>
+      </NoteMarker>
+    </>
+  );
+}
+
+/** Items whose name or section heading was corrected, and items with flagged (ambiguous) issues. */
+function ItemMarkers({ item }: { item: ShopItem }) {
+  const flagged = FLAGGED_BY_ITEM.get(item.id);
+  const reasons = (CORRECTED_BY_ITEM.get(item.id) ?? []).filter((i) => i.corrected !== i.printed);
+  const nameChanged = item.originalName !== undefined || item.originalSection !== undefined;
+  return (
+    <>
+      {nameChanged && (
+        <NoteMarker id={`corrected-name-${item.id}`} className={pr.corrected} label="corrected from source" title="Corrected from source">
+          {item.originalName !== undefined && (
+            <p>
+              The catalog prints the name "{item.originalName}". It is shown as "{item.name}".
+            </p>
+          )}
+          {item.originalSection !== undefined && (
+            <p>
+              The catalog prints the heading "{item.originalSection[item.originalSection.length - 1]}". It is shown as "
+              {item.section[item.section.length - 1]}".
+            </p>
+          )}
+          {reasons.map((r) => (
+            <p key={r.field}>{r.resolutionNote}</p>
+          ))}
+        </NoteMarker>
+      )}
+      {flagged && (
+        <NoteMarker id={`check-${item.id}`} className={pr.check} label="check source" title="Check the source">
+          <p>The printed catalog may have an error here. The price is shown as printed.</p>
+          {flagged.map((n) => (
+            <div key={n.field}>
+              <p>
+                {n.field}: printed "{n.printed}". {n.resolutionNote}
+              </p>
+              {n.candidates && <p>Possible values: {n.candidates.join('; ')}.</p>}
+            </div>
+          ))}
+        </NoteMarker>
       )}
     </>
   );
@@ -104,10 +178,29 @@ function Marks({ item }: { item: ShopItem }) {
 function ShopLine({ shopId }: { shopId: string }) {
   const shop = SHOPS.find((s) => s.id === shopId);
   if (!shop) return null;
-  const caps = (label: string, c?: { normal: string; cheap: string; expensive: string }) =>
+  const amount = (c: { normal: string; cheap: string; expensive: string; original?: Partial<Record<'normal' | 'cheap' | 'expensive', string>> }, tier: 'normal' | 'cheap' | 'expensive', label: string) => {
+    const original = c.original?.[tier];
+    return (
+      <>
+        {c[tier]}
+        {original !== undefined && (
+          <NoteMarker
+            id={`corrected-${shopId}-${label}-${tier}`}
+            className={pr.corrected}
+            label="*"
+            ariaLabel={`Corrected from source, printed ${original}`}
+            title="Corrected from source"
+          >
+            <p>The catalog prints "{original}". It is shown as "{c[tier]}".</p>
+          </NoteMarker>
+        )}
+      </>
+    );
+  };
+  const caps = (label: string, c?: { normal: string; cheap: string; expensive: string; original?: Partial<Record<'normal' | 'cheap' | 'expensive', string>> }) =>
     c ? (
       <div>
-        <strong>{label}</strong> (daily): Normal {c.normal}, Cheap {c.cheap}, Expensive {c.expensive}
+        <strong>{label}</strong> (daily): Normal {amount(c, 'normal', label)}, Cheap {amount(c, 'cheap', label)}, Expensive {amount(c, 'expensive', label)}
       </div>
     ) : null;
   if (!shop.hardSell && !shop.sellingCap && !shop.tradeGoods && !shop.note) return null;
@@ -243,12 +336,12 @@ export function PricesPage() {
               {shown.map((item) => (
                 <tr key={item.id}>
                   <th scope="row" className={pr.itemCell}>
-                    <span className={pr.itemName}>{item.name}</span> <CheckSource item={item} />
+                    <span className={pr.itemName}>{item.name}</span> <ItemMarkers item={item} />
                     <div className={styles.muted}>{[shopName(item.shop), ...item.section].join(' / ')}</div>
                   </th>
                   {columns.map((c) => (
                     <td key={c.key}>
-                      <Price cell={item[c.key]} />
+                      <Price cell={item[c.key]} itemId={item.id} tier={c.key} />
                     </td>
                   ))}
                   <td>
@@ -265,13 +358,13 @@ export function PricesPage() {
             {shown.map((item) => (
               <li key={item.id} className={pr.card}>
                 <div className={pr.itemName}>
-                  {item.name} <CheckSource item={item} />
+                  {item.name} <ItemMarkers item={item} />
                 </div>
                 <div className={styles.muted}>{[shopName(item.shop), ...item.section].join(' / ')}</div>
                 <div className={pr.cardPrices}>
                   {columns.map((c) => (
                     <span key={c.key}>
-                      {c.label}: <Price cell={item[c.key]} />
+                      {c.label}: <Price cell={item[c.key]} itemId={item.id} tier={c.key} />
                     </span>
                   ))}
                 </div>
@@ -310,6 +403,11 @@ export function PricesPage() {
               </table>
             </div>
             {t.note && <p className={styles.muted}>{t.note}</p>}
+            {t.corrections?.map((x) => (
+              <p key={x.original} className={styles.muted}>
+                Corrected from source: the catalog prints "{x.original}" and it is shown as "{x.corrected}".
+              </p>
+            ))}
           </details>
         ))}
       </Card>

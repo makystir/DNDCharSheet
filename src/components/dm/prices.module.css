@@ -69,6 +69,15 @@
   color: var(--text-primary);
   cursor: help;
 }
+.corrected {
+  margin-left: 2px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary, var(--text-primary));
+  font-size: 0.8rem;
+  cursor: help;
+}
 .localeNote {
   max-width: 220px;
   font-size: 0.75rem;
@@ -112,3 +121,4 @@
     min-height: 44px;
   }
 }
+

@@ -118,21 +118,49 @@ describe('Prices page', () => {
     expect(within(summary.closest('details') as HTMLElement).getByText('Poor')).toBeInTheDocument();
   });
 
-  it('shows a source-check item as printed with a check source marker', () => {
+  it('shows a corrected price with a marker, the corrected value in sort order, and the printed value on hover and tap', () => {
     render(<Routed initial="prices" />);
     search('glamor large');
     const row = screen.getAllByRole('rowheader')[0].closest('tr') as HTMLElement;
-    expect(within(row).getByText('2800 gp')).toBeInTheDocument();
-    expect(within(row).getByText('check source')).toBeInTheDocument();
+    expect(within(row).getByText('280 gp')).toBeInTheDocument();
+    expect(within(row).queryByText('2800 gp')).not.toBeInTheDocument();
+    const marker = within(row).getByRole('button', { name: 'Corrected from source, printed 2800 gp' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.mouseEnter(marker);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('The catalog prints "2800 gp"');
+    fireEvent.mouseLeave(marker);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.click(marker);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('shown as "280 gp"');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
-
-  it('shows the check-source explanation on hover, tap and keyboard focus, and closes it on Escape', () => {
+  it('finds a corrected name by its printed spelling and shows the printed name in the marker', () => {
     render(<Routed initial="prices" />);
-    search('glamor large');
-    const marker = screen.getByRole('button', { name: 'check source' });
+    search('shawn');
+    const row = rowOf('Shawm');
+    const marker = within(row).getByRole('button', { name: 'corrected from source' });
+    fireEvent.click(marker);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('The catalog prints the name "Shawn"');
+  });
+  it('sorts by the corrected copper value', () => {
+    render(<Routed initial="prices" />);
+    search('stabling');
+    select('Price tier', 'cheap');
+    select('Sort by', 'price');
+    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Stabling');
+    expect(within(rowOf('Stabling')).getByText('3 sp')).toBeInTheDocument();
+  });
+  it('shows a flagged item as printed with a check source marker, and its explanation on hover, tap and keyboard focus', () => {
+    render(<Routed initial="prices" />);
+    search('bestial small');
+    const row = screen.getAllByRole('rowheader')[0].closest('tr') as HTMLElement;
+    expect(within(row).getByText('163 gp')).toBeInTheDocument();
+    const marker = within(row).getByRole('button', { name: 'check source' });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     fireEvent.mouseEnter(marker);
     expect(screen.getByRole('tooltip')).toHaveTextContent('may have an error');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('88 gp');
     fireEvent.mouseLeave(marker);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     fireEvent.click(marker);
@@ -142,8 +170,20 @@ describe('Prices page', () => {
     fireEvent.focus(marker);
     expect(screen.getByRole('tooltip')).toBeInTheDocument();
   });
-
-  it('tells the DM that items with no locale marks are always shown', () => {
+  it('shows no marker on an accepted item', () => {
+    render(<Routed initial="prices" />);
+    search('elephant');
+    expect(screen.queryByRole('button', { name: 'check source' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Corrected from source/i })).not.toBeInTheDocument();
+  });
+  it('marks a corrected Hard Sell amount', () => {
+    render(<Routed initial="prices" />);
+    select('Shop', 'blacksmith-armory');
+    const info = screen.getByTestId('shop-info');
+    expect(info).toHaveTextContent('Expensive 1500 gp');
+    fireEvent.click(within(info).getAllByRole('button', { name: 'Corrected from source, printed 1500' })[0]);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('"1500"');
+  });  it('tells the DM that items with no locale marks are always shown', () => {
     render(<Routed initial="prices" />);
     expect(screen.getByTestId('locale-note')).toHaveTextContent('no locale marks are always shown');
   });

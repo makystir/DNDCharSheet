@@ -27,9 +27,11 @@ export function shopName(id: ShopId): string {
   return SHOP_NAME[id] ?? id;
 }
 
-/** Lower-case text a query word is matched against: item name, section path and shop name. */
+/**
+ * Lower-case text a query word is matched against: item name, section path and shop name, plus the name and section as\n * printed when they were corrected, so a search for the printed spelling still finds the item.
+ */
 export function searchHaystack(item: ShopItem): string {
-  return `${item.name} ${item.section.join(' ')} ${shopName(item.shop)}`.toLowerCase();
+  return `${item.name} ${item.originalName ?? ''} ${item.section.join(' ')} ${(item.originalSection ?? []).join(' ')} ${shopName(item.shop)}`.toLowerCase();
 }
 
 function tierCell(item: ShopItem, tier: 'cheap' | 'normal' | 'expensive'): PriceCell | null {
