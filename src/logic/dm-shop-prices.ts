@@ -39,6 +39,13 @@ function tierCell(item: ShopItem, tier: 'cheap' | 'normal' | 'expensive'): Price
 }
 
 /**
+ * True when the item is sold in the locale: its mark there is 'yes' or 'clergy', or it prints no locale mark at all
+ * (availability unknown, so not hidden). Shared by the Prices page filter and the shop menu generator.
+ */
+export function isAvailableInLocale(item: ShopItem, locale: 'rural' | 'urban' | 'premium'): boolean {
+  return !!item[locale] || !(item.rural || item.urban || item.premium);
+}
+/**
  * Items matching every query word (any order, case-insensitive) and the shop, locale, tier and limited-stock
  * filters. A locale filter keeps items marked for that locale (X or the Temple's clergy mark) and rows that print no
  * locale mark at all (availability unknown, so not hidden). A tier filter hides items with no price for that tier.
@@ -51,7 +58,7 @@ export function filterShopItems(items: readonly ShopItem[], filter: ShopItemFilt
   return items.filter((item) => {
     if (shopKnown && item.shop !== filter.shop) return false;
     if (filter.limitedOnly && !item.limitedStock) return false;
-    if (locale && !item[locale] && (item.rural || item.urban || item.premium)) return false;
+    if (locale && !isAvailableInLocale(item, locale)) return false;
     if (tier && !tierCell(item, tier)) return false;
     if (words.length > 0) {
       const hay = searchHaystack(item);

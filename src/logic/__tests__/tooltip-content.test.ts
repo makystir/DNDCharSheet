@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import type { InventoryItem } from '../../types/character';
+import { SHOP_ITEMS } from '../../data/shop-catalog';
 import {
   resolveWeaponTooltip,
   resolveArmorTooltip,
   resolveItemTooltip,
   resolveWeaponPropertyTooltip,
   resolveWeaponMasteryTooltip,
+  resolveShopItemTooltip,
 } from '../tooltip-content';
 
 describe('resolveWeaponTooltip', () => {
@@ -89,5 +91,22 @@ describe('resolveWeaponPropertyTooltip / resolveWeaponMasteryTooltip', () => {
     const t = resolveWeaponMasteryTooltip('topple');
     expect(t?.title).toMatch(/Topple/);
     expect(t!.sections[0].text).toMatch(/Constitution saving throw/);
+  });
+});
+
+describe('resolveShopItemTooltip', () => {
+  const shopItem = (name: string) => ({ ...SHOP_ITEMS[0], name });
+  it('resolves a spell service named with a level suffix', () => {
+    const cure = SHOP_ITEMS.find((i) => i.name === 'Cure Wounds (lvl 1)')!;
+    expect(resolveShopItemTooltip(cure)?.title).toBe('Cure Wounds');
+  });
+  it('resolves a weapon by its exact name, case-insensitively', () => {
+    expect(resolveShopItemTooltip(SHOP_ITEMS.find((i) => i.name === 'Longsword')!)?.title).toBe('Longsword');
+    expect(resolveShopItemTooltip(shopItem('longSWORD'))).not.toBeNull();
+  });
+  it('returns null for an unmatched name, a suffixed non-spell name and a level suffix on a non-spell', () => {
+    expect(resolveShopItemTooltip(shopItem('Not A Real Thing'))).toBeNull();
+    expect(resolveShopItemTooltip(shopItem('Warhorse \u2013 60 ft \u2013 540 lbs'))).toBeNull();
+    expect(resolveShopItemTooltip(shopItem('Longsword (lvl 1)'))).toBeNull();
   });
 });

@@ -263,6 +263,8 @@ export interface PlaceInput {
   name: string;
   /** For a shop, the trade ("Blacksmith"). */
   trade?: string;
+  /** Plain-text menu appended to the note body (see menuText in dm-shop-menu.ts). */
+  menuText?: string;
 }
 
 /** Add an NPC to a campaign's journal. Returns the title it was saved under. */
@@ -321,7 +323,7 @@ export function savePlaceWithOwner(
     id: ids.place,
     kind: 'location',
     title: placeTitle,
-    body: `A ${what}.\nOwner: [[${ownerTitle}]].\n`,
+    body: `A ${what}.\nOwner: [[${ownerTitle}]].\n${place.menuText ? `\n${place.menuText}\n` : ''}`,
     status: 'open',
     sessionNumber: null,
     createdAt: now,

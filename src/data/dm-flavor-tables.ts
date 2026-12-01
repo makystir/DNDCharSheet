@@ -48,6 +48,13 @@ export const SHOP_TYPES: readonly ShopType[] = [
   { id: 'curios', label: 'Curios and oddities', nouns: ['Curios', 'Oddments', 'Emporium'], words: ['Trinket', 'Relic', 'Whatnot', 'Marvel', 'Keepsake'] },
   { id: 'jeweler', label: 'Jeweler', nouns: ['Jewelers', 'Gemcutter', 'Settings'], words: ['Gem', 'Facet', 'Signet', 'Pendant', 'Opal'] },
   { id: 'fletcher', label: 'Fletcher and bowyer', nouns: ['Fletcher', 'Bowyer', 'Archery'], words: ['Arrow', 'Fletching', 'Bowstring', 'Nock', 'Yew'] },
+  { id: 'leather', label: 'Leatherworker', nouns: ['Tannery', 'Leatherworks', 'Saddlery'], words: ['Hide', 'Strap', 'Awl', 'Cure', 'Stitch'] },
+  { id: 'temple', label: 'Temple / faith supplies', nouns: ['Votive Shop', 'Chapel Supplies', 'Sanctuary Goods'], words: ['Candle', 'Censer', 'Prayer', 'Vesper', 'Altar'] },
+  { id: 'adventuring', label: 'Adventuring supplies', nouns: ['Outfitters', 'Expedition Supply', 'Delvers\' Depot'], words: ['Rope', 'Lantern', 'Torch', 'Compass', 'Pickaxe'] },
+  { id: 'arcane', label: 'Arcane shop', nouns: ['Arcanum', 'Spellwright', 'Sorcerous Supplies'], words: ['Rune', 'Sigil', 'Wand', 'Glyph', 'Aether'] },
+  { id: 'clothier', label: 'High-end clothing', nouns: ['Couturier', 'Fine Clothiers', 'Atelier'], words: ['Silk', 'Velvet', 'Brocade', 'Ermine', 'Gilt'] },
+  { id: 'tattoo', label: 'Tattoo shop', nouns: ['Inkworks', 'Tattoo Parlor', 'Tattooist'], words: ['Needle', 'Ink', 'Quill', 'Design', 'Mark'] },
+  { id: 'market', label: 'Market stall', nouns: ['Market Stall', 'Produce Stand', 'Greengrocer'], words: ['Basket', 'Orchard', 'Harvest', 'Barrow', 'Crate'] },
 ];
 
 export const SHOP_ADJECTIVES: readonly string[] = [

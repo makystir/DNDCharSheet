@@ -237,7 +237,18 @@ describe('saving to the journal', () => {
     expect(p2.body).toContain('blacksmith shop');
   });
 
-  it('can give every alignment', () => {
+  it('appends a shop menu to the place note, keeping the owner link and adding no other link', () => {
+    const owner = generateNpc(rng(4), { name: 'Brenna' });
+    const place = { kind: 'shop' as const, name: "Brenna's Smithy", trade: 'Blacksmith' };
+    const plain = savePlaceWithOwner(base(), 'c', place, owner, { place: 'p', owner: 'o' }, 9);
+    const withMenu = savePlaceWithOwner(base(), 'c', { ...place, menuText: 'Menu: X\n- Dagger: 2 gp' }, owner, { place: 'p', owner: 'o' }, 9);
+    const plainBody = plain.data.campaigns[0].journal.find((n) => n.id === 'p')!.body;
+    const body = withMenu.data.campaigns[0].journal.find((n) => n.id === 'p')!.body;
+    expect(plainBody).toBe('A blacksmith shop.\nOwner: [[Brenna]].\n');
+    expect(body.startsWith(plainBody)).toBe(true);
+    expect(body).toContain('Menu: X\n- Dagger: 2 gp');
+    expect(body.match(/\[\[/g)).toHaveLength(1);
+  });  it('can give every alignment', () => {
     const seen = new Set(Array.from({ length: 80 }, (_, i) => generateNpc(rng(i + 1)).alignment));
     expect(seen.size).toBeGreaterThan(5);
     for (const a of seen) expect(ALIGNMENTS).toContain(a);

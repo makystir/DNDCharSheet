@@ -20,6 +20,7 @@
 import type { Character, InventoryItem } from '../types/character';
 import {
   getWeapon,
+  WEAPON_LIST,
   WEAPON_PROPERTY_TEXT,
   WEAPON_MASTERY_TEXT,
   type WeaponData,
@@ -28,12 +29,13 @@ import {
 } from '../data/weapons';
 import {
   getArmor,
+  ARMOR_LIST,
   ARMOR_TRAINING_TEXT,
   SHIELD_TRAINING_TEXT,
   type ArmorData,
   type ArmorCategory,
 } from '../data/armor';
-import { getEquipment, type EquipmentData } from '../data/equipment';
+import { EQUIPMENT_LIST, getEquipment, type EquipmentData } from '../data/equipment';
 import { EXHAUSTION, EXHAUSTION_TRACK, getCondition } from '../data/conditions';
 import { getFeat, type FeatCategory } from '../data/feats';
 import { getInvocation } from '../data/invocations';
@@ -41,7 +43,8 @@ import { entrySubclass, resolveClasses } from './classes';
 import type { ResourceState } from './resources';
 import { ABILITY_NAMES, SKILLS, type Ability, type SkillId } from '../types/character';
 import { ABILITY_INFO, SKILL_INFO, LANGUAGE_INFO, VITAL_INFO, type VitalId } from '../data/rules-text';
-import { getSpell, type SpellData } from '../data/spells';
+import { SPELL_CATALOG, getSpell, type SpellData } from '../data/spells';
+import type { ShopItem } from '../data/shop-catalog';
 import { spellSourceCitation } from './spell-source';
 import { getBackground } from '../data/backgrounds';
 import { effectiveSkillTraining } from './skills';
@@ -944,6 +947,39 @@ export function resolveSpellTooltip(spellId: string): TooltipContent | null {
   return { title: spell.name, sections };
 }
 
+const byLowerName = <T extends { id: string; name: string }>(list: readonly T[]): Map<string, string> =>
+  new Map(list.map((e) => [e.name.toLowerCase(), e.id]));
+let shopNameIds: { spells: Map<string, string>; weapons: Map<string, string>; armor: Map<string, string>; equipment: Map<string, string> } | null = null;
+
+/**
+ * Tooltip for a shop catalog item (src/data/shop-catalog.ts), when its name is exactly the name of a spell, weapon,
+ * armor or equipment entry in the app's catalogs (case-insensitive). A trailing ' (lvl N)' marks a spell scroll or
+ * service, so it is matched against spells only. Any other name returns null: there is no fuzzy matching.
+ */
+export function resolveShopItemTooltip(item: ShopItem): TooltipContent | null {
+  shopNameIds ??= {
+    spells: byLowerName(SPELL_CATALOG),
+    weapons: byLowerName(WEAPON_LIST),
+    armor: byLowerName(ARMOR_LIST),
+    equipment: byLowerName(EQUIPMENT_LIST),
+  };
+  const stripped = item.name.replace(/ \(lvl \d+\)$/, '');
+  const key = stripped.toLowerCase();
+  if (stripped !== item.name) {
+    const spellId = shopNameIds.spells.get(key);
+    return spellId ? resolveSpellTooltip(spellId) : null;
+  }
+  const synthetic = (kind: InventoryItem['kind'], catalogId: string): InventoryItem => ({
+    id: 'shop', kind, catalogId, name: item.name, quantity: 1,
+  });
+  const weaponId = shopNameIds.weapons.get(key);
+  if (weaponId) return resolveWeaponTooltip(synthetic('weapon', weaponId));
+  const armorId = shopNameIds.armor.get(key);
+  if (armorId) return resolveArmorTooltip(synthetic('armor', armorId));
+  const equipmentId = shopNameIds.equipment.get(key);
+  if (equipmentId) return resolveItemTooltip(synthetic('equipment', equipmentId));
+  return null;
+}
 /** Tooltip for a class or subclass feature (paraphrased effect from the catalog). */
 export function resolveClassFeatureTooltip(feature: ClassFeature, origin?: string): TooltipContent {
   const sections: { label: string; text: string }[] = [];

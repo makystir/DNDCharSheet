@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SHOP_ITEMS, type ShopItem } from '../../data/shop-catalog';
-import { EMPTY_SHOP_FILTER, filterShopItems, formatLocaleMarks, searchHaystack, sortItems, type ShopItemFilter } from '../dm-shop-prices';
+import { EMPTY_SHOP_FILTER, filterShopItems, formatLocaleMarks, isAvailableInLocale, searchHaystack, sortItems, type ShopItemFilter } from '../dm-shop-prices';
 
 const f = (over: Partial<ShopItemFilter>): ShopItem[] => filterShopItems(SHOP_ITEMS, { ...EMPTY_SHOP_FILTER, ...over });
 const mk = (over: Partial<ShopItem>): ShopItem => ({
@@ -103,5 +103,19 @@ describe('formatLocaleMarks', () => {
 
   it('labels the clergy mark', () => {
     expect(formatLocaleMarks(mk({ urban: 'clergy' }))).toEqual(['Urban: clergy/devout only']);
+  });
+});
+
+describe('isAvailableInLocale', () => {
+  it('is true for a locale the item is marked for, including the clergy mark', () => {
+    expect(isAvailableInLocale(mk({ urban: 'yes' }), 'urban')).toBe(true);
+    expect(isAvailableInLocale(mk({ premium: 'clergy' }), 'premium')).toBe(true);
+  });
+  it('is true for an item with no mark in any locale', () => {
+    for (const l of ['rural', 'urban', 'premium'] as const) expect(isAvailableInLocale(mk({}), l)).toBe(true);
+  });
+  it('is false for an item marked only for other locales', () => {
+    expect(isAvailableInLocale(mk({ urban: 'yes' }), 'rural')).toBe(false);
+    expect(isAvailableInLocale(mk({ premium: 'yes' }), 'urban')).toBe(false);
   });
 });
