@@ -1,4 +1,4 @@
-# D&D Character Sheet: Beginner's User Guide
+﻿# D&D Character Sheet: Beginner's User Guide
 
 A digital character sheet for Dungeons & Dragons (2024 rules). It runs in your browser, saves everything on your own device, and can be installed like an app.
 
@@ -172,7 +172,7 @@ In the 2024 rules, both your **class** and your **background** give you starting
 
 1. **Class equipment.** Pick a package (for example "Package A"), or take the gold instead. **Compare the choices side by side** shows every package at once. Tap an item, like **Explorer's Pack**, to see what it is or what's inside. The Fighter has two packages plus a gold option. If a package says "choose one" (a Monk picks a tool or instrument, for example), choose it from the list.
 2. **Background equipment.** Take the **Equipment Package** or **50 GP**. Tap an item to see what it is.
-3. **Buy your own gear.** Your gold from both choices above is your budget. Browse **Weapons**, **Armor** and **Gear**, search by name, and use **+** and **-** to buy or return items. Prices are the book prices. **Gold left** updates as you go, and you can hover over it to see how it was worked out.
+3. **Buy your own gear.** Your gold from both choices above is your budget. Browse **Weapons**, **Armor** and **Gear**, search by name, and use **+** and **−** to buy or return items. Prices are the book prices. **Gold left** updates as you go, and you can hover over it to see how it was worked out.
 
 4. **Trinket.** You can roll once on the Trinkets table (a d100) for a free, Tiny keepsake, such as a mummified goblin hand or a crystal that glows in moonlight. It has no use in the rules. It's just a bit of mystery to inspire your character's story. You can also pick one from the list if your DM allows.
 
@@ -201,9 +201,9 @@ If your class casts spells at level 1, you pick your starting **cantrips** (spel
 
 ### Alignment and Details
 
-Choose an **alignment** (a rough description of your character's moral outlook) and fill in personal details such as age, height, appearance and a character description. Each has a ?? button that rolls one for you (name, age and appearance suit your species), and you can type over anything it rolls. None of this affects the math. It is there to help you play the character, and you can leave it blank for now.
+Choose an **alignment** (a rough description of your character's moral outlook) and fill in personal details such as age, height, appearance and a character description. Each has a 🎲 button that rolls one for you (name, age and appearance suit your species), and you can type over anything it rolls. None of this affects the math. It is there to help you play the character, and you can leave it blank for now.
 
-The wizard describes the alignment you pick, and **What do the alignments mean?** explains all of them. Evil alignments come with a reminder to check with your DM first. Below the appearance fields are five more: a **Character description**, an **Ideal**, a **Flaw**, a **Short-term goal** and a **Long-term goal**. Each has its own ??, and **Roll all five** fills them at once. They are written for your class, species and alignment (choose those first for the best fit), and your species' lineage or ancestry too, such as a Wood Elf, a red-dragon Dragonborn or an Infernal Tiefling. The description weaves in two traits from the Player's Handbook's alignment table, along with a class-flavoured opening, a line about your people and heritage, something from your past, a habit and a mannerism. There are so many pieces that two characters, even of the same class and alignment, come out different. Roll as often as you like and edit what you keep. Stuck? **Questions to imagine your past** offers prompts from the Player's Handbook, like "Who raised you?".
+The wizard describes the alignment you pick, and **What do the alignments mean?** explains all of them. Evil alignments come with a reminder to check with your DM first. Below the appearance fields are five more: a **Character description**, an **Ideal**, a **Flaw**, a **Short-term goal** and a **Long-term goal**. Each has its own 🎲, and **Roll all five** fills them at once. They are written for your class, species and alignment (choose those first for the best fit), and your species' lineage or ancestry too, such as a Wood Elf, a red-dragon Dragonborn or an Infernal Tiefling. The description weaves in two traits from the Player's Handbook's alignment table, along with a class-flavoured opening, a line about your people and heritage, something from your past, a habit and a mannerism. There are so many pieces that two characters, even of the same class and alignment, come out different. Roll as often as you like and edit what you keep. Stuck? **Questions to imagine your past** offers prompts from the Player's Handbook, like "Who raised you?".
 
 **Faith / Deity (optional).** Type a god's name or pick from the list. The list covers the Greyhawk gods from the 2024 Dungeon Master's Guide plus the Forgotten Realms, the racial and dragon gods (like Moradin and Bahamut), and Dragonlance. Below the field, **Suggested deities** recommends gods that fit your class, species and alignment, and says why (for example, Lawful Good matches your alignment). Gods usually belong to one setting, so use the **Setting** menu to match your DM's world. Evil gods only appear for evil characters. These are only suggestions. Press **Choose** to fill in the Faith field, or name any god, including your own. Hover over a god's name for its symbol, alignment and a short description.
 
@@ -233,14 +233,14 @@ The number keys don't follow the order on screen. That's intentional, so shortcu
 
 ### Search (command palette)
 
-Press **Ctrl + K** (or **? + K** on a Mac) anywhere, or use the **Search** button. Type to jump to a page, run an action, or look up a rules term such as a condition. Press **Enter** to go.
+Press **Ctrl + K** (or **⌘ + K** on a Mac) anywhere, or use the **Search** button. Type to jump to a page, run an action, or look up a rules term such as a condition. Press **Enter** to go.
 
 ### Keyboard shortcuts
 
 The **Shortcuts** button shows the full list. The short version:
 
 - **1 to 7:** go to a page.
-- **Ctrl / ? + K:** open search.
+- **Ctrl / ⌘ + K:** open search.
 
 ### Character Assistant
 
@@ -264,7 +264,7 @@ The Character page has two sub-tabs: **Overview** and **Class & Features**.
 
 Your at-a-glance page, and the one you'll use most during play. From top to bottom you'll find:
 
-- **Personal details:** name, species, size, class, level, background, alignment, faith, and appearance. This is where you edit them. Use the card's header to collapse it once it is filled in; the app remembers that for each character, and your portrait stays visible. An empty field has a ?? that rolls a suggestion; once the field has something in it, the ?? goes away. Clear the field to get it back.
+- **Personal details:** name, species, size, class, level, background, alignment, faith, and appearance. This is where you edit them. Use the card's header to collapse it once it is filled in; the app remembers that for each character, and your portrait stays visible. An empty field has a 🎲 that rolls a suggestion; once the field has something in it, the 🎲 goes away. Clear the field to get it back.
 - **Finish setting up:** a checklist of choices you haven't made yet, such as skills or spells. It disappears when everything is done.
 - **Vitals:** hit points, armor class, speed, initiative, passive Perception, proficiency bonus, Hit Dice and more. **Adjust** (closed at first) holds an Armor Class override and an initiative bonus, for anything the app doesn't know about.
 - **Rest:** your Hit Dice (type how many you've spent) and the **Short Rest** and **Long Rest** buttons. Rolling initiative interrupts a rest, so resting lives here rather than on the Combat page. The Short Rest dialog helps you spend Hit Dice to heal; the Long Rest dialog lists exactly what resets. If companions travel with you, the Long Rest dialog offers to rest them too (ticked, and you can untick it); anyone at 0 HP is named and left out.
@@ -294,7 +294,7 @@ The Combat page is a quick reference for the table. Your DM runs the fight and y
 
 A strip across the top stays visible as you scroll. It shows your hit points (with any temporary hit points), Armor Class, Speed and Passive Perception (the eye icon), the round and your initiative once a fight is on, and the spell you are concentrating on. Tap or hover over a number to see how it was worked out.
 
-On a wide screen the page splits into two columns: **Status** (how you're doing) on the left, and **Attacks**, **Spells** or **Turn options**, and **Resources** (what you can do) on the right. On a phone or a narrow window it's one column, and links under the strip (**Status � Attacks � Spells � Resources**) jump straight to each part.
+On a wide screen the page splits into two columns: **Status** (how you're doing) on the left, and **Attacks**, **Spells** or **Turn options**, and **Resources** (what you can do) on the right. On a phone or a narrow window it's one column, and links under the strip (**Status · Attacks · Spells · Resources**) jump straight to each part.
 
 ### Fight
 
@@ -517,7 +517,7 @@ To add a player, press **Add member**. Ask them to open **Settings**, then **Sha
 ## 12. Tips and tricks
 
 - **Not sure where a number comes from?** Hover over or tap it.
-- **Not sure what a word means?** Press Ctrl / ? + K and search for it, or check the [Glossary](#13-glossary).
+- **Not sure what a word means?** Press Ctrl / ⌘ + K and search for it, or check the [Glossary](#13-glossary).
 - **Stuck on a choice?** The wizard's class guide and the **Compare all backgrounds** list are there for you. You can also ask your DM, since your DM knows the game you're playing.
 - **Playing at the table?** The **Overview** and **Combat** pages cover most of what you need. Learn the 1 and 2 keys to flip between them.
 - **Back up before big changes** like leveling up or importing. It takes two clicks.
