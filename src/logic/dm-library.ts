@@ -11,7 +11,7 @@
  * when the creature is proficient).
  */
 import type { Ability } from '../types/character';
-import type { DmCombatant, DmCustomMonster, DmData, DmEncounter, DmMonsterEntry } from '../types/dm';
+import type { DmCombatant, DmCustomMonster, DmData, DmEncounter, DmMonsterEntry, DmNote } from '../types/dm';
 import { CREATURE_LIST, type CreatureStatBlock } from '../data/creatures';
 import { NPC_TEMPLATE_LIST, type NpcTemplate } from '../data/npc-templates';
 import { MONSTER_MANUAL_2024_LIST, type MmFeature, type MonsterManual2024Entry } from '../data/monster-manual-2024';
@@ -619,6 +619,41 @@ export function libraryCombatants(m: LibraryMonster, count: number, group: boole
   const base = combatantFromLibrary(m, newId());
   return base ? makeCopies(base, count, newId, group) : undefined;
 }
+/** Source label suffix for a generated NPC whose AC, HP and initiative were typed in by the DM. */
+export const DM_ENTERED_STATS_SUFFIX = '(DM-entered stats)';
+
+export interface NpcManualStats {
+  ac: number;
+  hpMax: number;
+  initiativeMod: number;
+}
+
+/**
+ * A combatant for a generated NPC (a journal note of kind npc). With a Library stat block the numbers (AC, HP,
+ * CR, XP, ...) are copied from it exactly as for the Library tab; without one the DM's own AC, HP and initiative
+ * modifier are used and no CR or XP is set, so the encounter XP total lists it as not counted. Either way the
+ * combatant is a copy: it keeps the NPC's title and a `npcNoteId` link that is used only to open the note.
+ * Undefined when the stat block cannot be turned into a combatant.
+ */
+export function combatantFromNpc(
+  note: Pick<DmNote, 'id' | 'title'>,
+  stats: LibraryMonster | NpcManualStats,
+  id: string,
+): DmCombatant | undefined {
+  const name = note.title.trim().slice(0, 60) || 'NPC';
+  let c: DmCombatant | undefined;
+  if ('key' in stats) {
+    c = combatantFromLibrary(stats, id);
+    if (!c) return undefined;
+    c.sourceLabel = `${name} (${stats.name}, ${stats.source})`;
+  } else {
+    c = customCombatant(id, { name, ac: stats.ac, hpMax: stats.hpMax, initiativeMod: stats.initiativeMod });
+    c.sourceLabel = `${name} ${DM_ENTERED_STATS_SUFFIX}`;
+  }
+  c.name = name;
+  c.npcNoteId = note.id;
+  return c;
+}
 // ------------------------------------------------------ stat block resolving
 
 export interface ResolvedStatBlock {
@@ -629,7 +664,7 @@ export interface ResolvedStatBlock {
 
 /** A monster combatant that may have a stat block (not a party member, not a Custom-tab combatant). */
 export function canShowStatBlock(c: DmCombatant): boolean {
-  return c.kind === 'monster' && c.sourceLabel !== 'Custom';
+  return c.kind === 'monster' && c.sourceLabel !== 'Custom' && !c.sourceLabel.endsWith(DM_ENTERED_STATS_SUFFIX);
 }
 
 let builtInByKey: Map<string, LibraryMonster> | undefined;

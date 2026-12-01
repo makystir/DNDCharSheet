@@ -282,3 +282,18 @@ export function discardUntouched(data: DmData, campaignId: string, original: Pic
 export function noteById(journal: DmNote[], id: string | null): DmNote | undefined {
   return id === null ? undefined : journal.find((n) => n.id === id);
 }
+
+/** The saved NPC notes of a campaign (generated NPCs, shop and tavern owners, and NPCs the DM wrote), newest first. */
+export function npcNotes(campaign: Pick<DmCampaign, 'journal'>): DmNote[] {
+  return sortNotes(campaign.journal.filter((n) => n.kind === 'npc'), 'npc');
+}
+
+/** NPC notes whose title or body contains every word of the query (case-insensitive). An empty query matches all. */
+export function filterNpcNotes(notes: readonly DmNote[], query: string): DmNote[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...notes];
+  return notes.filter((n) => {
+    const text = `${n.title}\n${n.body}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}

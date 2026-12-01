@@ -151,6 +151,7 @@ function sanitizeCombatant(raw: unknown): DmCombatant | undefined {
   }
   const key = typeof raw.libraryKey === 'string' ? raw.libraryKey.trim() : '';
   if (key.length <= LIBRARY_KEY_MAX && LIBRARY_KEY_RE.test(key)) out.libraryKey = key;
+  if (typeof raw.npcNoteId === 'string' && raw.npcNoteId !== '') out.npcNoteId = raw.npcNoteId.slice(0, 100);
   if (typeof raw.memberId === 'string') out.memberId = raw.memberId;
   if (typeof raw.groupId === 'string') out.groupId = raw.groupId;
   if (typeof raw.cr === 'string' && raw.cr.trim() !== '') out.cr = raw.cr.trim().slice(0, 8);
@@ -267,6 +268,9 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
     body: str(raw.body).slice(0, MAX_BODY),
     status,
     sessionNumber: kind === 'session' ? int(raw.sessionNumber, 1, 1, 9999) : null,
+    ...(kind === 'npc' && typeof raw.statBlockKey === 'string' && raw.statBlockKey.length <= LIBRARY_KEY_MAX && LIBRARY_KEY_RE.test(raw.statBlockKey)
+      ? { statBlockKey: raw.statBlockKey }
+      : {}),
     createdAt: num(raw.createdAt, 0),
     updatedAt: num(raw.updatedAt, 0),
   };

@@ -185,7 +185,7 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }
     if (!npc || !campaign) return;
     const now = clockNow();
     const template = NPC_TEMPLATE_LIST.find((t) => t.id === templateId);
-    const statBlock = template ? { name: template.name, source: `Monster Manual 2024, p.${template.page}` } : undefined;
+    const statBlock = template ? { name: template.name, source: `Monster Manual 2024, p.${template.page}`, key: `npc:${template.id}` } : undefined;
     const noteId = crypto.randomUUID();
     const result = saveNpcToJournal(dm.data, campaign.id, npc, { npc: noteId }, now, statBlock);
     dm.replace(result.data);

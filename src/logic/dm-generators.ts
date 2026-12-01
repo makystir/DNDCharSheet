@@ -274,7 +274,7 @@ export function saveNpcToJournal(
   npc: GeneratedNpc,
   ids: { npc: string },
   now: number,
-  statBlock?: { name: string; source: string },
+  statBlock?: { name: string; source: string; key?: string },
 ): { data: DmData; title: string } {
   const journal = data.campaigns.find((c) => c.id === campaignId)?.journal ?? [];
   const title = uniqueTitle(journal, npc.name);
@@ -286,6 +286,7 @@ export function saveNpcToJournal(
     body: npcJournalBody(npc, statBlock ? `Stat block: ${statBlock.name} (${statBlock.source}), in the Library.` : ''),
     status: 'open',
     sessionNumber: null,
+    ...(statBlock?.key ? { statBlockKey: statBlock.key } : {}),
     createdAt: now,
     updatedAt: now,
   };

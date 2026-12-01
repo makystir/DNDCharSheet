@@ -145,6 +145,8 @@ export interface DmCombatant {
    * Absent for party members, Custom-tab combatants and saves from before stat blocks were shown in combat.
    */
   libraryKey?: string;
+  /** Journal note (a generated NPC) this combatant was made from. A link for navigation only; absent in older saves. */
+  npcNoteId?: string;
   /** Monster only: make Death Saving Throws at 0 HP instead of dying outright. */
   diesLikeCharacter: boolean;
   notes: string;
@@ -247,6 +249,9 @@ export interface DmNote {
   status: DmQuestStatus;
   /** Sessions only: 1, 2, 3... */
   sessionNumber: number | null;
+  /** NPC notes only: Library key (
+pc:<template id>) of the stat block chosen when the NPC was saved. Absent in older saves. */
+  statBlockKey?: string;
   createdAt: number;
   updatedAt: number;
 }
