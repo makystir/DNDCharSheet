@@ -125,4 +125,26 @@ describe('Prices page', () => {
     expect(within(row).getByText('2800 gp')).toBeInTheDocument();
     expect(within(row).getByText('check source')).toBeInTheDocument();
   });
+
+  it('shows the check-source explanation on hover, tap and keyboard focus, and closes it on Escape', () => {
+    render(<Routed initial="prices" />);
+    search('glamor large');
+    const marker = screen.getByRole('button', { name: 'check source' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.mouseEnter(marker);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('may have an error');
+    fireEvent.mouseLeave(marker);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.click(marker);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('printed');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.focus(marker);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+  });
+
+  it('tells the DM that items with no locale marks are always shown', () => {
+    render(<Routed initial="prices" />);
+    expect(screen.getByTestId('locale-note')).toHaveTextContent('no locale marks are always shown');
+  });
 });

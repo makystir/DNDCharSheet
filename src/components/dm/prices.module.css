@@ -65,8 +65,13 @@
   padding: 1px 6px;
   border-radius: 999px;
   border: 1px solid var(--accent-red);
+  background: transparent;
   color: var(--text-primary);
   cursor: help;
+}
+.localeNote {
+  max-width: 220px;
+  font-size: 0.75rem;
 }
 .cards {
   list-style: none;

@@ -31,6 +31,7 @@ import {
 } from '../../logic/dm-shop-prices';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Card } from '../shared/Card';
+import { Tooltip } from '../shared/Tooltip';
 import { SectionHeader } from '../shared/SectionHeader';
 import styles from './dm.module.css';
 import pr from './prices.module.css';
@@ -58,15 +59,34 @@ function Price({ cell }: { cell: PriceCell | null }) {
 
 function CheckSource({ item }: { item: ShopItem }) {
   const notes = ISSUES_BY_ITEM.get(item.id);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   if (!notes) return null;
-  const title = `Check the source: the printed catalog may have an error here. Shown as printed. ${notes.join(' ')}`;
+  const id = `tooltip-check-${item.id}`;
+  // Opens on hover, focus, click or tap; closes on mouse leave, blur, Escape or a press outside (shared Tooltip).
   return (
-    <span className={pr.check} title={title} aria-label={title} tabIndex={0}>
-      check source
-    </span>
+    <>
+      <button
+        type="button"
+        className={pr.check}
+        aria-describedby={anchorEl ? id : undefined}
+        onMouseEnter={(e) => setAnchorEl(e.currentTarget)}
+        onMouseLeave={() => setAnchorEl(null)}
+        onFocus={(e) => setAnchorEl(e.currentTarget)}
+        onClick={(e) => setAnchorEl(e.currentTarget)}
+      >
+        check source
+      </button>
+      {anchorEl && (
+        <Tooltip anchorEl={anchorEl} title="Check the source" id={id} onClose={() => setAnchorEl(null)}>
+          <p>The printed catalog may have an error here. The price is shown as printed.</p>
+          {notes.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+        </Tooltip>
+      )}
+    </>
   );
 }
-
 function Marks({ item }: { item: ShopItem }) {
   const marks = formatLocaleMarks(item);
   if (marks.length === 0) return null;
@@ -159,15 +179,20 @@ export function PricesPage() {
               ))}
             </select>
           </label>
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>Locale</span>
-            <select className={styles.input} value={locale} onChange={(e) => setLocale(e.target.value as LocaleFilter)}>
-              <option value="">Any locale</option>
-              <option value="rural">Rural</option>
-              <option value="urban">Urban</option>
-              <option value="premium">Premium</option>
-            </select>
-          </label>
+          <div>
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>Locale</span>
+              <select className={styles.input} value={locale} onChange={(e) => setLocale(e.target.value as LocaleFilter)}>
+                <option value="">Any locale</option>
+                <option value="rural">Rural</option>
+                <option value="urban">Urban</option>
+                <option value="premium">Premium</option>
+              </select>
+            </label>
+            <span className={`${styles.muted} ${pr.localeNote}`} data-testid="locale-note">
+              Items with no locale marks are always shown.
+            </span>
+          </div>
           <label className={styles.field}>
             <span className={styles.fieldLabel}>Price tier</span>
             <select className={styles.input} value={tier} onChange={(e) => setTier(e.target.value as TierFilter)}>
