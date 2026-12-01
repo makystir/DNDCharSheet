@@ -30,7 +30,7 @@ import {
   sortByInitiative,
   startEncounter,
 } from '../../logic/dm-encounter';
-import { appendToLatestSession } from '../../logic/dm-journal';
+import { appendToLatestSession, npcNotes } from '../../logic/dm-journal';
 import { encounterTreasureSource, type EncounterCrGroup } from '../../logic/dm-treasure';
 import { canShowStatBlock, resolveCombatantStatBlock } from '../../logic/dm-library';
 import { useUndoToast } from '../../hooks/useUndoToast';
@@ -330,6 +330,7 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
       onNotify={onNotify}
       onRemove={removeWithUndo}
       hasStatBlock={canShowStatBlock(c)}
+      onOpenNpcNotes={c.npcNoteId && campaign.journal.some((n) => n.id === c.npcNoteId) ? () => onOpenJournal(c.npcNoteId) : undefined}
       statBlockOpen={drawerOpen && c.id === shown?.id}
       onToggleStatBlock={() =>
         setStatBlock(drawerOpen && c.id === shown?.id ? null : { encounterId: open.id, id: c.id, follow: sb?.follow ?? running })
@@ -586,6 +587,8 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
           party={campaign.party}
           customMonsters={dm.data.customMonsters}
           presentMemberIds={presentMemberIds}
+          npcs={npcNotes(campaign)}
+          presentNpcIds={open.combatants.flatMap((c) => (c.npcNoteId ? [c.npcNoteId] : []))}
           onAdd={(list, keepOpen) => {
             commit(addCombatants(open, list, dm.data.customMonsters));
             if (!keepOpen) setAdding(false);

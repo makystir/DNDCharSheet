@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DmCombatant, DmCustomMonster, DmPartyMember } from '../../types/dm';
+import type { DmCombatant, DmCustomMonster, DmNote, DmPartyMember } from '../../types/dm';
 import { combatantFromMember, customCombatant, makeCopies, parseCopyCount, MAX_COMBATANTS } from '../../logic/dm-encounter';
 import { xpForCr } from '../../logic/dm-balance';
-import { libraryCombatants, libraryMonsters, notAddableMessage, type LibraryMonster } from '../../logic/dm-library';
+import { combatantFromNpc, libraryCombatants, libraryMonsters, notAddableMessage, type LibraryMonster } from '../../logic/dm-library';
+import { filterNpcNotes } from '../../logic/dm-journal';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -11,7 +12,7 @@ import { MonsterFilterBar, useMonsterFilter } from './MonsterFilterBar';
 import styles from './dm.module.css';
 import enc from './encounter.module.css';
 
-type Tab = 'party' | 'library' | 'custom';
+type Tab = 'party' | 'npcs' | 'library' | 'custom';
 
 interface LibraryEntry {
   key: string;
@@ -26,6 +27,10 @@ export interface AddCombatantsDialogProps {
   customMonsters: DmCustomMonster[];
   /** Party members already in this encounter. */
   presentMemberIds: string[];
+  /** The campaign's saved NPC journal entries (generated NPCs). */
+  npcs?: DmNote[];
+  /** Journal note ids of NPCs already in this encounter. */
+  presentNpcIds?: string[];
   /** keepOpen is true for the library's "Add and keep browsing" button: the caller should not close the dialog. */
   onAdd: (combatants: DmCombatant[], keepOpen?: boolean) => void;
   onClose: () => void;
@@ -61,7 +66,7 @@ function libraryEntries(customMonsters: DmCustomMonster[]): LibraryEntry[] {
 }
 
 /** Adds party members, library creatures, or a custom creature to an encounter. */
-export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, onAdd, onClose }: AddCombatantsDialogProps) {
+export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, npcs = [], presentNpcIds = [], onAdd, onClose }: AddCombatantsDialogProps) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, true);
   useBodyScrollLock(true);
@@ -73,6 +78,12 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, o
   const [group, setGroup] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [custom, setCustom] = useState(CUSTOM_DEFAULTS);
+  const [npcQuery, setNpcQuery] = useState('');
+  const [npcId, setNpcId] = useState<string | null>(null);
+  const [blockQuery, setBlockQuery] = useState('');
+  // '' means no stat block; undefined means untouched, so the one saved with the NPC is used.
+  const [blockKey, setBlockKey] = useState<string | undefined>(undefined);
+  const [npcManual, setNpcManual] = useState({ ac: '', hpMax: '', initiativeMod: '' });
   const [discarding, setDiscarding] = useState(false);
   // Unsaved work: the Custom fields differ from their defaults.
   const dirty = JSON.stringify(custom) !== JSON.stringify(CUSTOM_DEFAULTS);
@@ -98,6 +109,15 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, o
   const shown = matches.slice(0, MAX_SHOWN);
 
   const count = parseCopyCount(qty);
+  const npcMatches = useMemo(() => filterNpcNotes(npcs, npcQuery), [npcs, npcQuery]);
+  const pickedNpc = npcs.find((n) => n.id === npcId);
+  const effectiveBlockKey = blockKey ?? (pickedNpc?.statBlockKey && entries.some((e) => e.key === pickedNpc.statBlockKey) ? pickedNpc.statBlockKey : '');
+  const blockEntry = entries.find((e) => e.key === effectiveBlockKey);
+  const blockOptions = useMemo(() => {
+    const q = blockQuery.trim().toLowerCase();
+    const list = entries.filter((e) => q === '' || e.name.toLowerCase().includes(q)).slice(0, MAX_SHOWN);
+    return blockEntry && !list.some((e) => e.key === blockEntry.key) ? [blockEntry, ...list] : list;
+  }, [entries, blockQuery, blockEntry]);
 
   const submit = (keepOpen = false) => {
     setError(null);
@@ -111,6 +131,26 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, o
         });
       if (made.length === 0) return setError('Pick at least one party member.');
       return onAdd(made);
+    }
+    if (tab === 'npcs') {
+      if (!pickedNpc) return setError('Pick an NPC from the list.');
+      let stats: LibraryMonster | { ac: number; hpMax: number; initiativeMod: number };
+      if (blockEntry) stats = blockEntry.monster;
+      else {
+        const ac = Number(npcManual.ac);
+        const hpMax = Number(npcManual.hpMax);
+        const initiativeMod = Number(npcManual.initiativeMod);
+        if (npcManual.ac.trim() === '' || !Number.isInteger(ac) || ac < 0 || ac > 40) return setError('Armor Class must be a whole number from 0 to 40.');
+        if (npcManual.hpMax.trim() === '' || !Number.isInteger(hpMax) || hpMax < 1) return setError('Hit Points must be a whole number of 1 or more.');
+        if (npcManual.initiativeMod.trim() === '' || !Number.isInteger(initiativeMod)) return setError('Initiative modifier must be a whole number.');
+        stats = { ac, hpMax, initiativeMod };
+      }
+      const made = combatantFromNpc(pickedNpc, stats, newId());
+      if (!made) return setError(notAddableMessage(blockEntry?.name ?? pickedNpc.title));
+      if (blockEntry) recordRecentCreature(blockEntry.key);
+      onAdd([made], keepOpen);
+      if (keepOpen) setAdded(`Added ${pickedNpc.title}.`);
+      return;
     }
     if (tab === 'library') {
       const entry = entries.find((e) => e.key === chosen);
@@ -168,7 +208,7 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, o
         <div ref={ref} className={styles.dialog} onClick={(e) => e.stopPropagation()}>
           <h2 className={styles.dialogTitle}>Add combatants</h2>
           <div className={styles.tabs} role="tablist" aria-label="What to add">
-            {(['party', 'library', 'custom'] as const).map((t) => (
+            {(['party', 'npcs', 'library', 'custom'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -180,7 +220,7 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, o
                   setError(null);
                 }}
               >
-                {t === 'party' ? 'Party' : t === 'library' ? 'Creature library' : 'Custom'}
+                {t === 'party' ? 'Party' : t === 'npcs' ? 'NPCs' : t === 'library' ? 'Creature library' : 'Custom'}
               </button>
             ))}
           </div>
@@ -229,6 +269,104 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, o
             </div>
           )}
 
+          {tab === 'npcs' && (
+            <div className={styles.stack}>
+              {npcs.length === 0 ? (
+                <p className={styles.muted}>
+                  This campaign has no saved NPCs. Generate one on the Generators page and save it to the journal.
+                </p>
+              ) : (
+                <>
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Search NPCs</span>
+                    <input
+                      className={styles.input}
+                      type="search"
+                      value={npcQuery}
+                      placeholder="Name, species or role"
+                      onChange={(e) => setNpcQuery(e.target.value)}
+                    />
+                  </label>
+                  <ul className={enc.pickList} aria-label="NPCs">
+                    {npcMatches.length === 0 && <li className={styles.muted}>No NPC matches that search.</li>}
+                    {npcMatches.slice(0, MAX_SHOWN).map((n) => (
+                      <li key={n.id}>
+                        <label className={enc.pickItem}>
+                          <input
+                            type="radio"
+                            name="npc-note"
+                            checked={npcId === n.id}
+                            onChange={() => {
+                              setNpcId(n.id);
+                              setBlockKey(undefined);
+                              setBlockQuery('');
+                            }}
+                          />
+                          <span>
+                            {n.title}
+                            {presentNpcIds.includes(n.id) && <span className={styles.muted}> (already in this encounter)</span>}
+                            <span className={styles.muted}> · {n.body.split('\n').find((l) => l.trim() !== '') ?? ''}</span>
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  {npcMatches.length > MAX_SHOWN && (
+                    <p className={styles.muted}>
+                      Showing the first {MAX_SHOWN} of {npcMatches.length} matches. Narrow the search to see the rest.
+                    </p>
+                  )}
+                  {pickedNpc && (
+                    <div className={styles.stack}>
+                      <label className={styles.field}>
+                        <span className={styles.fieldLabel}>Find a stat block</span>
+                        <input className={styles.input} type="search" value={blockQuery} onChange={(e) => setBlockQuery(e.target.value)} />
+                      </label>
+                      <label className={styles.field}>
+                        <span className={styles.fieldLabel}>Stat block</span>
+                        <select className={styles.input} value={effectiveBlockKey} onChange={(e) => setBlockKey(e.target.value)}>
+                          <option value="">No stat block (enter AC and HP)</option>
+                          {blockOptions.map((e) => (
+                            <option key={e.key} value={e.key}>
+                              {e.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {blockEntry ? (
+                        <p className={styles.muted}>{blockEntry.detail}</p>
+                      ) : (
+                        <>
+                          <p className={styles.muted}>
+                            DM-entered stats: these numbers are yours, not from a book. With no stat block the NPC has no XP value and is not counted in the encounter XP.
+                          </p>
+                          <div className={styles.formGrid}>
+                            <label className={styles.field}>
+                              <span className={styles.fieldLabel}>Armor Class (DM-entered)</span>
+                              <input className={styles.input} type="number" value={npcManual.ac} onChange={(e) => setNpcManual((m) => ({ ...m, ac: e.target.value }))} />
+                            </label>
+                            <label className={styles.field}>
+                              <span className={styles.fieldLabel}>Hit Points (DM-entered)</span>
+                              <input className={styles.input} type="number" value={npcManual.hpMax} onChange={(e) => setNpcManual((m) => ({ ...m, hpMax: e.target.value }))} />
+                            </label>
+                            <label className={styles.field}>
+                              <span className={styles.fieldLabel}>Initiative modifier (DM-entered)</span>
+                              <input className={styles.input} type="number" value={npcManual.initiativeMod} onChange={(e) => setNpcManual((m) => ({ ...m, initiativeMod: e.target.value }))} />
+                            </label>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {added && (
+                    <p className={styles.muted} role="status">
+                      {added}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {tab === 'library' && (
             <div className={styles.stack}>
               <div className={styles.row}>
@@ -319,7 +457,7 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, o
             <button type="button" className={styles.btn} onClick={onClose}>
               Cancel
             </button>
-            {tab === 'library' && (
+            {(tab === 'library' || tab === 'npcs') && (
               <button type="button" className={styles.btn} onClick={() => submit(true)}>
                 Add and keep browsing
               </button>

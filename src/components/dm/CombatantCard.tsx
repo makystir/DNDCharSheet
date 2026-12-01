@@ -49,6 +49,8 @@ interface CombatantCardProps {
   hasStatBlock?: boolean;
   statBlockOpen?: boolean;
   onToggleStatBlock?: () => void;
+  /** Open the journal note of the generated NPC this combatant came from. Absent when it has none or the note is gone. */
+  onOpenNpcNotes?: () => void;
 }
 
 /** Why a concentration DC is what it is (PHB 2024 "Concentration"). */
@@ -76,6 +78,7 @@ export function CombatantCard({
   hasStatBlock = false,
   statBlockOpen = false,
   onToggleStatBlock,
+  onOpenNpcNotes,
 }: CombatantCardProps) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
@@ -207,6 +210,11 @@ export function CombatantCard({
               onClick={onToggleStatBlock}
             >
               Stat block
+            </button>
+          )}
+          {onOpenNpcNotes && (
+            <button type="button" className={styles.btn} aria-label={`Open NPC notes for ${c.name}`} onClick={onOpenNpcNotes}>
+              Open NPC notes
             </button>
           )}
           {isActive && <span className={enc.turnTag}>Turn</span>}
