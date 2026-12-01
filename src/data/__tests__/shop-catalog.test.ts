@@ -126,9 +126,9 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
   it('resolves every source issue as corrected, flagged or accepted (77 = 76 recorded + 1 found in the second pass)', () => {
     const count = (r: string) => SOURCE_ISSUES.filter((i) => i.resolution === r).length;
     expect(SOURCE_ISSUES).toHaveLength(77);
-    expect(count('corrected')).toBe(19);
+    expect(count('corrected')).toBe(17);
     expect(count('flagged')).toBe(10);
-    expect(count('accepted')).toBe(48);
+    expect(count('accepted')).toBe(50);
     for (const i of SOURCE_ISSUES) {
       expect(i.resolutionNote.length, i.item).toBeGreaterThan(10);
       if (i.resolution === 'corrected') expect(i.corrected, i.item).toBeDefined();
@@ -177,6 +177,17 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
       }
     }
     expect(REFERENCE_TABLES.flatMap((r) => r.corrections ?? []).map((x) => x.corrected).sort()).toEqual(['Less than twenty 10gp gemstones,', 'Telekinesis']);
+  });
+  it('records the printed text of corrected rows exactly and leaves no-op rows as accepted', () => {
+    const tk = SOURCE_ISSUES.find((i) => i.printed === 'Telekenisis')!;
+    expect(tk.resolution).toBe('corrected');
+    expect(tk.corrected).toBe('Telekinesis');
+    const boots = SOURCE_ISSUES.filter((i) => i.itemId === 'custom-armor-parts-custom-armor-parts-boots');
+    expect(boots.filter((i) => i.resolution === 'corrected').map((i) => i.field)).toEqual(['row']);
+    expect(boots.filter((i) => i.resolution === 'accepted').map((i) => i.field).sort()).toEqual(['cheap', 'expensive']);
+    const b = SHOP_ITEMS.find((i) => i.id === 'custom-armor-parts-custom-armor-parts-boots')!;
+    expect(b.cheap?.original).toBeUndefined();
+    expect(b.expensive?.original).toBeUndefined();
   });
   it('keeps flagged issues as printed', () => {
     const small = SHOP_ITEMS.find((i) => i.id === 'tattoo-shop-specialty-inks-price-per-size-beastial-ink-small')!;
