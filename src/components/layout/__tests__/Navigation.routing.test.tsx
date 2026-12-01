@@ -279,11 +279,11 @@ describe('Conditional, level-gated Spells tab', () => {
   async function setLevelOnAdvancement(level: number) {
     fireEvent.click(navButton('Advancement'));
     const current = () => Number(screen.getByTestId('adv-level').textContent);
-    await screen.findByTestId('adv-level');
+    await screen.findByTestId('adv-level', undefined, { timeout: 10000 });
     for (let step = 0; step < 20 && current() < level; step++) {
       const before = current();
       fireEvent.click(screen.getByRole('button', { name: 'Level up (fixed HP)' }));
-      await waitFor(() => expect(current()).toBe(before + 1));
+      await waitFor(() => expect(current()).toBe(before + 1), { timeout: 10000 });
     }
     expect(current()).toBe(level);
   }
@@ -311,9 +311,9 @@ describe('Conditional, level-gated Spells tab', () => {
     // Choose Eldritch Knight (the subclass select appears at level 3).
     fireEvent.click(navButton('Character'));
     fireEvent.click(screen.getByRole('tab', { name: 'Class & Features' }));
-    const subclass = await screen.findByRole('combobox', { name: 'Subclass' });
+    const subclass = await screen.findByRole('combobox', { name: 'Subclass' }, { timeout: 10000 });
     fireEvent.change(subclass, { target: { value: 'eldritchKnight' } });
-    expect(await screen.findByRole('button', { name: 'Spells' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Spells' }, { timeout: 10000 })).toBeInTheDocument();
   });
 
   it('deep link to #spells as a non-caster falls back to Character', async () => {
@@ -337,8 +337,8 @@ describe('Conditional, level-gated Spells tab', () => {
     // Drive to #spells via an external hash change (deep link / back-forward).
     history.replaceState(null, '', '#spells');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
-    await screen.findByText('Spell Save DC');
-    expect(window.location.hash).toBe('#spells');
+    await screen.findByText('Spell Save DC', undefined, { timeout: 10000 });
+    await waitFor(() => expect(window.location.hash).toBe('#spells'));
 
     // Switch to a non-caster class. The Class combobox lives on the Character
     // page; selecting it there changes the stored character. Because the guard
@@ -373,14 +373,14 @@ describe('Conditional, level-gated Spells tab', () => {
     await setLevelOnAdvancement(3);
     fireEvent.click(navButton('Character'));
     fireEvent.click(screen.getByRole('tab', { name: 'Class & Features' }));
-    const subclass = await screen.findByRole('combobox', { name: 'Subclass' });
+    const subclass = await screen.findByRole('combobox', { name: 'Subclass' }, { timeout: 10000 });
     fireEvent.change(subclass, { target: { value: 'eldritchKnight' } });
     const spellsTab = await screen.findByRole('button', { name: 'Spells' });
 
     // Go to #spells, then change the subclass to the non-casting Champion.
     fireEvent.click(spellsTab);
-    await screen.findByText('Spell Save DC');
-    expect(window.location.hash).toBe('#spells');
+    await screen.findByText('Spell Save DC', undefined, { timeout: 10000 });
+    await waitFor(() => expect(window.location.hash).toBe('#spells'));
 
     fireEvent.click(navButton('Character'));
     const subclass2 = await screen.findByRole('combobox', { name: 'Subclass' });
@@ -404,7 +404,7 @@ describe('Conditional, level-gated Spells tab', () => {
     await selectClass('cleric');
     await screen.findByRole('button', { name: 'Spells' });
     fireEvent.keyDown(document.body, { key: '4' });
-    await screen.findByText('Spell Save DC');
+    await screen.findByText('Spell Save DC', undefined, { timeout: 10000 });
     expect(navButton('Spells')).toHaveAttribute('aria-current', 'page');
   });
 });

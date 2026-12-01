@@ -22,6 +22,14 @@ describe('derived totals survive the page split', () => {
     // Overview vitals strip: AC, HP, Initiative, Speed, Passive Perception,
     // Proficiency Bonus, Darkvision and Hit Dice.
     render(<CharacterPage character={character} onChange={vi.fn()} subTab="identity" />);
+    // Read the trigger names once: ~45 getByRole lookups each recompute the
+    // accessible tree and exceeded the test timeout under parallel load.
+    const names = screen
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '');
+    const expectButton = (name: RegExp) => {
+      expect(names.filter((n) => name.test(n)).length, String(name)).toBe(1);
+    };
     for (const name of [
       /^Armor Class:/,
       /Hit Point Maximum/,
@@ -34,28 +42,19 @@ describe('derived totals survive the page split', () => {
       // The Rest card under the vitals.
       /^Hit Dice total/,
     ]) {
-      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+      expectButton(name);
     }
-
     // Same Overview, its Abilities, Saves & Skills card: ability modifiers and
     // scores + every saving throw + every skill check.
     for (const ability of ABILITIES) {
-      expect(
-        screen.getByRole('button', { name: new RegExp(`${ABILITY_NAMES[ability]} Modifier`) }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: new RegExp(`${ABILITY_NAMES[ability]} Score`) }),
-      ).toBeInTheDocument();
+      expectButton(new RegExp(`${ABILITY_NAMES[ability]} Modifier`));
+      expectButton(new RegExp(`${ABILITY_NAMES[ability]} Score`));
     }
     for (const ability of ABILITIES) {
-      expect(
-        screen.getByRole('button', { name: new RegExp(`${ABILITY_NAMES[ability]} Save`) }),
-      ).toBeInTheDocument();
+      expectButton(new RegExp(`${ABILITY_NAMES[ability]} Save`));
     }
     for (const skill of SKILLS) {
-      expect(
-        screen.getByRole('button', { name: new RegExp(`${skill.name} Check`) }),
-      ).toBeInTheDocument();
+      expectButton(new RegExp(`${skill.name} Check`));
     }
     cleanup();
 

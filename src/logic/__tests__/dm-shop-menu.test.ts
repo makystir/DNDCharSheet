@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { ATTRIBUTION, SHOP_ITEMS, type ShopItem } from '../../data/shop-catalog';
 import { SHOP_TYPES } from '../../data/dm-flavor-tables';
 import { LIMITED_STOCK_WEIGHT, MENU_SIZE, MENU_SOURCES, TAVERN_SOURCE, THEMES, type MenuLocale, type MenuTier } from '../../data/shop-menu-kinds';
@@ -203,6 +203,8 @@ describe('T3 locale and tier filtering', () => {
 
 describe('T3b price-range guarantee', () => {
   it('only ever shows the item own printed cell for the tier', () => {
+    // Collect violations and assert once: a per-item expect() over ~100k items is what made this slow.
+    const bad: string[] = [];
     for (let seed = 1; seed <= 40; seed++) {
       for (const kind of KINDS) {
         for (const locale of LOCALES) {
@@ -210,21 +212,20 @@ describe('T3b price-range guarantee', () => {
             const m = generateShopMenu(createSeededRng(seed), kind, opts(locale, tier));
             for (const i of itemsOf(m)) {
               const shown = tierPrice(i, tier)!;
-              expect(shown).toBe(i[tier]);
-              expect([i.cheap, i.normal, i.expensive]).toContain(shown);
+              const where = `////`;
+              if (shown !== i[tier]) bad.push(`not own cell: ${where}`);
+              if (![i.cheap, i.normal, i.expensive].includes(shown)) bad.push(`not a printed cell: ${where}`);
               if (i.cheap?.cp !== undefined && i.normal?.cp !== undefined && i.expensive?.cp !== undefined && shown.cp !== undefined) {
-                expect(i.cheap.cp).toBeLessThanOrEqual(shown.cp);
-                expect(shown.cp).toBeLessThanOrEqual(i.expensive.cp);
+                if (!(i.cheap.cp <= shown.cp && shown.cp <= i.expensive.cp)) bad.push(`out of range: ${where}`);
               }
-              expect(shown.text).not.toMatch(/NaN/);
+              if (/NaN/.test(shown.text)) bad.push(`NaN: ${where}`);
             }
           }
         }
       }
     }
-  });
-
-  it('shows the corrected text and keeps the printed text reachable', () => {
+    expect(bad.slice(0, 10)).toEqual([]);
+  });  it('shows the corrected text and keeps the printed text reachable', () => {
     const stabling = item('transportation-tack-drawn-vehicles-stabling-per-day');
     expect(tierPrice(stabling, 'cheap')).toMatchObject({ text: '3 sp', original: '3 gp' });
   });
