@@ -81,6 +81,8 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
   const [xpSharers, setXpSharers] = useState<number | undefined>(undefined);
   // A journal note to open selected, handed over by the page that just created it.
   const [journalNoteId, setJournalNoteId] = useState<string | undefined>(undefined);
+  // A Library entry to open selected, handed over by a stat block link on the Generators page.
+  const [libraryKey, setLibraryKey] = useState<string | undefined>(undefined);
   const go = useCallback(
     (target: DmPage) => {
       setXpEncounterId(undefined);
@@ -88,6 +90,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       setTreasureEncounterId(undefined);
       setXpSharers(undefined);
       setJournalNoteId(undefined);
+      setLibraryKey(undefined);
       onNavigate(target);
     },
     [onNavigate],
@@ -106,6 +109,10 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
   const openJournal: OpenJournal = (noteId) => {
     setJournalNoteId(noteId);
     onNavigate('journal');
+  };
+  const openLibrary = (key: string) => {
+    setLibraryKey(key);
+    onNavigate('library');
   };
   // Number-key shortcuts, ignored while typing in a form field.
   useEffect(() => {
@@ -197,10 +204,10 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
           <PartyPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} />
         )}
         {page === 'encounter' && <EncounterPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenPartyXp={openPartyXp} onOpenTreasure={openTreasure} onOpenJournal={openJournal} />}
-        {page === 'library' && <LibraryPage dm={dm} onNotify={notify} onOpenEncounter={() => onNavigate('encounter')} />}
+        {page === 'library' && <LibraryPage dm={dm} onNotify={notify} onOpenEncounter={() => onNavigate('encounter')} initialKey={libraryKey} />}
         {page === 'journal' && <JournalPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} initialNoteId={journalNoteId} />}
         {page === 'generators' && (
-          <GeneratorsPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenJournal={openJournal} />
+          <GeneratorsPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenJournal={openJournal} onOpenLibrary={openLibrary} />
         )}
         {page === 'treasure' && <TreasurePage dm={dm} onNotify={notify} onOpenJournal={() => openJournal()} encounterCrs={treasureCrs} onRolled={treasureEncounterId ? () => { const eid = treasureEncounterId; const cid = activeCampaign(dm.data)?.id; if (cid) dm.update((d) => markAfterCombat(d, cid, eid, { treasureRolled: true }, Date.now())); } : undefined} />}
         {page === 'prices' && <PricesPage />}

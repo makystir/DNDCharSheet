@@ -34,6 +34,8 @@ interface LibraryPageProps {
   dm: DmApi;
   onNotify: (text: string) => void;
   onOpenEncounter: () => void;
+  /** A Library key to open selected, handed over by the page that linked here. */
+  initialKey?: string;
 }
 
 const ORIGIN_LABEL: Record<LibraryOrigin, string> = {
@@ -70,10 +72,10 @@ function EncounterSummaryLine({
 }
 
 /** Search the creatures, read a stat block, copy one into your own monsters, or send it into an encounter. */
-export function LibraryPage({ dm, onNotify, onOpenEncounter }: LibraryPageProps) {
+export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: LibraryPageProps) {
   const campaign = activeCampaign(dm.data);
   const [origin, setOrigin] = useState<LibraryOrigin | ''>('');
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(initialKey ?? null);
   const [editing, setEditing] = useState<{ monster: DmCustomMonster; isNew: boolean } | null>(null);
   const [deleting, setDeleting] = useState<LibraryMonster | null>(null);
   const [encounterId, setEncounterId] = useState('');

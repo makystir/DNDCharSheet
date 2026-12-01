@@ -20,6 +20,8 @@ interface NpcStatBlockRowProps {
   label?: string;
   /** Replaces the basis line (for example when the block is already saved on the note). */
   note?: string;
+  /** Opens the Library page on this block. Left out where there is no route to the Library. */
+  onOpenLibrary?: (key: string) => void;
 }
 
 /**
@@ -27,7 +29,7 @@ interface NpcStatBlockRowProps {
  * entry, nothing computed), why it was suggested, a select to pick another Monster Manual block,
  * and the full block on demand. Monster Manual 2024 Appendix B; DMG 2024 "Nonplayer Characters".
  */
-export function NpcStatBlockRow({ suggestion, value, onChange, label = 'Use as a stat block', note }: NpcStatBlockRowProps) {
+export function NpcStatBlockRow({ suggestion, value, onChange, label = 'Use as a stat block', note, onOpenLibrary }: NpcStatBlockRowProps) {
   const [open, setOpen] = useState(false);
   const monsters = useMemo(() => builtInMonsters(), []);
   const monster = monsters.find((m) => m.key === `npc:${value}`);
@@ -64,6 +66,11 @@ export function NpcStatBlockRow({ suggestion, value, onChange, label = 'Use as a
         {monster && (
           <button type="button" className={styles.btn} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? 'Hide full stat block' : 'Full stat block'}
+          </button>
+        )}
+        {monster && onOpenLibrary && (
+          <button type="button" className={styles.btn} onClick={() => onOpenLibrary(monster.key)}>
+            Open in Library
           </button>
         )}
       </div>

@@ -55,6 +55,8 @@ interface GeneratorsPageProps {
   onNotify: (text: string) => void;
   onOpenCampaign: () => void;
   onOpenJournal: OpenJournal;
+  /** Opens the Library page on a stat block (a Library key such as npc:guard). */
+  onOpenLibrary?: (key: string) => void;
 }
 
 /** A generated NPC, and the journal note it was saved as (cleared when the NPC changes). */
@@ -179,7 +181,7 @@ function statBlockChoice(npc: GeneratedNpc, override: string | undefined) {
   return { suggestion, templateId: template ? templateId : '', ref };
 }
 /** Quick NPC: pick what you know, leave the rest random, roll parts again, save to the journal. */
-function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }: Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<NpcResult>) {
+function NpcGenerator({ dm, onNotify, onOpenJournal, onOpenLibrary, result: current, onResult }: Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<NpcResult>) {
   const campaign = activeCampaign(dm.data);
   const [species, setSpecies] = useState<SpeciesId | ''>('');
   const [gender, setGender] = useState<NameGender | ''>('');
@@ -300,7 +302,7 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }
           onReroll={(part) => onResult({ npc: rerollNpcPart(createDefaultRng(), npc, part), statBlock: current?.statBlock })}
           footer={
             // A different stat block is a change to the NPC, so it clears savedId like the other edits.
-            <NpcStatBlockRow suggestion={choice.suggestion} value={choice.templateId} onChange={(id) => onResult({ npc, statBlock: id })} />
+            <NpcStatBlockRow suggestion={choice.suggestion} value={choice.templateId} onChange={(id) => onResult({ npc, statBlock: id })} onOpenLibrary={onOpenLibrary} />
           }
         />
       )}
@@ -313,7 +315,7 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }
 }
 
 /** A tavern or a shop: a name and an owner, saved to the journal as two linked entries, with a priced menu. */
-function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, onResult }: { kind: 'tavern' | 'shop' } & Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<PlaceResult>) {
+function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, result: current, onResult }: { kind: 'tavern' | 'shop' } & Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<PlaceResult>) {
   const campaign = activeCampaign(dm.data);
   const [trade, setTrade] = useState(current?.trade ?? SHOP_TYPES[0].id);
   // 'original' uses this app's word lists; 'dmg' uses the DMG 2024 p.94 tables.
@@ -542,6 +544,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
                   suggestion={ownerChoice.suggestion}
                   value={ownerChoice.templateId}
                   label="Owner's stat block"
+                  onOpenLibrary={onOpenLibrary}
                   onChange={(id) => onResult({ ...current, ownerStatBlock: id, savedId: undefined })}
                 />
               )
@@ -562,7 +565,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
   );
 }
 /** Tools for improvising: an NPC, a tavern, a shop, and the Dungeon Master's Guide 2024 tables. */
-export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal }: GeneratorsPageProps) {
+export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, onOpenLibrary }: GeneratorsPageProps) {
   const [tab, setTab] = useState<Tab>('npc');
   // Each generator's last result lives here, so it survives switching tabs (and its saved-note id travels with it).
   const [npcResult, setNpcResult] = useState<NpcResult | null>(null);
@@ -604,12 +607,12 @@ export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal }: 
           ))}
         </div>
         <div style={{ marginTop: 16 }}>
-          {tab === 'npc' && <NpcGenerator dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} result={npcResult} onResult={setNpcResult} />}
+          {tab === 'npc' && <NpcGenerator dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={npcResult} onResult={setNpcResult} />}
           {tab === 'tavern' && (
-            <PlaceGenerator key="tavern" kind="tavern" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} result={placeResults.tavern ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, tavern: r ?? undefined }))} />
+            <PlaceGenerator key="tavern" kind="tavern" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={placeResults.tavern ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, tavern: r ?? undefined }))} />
           )}
           {tab === 'shop' && (
-            <PlaceGenerator key="shop" kind="shop" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} result={placeResults.shop ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, shop: r ?? undefined }))} />
+            <PlaceGenerator key="shop" kind="shop" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={placeResults.shop ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, shop: r ?? undefined }))} />
           )}
           {tab !== 'npc' && tab !== 'tavern' && tab !== 'shop' && (
             <DmgGenerator

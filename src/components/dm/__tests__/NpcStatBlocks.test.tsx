@@ -51,6 +51,14 @@ describe('stat block on a generated NPC', () => {
     expect(within(row).getByRole('article', { name: 'Guard stat block' })).toBeInTheDocument();
   });
 
+  it('opens the Library on the suggested block from the NPC card', () => {
+    seed();
+    render(<Routed initial="generators" />);
+    const row = generate('Town guard');
+    fireEvent.click(within(row).getByRole('button', { name: 'Open in Library' }));
+    expect(screen.getByRole('heading', { name: 'Creature library' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Guard stat block' })).toBeInTheDocument();
+  });
   it('flags the Commoner default when nothing fits', () => {
     seed();
     render(<Routed initial="generators" />);
