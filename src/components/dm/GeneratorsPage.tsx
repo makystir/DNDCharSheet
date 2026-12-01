@@ -5,6 +5,8 @@ import { CLASS_LIST, type ClassId } from '../../data/classes';
 import { getSpecies, type SpeciesId } from '../../data/species';
 import { NPC_TEMPLATE_LIST } from '../../data/npc-templates';
 import { SHOP_TYPES } from '../../data/dm-flavor-tables';
+import { THEMES, type MenuLocale, type MenuTier } from '../../data/shop-menu-kinds';
+import type { ShopId } from '../../data/shop-catalog';
 import type { NameGender } from '../../data/name-tables';
 import type { DmApi, OpenJournal } from './dmApi';
 import { activeCampaign } from '../../logic/dm-campaign';
@@ -27,10 +29,21 @@ import {
   type GeneratedNpc,
   type NpcPart,
 } from '../../logic/dm-generators';
+import {
+  generateShopMenu,
+  kindForDmgType,
+  menuSourceFor,
+  menuText,
+  noMenu,
+  replaceMenuItem,
+  resolveShopChoices,
+  type ShopMenu,
+} from '../../logic/dm-shop-menu';
 import { clockNow } from '../../logic/dm-mode';
 import { createDefaultRng } from '../../logic/random';
 import { Card } from '../shared/Card';
 import { DmgGenerator, type DmgResult } from './DmgGenerator';
+import { ShopMenuView } from './ShopMenuView';
 import type { DmgGeneratorId } from '../../logic/dmg-generators';
 import { SectionHeader } from '../shared/SectionHeader';
 import styles from './dm.module.css';
@@ -55,7 +68,19 @@ interface PlaceResult {
   savedId?: string;
   /** The options in force when it was rolled, restored into the selects after a tab switch. */
   source: 'original' | 'dmg';
+  /** The Kind of shop select value, which may be 'random'. */
   trade: string;
+  /** The resolved kind: a SHOP_TYPES id, 'tavern', or '' for a DMG type with no catalog shop. */
+  kindId: string;
+  menu: ShopMenu;
+  /** The Locale, Price tier and Theme select values in force, restored after a tab switch. */
+  choice: MenuChoice;
+}
+
+interface MenuChoice {
+  locale: MenuLocale | 'random';
+  tier: MenuTier | 'random';
+  theme: ShopId | '';
 }
 
 type ResultProps<T> = { result: T | null; onResult: (r: T | null) => void };
@@ -279,61 +304,119 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, result: current, onResult }
   );
 }
 
-/** A tavern or a shop: a name and an owner, saved to the journal as two linked entries. */
+/** A tavern or a shop: a name and an owner, saved to the journal as two linked entries, with a priced menu. */
 function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, onResult }: { kind: 'tavern' | 'shop' } & Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<PlaceResult>) {
   const campaign = activeCampaign(dm.data);
   const [trade, setTrade] = useState(current?.trade ?? SHOP_TYPES[0].id);
   // 'original' uses this app's word lists; 'dmg' uses the DMG 2024 p.94 tables.
   const [source, setSource] = useState<'original' | 'dmg'>(current?.source ?? 'original');
+  const [locale, setLocale] = useState<MenuChoice['locale']>(current?.choice.locale ?? 'urban');
+  const [tier, setTier] = useState<MenuChoice['tier']>(current?.choice.tier ?? 'normal');
+  const [theme, setTheme] = useState<MenuChoice['theme']>(current?.choice.theme ?? '');
   const place = current?.place ?? null;
   const dmg = source === 'dmg';
-  const withOpts = (r: Omit<PlaceResult, 'source' | 'trade'>): PlaceResult => ({ ...r, source, trade });
+  const choice: MenuChoice = { locale, tier, theme };
+  const withOpts = (r: Pick<PlaceResult, 'place' | 'kindId' | 'menu'>): PlaceResult => ({ ...r, source, trade, choice });
+  const showTheme = kind === 'shop' && !dmg && (trade === 'random' || !!menuSourceFor(trade)?.themeable);
 
   const rollOwner = (role: string) => generateNpc(createDefaultRng(), { role: role.toLowerCase() });
   const ownerRole = (tradeLabel: string) => (kind === 'tavern' ? 'innkeeper' : tradeLabel);
+  /** The trade as read on screen: the DMG type text, or the label of the resolved kind. */
+  const tradeLabel = (dmgType: string | undefined, kindId: string) => dmgType ?? shopTypeById(kindId).label;
 
   /** Names a place for an owner. A DMG shop name is built from the rolled DMG shop type. */
-  const build = (owner: GeneratedNpc, dmgType?: string) => {
+  const build = (owner: GeneratedNpc, dmgType: string | undefined, kindId: string) => {
     const rng = createDefaultRng();
     if (kind === 'tavern') return { owner, name: dmg ? generateDmgTavernName(rng) : generateTavernName(rng) };
     if (dmg) return { owner, dmgType, name: dmgShopName(dmgType ?? '', firstName(owner.name)) };
-    return { owner, name: generateShopName(rng, trade, firstName(owner.name)) };
+    return { owner, name: generateShopName(rng, kindId, firstName(owner.name)) };
+  };
+
+  /** Rolls Random choices and builds the menu. A DMG type with no catalog shop gets no menu and no draws. */
+  const rollMenu = (dmgType: string | undefined): { kindId: string; menu: ShopMenu } => {
+    const rng = createDefaultRng();
+    if (kind === 'shop' && dmg) {
+      const mapped = kindForDmgType(dmgType ?? '');
+      if (!mapped) return { kindId: '', menu: noMenu('') };
+      const { kindId, options } = resolveShopChoices(rng, mapped.kind, choice);
+      return { kindId, menu: generateShopMenu(rng, kindId, options, { nearest: mapped.nearest }) };
+    }
+    const { kindId, options } = resolveShopChoices(rng, kind === 'tavern' ? 'tavern' : trade, choice);
+    return { kindId, menu: generateShopMenu(rng, kindId, options) };
   };
 
   const roll = () => {
     const dmgType = kind === 'shop' && dmg ? rollDmgShopType(createDefaultRng()) : undefined;
-    onResult(withOpts({ place: build(rollOwner(ownerRole(dmgType ?? shopTypeById(trade).label)), dmgType) }));
+    const { kindId, menu } = rollMenu(dmgType);
+    onResult(withOpts({ place: build(rollOwner(ownerRole(tradeLabel(dmgType, kindId))), dmgType, kindId), kindId, menu }));
   };
 
   const newName = () => {
-    if (!place) return;
-    const dmgType = kind === 'shop' && dmg ? rollDmgShopType(createDefaultRng()) : undefined;
-    onResult(withOpts({ place: build(place.owner, dmgType) }));
+    if (!place || !current) return;
+    if (kind === 'shop' && dmg) {
+      // A new DMG type is a new kind of shop, so the menu is rebuilt for it.
+      const dmgType = rollDmgShopType(createDefaultRng());
+      const { kindId, menu } = rollMenu(dmgType);
+      onResult(withOpts({ place: build(place.owner, dmgType, kindId), kindId, menu }));
+      return;
+    }
+    onResult(withOpts({ place: build(place.owner, undefined, current.kindId), kindId: current.kindId, menu: current.menu }));
   };
 
   const newOwner = () => {
-    const owner = rollOwner(ownerRole(place?.dmgType ?? shopTypeById(trade).label));
-    if (!place) return;
-    onResult(withOpts({ place: kind === 'tavern' ? { ...place, owner } : build(owner, place.dmgType) }));
+    if (!place || !current) return;
+    const owner = rollOwner(ownerRole(tradeLabel(place.dmgType, current.kindId)));
+    onResult(
+      withOpts({
+        place: kind === 'tavern' ? { ...place, owner } : build(owner, place.dmgType, current.kindId),
+        kindId: current.kindId,
+        menu: current.menu,
+      }),
+    );
+  };
+
+  /** Any change to the menu clears savedId, like the other edits on this page. */
+  const setMenu = (menu: ShopMenu) => {
+    if (!current) return;
+    onResult({ ...current, menu, choice, savedId: undefined });
+  };
+
+  const newMenu = () => {
+    if (!current) return;
+    const rng = createDefaultRng();
+    const { options } = resolveShopChoices(rng, current.kindId, choice);
+    const nearest = kind === 'shop' && current.place.dmgType ? kindForDmgType(current.place.dmgType)?.nearest : undefined;
+    setMenu(generateShopMenu(rng, current.kindId, options, { nearest }));
+  };
+
+  const copyMenu = async () => {
+    if (!place || !current) return;
+    onNotify((await copyText(menuText(current.menu, place.name))) ? 'Copied.' : 'Could not copy. Select the text instead.');
   };
 
   const save = () => {
-    if (!place || !campaign) return;
+    if (!place || !campaign || !current) return;
     const now = clockNow();
     const placeId = crypto.randomUUID();
     const result = savePlaceWithOwner(
       dm.data,
       campaign.id,
-      { kind, name: place.name, trade: kind === 'shop' ? (place.dmgType ?? shopTypeById(trade).label) : undefined },
+      {
+        kind,
+        name: place.name,
+        trade: kind === 'shop' ? tradeLabel(place.dmgType, current.kindId) : undefined,
+        menuText: current.menu.entries.length > 0 ? menuText(current.menu, place.name) : undefined,
+      },
       place.owner,
       { place: placeId, owner: crypto.randomUUID() },
       now,
     );
     dm.replace(result.data);
-    onResult({ place, savedId: placeId, source: current?.source ?? source, trade: current?.trade ?? trade });
+    onResult({ ...current, savedId: placeId, source: current.source, trade: current.trade });
     onNotify(`${result.placeTitle} and its owner ${result.ownerTitle} saved to the journal.`);
   };
 
+  const hasMenu = !!current && current.menu.empty !== 'no-catalog-shop';
   return (
     <div className={styles.stack}>
       <label className={styles.field} style={{ flex: '0 1 260px' }}>
@@ -347,6 +430,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
         <label className={styles.field} style={{ flex: '0 1 260px' }}>
           <span className={styles.fieldLabel}>Kind of shop</span>
           <select className={styles.input} value={trade} onChange={(e) => setTrade(e.target.value)}>
+            <option value="random">Random</option>
             {SHOP_TYPES.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
@@ -355,11 +439,44 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
           </select>
         </label>
       )}
+      <div className={styles.formGrid}>
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>Locale</span>
+          <select className={styles.input} value={locale} onChange={(e) => setLocale(e.target.value as MenuChoice['locale'])}>
+            <option value="rural">Rural</option>
+            <option value="urban">Urban</option>
+            <option value="premium">Premium</option>
+            <option value="random">Random</option>
+          </select>
+        </label>
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>Price tier</span>
+          <select className={styles.input} value={tier} onChange={(e) => setTier(e.target.value as MenuChoice['tier'])}>
+            <option value="cheap">Cheap</option>
+            <option value="normal">Normal</option>
+            <option value="expensive">Expensive</option>
+            <option value="random">Random</option>
+          </select>
+        </label>
+        {showTheme && (
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>Theme</span>
+            <select className={styles.input} value={theme} onChange={(e) => setTheme(e.target.value as MenuChoice['theme'])}>
+              <option value="">None</option>
+              {THEMES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       <div className={styles.row}>
         <button type="button" className={styles.btnPrimary} onClick={roll}>
           {kind === 'tavern' ? 'Generate tavern' : 'Generate shop'}
         </button>
-        {place && (
+        {place && current && (
           <>
             <button type="button" className={styles.btn} onClick={newName}>
               New name
@@ -367,11 +484,21 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
             <button type="button" className={styles.btn} onClick={newOwner}>
               New owner
             </button>
-            <button type="button" className={styles.btn} onClick={save} disabled={!campaign || !!current?.savedId}>
-              {current?.savedId ? 'Saved' : 'Save to journal'}
+            {hasMenu && (
+              <button type="button" className={styles.btn} onClick={newMenu}>
+                New menu
+              </button>
+            )}
+            {current.menu.entries.length > 0 && (
+              <button type="button" className={styles.btn} onClick={copyMenu}>
+                Copy menu
+              </button>
+            )}
+            <button type="button" className={styles.btn} onClick={save} disabled={!campaign || !!current.savedId}>
+              {current.savedId ? 'Saved' : 'Save to journal'}
             </button>
             {campaign && (
-              <button type="button" className={styles.btn} onClick={() => onOpenJournal(current?.savedId)}>
+              <button type="button" className={styles.btn} onClick={() => onOpenJournal(current.savedId)}>
                 Open journal
               </button>
             )}
@@ -379,17 +506,24 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
         )}
         {place && !campaign && <span className={styles.muted}>Create a campaign to save to its journal.</span>}
       </div>
-      {place && (
+      {place && current && (
         <div className={gen.npc} aria-label={kind === 'tavern' ? 'Generated tavern' : 'Generated shop'}>
           <h3 className={gen.headline} data-testid="place-name">
             {place.name}
           </h3>
           <span className={styles.muted}>
-            {kind === 'tavern' ? 'A tavern' : `A ${(place.dmgType ?? shopTypeById(trade).label).toLowerCase()}`}, owned by {npcHeadline(place.owner)}.
+            {kind === 'tavern' ? 'A tavern' : `A ${tradeLabel(place.dmgType, current.kindId).toLowerCase()}`}, owned by {npcHeadline(place.owner)}.
           </span>
           <NpcCard
             npc={place.owner}
-            onReroll={(part) => onResult(withOpts({ place: { ...place, owner: rerollNpcPart(createDefaultRng(), place.owner, part) } }))}
+            onReroll={(part) =>
+              onResult(withOpts({ place: { ...place, owner: rerollNpcPart(createDefaultRng(), place.owner, part) }, kindId: current.kindId, menu: current.menu }))
+            }
+          />
+          <ShopMenuView
+            menu={current.menu}
+            noMenuText={place.dmgType && current.kindId === '' ? `The catalog has no shop like a ${place.dmgType.toLowerCase()}, so there is no price menu.` : undefined}
+            onReplace={(itemId) => setMenu(replaceMenuItem(createDefaultRng(), current.menu, itemId))}
           />
         </div>
       )}
@@ -400,7 +534,6 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, result: current, on
     </div>
   );
 }
-
 /** Tools for improvising: an NPC, a tavern, a shop, and the Dungeon Master's Guide 2024 tables. */
 export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal }: GeneratorsPageProps) {
   const [tab, setTab] = useState<Tab>('npc');

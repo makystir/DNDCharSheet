@@ -57,6 +57,15 @@ describe('Prices page', () => {
     expect(info).toHaveTextContent('Selling Cap');
   });
 
+  it('shows all three tiers of Hard Sell and Selling Cap for a shop', () => {
+    render(<Routed initial="prices" />);
+    select('Shop', 'blacksmith-armory');
+    const info = screen.getByTestId('shop-info');
+    expect(info).toHaveTextContent('Normal');
+    expect(info).toHaveTextContent('Cheap');
+    expect(info).toHaveTextContent('Expensive');
+  });
+
   it('filters by locale', () => {
     render(<Routed initial="prices" />);
     search('studded leather');
