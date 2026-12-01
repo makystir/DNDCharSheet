@@ -54,7 +54,7 @@ import sys
 
 import pymupdf
 
-DEFAULT_PDF = r"C:\Users\Kevin\Downloads\D&D Shop Catalog, V-1.8.pdf"
+DEFAULT_PDF = r"Docs\D&D Shop Catalog, V-1.8.pdf"  # copy of the original download; Docs/ is gitignored
 DEFAULT_OUT = pathlib.Path(".agents/tasks/shop-price-lookup")
 COL_SPLIT = 396
 FOOTER_Y = 580
