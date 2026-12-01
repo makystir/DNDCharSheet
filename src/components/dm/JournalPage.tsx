@@ -25,6 +25,7 @@ import { clockNow } from '../../logic/dm-mode';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { withoutStatBlockLine } from '../../logic/npc-stat-blocks';
 import { NoteEditor, NoteView } from './JournalNote';
 import styles from './dm.module.css';
 import jr from './journal.module.css';
@@ -241,7 +242,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
               onEdit={() => setEditing(true)}
               onDelete={() => setDeleting(selected)}
               onStatus={(s) => patch(selected.id, { status: s })}
-              onStatBlock={(key) => patch(selected.id, { statBlockKey: key })}
+              onStatBlock={(key) => patch(selected.id, { statBlockKey: key, body: withoutStatBlockLine(selected.body) })}
             />
           )}
         </Card>

@@ -193,3 +193,16 @@ describe('saving with a stat block', () => {
     expect(sanitizeDmData(JSON.parse(JSON.stringify(saved))).campaigns[0].journal[0].statBlockKey).toBe('npc:guard');
   });
 });
+
+describe('keywords do not over-match everyday roles', () => {
+  it('maps shopkeeper phrases to Commoner', () => {
+    for (const role of ['General store owner', 'general goods merchant', 'count keeper', 'Lady Luck gambler', 'lookout tower bookkeeper']) {
+      expect(idOf(role), role).toBe('commoner');
+    }
+  });
+  it('still maps real military and noble roles', () => {
+    expect(idOf('army general')).toBe('warrior-commander');
+    expect(idOf('Lord of the manor')).toBe('noble');
+    expect(idOf('lookout')).toBe('scout');
+  });
+});

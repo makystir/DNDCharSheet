@@ -101,6 +101,25 @@ describe('stat block on a generated NPC', () => {
     expect(owner.statBlockKey).toBe('npc:priest-acolyte');
   });
 
+  it('gives a tavern owner (innkeeper) a Commoner stat block on the saved owner entry', () => {
+    seed();
+    render(<Routed initial="generators" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Tavern' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate tavern' }));
+    expect(screen.getByRole('region', { name: 'Stat block' })).toHaveTextContent('Commoner');
+    fireEvent.click(screen.getByRole('button', { name: 'Save to journal' }));
+    expect(journal().find((n) => n.kind === 'npc')!.statBlockKey).toBe('npc:commoner');
+  });
+  it('gives a DMG Random Shops owner a stat block on the saved owner entry', () => {
+    seed();
+    render(<Routed initial="generators" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Shop' }));
+    fireEvent.change(screen.getByLabelText('Name source'), { target: { value: 'dmg' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate shop' }));
+    expect(screen.getByRole('region', { name: 'Stat block' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save to journal' }));
+    expect(journal().find((n) => n.kind === 'npc')!.statBlockKey).toMatch(/^npc:/);
+  });
   it('carries the generated stat block into an encounter, counting its XP', () => {
     seed();
     render(<Routed initial="generators" />);
@@ -150,6 +169,15 @@ describe('old saved NPC entries in the journal', () => {
     expect(journal()[0].statBlockKey).toBeUndefined();
   });
 
+  it('drops the stale generated Stat block line when the DM changes the block', () => {
+    seed([{ ...old, body: 'Dwarf (Hill), male, age 140. Guard.\nStat block: Guard (Monster Manual 2024, p.1), in the Library.\nAlignment: Neutral.', statBlockKey: 'npc:guard' }]);
+    render(<Routed initial="journal" />);
+    fireEvent.click(screen.getByRole('button', { name: /Old Brann/ }));
+    fireEvent.change(screen.getByLabelText('Change stat block'), { target: { value: 'knight' } });
+    expect(journal()[0].statBlockKey).toBe('npc:knight');
+    expect(journal()[0].body).not.toContain('Stat block:');
+    expect(journal()[0].body).toContain('Alignment: Neutral.');
+  });
   it('treats a key the Library does not have as no stat block', () => {
     seed([{ ...old, statBlockKey: 'npc:no-such-block' }]);
     render(<Routed initial="journal" />);

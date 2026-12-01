@@ -97,7 +97,7 @@ export const ROLE_KEYWORDS: ReadonlyArray<{ templateId: string; words: readonly 
   },
   { templateId: 'gladiator', words: ['gladiator', 'pit fighter', 'arena fighter'] },
   { templateId: 'berserker', words: ['berserker', 'barbarian'] },
-  { templateId: 'warrior-commander', words: ['commander', 'general', 'warlord'] },
+  { templateId: 'warrior-commander', words: ['commander', 'army general', 'general of the', 'warlord'] },
   { templateId: 'warrior-veteran', words: ['veteran', 'mercenary', 'sellsword', 'sergeant', 'man at arms'] },
   { templateId: 'warrior-infantry', words: ['soldier', 'foot soldier', 'infantry', 'infantryman', 'footman', 'militia', 'militiaman', 'conscript'] },
   { templateId: 'cultist', words: ['cultist', 'cult member'] },
@@ -109,7 +109,7 @@ export const CIVILIAN_WORDS: readonly string[] = [
   'innkeeper', 'tavern keeper', 'barkeep', 'bartender', 'publican', 'shopkeeper', 'shop owner', 'merchant', 'trader', 'peddler', 'farmer',
   'laborer', 'servant', 'clerk', 'scribe', 'scholar', 'sage', 'librarian', 'cook', 'baker', 'brewer', 'butcher', 'blacksmith', 'smith',
   'carpenter', 'mason', 'potter', 'tailor', 'weaver', 'jeweler', 'miller', 'fisher', 'fisherman', 'sailor', 'cobbler', 'stablehand',
-  'herbalist', 'apothecary',
+  'herbalist', 'apothecary', 'gambler', 'bookkeeper', 'keeper',
 ];
 
 /**
@@ -137,9 +137,13 @@ function hasWord(role: string, word: string): boolean {
   return new RegExp(`(^| )${escaped}s?( |$)`).test(role);
 }
 
+/** Words that also appear inside everyday jobs ('count keeper', 'lady luck gambler'); an everyday job word beats them. */
+const WEAK_WORDS: readonly string[] = ['count', 'lord', 'lady', 'lookout'];
+
 function matchRole(role: string): { templateId: string; word: string } | null {
+  const civilian = CIVILIAN_WORDS.some((w) => hasWord(role, w));
   for (const rule of ROLE_KEYWORDS) {
-    const word = rule.words.find((w) => hasWord(role, w));
+    const word = rule.words.find((w) => hasWord(role, w) && !(civilian && WEAK_WORDS.includes(w)));
     if (word) return { templateId: rule.templateId, word };
   }
   return null;
@@ -178,6 +182,16 @@ export function suggestStatBlockForNote(note: Pick<DmNote, 'body'>): StatBlockSu
   const firstLine = note.body.split('\n')[0] ?? '';
   const role = /\bage \d+\.\s*(.*)$/.exec(firstLine)?.[1] ?? '';
   return suggestStatBlock({ role });
+}
+
+/** The note body without the generated Stat block: ... line, which the saved key supersedes once the DM changes it. */
+export function withoutStatBlockLine(body: string): string {
+  return body
+    .split('\n')
+    .filter((l) => !l.startsWith('Stat block: '))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trimEnd();
 }
 
 export function templateById(id: string): NpcTemplate | undefined {
