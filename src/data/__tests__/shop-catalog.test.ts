@@ -126,8 +126,8 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
   it('resolves every source issue as corrected, flagged or accepted (77 = 76 recorded + 1 found in the second pass)', () => {
     const count = (r: string) => SOURCE_ISSUES.filter((i) => i.resolution === r).length;
     expect(SOURCE_ISSUES).toHaveLength(77);
-    expect(count('corrected')).toBe(21);
-    expect(count('flagged')).toBe(8);
+    expect(count('corrected')).toBe(19);
+    expect(count('flagged')).toBe(10);
     expect(count('accepted')).toBe(48);
     for (const i of SOURCE_ISSUES) {
       expect(i.resolutionNote.length, i.item).toBeGreaterThan(10);
@@ -145,19 +145,17 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
     expectCell('custom-armor-parts-custom-armor-parts-boots', 'normal', '4 gp', 400, '1 gp');
     expectCell('temple-faith-supplies-adventuring-gear-lantern-hooded', 'cheap', '3 gp', 300, '3 sp');
     expectCell('temple-faith-supplies-adventuring-gear-lantern-hooded', 'expensive', '8 gp', 800, '8 sp');
-    expectCell('transportation-tack-drawn-vehicles-stabling-per-day', 'cheap', '3 sp', 30, '3 gp');
-    expectCell('transportation-tack-drawn-vehicles-stabling-per-day', 'expensive', '8 sp', 80, '8 gp');
     expectCell('jeweler-stonecutter-services-stonecutting-value', 'expensive', '(n/a)', undefined, '(na/)');
     const leather = SHOP_ITEMS.find((i) => i.shop === 'high-end-clothing' && i.name === 'Leather (Basic)')!;
     expect(leather.cheap).toEqual({ text: '3 gp', cp: 300, original: '3 sp' });
     // every correction keeps its printed value, and a corrected cell differs from it
     const corrected = SHOP_ITEMS.flatMap((i) => [i.normal, i.cheap, i.expensive]).filter((c) => c?.original !== undefined);
-    expect(corrected).toHaveLength(9);
+    expect(corrected).toHaveLength(7);
     for (const c of corrected) expect(c!.original).not.toBe(c!.text);
     // corrected prices now respect Cheap <= Normal <= Expensive wherever all three are numeric
     for (const i of SHOP_ITEMS) {
       const [a, b, c] = [i.cheap?.cp, i.normal?.cp, i.expensive?.cp];
-      if (a !== undefined && b !== undefined && c !== undefined && !i.id.endsWith('beastial-ink-small')) expect(a <= b && b <= c, i.id).toBe(true); // Beastial Small is flagged, left as printed
+      if (a !== undefined && b !== undefined && c !== undefined && !i.id.endsWith('beastial-ink-small') && !i.id.endsWith('stabling-per-day')) expect(a <= b && b <= c, i.id).toBe(true); // Beastial Small and Stabling are flagged, left as printed
     }
   });
   it('stores corrected names and headings with the printed spelling preserved', () => {
@@ -186,11 +184,13 @@ describe('shop catalog data (D&D Shop Catalog V-1.8)', () => {
     const darkwood = SHOP_ITEMS.find((i) => i.shop === 'special-crafting-materials' && i.name === 'Darkwood')!;
     expect(darkwood.expensive).toEqual({ text: '300 gp', cp: 30000 });
     expect(SHOP_ITEMS.find((i) => i.id === 'jeweler-stonecutter-services-stonecutting-value')!.normal).toEqual({ text: '0.25' });
+    const stabling = SHOP_ITEMS.find((i) => i.id === 'transportation-tack-drawn-vehicles-stabling-per-day')!;
+    expect([stabling.normal, stabling.cheap, stabling.expensive]).toEqual([{ text: '5 sp', cp: 50 }, { text: '3 gp', cp: 300 }, { text: '8 gp', cp: 800 }]);
     const abacus = SHOP_ITEMS.find((i) => i.id === 'arcane-shop-adventuring-gear-abacus')!;
     expect([abacus.normal, abacus.cheap, abacus.expensive]).toEqual([null, null, null]);
     expect(SHOPS.find((s) => s.id === 'potion-shop')!.sellingCap).toBeUndefined();
     const flagged = SOURCE_ISSUES.filter((i) => i.resolution === 'flagged').map((i) => i.field + '|' + i.shop);
-    expect(flagged).toHaveLength(8);
+    expect(flagged).toHaveLength(10);
   });
   it('adds the missing unit to every Hard Sell Expensive amount and keeps the printed amount', () => {
     const withHardSell = SHOPS.filter((s) => s.hardSell);

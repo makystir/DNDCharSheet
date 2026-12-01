@@ -145,11 +145,14 @@ describe('Prices page', () => {
   });
   it('sorts by the corrected copper value', () => {
     render(<Routed initial="prices" />);
-    search('stabling');
+    search('bound uncommon');
     select('Price tier', 'cheap');
     select('Sort by', 'price');
-    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Stabling');
-    expect(within(rowOf('Stabling')).getByText('3 sp')).toBeInTheDocument();
+    // printed 14 sp (140 cp) is corrected to 14 gp (1400 cp), so it sorts after the 11 gp soft bound book
+    const names = screen.getAllByRole('rowheader').map((h) => h.textContent);
+    expect(names[0]).toContain('Soft Bound');
+    expect(names[1]).toContain('Hard Bound');
+    expect(within(rowOf('Hard Bound')).getByText('14 gp')).toBeInTheDocument();
   });
   it('shows a flagged item as printed with a check source marker, and its explanation on hover, tap and keyboard focus', () => {
     render(<Routed initial="prices" />);
