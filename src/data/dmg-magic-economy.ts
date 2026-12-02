@@ -116,8 +116,8 @@ export const AWARDED_TOTALS: Readonly<Record<AwardRarity, number> & { all: numbe
   legendary: 11,
   all: 100,
 };
-export const AWARDED_SOURCE = 'DMG 2024 p.218, "Magic Items Awarded by Level" and "Magic Item Tracker"';
-/** DMG 2024 p.218, quoted. */
+export const AWARDED_SOURCE = 'DMG 2024 p.218, "Magic Items Awarded by Level", and p.219, "Magic Item Tracker"';
+/** DMG 2024 p.219 "Magic Item Tracker", quoted. */
 export const TRACKER_TEXT =
   'Each time the characters get a magic item, put a check mark in one of the empty circles corresponding to the item\'s rarity and the current level range of the characters. If the characters gain a magic item of a rarity that has no unchecked circles at the current level range, check off an empty circle from a lower tier. If all lower level ranges also have no circles left, check off an empty circle from a higher level range.';
 export const WISH_LIST_TEXT =

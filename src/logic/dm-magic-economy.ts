@@ -90,7 +90,7 @@ export type TrackerCell = { given: number; target: number };
 export type TrackerGrid = Record<1 | 2 | 3 | 4, Record<AwardRarity, TrackerCell>>;
 
 /**
- * Place every ledger item on the Magic Item Tracker (DMG 2024 p.218): an item checks a circle of its rarity at its
+ * Place every ledger item on the Magic Item Tracker (DMG 2024 p.219): an item checks a circle of its rarity at its
  * tier; when that tier is full it checks one from a lower tier, and when all lower tiers are full, one from a higher
  * tier. The book does not say which lower or higher tier first; the nearest one is used. Past every circle, the item
  * still counts at its own tier (shown as over the target). Artifacts and items of unknown rarity are not on the

@@ -1,5 +1,5 @@
 /**
- * Treasure page "Item tracker" tab: the magic items handed out (a ledger), the DMG 2024 Magic Item Tracker counts
+ * Treasure page "Item tracker" tab: the magic items handed out (a ledger), the DMG 2024 Magic Item Tracker (p.219) counts
  * against "Magic Items Awarded by Level" (p.218), and the players' wish lists (p.218 "Player Wish List").
  */
 import { useState } from 'react';

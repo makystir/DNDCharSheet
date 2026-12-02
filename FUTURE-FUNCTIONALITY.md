@@ -24,7 +24,10 @@ Players tracking the properties they own. The DM side tracks Bastions behind the
 - **Per-campaign storage keys.** DM data is one stored document. Splitting it so that a clock tick does not rewrite the whole journal would reduce write size. The storage meter and the snapshots cover the quota risk for now.
 - **Palette search of recent price items.** The Prices page has its own search; the third-party catalog is large, so it is not added to the command palette.
 - **Lair action timing.** The supplied books do not state when lair actions occur, so the app can only offer a reminder panel with a per-round "used" tick, not turn order handling.
-- **File-based sync** through the File System Access API to a folder the user chooses (opportunity O24). Only some browsers support it, and conflicts between devices need a policy.
-- **Live player views** (a player-facing initiative order or handout page that updates as the DM plays) are not possible without a server. Only static codes can be shared (opportunity O20).
-
+- **Live player views** (a player-facing initiative order or handout page that updates as the DM plays) are not possible without a server. The static table display and the `HAND-` codes (opportunity O20) are built; a second screen that follows the DM's changes is not.
+- **Group patron perks, contacts and roles** (Tasha's Cauldron of Everything, chapter 2). The Reference tab shows each patron's introduction and Quests table only. The perk and contact tables are scattered across columns in the scanned text, and the repository has no page image of Tasha's to confirm them.
+- **Magic Item Rarities 1d100 table** (Dungeon Master's Guide 2024, p.218). It was read from the page but is not used, because the Treasure page already lets the DM choose the rarity.
+- **Counting consecutive Bastion turns without orders** (the Neglect rule) and **resolving a crew mutiny**. Both are shown as text or as a pure check only.
+- **Targets in Area of Effect table** of the mob helper (the scan of that table is damaged and it was not requested).
+Opportunity O24 (save to a file through the File System Access API) is built as an optional extra for browsers that support it; it has not been tried in a real browser.
 Later groups of the DM program append anything else they defer here.

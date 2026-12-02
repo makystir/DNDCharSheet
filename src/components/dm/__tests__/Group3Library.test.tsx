@@ -30,40 +30,41 @@ function seed() {
   localStorage.setItem(DM_DATA_KEY, JSON.stringify(d));
 }
 
-const creatures = () => within(screen.getByRole('list', { name: 'Creatures' }));
+// Counting with getAllByRole('button') walks the accessibility tree of hundreds of rows and times out under load.
+const creatureCount = () => screen.getByRole('list', { name: 'Creatures' }).querySelectorAll('button').length;
 beforeEach(() => localStorage.clear());
 
 describe('Library: habitat and budget filters', () => {
   it('narrows the list with a habitat toggle and clears it again', () => {
     seed();
     render(<Routed initial="library" />);
-    const before = creatures().getAllByRole('button').length;
+    const before = creatureCount();
     const group = screen.getByRole('group', { name: 'Habitat' });
     expect(within(group).getByRole('button', { name: 'Planar' })).toBeInTheDocument();
     expect(within(group).queryByRole('button', { name: /Plannar|Feywild/ })).toBeNull();
     const arctic = within(group).getByRole('button', { name: 'Arctic' });
     fireEvent.click(arctic);
     expect(arctic).toHaveAttribute('aria-pressed', 'true');
-    const after = creatures().getAllByRole('button').length;
+    const after = creatureCount();
     expect(after).toBeGreaterThan(0);
     expect(after).toBeLessThan(before);
     fireEvent.click(arctic);
-    expect(creatures().getAllByRole('button')).toHaveLength(before);
+    expect(creatureCount()).toBe(before);
   });
 
   it('keeps only creatures that fit the XP left in the open encounter, with a tooltip breakdown', () => {
     seed();
     render(<Routed initial="library" />);
-    const before = creatures().getAllByRole('button').length;
+    const before = creatureCount();
     fireEvent.change(screen.getByLabelText('Fits remaining budget'), { target: { value: 'low' } });
     const line = screen.getByTestId('library-remaining-budget');
     expect(line).toHaveTextContent('Ambush');
     expect(line).toHaveTextContent('XP left');
-    const after = creatures().getAllByRole('button').length;
+    const after = creatureCount();
     expect(after).toBeLessThan(before);
     expect(within(line).getByRole('button', { name: /Low budget/ })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Fits remaining budget'), { target: { value: '' } });
-    expect(creatures().getAllByRole('button')).toHaveLength(before);
+    expect(creatureCount()).toBe(before);
   });
 
   it('disables the budget filter and says why when there is no open encounter', () => {
