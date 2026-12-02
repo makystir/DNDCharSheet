@@ -123,3 +123,37 @@ export const TRACKER_TEXT =
 export const WISH_LIST_TEXT =
   "Encourage your players to keep a wish list of magic items they hope their characters will find in the course of the campaign. If you want to award a magic item but don't have a specific magic item in mind, you can pick an item of the appropriate rarity from your players' wish list.";
 export const ARTIFACTS_OMITTED_TEXT = 'Artifacts are omitted from the table because they are most often used as plot devices in high-level adventures.';
+
+// DMG 2024 p.58 (ch.3 "Creating a Magic Item"): Magic Item Power by Rarity, read from the page image
+// (scratch/g6-pdf61.png; the OCR had "=", "8B"). Guidance for the DM only: the app applies none of it.
+export const POWER_BY_RARITY: readonly { rarity: AwardRarity; maxSpellLevel: number; maxBonus: string }[] = [
+  { rarity: 'common', maxSpellLevel: 1, maxBonus: '—' },
+  { rarity: 'uncommon', maxSpellLevel: 3, maxBonus: '+1' },
+  { rarity: 'rare', maxSpellLevel: 5, maxBonus: '+2' },
+  { rarity: 'veryRare', maxSpellLevel: 8, maxBonus: '+3' },
+  { rarity: 'legendary', maxSpellLevel: 9, maxBonus: '+4' },
+];
+export const CREATING_SOURCE = 'DMG 2024 p.58, "Creating a Magic Item"';
+/** DMG 2024 p.58, quoted. */
+export const CREATING_GUIDANCE: readonly { title: string; text: string }[] = [
+  {
+    title: 'Creating a new item',
+    text: "A magic item should either let a character do something they couldn't do before or improve the character's ability to do something they can do already.",
+  },
+  {
+    title: 'Keep it simple',
+    text: 'Giving the item charges is fine, especially if it has several different abilities, but simply deciding that an item is always active or can be used a fixed number of times per day might be easier to manage.',
+  },
+  {
+    title: 'Maximum Spell Level',
+    text: 'This column of the table indicates the highest-level spell effect the item should confer, in the form of a once-per-day or similarly limited property.',
+  },
+  {
+    title: 'Maximum Bonus',
+    text: "If an item delivers a static bonus to AC, attack rolls, saving throws, or ability checks, this column suggests an appropriate bonus based on the item's rarity.",
+  },
+  {
+    title: 'Attunement',
+    text: 'Limit Sharing: if having all the characters in a party pass an item around to gain its lasting benefits would be disruptive, the item should require Attunement. Limit Stacking: if the item grants a bonus that other items also grant, it\'s a good idea to require Attunement.',
+  },
+];

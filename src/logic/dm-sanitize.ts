@@ -22,6 +22,7 @@ import type {
   DmCombatCondition,
   DmCombatEffect,
   DmCombatant,
+  DmCustomItem,
   DmCustomMonster,
   DmData,
   DmEncounter,
@@ -62,6 +63,7 @@ import {
   MAX_EVENT_LINES,
 } from './dm-bastion';
 import { MAX_ITEM_NAME, MAX_LEDGER, MAX_WISH_LIST } from './dm-magic-economy';
+import { MAX_CUSTOM_ITEMS, normalizeCustomItem } from './dm-custom-codes';
 import { cleanCalendar, MAX_CALENDAR_MONTHS, MAX_CLOCK_DAY, MAX_CLOCK_LOG, MINUTES_PER_DAY } from './dm-clock';
 
 function str(v: unknown, fallback = ''): string {
@@ -714,6 +716,14 @@ function uniqueList<T extends { id: string }>(raw: unknown, fn: (x: unknown) => 
   const capped = keepLast ? out.slice(-cap) : out.slice(0, cap);
   return capped.length > 0 ? capped : undefined;
 }
+function sanitizeCustomItem(raw: unknown): DmCustomItem | undefined {
+  if (!isRecord(raw)) return undefined;
+  const id = str(raw.id).slice(0, 100);
+  if (id === '') return undefined;
+  const checked = normalizeCustomItem(raw);
+  if (!checked.ok) return undefined;
+  return { ...checked.item, id, createdAt: num(raw.createdAt, 0), updatedAt: num(raw.updatedAt, 0) };
+}
 /** Per-campaign extras (optional rules, clock, loyalty, renown, Session Zero). Absent or junk input gives undefined, so an older save loads unchanged. */
 export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   if (!isRecord(raw)) return undefined;
@@ -793,10 +803,12 @@ export function sanitizeDmData(raw: unknown): DmData {
     .filter((m): m is DmCustomMonster => m !== undefined)
     .slice(0, 500);
   const wanted = str(raw.activeCampaignId);
+  const customItems = uniqueList(raw.customItems, sanitizeCustomItem, MAX_CUSTOM_ITEMS, false);
   return {
     v: 1,
     campaigns,
     customMonsters,
+    ...(customItems ? { customItems } : {}),
     activeCampaignId: campaigns.some((c) => c.id === wanted) ? wanted : (campaigns[0]?.id ?? null),
   };
 }

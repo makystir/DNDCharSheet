@@ -126,7 +126,14 @@ export async function decodeItemCode(
     const trimmed = text.trim();
     if (trimmed === '') return fail('Paste an item code.', 'empty');
     if (!hasPrefix(trimmed)) {
-      if (trimmed.includes('#view/') || trimmed.startsWith('{') || trimmed.toUpperCase().startsWith('AWARD-')) {
+      const upper = trimmed.toUpperCase();
+      if (
+        trimmed.includes('#view/') ||
+        trimmed.startsWith('{') ||
+        upper.startsWith('AWARD-') ||
+        upper.startsWith('CITEM-') ||
+        upper.startsWith('HAND-')
+      ) {
         return fail('That is not an item code. Item codes start with ITEM-.', 'looks-like-other');
       }
       return fail('This is not an item code. Item codes start with ITEM-.', 'not-item');

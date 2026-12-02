@@ -82,7 +82,35 @@ export interface DmData {
   campaigns: DmCampaign[];
   /** The DM's own monsters, shared by every campaign. */
   customMonsters: DmCustomMonster[];
+  /** Magic items the DM wrote, shared by every campaign. Absent in older saves. */
+  customItems?: DmCustomItem[];
   activeCampaignId: string | null;
+}
+
+/**
+ * A magic item the DM designed (DMG 2024 ch.3 "Creating a Magic Item"). Every field is the DM's own text or number;
+ * the app adds no mechanics to it.
+ */
+export interface DmCustomItem {
+  id: string;
+  name: string;
+  /** Item category, e.g. "Wondrous Item", "Weapon", "Armor" (DMG 2024 ch.7 categories). */
+  category: string;
+  /** Optional detail after the category, e.g. "Longsword". */
+  typeDetail: string;
+  rarity: DmItemRarity;
+  requiresAttunement: boolean;
+  /** Text after "Requires attunement by", e.g. "a Wizard". Empty = none. */
+  attunementBy: string;
+  description: string;
+  /** Number of charges, when the item has any. */
+  charges?: number;
+  /** How the charges come back, as the DM writes it (e.g. "1d4 at dawn"). */
+  recharge?: string;
+  weightLb?: number;
+  valueGp?: number;
+  createdAt: number;
+  updatedAt: number;
 }
 
 // ---------------------------------------------------------------- encounters

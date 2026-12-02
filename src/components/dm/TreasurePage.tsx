@@ -42,6 +42,7 @@ import { AccessibleTabs } from '../shared/AccessibleTabs';
 import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { ItemCodeShare } from './ItemCodeShare';
 import { ItemTrackerPanel } from './ItemTrackerPanel';
+import { CustomItemsPanel } from './CustomItemsPanel';
 import { addLedgerEntry, ledgerEntryFor, recipients, singleRarity } from '../../logic/dm-magic-economy';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
@@ -59,7 +60,7 @@ interface TreasurePageProps {
   onRolled?: () => void;
 }
 
-type Tab = 'individual' | 'hoard' | 'quest' | 'magic' | 'items' | 'tracker' | 'reference';
+type Tab = 'individual' | 'hoard' | 'quest' | 'magic' | 'items' | 'custom' | 'tracker' | 'reference';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'individual', label: 'Individual' },
@@ -67,6 +68,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'quest', label: 'Quest reward' },
   { id: 'magic', label: 'Magic items' },
   { id: 'items', label: 'Gems and art' },
+  { id: 'custom', label: 'Custom items' },
   { id: 'tracker', label: 'Item tracker' },
   { id: 'reference', label: 'Reference' },
 ];
@@ -578,6 +580,8 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
             </>
           )}
 
+          {tab === 'custom' && <CustomItemsPanel dm={dm} onNotify={onNotify} />}
+
           {tab === 'tracker' && (campaign ? <ItemTrackerPanel dm={dm} campaign={campaign} onNotify={onNotify} /> : <p className={styles.muted}>Create a campaign to track the items you hand out.</p>)}
 
           {tab === 'reference' && (
@@ -665,7 +669,7 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
         </div>
       </Card>
 
-      {outcome && tab !== 'items' && tab !== 'tracker' && tab !== 'reference' && (
+      {outcome && tab !== 'items' && tab !== 'custom' && tab !== 'tracker' && tab !== 'reference' && (
         <Card>
           <div className={tr.result} aria-label="Treasure result" ref={resultRef}>
             <h2 className={tr.heading}>{outcome.title}</h2>

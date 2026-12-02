@@ -6,6 +6,7 @@ import type { Character } from '../../../types/character';
 import { createCharacter } from '../../../storage/character-store';
 import { resolveMagicItem } from '../../../logic/magic-item-resolve';
 import { encodeItemCode } from '../../../logic/dm-item-codes';
+import { encodeCustomItemCode } from '../../../logic/dm-custom-codes';
 
 function renderInventory() {
   let latest: Character = { ...createCharacter('Tester'), inventory: [{ id: 'keep', kind: 'equipment', name: 'Rope', quantity: 1 }] };
@@ -37,6 +38,50 @@ describe('ItemRedeemCard', () => {
     expect(sheet.get().inventory).toHaveLength(2);
     expect(sheet.get().inventory![1].name).toBe('Handy Haversack');
     expect(screen.getByText('Handy Haversack added to your inventory.')).toBeTruthy();
+  });
+
+  it('adds a custom item from a CITEM- code as custom gear with the text in its notes, and warns on a second paste', async () => {
+    const enc = await encodeCustomItemCode({
+      name: 'Lantern of Whispers',
+      category: 'Wondrous Item',
+      rarity: 'rare',
+      requiresAttunement: true,
+      attunementBy: 'a Bard',
+      description: 'While lit, it hums.',
+      charges: 3,
+      recharge: '1d3 at dawn',
+      weightLb: 2,
+    });
+    if (!enc.ok) throw new Error(enc.error);
+    const sheet = renderInventory();
+    const paste = () => {
+      fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: enc.code } });
+      fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    };
+    paste();
+    const pv = await screen.findByTestId('item-preview');
+    expect(pv).toHaveTextContent('Wondrous Item, Rare. Requires attunement by a Bard.');
+    expect(pv).toHaveTextContent('Charges: 3 (1d3 at dawn)');
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }));
+    const added = sheet.get().inventory![1];
+    expect(added).toMatchObject({ kind: 'equipment', name: 'Lantern of Whispers', quantity: 1, weightLb: 2 });
+    expect(added.catalogId).toBeUndefined();
+    expect(added.notes).toContain('While lit, it hums.');
+    paste();
+    await screen.findByTestId('item-preview');
+    expect(screen.getByRole('note')).toHaveTextContent('already has this item');
+    fireEvent.click(screen.getByRole('button', { name: 'Add another' }));
+    expect(sheet.get().inventory).toHaveLength(3);
+  });
+
+  it('still reads an old ITEM- code after the custom codes were added (unchanged path)', async () => {
+    const enc = await encodeItemCode(resolveMagicItem('Handy Haversack'));
+    if (!enc.ok) throw new Error(enc.error);
+    expect(enc.code.startsWith('ITEM-')).toBe(true);
+    renderInventory();
+    fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: enc.code } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(await screen.findByTestId('item-preview')).toHaveTextContent('Handy Haversack');
   });
 
   it('shows an error for a corrupt code and leaves the inventory unchanged', async () => {
