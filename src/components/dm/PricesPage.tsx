@@ -101,7 +101,7 @@ export function PricesPage() {
               ))}
             </select>
           </label>
-          <div>
+          <div className={pr.localeField}>
             <label className={styles.field}>
               <span className={styles.fieldLabel}>Locale</span>
               <select className={styles.input} value={locale} onChange={(e) => setLocale(e.target.value as LocaleFilter)}>
@@ -131,6 +131,8 @@ export function PricesPage() {
               <option value="price">Price (lowest first)</option>
             </select>
           </label>
+        </div>
+        <div className={pr.actions}>
           <label className={pr.check2}>
             <input type="checkbox" checked={limitedOnly} onChange={(e) => setLimitedOnly(e.target.checked)} />
             Limited stock only

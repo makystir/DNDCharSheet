@@ -14,7 +14,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  align-items: flex-end;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 8px;
 }
 .grow {
@@ -122,3 +129,7 @@
   }
 }
 
+.localeField {
+  flex: 1 1 160px;
+  min-width: 0;
+}
