@@ -1,5 +1,5 @@
 import { NAV_ITEMS } from '../components/layout/navItems';
-import { DM_PAGE_INFO } from '../logic/dm-mode';
+import { DM_PAGE_INFO, DM_RULE_GATED_PAGES } from '../logic/dm-mode';
 import { DM_COMMANDS } from '../logic/dm-actions';
 
 /**
@@ -52,7 +52,7 @@ const GLOBAL_SHORTCUTS: KeyboardShortcut[] = [
 /** Dungeon Master page shortcuts, derived from DM_PAGE_INFO (the list DmShell's key handler matches against). */
 const DM_PAGE_SHORTCUTS: KeyboardShortcut[] = DM_PAGE_INFO.map((info) => ({
   keys: info.shortcut,
-  description: `Go to ${info.label}`,
+  description: `Go to ${info.label}${DM_RULE_GATED_PAGES[info.id] ? ' (while its optional rule is on)' : ''}`,
 }));
 
 /** Per-page keys, derived from DM_COMMANDS (the list DmShell's key handler matches against). Palette-only commands are left out. */

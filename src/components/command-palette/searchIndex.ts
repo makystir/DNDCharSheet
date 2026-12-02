@@ -3,7 +3,7 @@ import { NAV_ITEMS, visibleNavItems } from '../../components/layout/navItems';
 import type { PageSection } from '../../components/layout/navItems';
 import { CONDITIONS } from '../../data/conditions';
 import { fuzzyMatch } from './fuzzyMatch';
-import { DM_PAGE_INFO } from '../../logic/dm-mode';
+import { DM_PAGE_INFO, DM_RULE_GATED_PAGES } from '../../logic/dm-mode';
 import type { DmPage } from '../../logic/dm-mode';
 import { DM_ACTION_PREFIX, DM_COMMANDS } from '../../logic/dm-actions';
 
@@ -147,9 +147,10 @@ const ACTION_DEFS: ActionDef[] = [
   },
 ];
 
-/** The Dungeon Master workspace's "Go to <page>" commands, one per DM page. */
-function buildDmPageEntries(): SearchableEntity[] {
-  return DM_PAGE_INFO.map((info) => ({
+
+/** The palette entry that goes to one DM page (the Dungeon Master workspace's "Go to <page>" commands). */
+export function buildDmPageEntry(info: (typeof DM_PAGE_INFO)[number]): SearchableEntity {
+  return {
     id: `dm-page-${info.id}`,
     name: `Go to ${info.label}`,
     type: 'page' as const,
@@ -159,7 +160,11 @@ function buildDmPageEntries(): SearchableEntity[] {
       page: info.id,
       hint: `Press ${info.shortcut}`,
     },
-  }));
+  };
+}
+/** Pages tied to an optional rule are left out: they are added with the Dungeon Master entries while the rule is on. */
+function buildDmPageEntries(): SearchableEntity[] {
+  return DM_PAGE_INFO.filter((info) => !DM_RULE_GATED_PAGES[info.id]).map(buildDmPageEntry);
 }
 
 /** The Dungeon Master's in-session commands (next turn, quick note, ...), run through the palette's action path. */

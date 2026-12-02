@@ -2,6 +2,9 @@ import type { DmData } from '../../types/dm';
 import { builtInMonsters, typeOf } from '../../logic/dm-library';
 import { activeCampaign } from '../../logic/dm-campaign';
 import { tablesOf } from '../../logic/dm-tables';
+import { DM_PAGE_INFO, DM_RULE_GATED_PAGES } from '../../logic/dm-mode';
+import { rulesOf } from '../../logic/dm-rules';
+import { buildDmPageEntry } from './searchIndex';
 import type { DmEntityDisplayData, SearchableEntity } from './searchIndex';
 
 /** Journal bodies are indexed up to this many characters, so one long note cannot slow every keystroke. */
@@ -62,6 +65,12 @@ function creatureEntity(key: string, name: string, summary: string, creatureType
 export function buildDmEntities(data: DmData): SearchableEntity[] {
   const campaign = activeCampaign(data);
   const out: SearchableEntity[] = [];
+  // Pages tied to an optional rule get their "Go to" entry only while the open campaign has the rule on.
+  const rules = rulesOf(campaign);
+  for (const info of DM_PAGE_INFO) {
+    const rule = DM_RULE_GATED_PAGES[info.id];
+    if (rule && rules[rule]) out.push(buildDmPageEntry(info));
+  }
   for (const n of campaign?.journal ?? []) {
     const kind = KIND_LABEL[n.kind] ?? n.kind;
     const body = n.body.slice(0, MAX_INDEXED_BODY);

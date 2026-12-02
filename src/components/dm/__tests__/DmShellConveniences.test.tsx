@@ -76,9 +76,9 @@ describe('DM palette index and shortcut groups', () => {
     ]);
   });
 
-  it('documents DM keys 1-9, F, then 0, in the same order as the navigation, and leaves the player groups untouched', () => {
+  it('documents DM keys 1-9, F, B (Bastions, shown while its rule is on), then 0, in the same order as the navigation, and leaves the player groups untouched', () => {
     const keys = DM_SHORTCUT_GROUPS[0].shortcuts.map((s) => s.keys);
-    expect(keys).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', 'f', '0']);
+    expect(keys).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', 'f', 'b', '0']);
     expect(SHORTCUT_GROUPS[0].title).toBe('Navigation');
   });
 });

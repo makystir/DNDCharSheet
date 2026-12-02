@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins, Library } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins, Library, Castle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { DM_PAGE_INFO } from '../../logic/dm-mode';
+import { DM_PAGE_INFO, isDmPageVisible } from '../../logic/dm-mode';
+import { rulesOf } from '../../logic/dm-rules';
 import { DM_COMMAND_EVENT, dmCommandById, dmCommandForKey } from '../../logic/dm-actions';
 import type { DmCommandRequest } from '../../logic/dm-actions';
 import { DM_OPEN_EVENT, publishDmSearchSource, type DmOpenDetail } from '../../logic/dm-search-source';
@@ -28,6 +29,7 @@ import { TreasurePage } from './TreasurePage';
 import { PricesPage } from './PricesPage';
 import { XpPage } from './XpPage';
 import { ReferencePage } from './ReferencePage';
+import { BastionPage } from './BastionPage';
 import { DmSettingsPage } from './DmSettingsPage';
 import navStyles from '../layout/Navigation.module.css';
 import appStyles from '../../App.module.css';
@@ -60,6 +62,7 @@ const DM_ICONS: Record<DmPage, LucideIcon> = {
   treasure: Gem,
   prices: Coins,
   reference: Library,
+  bastion: Castle,
   xp: Trophy,
   settings: Settings,
 };
@@ -71,6 +74,9 @@ const DM_NAV: DmNavItem[] = DM_PAGE_INFO.map((info) => ({ ...info, icon: DM_ICON
  */
 export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onThemeToggle }: DmShellProps) {
   const dm = useDmData();
+  // Pages tied to an optional rule (Bastions) are listed only while the open campaign has the rule on.
+  const bastionsOn = rulesOf(activeCampaign(dm.data)).bastions;
+  const visibleNav = useMemo(() => DM_NAV.filter((n) => isDmPageVisible(n.id, { bastions: bastionsOn })), [bastionsOn]);
   const isMobile = useMediaQuery('(max-width: 767px)');
   const [lastExportAt, setLastExportAt] = useState<number | null>(getDmLastExportAt);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
@@ -184,7 +190,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const item = DM_NAV.find((n) => n.shortcut === e.key);
+      const item = visibleNav.find((n) => n.shortcut === e.key);
       if (item) {
         go(item.id);
         return;
@@ -199,7 +205,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, runCommand]);
+  }, [go, runCommand, visibleNav]);
 
   const activeLabel = DM_NAV.find((n) => n.id === page)?.label ?? '';
 
@@ -250,12 +256,12 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         )}
         {isMobile ? (
           <div className={navStyles.mobileScrollRow}>
-            {DM_NAV.map(navButton)}
+            {visibleNav.map(navButton)}
             {playerButton}
           </div>
         ) : (
           <>
-            {DM_NAV.map(navButton)}
+            {visibleNav.map(navButton)}
             {playerButton}
           </>
         )}
@@ -287,6 +293,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         {page === 'treasure' && <TreasurePage dm={dm} onNotify={notify} onOpenJournal={() => openJournal()} encounterCrs={treasureCrs} onRolled={treasureEncounterId ? () => { const eid = treasureEncounterId; const cid = activeCampaign(dm.data)?.id; if (cid) dm.update((d) => markAfterCombat(d, cid, eid, { treasureRolled: true }, Date.now())); } : undefined} />}
         {page === 'prices' && <PricesPage initialQuery={pricesQuery} onNotify={notify} />}
         {page === 'reference' && <ReferencePage dm={dm} onNotify={notify} />}
+        {page === 'bastion' && <BastionPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} />}
         {page === 'xp' && <XpPage dm={dm} onNotify={notify} initialEncounterId={xpEncounterId} initialSharers={xpSharers} />}
         {page === 'settings' && (
           <DmSettingsPage dm={dm} theme={theme} onThemeToggle={onThemeToggle} onTurnOff={onTurnOff} onNotify={notify} onExported={() => setLastExportAt(getDmLastExportAt())} />

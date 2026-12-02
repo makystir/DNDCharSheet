@@ -484,6 +484,19 @@ export function cloneCampaign(source: DmCampaign, input: { newId: () => string; 
     activeEncounterId: source.activeEncounterId === null ? null : (encounterIds.get(source.activeEncounterId) ?? null),
     journal: source.journal.map((n) => ({ ...n, id: noteIds.get(n.id) ?? newId() })),
     awards: (source.awards ?? []).map((a) => ({ ...a, id: awardIdFromUuid(newId()) })),
+    // Bastions point at a party member: give each a new id and follow the member's new id (dropped when the member is gone).
+    ...(source.ext?.bastions
+      ? {
+          ext: {
+            ...source.ext,
+            bastions: source.ext.bastions.map((b) => {
+              const { memberId, ...rest } = b;
+              const mapped = remap(memberIds, memberId);
+              return { ...rest, id: newId(), ...(mapped ? { memberId: mapped } : {}) };
+            }),
+          },
+        }
+      : {}),
     createdAt: now,
     updatedAt: now,
   };

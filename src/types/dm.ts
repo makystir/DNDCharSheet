@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Dungeon Master mode data (design: .agents/tasks/dm-mode/design.md).
  *
  * DM data lives in its own store, separate from the player's characters. A
@@ -449,6 +449,67 @@ export interface DmSessionZero {
   fields: Record<string, string>;
 }
 
+/** One facility in a Bastion: a basic facility, a special facility from the DMG catalog, or a typed one. */
+export interface DmBastionFacility {
+  id: string;
+  name: string;
+  kind: 'basic' | 'special';
+  /** The id of the DMG special facility this is (see `src/data/dmg-bastions/facilities.ts`); absent for basic or typed facilities. */
+  catalogId?: string;
+  /** 'cramped' | 'roomy' | 'vast'. */
+  space?: string;
+  note: string;
+}
+/** One order issued on a Bastion turn. */
+export interface DmBastionOrderEntry {
+  facilityName: string;
+  /** Order id: craft, empower, harvest, recruit, research or trade. */
+  order: string;
+  note?: string;
+}
+/** The Bastion event rolled on a Maintain turn, with its resolved detail lines. */
+export interface DmBastionEventEntry {
+  /** The 1d100 roll (1-100). */
+  roll: number;
+  name: string;
+  lines: string[];
+}
+/** One Bastion turn, newest last. */
+export interface DmBastionTurnEntry {
+  id: string;
+  /** Real time (ms since epoch). */
+  at: number;
+  /** The campaign clock day when the turn was taken, or null when it is not tracked. */
+  day: number | null;
+  /** True when the Maintain order was issued to the whole Bastion (which rolls an event). */
+  maintain: boolean;
+  orders: DmBastionOrderEntry[];
+  event?: DmBastionEventEntry;
+  /** Bastion Defenders lost to the event, already removed from the roster. */
+  defendersLost?: number;
+}
+/** A player character's Bastion (DMG 2024 chapter 8), kept by the DM. */
+export interface DmBastion {
+  id: string;
+  /** The Bastion's name (the Bastion Tracker sheet's "Bastion's name"). */
+  name: string;
+  /** The owning character's name. */
+  ownerName: string;
+  /** The `DmPartyMember.id` of the owner, when chosen from the party. */
+  memberId?: string;
+  /** The owner's character level (a typed number; the Bastion Tracker has a Level field). */
+  level: number;
+  /** Bastion Defenders on the roster. */
+  defenders: number;
+  /** Hirelings, as the DM's notes. */
+  hirelings: string;
+  facilities: DmBastionFacility[];
+  /** The campaign clock day of this Bastion's last turn, or null. */
+  lastTurnDay: number | null;
+  log: DmBastionTurnEntry[];
+  createdAt: number;
+  updatedAt: number;
+}
 export interface DmCampaignExt {
   rules?: DmOptionalRules;
   clock?: DmClock;
@@ -462,4 +523,6 @@ export interface DmCampaignExt {
   renown?: DmRenownRecord[];
   /** Private Session Zero sheet. */
   sessionZero?: DmSessionZero;
+  /** Player characters' Bastions (shown only when `rules.bastions` is on). */
+  bastions?: DmBastion[];
 }

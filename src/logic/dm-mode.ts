@@ -28,9 +28,18 @@ export function clockNow(): number {
   return Date.now();
 }
 
-export const DM_PAGES = ['campaign', 'party', 'encounter', 'library', 'journal', 'generators', 'treasure', 'xp', 'prices', 'reference', 'settings'] as const;
+import type { OptionalRuleId } from './dm-rules';
+
+export const DM_PAGES = ['campaign', 'party', 'encounter', 'library', 'journal', 'generators', 'treasure', 'xp', 'prices', 'reference', 'bastion', 'settings'] as const;
 export type DmPage = (typeof DM_PAGES)[number];
 export const DEFAULT_DM_PAGE: DmPage = 'party';
+/** The pages that only show while an optional rule is on, and the rule that shows them. */
+export const DM_RULE_GATED_PAGES: Partial<Record<DmPage, OptionalRuleId>> = { bastion: 'bastions' };
+/** True when a page is available given which optional rules are on (pages without a rule always are). */
+export function isDmPageVisible(page: DmPage, rules: Partial<Record<OptionalRuleId, boolean>>): boolean {
+  const rule = DM_RULE_GATED_PAGES[page];
+  return rule === undefined || rules[rule] === true;
+}
 
 /**
  * Label and number-key shortcut for each DM page. The single source for the DM
@@ -48,6 +57,7 @@ export const DM_PAGE_INFO: ReadonlyArray<{ id: DmPage; label: string; shortcut: 
   { id: 'xp', label: 'Party XP', shortcut: '8' },
   { id: 'prices', label: 'Prices', shortcut: '9' },
   { id: 'reference', label: 'Reference', shortcut: 'f' },
+  { id: 'bastion', label: 'Bastions', shortcut: 'b' },
   { id: 'settings', label: 'Settings', shortcut: '0' },
 ];
 
