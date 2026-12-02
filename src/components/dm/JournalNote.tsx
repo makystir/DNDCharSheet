@@ -52,7 +52,7 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
       </header>
 
       {note.kind === 'quest' && (
-        <label className={styles.field} style={{ flex: '0 1 200px' }}>
+        <label className={`${styles.field} ${styles.fieldMd}`}>
           <span className={styles.fieldLabel}>Quest status</span>
           <select className={styles.input} value={note.status} onChange={(e) => onStatus(e.target.value as DmQuestStatus)}>
             {QUEST_STATUSES.map((s) => (
@@ -156,7 +156,7 @@ export function NoteEditor({ note, journal, onTitle, onPatch, onDone }: NoteEdit
             }}
           />
         </label>
-        <label className={styles.field} style={{ flex: '0 1 160px' }}>
+        <label className={`${styles.field} ${styles.fieldSm}`}>
           <span className={styles.fieldLabel}>Kind</span>
           <select className={styles.input} value={note.kind} onChange={(e) => onPatch({ kind: e.target.value as DmNoteKind })}>
             {NOTE_KINDS.map((k) => (
@@ -167,7 +167,7 @@ export function NoteEditor({ note, journal, onTitle, onPatch, onDone }: NoteEdit
           </select>
         </label>
         {note.kind === 'quest' && (
-          <label className={styles.field} style={{ flex: '0 1 160px' }}>
+          <label className={`${styles.field} ${styles.fieldSm}`}>
             <span className={styles.fieldLabel}>Quest status</span>
             <select className={styles.input} value={note.status} onChange={(e) => onPatch({ status: e.target.value as DmQuestStatus })}>
               {QUEST_STATUSES.map((s) => (
@@ -179,7 +179,7 @@ export function NoteEditor({ note, journal, onTitle, onPatch, onDone }: NoteEdit
           </label>
         )}
         {note.kind === 'session' && (
-          <label className={styles.field} style={{ flex: '0 1 140px' }}>
+          <label className={`${styles.field} ${styles.fieldSm}`}>
             <span className={styles.fieldLabel}>Session number</span>
             <input
               className={styles.input}
@@ -205,7 +205,7 @@ export function NoteEditor({ note, journal, onTitle, onPatch, onDone }: NoteEdit
       </label>
 
       <div className={styles.row}>
-        <label className={styles.field} style={{ flex: '0 1 260px' }}>
+        <label className={`${styles.field} ${styles.fieldLg}`}>
           <span className={styles.fieldLabel}>Insert a link to...</span>
           <select
             className={styles.input}

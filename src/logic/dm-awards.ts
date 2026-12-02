@@ -31,6 +31,7 @@ import { resolveClass } from './classes';
 import { xpAward, xpBudget, type BudgetMember, type XpAward } from './dm-balance';
 import { isGzipSupported } from './gzip';
 import { decodeSharePayload, encodeSharePayload } from './share-codec';
+import { formatNumber } from './dm-format';
 
 // ---------------------------------------------------------------- constants
 
@@ -119,7 +120,7 @@ export function validateAward(raw: unknown): ValidateResult {
   if (raw.k !== 'xp' && raw.k !== 'level') return fail('This award code is for a newer version of the app.', 'unknown-kind');
   const n = raw.n;
   if (typeof n !== 'number' || !Number.isInteger(n)) return fail('The award amount must be a whole number.');
-  if (raw.k === 'xp' && (n < 1 || n > MAX_AWARD_XP)) return fail(`The XP amount must be from 1 to ${MAX_AWARD_XP.toLocaleString()}.`);
+  if (raw.k === 'xp' && (n < 1 || n > MAX_AWARD_XP)) return fail(`The XP amount must be from 1 to ${formatNumber(MAX_AWARD_XP)}.`);
   if (raw.k === 'level' && (n < 1 || n > 20)) return fail('The target level must be from 1 to 20.');
   if (typeof raw.i !== 'string' || !ID_PATTERN.test(raw.i)) return fail('The award ID is not valid.');
   let label = '';
@@ -252,7 +253,7 @@ export function shareBreakdown(total: Breakdown, sharers: number): Breakdown {
     components: [
       ...total.components,
       {
-        label: `Divided among ${size} ${size === 1 ? 'character' : 'characters'} (${total.total.toLocaleString()} / ${size}, rounded down)`,
+        label: `Divided among ${size} ${size === 1 ? 'character' : 'characters'} (${formatNumber(total.total)} / ${size}, rounded down)`,
         value: share - total.total,
       },
     ],
@@ -483,8 +484,8 @@ export function previewAward(member: DmPartyMember, award: AwardPayload): AwardP
       ],
       note:
         award.kind === 'xp'
-          ? `${newXp.toLocaleString()} XP reaches level ${xpToLevel(newXp)}: the level ${xpToLevel(newXp)} threshold is ${xpForLevel(xpToLevel(newXp)).toLocaleString()} XP` +
-            (xpToLevel(newXp) < 20 ? ` and the level ${xpToLevel(newXp) + 1} threshold is ${xpForLevel(xpToLevel(newXp) + 1).toLocaleString()} XP` : '') +
+          ? `${formatNumber(newXp)} XP reaches level ${xpToLevel(newXp)}: the level ${xpToLevel(newXp)} threshold is ${formatNumber(xpForLevel(xpToLevel(newXp)))} XP` +
+            (xpToLevel(newXp) < 20 ? ` and the level ${xpToLevel(newXp) + 1} threshold is ${formatNumber(xpForLevel(xpToLevel(newXp) + 1))} XP` : '') +
             ' (PHB 2024 "Character Advancement").'
           : `Target level ${award.amount}.`,
     },

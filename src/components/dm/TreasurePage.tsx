@@ -41,6 +41,7 @@ import { Card } from '../shared/Card';
 import { ItemCodeShare } from './ItemCodeShare';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import tr from './treasure.module.css';
 
@@ -67,7 +68,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 const CR_CHOICES = Object.keys(XP_BY_CR);
 
-const n = (v: number) => v.toLocaleString();
+const n = formatNumber;
 
 interface Outcome {
   title: string;

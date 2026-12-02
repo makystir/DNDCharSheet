@@ -71,7 +71,7 @@ describe('Library cluster E', () => {
     pick('Bandit Captain');
     fireEvent.change(screen.getByLabelText('Encounter'), { target: { value: 'e2' } });
     fireEvent.click(within(screen.getByTestId('library-encounter-summary')).getByRole('button', { name: 'Open encounter' }));
-    expect(screen.queryByRole('heading', { name: 'Creature library' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Library' })).toBeNull();
     expect(JSON.parse(localStorage.getItem(DM_DATA_KEY)!).campaigns[0].activeEncounterId).toBe('e2');
   });
 

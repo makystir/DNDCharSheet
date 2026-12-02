@@ -28,6 +28,7 @@ import {
   SETTLEMENT_SIZES,
 } from '../data/dmg-settlement';
 import { WEATHER_TEMPERATURE, WEATHER_WIND_PRECIPITATION } from '../data/dmg-weather';
+import { formatNumber } from './dm-format';
 
 export interface TableRow {
   lo: number;
@@ -230,7 +231,7 @@ export function dmgResultLines(id: DmgGeneratorId, parts: readonly RolledPart[],
   const lines: string[] = [];
   if (id === 'settlement') {
     const s = settlementSize(opts.size ?? '');
-    if (s) lines.push(`Size: ${s.size}, population ${s.population}, most expensive item for sale about ${s.maxGp.toLocaleString('en-US')} GP (DMG 2024 p.93)`);
+    if (s) lines.push(`Size: ${s.size}, population ${s.population}, most expensive item for sale about ${formatNumber(s.maxGp)} GP (DMG 2024 p.93)`);
   }
   for (const p of parts) lines.push(`${p.label}: ${p.text}`);
   return lines;

@@ -3,6 +3,7 @@ import type { Breakdown } from '../../logic/breakdown';
 import type { DmPartyMember } from '../../types/dm';
 import { Card } from '../shared/Card';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { formatDate } from '../../logic/dm-format';
 import styles from './dm.module.css';
 
 interface PartyMemberCardProps {
@@ -30,7 +31,7 @@ function Stat({ label, breakdown, suffix = '' }: { label: string; breakdown: Bre
 }
 
 function formatWhen(ms: number): string {
-  return ms > 0 ? new Date(ms).toLocaleDateString() : 'unknown';
+  return ms > 0 ? formatDate(ms) : 'unknown';
 }
 
 /** One party member's table-side numbers. */

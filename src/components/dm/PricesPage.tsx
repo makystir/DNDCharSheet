@@ -33,7 +33,7 @@ import styles from './dm.module.css';
 import pr from './prices.module.css';
 import { ItemMarkers, Marks, Price, ReferenceTableView, ShopLine } from './priceParts';
 
-/** Most rows drawn at once, to keep typing fast. */
+/** Rows drawn at first, and added by each Show more, to keep typing fast. */
 const MAX_SHOWN = 200;
 
 const TIERS: Array<{ key: 'normal' | 'cheap' | 'expensive'; label: string }> = [
@@ -56,7 +56,11 @@ export function PricesPage() {
     () => sortItems(filterShopItems(SHOP_ITEMS, { query, shop, locale, tier, limitedOnly }), sort, tier),
     [query, shop, locale, tier, limitedOnly, sort],
   );
-  const shown = matches.slice(0, MAX_SHOWN);
+  // Show more raises the limit for the current filters only; any change to a filter starts again at MAX_SHOWN.
+  const filterKey = JSON.stringify([query, shop, locale, tier, limitedOnly, sort]);
+  const [more, setMore] = useState({ key: '', count: 0 });
+  const limit = MAX_SHOWN + (more.key === filterKey ? more.count : 0);
+  const shown = matches.slice(0, limit);
   const columns = tier ? TIERS.filter((t) => t.key === tier) : TIERS;
   const filtered = query !== '' || shop !== '' || locale !== '' || tier !== '' || limitedOnly;
 
@@ -72,9 +76,8 @@ export function PricesPage() {
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>
-          Prices <span className={pr.badge}>Third-party price list, not official rules</span>
-        </h1>
+        <h1 className={styles.pageTitle}>Prices</h1>
+        <span className={pr.badge}>Third-party price list, not official rules</span>
       </div>
       <Card>
         <SectionHeader icon={Coins} title="Price lookup" />
@@ -145,8 +148,8 @@ export function PricesPage() {
         <p className={styles.muted} aria-live="polite" data-testid="result-count">
           {matches.length === 0
             ? 'No items match.'
-            : matches.length > MAX_SHOWN
-              ? `Showing the first ${MAX_SHOWN} of ${matches.length} items. Refine your search to see the rest.`
+            : matches.length > shown.length
+              ? `Showing the first ${shown.length} of ${matches.length} items. Refine your search or show more.`
               : `${matches.length} ${matches.length === 1 ? 'item' : 'items'}`}
         </p>
 
@@ -203,6 +206,11 @@ export function PricesPage() {
               </li>
             ))}
           </ul>
+        )}
+        {matches.length > shown.length && (
+          <button type="button" className={styles.btn} onClick={() => setMore({ key: filterKey, count: limit })}>
+            Show {Math.min(MAX_SHOWN, matches.length - shown.length)} more
+          </button>
         )}
       </Card>
 

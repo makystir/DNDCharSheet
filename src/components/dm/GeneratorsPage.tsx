@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Dices } from 'lucide-react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ALIGNMENTS, type Alignment } from '../../types/character';
 import { CLASS_LIST, type ClassId } from '../../data/classes';
 import { getSpecies, type SpeciesId } from '../../data/species';
@@ -106,6 +107,12 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'monster', label: 'Monster behavior' },
 ];
 
+/** The tabs in two groups, so the rows keep their layout as the width changes. */
+const TAB_GROUPS: { label: string; tabs: Tab[] }[] = [
+  { label: 'People and places', tabs: ['npc', 'tavern', 'shop'] },
+  { label: 'DMG tables', tabs: ['settlement', 'adventure', 'dungeon', 'npcDetails', 'weather', 'monster'] },
+];
+const tabLabel = (id: Tab) => TABS.find((t) => t.id === id)?.label ?? id;
 const GENDER_OPTIONS: { value: NameGender; label: string }[] = [
   { value: 'male', label: 'Male' },
   { value: 'female', label: 'Female' },
@@ -430,27 +437,20 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
   const hasMenu = !!current && current.menu.empty !== 'no-catalog-shop';
   return (
     <div className={styles.stack}>
-      <label className={styles.field} style={{ flex: '0 1 260px' }}>
-        <span className={styles.fieldLabel}>Name source</span>
-        <select className={styles.input} value={source} onChange={(e) => setSource(e.target.value as 'original' | 'dmg')}>
-          <option value="original">Original word lists</option>
-          <option value="dmg">{kind === 'tavern' ? 'DMG Tavern Names table (p.94)' : 'DMG Random Shops table (p.94)'}</option>
-        </select>
-      </label>
-      {kind === 'shop' && !dmg && (
-        <label className={styles.field} style={{ flex: '0 1 260px' }}>
-          <span className={styles.fieldLabel}>Kind of shop</span>
-          <select className={styles.input} value={trade} onChange={(e) => setTrade(e.target.value)}>
-            <option value="random">Random</option>
-            {SHOP_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       <div className={`${styles.formGrid} ${gen.filterGrid}`}>
+        {kind === 'shop' && !dmg && (
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>Kind of shop</span>
+            <select className={styles.input} value={trade} onChange={(e) => setTrade(e.target.value)}>
+              <option value="random">Random</option>
+              {SHOP_TYPES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className={styles.field}>
           <span className={styles.fieldLabel}>Locale</span>
           <select className={styles.input} value={locale} onChange={(e) => setLocale(e.target.value as MenuChoice['locale'])}>
@@ -482,6 +482,13 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
             </select>
           </label>
         )}
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>Name source</span>
+          <select className={styles.input} value={source} onChange={(e) => setSource(e.target.value as 'original' | 'dmg')}>
+            <option value="original">Original word lists</option>
+            <option value="dmg">{kind === 'tavern' ? 'DMG Tavern Names table (p.94)' : 'DMG Random Shops table (p.94)'}</option>
+          </select>
+        </label>
       </div>
       <div className={styles.row}>
         <button type="button" className={styles.btnPrimary} onClick={roll}>
@@ -565,6 +572,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
 }
 /** Tools for improvising: an NPC, a tavern, a shop, and the Dungeon Master's Guide 2024 tables. */
 export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, onOpenLibrary }: GeneratorsPageProps) {
+  const isNarrow = useMediaQuery('(max-width: 767px)');
   const [tab, setTab] = useState<Tab>('npc');
   // Each generator's last result lives here, so it survives switching tabs (and its saved-note id travels with it).
   const [npcResult, setNpcResult] = useState<NpcResult | null>(null);
@@ -591,20 +599,46 @@ export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, on
       </div>
       <Card>
         <SectionHeader icon={Dices} title="Improvise" />
-        <div className={styles.tabs} role="tablist" aria-label="Generator">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              className={tab === t.id ? styles.tabActive : styles.tab}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {isNarrow ? (
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>Generator</span>
+            <select className={styles.input} value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
+              {TAB_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.tabs.map((id) => (
+                    <option key={id} value={id}>
+                      {tabLabel(id)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div className={gen.tabGroups} role="tablist" aria-label="Generator">
+            {TAB_GROUPS.map((g) => (
+              <div key={g.label} role="presentation" className={gen.tabGroup}>
+                <span className={styles.fieldLabel} aria-hidden="true">
+                  {g.label}
+                </span>
+                <div role="presentation" className={styles.tabs}>
+                  {g.tabs.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === id}
+                      className={tab === id ? styles.tabActive : styles.tab}
+                      onClick={() => setTab(id)}
+                    >
+                      {tabLabel(id)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         <div style={{ marginTop: 16 }}>
           {tab === 'npc' && <NpcGenerator dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={npcResult} onResult={setNpcResult} />}
           {tab === 'tavern' && (

@@ -46,6 +46,7 @@ import { CombatantCard } from './CombatantCard';
 import { EncounterBalance } from './EncounterBalance';
 import { StatBlockDrawer } from './StatBlockDrawer';
 import { XpAwardCard } from './XpAwardCard';
+import { formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import enc from './encounter.module.css';
 
@@ -143,7 +144,7 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
                         {' '}
                         ·{' '}
                         <CalculatedValue label="Encounter XP" breakdown={sum.xpBreakdown}>
-                          {sum.xp.toLocaleString()} XP
+                          {formatNumber(sum.xp)} XP
                         </CalculatedValue>{' '}
                         · {sum.fit}
                       </span>

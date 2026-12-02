@@ -26,6 +26,7 @@ import { clockNow } from '../../logic/dm-mode';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { formatDate, formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import xp from './xp.module.css';
 
@@ -49,7 +50,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const defaultNewId = () => crypto.randomUUID();
-const n = (v: number) => v.toLocaleString();
+const n = formatNumber;
 const PREVIEW_ID = 'preview00000';
 
 interface Amount {
@@ -486,7 +487,7 @@ export function XpPage({ dm, onNotify, newId = defaultNewId, initialEncounterId,
               {history.map((a) => (
                 <li key={a.id} className={xp.historyItem}>
                   <span>
-                    {a.label || 'Award'} · {a.kind === 'xp' ? `${n(a.amount)} XP` : `level ${a.amount}`} · {a.source} · {new Date(a.createdAt).toLocaleDateString()}
+                    {a.label || 'Award'} · {a.kind === 'xp' ? `${n(a.amount)} XP` : `level ${a.amount}`} · {a.source} · {formatDate(a.createdAt)}
                   </span>
                   <button type="button" className={styles.btn} onClick={() => void showCode(a)}>
                     Show code

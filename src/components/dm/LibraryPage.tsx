@@ -27,6 +27,7 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import { MonsterStatBlock } from './MonsterStatBlock';
 import { MonsterEditorDialog } from './MonsterEditorDialog';
 import { MonsterFilterBar, RecentCreatures, useMonsterFilter } from './MonsterFilterBar';
+import { formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import lib from './library.module.css';
 
@@ -61,7 +62,7 @@ function EncounterSummaryLine({
     <p className={styles.muted} style={{ marginTop: 8 }} data-testid="library-encounter-summary">
       {name}: {combatants} {combatants === 1 ? 'combatant' : 'combatants'} ·{' '}
       <CalculatedValue label="Encounter XP" breakdown={summary.xpBreakdown}>
-        {summary.xp.toLocaleString()} XP
+        {formatNumber(summary.xp)} XP
       </CalculatedValue>{' '}
       · {summary.fit}{' '}
       <button type="button" className={styles.btn} onClick={onOpen}>
@@ -152,7 +153,7 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
     <div className={styles.page}>
       <div className={styles.pageHeader}>
         <div>
-          <h1 className={styles.pageTitle}>Creature library</h1>
+          <h1 className={styles.pageTitle}>Library</h1>
           <div className={styles.muted}>
             {all.length} creatures · {shown.length} shown
           </div>
@@ -169,7 +170,7 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
       <Card>
         <div className={lib.filters}>
           <MonsterFilterBar filter={filter} searchLabel="Search by name">
-            <label className={styles.field} style={{ flex: '0 1 190px' }}>
+            <label className={`${styles.field} ${styles.fieldMd}`}>
               <span className={styles.fieldLabel}>Source</span>
               <select className={styles.input} value={origin} onChange={(e) => setOrigin(e.target.value as LibraryOrigin | '')}>
                 <option value="">All</option>
@@ -220,7 +221,7 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
                   {selected.addable && (
                     <>
                       {openEncounters.length > 1 && (
-                        <label className={styles.field} style={{ flex: '0 1 220px' }}>
+                        <label className={`${styles.field} ${styles.fieldMd}`}>
                           <span className={styles.fieldLabel}>Encounter</span>
                           <select
                             className={styles.input}
@@ -235,7 +236,7 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
                           </select>
                         </label>
                       )}
-                      <label className={styles.field} style={{ flex: '0 1 90px' }}>
+                      <label className={`${styles.field} ${styles.fieldXs}`}>
                         <span className={styles.fieldLabel}>How many</span>
                         <input
                           className={styles.input}

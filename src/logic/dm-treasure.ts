@@ -47,13 +47,14 @@ import { ARMAMENTS_RAW } from '../data/random-magic-items/armaments';
 import { IMPLEMENTS_RAW } from '../data/random-magic-items/implements';
 import { RELICS_RAW } from '../data/random-magic-items/relics';
 import { FLAGGED_NOTE, resolveMagicItem, type ResolvedMagicItem } from './magic-item-resolve';
+import { formatNumber } from './dm-format';
 
 export const MAX_ITEMS_PER_FORM = 500;
 
 export function specText(spec: DiceSpec): string {
   const plus = spec.plus === 0 ? '' : spec.plus > 0 ? ` + ${spec.plus}` : ` - ${-spec.plus}`;
   const dice = `${spec.count}d${spec.sides}${plus}`;
-  return spec.times === 1 ? dice : spec.plus === 0 ? `${dice} × ${spec.times.toLocaleString()}` : `(${dice}) × ${spec.times.toLocaleString()}`;
+  return spec.times === 1 ? dice : spec.plus === 0 ? `${dice} × ${formatNumber(spec.times)}` : `(${dice}) × ${formatNumber(spec.times)}`;
 }
 
 export interface SpecResult {
@@ -65,7 +66,7 @@ export interface SpecResult {
 
 function build(label: string, base: number, spec: DiceSpec, detail: string, extra: { label: string; factor: number }[] = []): SpecResult {
   const components = [{ label: detail, value: base }];
-  if (spec.times !== 1) components.push({ label: `× ${spec.times.toLocaleString()}`, value: base * (spec.times - 1) });
+  if (spec.times !== 1) components.push({ label: `× ${formatNumber(spec.times)}`, value: base * (spec.times - 1) });
   let total = base * spec.times;
   for (const e of extra) {
     components.push({ label: `× ${e.factor} creatures`, value: total * (e.factor - 1) });
@@ -174,7 +175,7 @@ function fromTable(rng: RNG, totalGp: number, table: ValueTable): FormedMoney {
   const names = Array.from({ length: count }, () => table.items[rollDie(rng, table.items.length) - 1]);
   const lines = [...group(names).entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([name, n]) => ({ text: `${n} × ${name}, ${table.value.toLocaleString()} GP each`, valueGp: n * table.value }));
+    .map(([name, n]) => ({ text: `${n} × ${name}, ${formatNumber(table.value)} GP each`, valueGp: n * table.value }));
   return { lines, leftoverGp: totalGp - count * table.value };
 }
 
@@ -316,7 +317,7 @@ export function magicItemsText(rolled: RolledMagicItem[]): string[] {
 
 export function moneyText(formed: FormedMoney): string[] {
   const lines = formed.lines.map((l) => l.text);
-  if (formed.leftoverGp > 0 || lines.length === 0) lines.push(`${formed.leftoverGp.toLocaleString()} GP in coins`);
+  if (formed.leftoverGp > 0 || lines.length === 0) lines.push(`${formatNumber(formed.leftoverGp)} GP in coins`);
   return lines;
 }
 

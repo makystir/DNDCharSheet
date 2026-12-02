@@ -13,6 +13,7 @@ import { crToNumber } from '../../logic/dm-library';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import bal from './balance.module.css';
 
@@ -21,7 +22,7 @@ interface EncounterBalanceProps {
   combatants: DmCombatant[];
 }
 
-const n = (v: number) => v.toLocaleString();
+const n = formatNumber;
 
 /** The encounter's XP set against the DMG 2024 XP budget for this party. */
 export function EncounterBalance({ members, combatants }: EncounterBalanceProps) {

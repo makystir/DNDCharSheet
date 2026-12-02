@@ -53,7 +53,7 @@ export function MonsterFilterBar({
           placeholder="For example: guard"
         />
       </label>
-      <label className={styles.field} style={{ flex: '0 1 140px' }}>
+      <label className={`${styles.field} ${styles.fieldSm}`}>
         <span className={styles.fieldLabel}>Challenge Rating</span>
         <select className={styles.input} value={filter.cr} onChange={(e) => filter.setCr(e.target.value)}>
           <option value="">Any</option>
@@ -64,7 +64,7 @@ export function MonsterFilterBar({
           ))}
         </select>
       </label>
-      <label className={styles.field} style={{ flex: '0 1 170px' }}>
+      <label className={`${styles.field} ${styles.fieldSm}`}>
         <span className={styles.fieldLabel}>Creature type</span>
         <select className={styles.input} value={filter.type} onChange={(e) => filter.setType(e.target.value)}>
           <option value="">Any</option>

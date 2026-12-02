@@ -6,6 +6,7 @@ import type { DmMonsterEntry } from '../../types/dm';
 import type { ReactNode } from 'react';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ConditionAwareText } from '../shared/ConditionAwareText';
+import { formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import lib from './library.module.css';
 
@@ -141,7 +142,7 @@ export function MonsterStatBlock({ monster: m }: { monster: LibraryMonster }) {
         <Line label="Languages" value={m.languages} />
         <div>
           <strong>CR</strong> {m.cr ?? 'not printed'}
-          {m.xp !== null && ` (XP ${m.xp.toLocaleString()})`}
+          {m.xp !== null && ` (XP ${formatNumber(m.xp)})`}
           {m.proficiencyBonus !== null && `, PB ${signed(m.proficiencyBonus)}`}
         </div>
       </div>

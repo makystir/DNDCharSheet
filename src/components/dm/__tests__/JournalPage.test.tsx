@@ -105,6 +105,17 @@ describe('Campaign page notes', () => {
   });
 });
 describe('Journal page', () => {
+  it('shows when each entry was last edited in the list', () => {
+    const now = Date.now();
+    let d = createCampaign(emptyDmData(), { id: 'c', name: 'Test', now: 1 });
+    d = saveNote(d, 'c', mk('a', 'Old note'), now - 3 * 3_600_000);
+    d = saveNote(d, 'c', mk('b', 'Fresh note'), now);
+    localStorage.setItem(DM_DATA_KEY, JSON.stringify(d));
+    render(<Routed initial="journal" />);
+    const items = list().getAllByRole('button');
+    expect(within(items.find((b) => b.textContent?.includes('Old note'))!).getByText(/Edited 3 h ago/)).toBeInTheDocument();
+    expect(within(items.find((b) => b.textContent?.includes('Fresh note'))!).getByText(/Edited just now/)).toBeInTheDocument();
+  });
   it('asks for a campaign first', () => {
     render(<Routed initial="journal" />);
     expect(screen.getByText(/Create a campaign first/)).toBeInTheDocument();

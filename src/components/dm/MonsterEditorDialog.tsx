@@ -215,7 +215,7 @@ export function MonsterEditorDialog({ monster, isNew, onSave, onClose }: Monster
           <fieldset key={key} className={lib.entryRow}>
             <legend>{sectionTitle}</legend>
             {key === 'legendaryActions' && (
-              <label className={styles.field} style={{ flex: '0 1 220px' }}>
+              <label className={`${styles.field} ${styles.fieldMd}`}>
                 <span className={styles.fieldLabel}>Legendary action uses per round (0 for none)</span>
                 <input
                   className={styles.input}

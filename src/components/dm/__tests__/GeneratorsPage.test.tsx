@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { SWUpdateProvider } from '../../../hooks/useSWUpdate';
@@ -145,5 +145,49 @@ describe('Generators page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save to journal' }));
     const body = journal().find((n) => n.kind === 'location')!.body;
     expect(types.some((t) => body.includes(`${t.toLowerCase()} shop`) || body.includes(t))).toBe(true);
+  });
+});
+
+describe('Generators page layout', () => {
+  afterEach(() => vi.restoreAllMocks());
+  it('puts Kind of shop first and Name source last in the same row as Locale and Price tier', () => {
+    seed();
+    render(<Routed initial="generators" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Shop' }));
+    const kind = screen.getByLabelText('Kind of shop');
+    const row = kind.closest('label')!.parentElement!;
+    const labels = Array.from(row.querySelectorAll('label')).map((l) => l.textContent ?? '');
+    expect(labels[0]).toMatch(/^Kind of shop/);
+    expect(labels[labels.length - 1]).toMatch(/^Name source/);
+    expect(row).toContainElement(screen.getByLabelText('Locale'));
+    expect(row).toContainElement(screen.getByLabelText('Price tier'));
+    expect(row).toContainElement(screen.getByLabelText('Name source'));
+  });
+  it('sets no inline width on the Name source or Kind of shop fields', () => {
+    seed();
+    render(<Routed initial="generators" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Shop' }));
+    expect(screen.getByLabelText('Name source').closest('label')).not.toHaveAttribute('style');
+    expect(screen.getByLabelText('Kind of shop').closest('label')).not.toHaveAttribute('style');
+  });
+  it('groups the tabs as people and places, and DMG tables', () => {
+    seed();
+    render(<Routed initial="generators" />);
+    const tabs = within(screen.getByRole('tablist', { name: 'Generator' })).getAllByRole('tab').map((t) => t.textContent);
+    expect(tabs).toEqual(['Quick NPC', 'Tavern', 'Shop', 'Settlement', 'Adventure seed', 'Dungeon', 'NPC details', 'Weather', 'Monster behavior']);
+    expect(screen.getByText('People and places')).toBeInTheDocument();
+    expect(screen.getByText('DMG tables')).toBeInTheDocument();
+  });
+  it('uses a grouped select instead of tabs on a narrow screen', () => {
+    seed();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (q) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+    );
+    render(<Routed initial="generators" />);
+    expect(screen.queryByRole('tab')).toBeNull();
+    const pick = screen.getByLabelText('Generator');
+    expect(within(pick).getAllByRole('group').map((g) => g.getAttribute('label'))).toEqual(['People and places', 'DMG tables']);
+    fireEvent.change(pick, { target: { value: 'shop' } });
+    expect(screen.getByLabelText('Kind of shop')).toBeInTheDocument();
   });
 });

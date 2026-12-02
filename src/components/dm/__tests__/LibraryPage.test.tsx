@@ -36,7 +36,7 @@ beforeEach(() => localStorage.clear());
 describe('Library page', () => {
   it('lists creatures and narrows them by search', () => {
     render(<Routed initial="library" />);
-    expect(screen.getByRole('heading', { name: 'Creature library' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Library' })).toBeInTheDocument();
     const before = results().getAllByRole('button').length;
     expect(before).toBeGreaterThan(NPC_TEMPLATE_LIST.length);
     fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: 'guard' } });

@@ -22,6 +22,7 @@ import {
   type NotePatch,
 } from '../../logic/dm-journal';
 import { clockNow } from '../../logic/dm-mode';
+import { formatAgo } from '../../logic/dm-format';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
@@ -64,6 +65,8 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
     [],
   );
   const journal = useMemo(() => campaign?.journal ?? [], [campaign]);
+  // The time the list's "edited" text counts from; it moves on when the journal changes.
+  const listedAt = useMemo(() => (journal ? clockNow() : 0), [journal]);
   const hits = useMemo(
     () => searchJournal(journal, { query, kind: kind || undefined, status: kind === 'quest' && status ? status : undefined }),
     [journal, query, kind, status],
@@ -153,7 +156,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
                 placeholder="For example: innkeeper"
               />
             </label>
-            <label className={styles.field} style={{ flex: '0 1 180px' }}>
+            <label className={`${styles.field} ${styles.fieldMd}`}>
               <span className={styles.fieldLabel}>Show</span>
               <select className={styles.input} value={kind} onChange={(e) => setKind(e.target.value as DmNoteKind | '')}>
                 <option value="">Everything</option>
@@ -165,7 +168,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
               </select>
             </label>
             {kind === 'quest' && (
-              <label className={styles.field} style={{ flex: '0 1 160px' }}>
+              <label className={`${styles.field} ${styles.fieldSm}`}>
                 <span className={styles.fieldLabel}>Quest status</span>
                 <select className={styles.input} value={status} onChange={(e) => setStatus(e.target.value as DmQuestStatus | '')}>
                   <option value="">Any</option>
@@ -204,6 +207,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
                 <span className={jr.itemMeta}>
                   {KIND_LABELS[note.kind]}
                   {note.kind === 'session' && note.sessionNumber !== null ? ` ${note.sessionNumber}` : ''}
+                  {note.updatedAt > 0 ? ` · Edited ${formatAgo(note.updatedAt, Math.max(listedAt, note.updatedAt))}` : ''}
                   {note.kind === 'quest' ? ` · ${STATUS_LABELS[note.status]}` : ''}
                 </span>
                 {snippet && <span className={jr.snippet}>{snippet}</span>}

@@ -28,13 +28,13 @@ export function clockNow(): number {
   return Date.now();
 }
 
-export const DM_PAGES = ['campaign', 'party', 'encounter', 'library', 'journal', 'generators', 'treasure', 'prices', 'xp', 'settings'] as const;
+export const DM_PAGES = ['campaign', 'party', 'encounter', 'library', 'journal', 'generators', 'treasure', 'xp', 'prices', 'settings'] as const;
 export type DmPage = (typeof DM_PAGES)[number];
 export const DEFAULT_DM_PAGE: DmPage = 'party';
 
 /**
  * Label and number-key shortcut for each DM page. The single source for the DM
- * navigation, its shortcut handler, the command palette entries and the
+ * navigation (listed in this order, with keys 1-9 then 0 following it), its shortcut handler, the command palette entries and the
  * shortcuts overlay, so they cannot drift apart.
  */
 export const DM_PAGE_INFO: ReadonlyArray<{ id: DmPage; label: string; shortcut: string }> = [
@@ -45,9 +45,9 @@ export const DM_PAGE_INFO: ReadonlyArray<{ id: DmPage; label: string; shortcut: 
   { id: 'journal', label: 'Journal', shortcut: '5' },
   { id: 'generators', label: 'Generators', shortcut: '6' },
   { id: 'treasure', label: 'Treasure', shortcut: '7' },
-  { id: 'prices', label: 'Prices', shortcut: '0' },
   { id: 'xp', label: 'Party XP', shortcut: '8' },
-  { id: 'settings', label: 'Settings', shortcut: '9' },
+  { id: 'prices', label: 'Prices', shortcut: '9' },
+  { id: 'settings', label: 'Settings', shortcut: '0' },
 ];
 
 /**

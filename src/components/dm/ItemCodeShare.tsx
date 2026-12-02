@@ -41,12 +41,16 @@ export function ItemCodeShare({ item, onNotify }: ItemCodeShareProps) {
       <button type="button" className={styles.btn} onClick={() => void make()}>
         Create item code
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
       {code && (
         <>
           <textarea
             ref={ref}
-            className={styles.textarea}
+            className={`${styles.textarea} ${styles.textareaShort}`}
             readOnly
             rows={2}
             value={code}

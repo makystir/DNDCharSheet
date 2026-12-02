@@ -52,7 +52,7 @@ export function NpcStatBlockRow({ suggestion, value, onChange, label = 'Use as a
       )}
       <span className={styles.muted}>{note ?? (isSuggested ? describeSuggestion(suggestion) : 'Picked by you instead of the suggestion.')}</span>
       <div className={styles.row}>
-        <label className={styles.field} style={{ flex: '0 1 320px' }}>
+        <label className={`${styles.field} ${styles.fieldXl}`}>
           <span className={styles.fieldLabel}>{label}</span>
           <select className={styles.input} value={value} onChange={(e) => onChange(e.target.value)}>
             <option value="">No stat block</option>

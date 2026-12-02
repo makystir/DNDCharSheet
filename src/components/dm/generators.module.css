@@ -43,6 +43,18 @@
   border-top: 1px solid var(--border);
 }
 
+.tabGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tabGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* Filter rows: labels may wrap, so bottom-align and keep every control on one line. */
 .filterGrid {
   align-items: flex-end;

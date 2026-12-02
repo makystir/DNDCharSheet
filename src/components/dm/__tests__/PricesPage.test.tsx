@@ -27,10 +27,26 @@ describe('Prices page', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Prices/ })).toBeInTheDocument();
   });
 
-  it('opens with the 0 key', () => {
+  it('opens with the 9 key', () => {
     render(<Routed initial="party" />);
-    fireEvent.keyDown(window, { key: '0' });
+    fireEvent.keyDown(window, { key: '9' });
     expect(screen.getByLabelText('Search items')).toBeInTheDocument();
+  });
+  it('keeps the third-party badge out of the page heading', () => {
+    render(<Routed initial="prices" />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Prices$/);
+    expect(screen.getByText('Third-party price list, not official rules')).toBeInTheDocument();
+  });
+  it('shows 200 more rows on request and starts again when a filter changes', () => {
+    render(<Routed initial="prices" />);
+    const count = screen.getByTestId('result-count');
+    const total = Number(/of (\d+) items/.exec(count.textContent ?? '')?.[1]);
+    expect(total).toBeGreaterThan(200);
+    expect(screen.getAllByRole('rowheader')).toHaveLength(200);
+    fireEvent.click(screen.getByRole('button', { name: /^Show \d+ more$/ }));
+    expect(screen.getAllByRole('rowheader')).toHaveLength(Math.min(400, total));
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'price' } });
+    expect(screen.getAllByRole('rowheader')).toHaveLength(200);
   });
 
   it('shows Chain Mail with its three prices as printed when searching "chain"', () => {

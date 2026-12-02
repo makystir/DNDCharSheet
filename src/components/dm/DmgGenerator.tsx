@@ -21,6 +21,7 @@ import { SETTLEMENT_SIZES } from '../../data/dmg-settlement';
 import { clockNow } from '../../logic/dm-mode';
 import { createDefaultRng } from '../../logic/random';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import gen from './generators.module.css';
 
@@ -103,7 +104,7 @@ export function DmgGenerator({ id, dm, onNotify, onOpenJournal, result, onResult
   return (
     <div className={styles.stack}>
       {id === 'settlement' && (
-        <label className={styles.field} style={{ flex: '0 1 260px' }}>
+        <label className={`${styles.field} ${styles.fieldLg}`}>
           <span className={styles.fieldLabel}>Size (optional)</span>
           <select className={styles.input} value={size} onChange={(e) => setSize(e.target.value as DmgOptions['size'])}>
             <option value="">Not set</option>
@@ -173,7 +174,7 @@ export function DmgGenerator({ id, dm, onNotify, onOpenJournal, result, onResult
             <div className={gen.part}>
               <div className={gen.partBody}>
                 <strong>Size.</strong> {sizeInfo.size}, population {sizeInfo.population}. The most expensive item for sale is
-                about {sizeInfo.maxGp.toLocaleString('en-US')} GP.
+                about {formatNumber(sizeInfo.maxGp)} GP.
                 <div className={styles.muted}>DMG 2024 p.93, Settlements by Size</div>
               </div>
             </div>

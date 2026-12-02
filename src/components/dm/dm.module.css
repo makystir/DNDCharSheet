@@ -58,6 +58,27 @@
   flex: 1 1 160px;
 }
 
+/* Fixed field widths for form rows. Use with .field; one set of sizes so rows stay aligned. */
+.fieldXs {
+  flex: 0 1 90px;
+}
+
+.fieldSm {
+  flex: 0 1 160px;
+}
+
+.fieldMd {
+  flex: 0 1 200px;
+}
+
+.fieldLg {
+  flex: 0 1 260px;
+}
+
+.fieldXl {
+  flex: 0 1 320px;
+}
+
 .fieldLabel {
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -80,6 +101,11 @@
   min-height: 140px;
   resize: vertical;
   line-height: 1.5;
+}
+
+/* A short read-only box, such as an item code. */
+.textareaShort {
+  min-height: 64px;
 }
 
 .input:focus-visible,

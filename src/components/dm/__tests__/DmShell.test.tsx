@@ -150,16 +150,19 @@ describe('DmShell', () => {
     expect(screen.getByDisplayValue('Saved one')).toBeInTheDocument();
   });
 
-  it('opens Party XP with key 8 and Settings with key 9', () => {
+  it('opens Party XP with key 8, Prices with key 9 and Settings with key 0', () => {
     render(<Harness />);
     fireEvent.keyDown(window, { key: '8' });
     expect(screen.getByRole('heading', { name: 'Party XP' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: '9' });
+    expect(screen.getByRole('heading', { name: 'Prices' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: '0' });
     expect(screen.getByRole('button', { name: 'Turn off DM mode' })).toBeInTheDocument();
     const labels = within(screen.getByRole('navigation', { name: 'Dungeon Master navigation' }))
       .getAllByRole('button')
       .map((b) => b.textContent);
-    expect(labels.indexOf('Party XP')).toBe(labels.indexOf('Settings') - 1);
+    expect(labels.indexOf('Prices')).toBe(labels.indexOf('Party XP') + 1);
+    expect(labels.indexOf('Settings')).toBe(labels.indexOf('Prices') + 1);
   });
   it('turns DM mode off from its settings page', () => {
     const onTurnOff = vi.fn();

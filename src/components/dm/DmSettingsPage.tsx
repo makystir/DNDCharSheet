@@ -53,7 +53,7 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.pageTitle}>Dungeon Master settings</h1>
+      <h1 className={styles.pageTitle}>Settings</h1>
 
       <Card>
         <SectionHeader icon={SettingsIcon} title="Appearance and mode" />
