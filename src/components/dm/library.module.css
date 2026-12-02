@@ -146,6 +146,13 @@
     position: sticky;
     top: 16px;
   }
+  /* <main> (PageContainer) is overflow-y:auto but never gets a capped height, so it
+     would be the sticky scroll container while the window does the scrolling, which
+     leaves the list stuck to the wrong box. While the Library layout is on screen,
+     let the window be the scroll container. Mobile keeps main's own rules. */
+  :global(#main-content):has(.layout) {
+    overflow-y: visible;
+  }
 }
 @media (max-width: 767px) {
   .layout {
