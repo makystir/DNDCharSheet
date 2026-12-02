@@ -23,6 +23,7 @@ import type {
   DmCombatEffect,
   DmCombatant,
   DmCustomItem,
+  DmHandout,
   DmCustomMonster,
   DmData,
   DmEncounter,
@@ -64,6 +65,7 @@ import {
 } from './dm-bastion';
 import { MAX_ITEM_NAME, MAX_LEDGER, MAX_WISH_LIST } from './dm-magic-economy';
 import { MAX_CUSTOM_ITEMS, normalizeCustomItem } from './dm-custom-codes';
+import { MAX_HANDOUTS, normalizeHandout } from './dm-handouts';
 import { cleanCalendar, MAX_CALENDAR_MONTHS, MAX_CLOCK_DAY, MAX_CLOCK_LOG, MINUTES_PER_DAY } from './dm-clock';
 
 function str(v: unknown, fallback = ''): string {
@@ -273,6 +275,7 @@ function sanitizeChase(raw: unknown): DmChase | undefined {
   const effects = sanitizeEffects(raw.effects);
   if (effects.length > 0) out.effects = effects;
   if (raw.reactionUsed === true) out.reactionUsed = true;
+  if (raw.hiddenFromDisplay === true) out.hiddenFromDisplay = true;
   if (raw.inLair === true) out.inLair = true;
   if (typeof raw.ongoing === 'string' && raw.ongoing.trim() !== '') out.ongoing = raw.ongoing.trim().slice(0, 120);
   if (typeof raw.actsAfterId === 'string' && raw.actsAfterId !== '') out.actsAfterId = raw.actsAfterId.slice(0, 100);
@@ -716,6 +719,14 @@ function uniqueList<T extends { id: string }>(raw: unknown, fn: (x: unknown) => 
   const capped = keepLast ? out.slice(-cap) : out.slice(0, cap);
   return capped.length > 0 ? capped : undefined;
 }
+function sanitizeHandout(raw: unknown): DmHandout | undefined {
+  if (!isRecord(raw)) return undefined;
+  const id = str(raw.id).slice(0, 100);
+  if (id === '') return undefined;
+  const checked = normalizeHandout(raw);
+  if (!checked.ok) return undefined;
+  return { id, ...checked.handout, createdAt: num(raw.createdAt, 0), updatedAt: num(raw.updatedAt, 0) };
+}
 function sanitizeCustomItem(raw: unknown): DmCustomItem | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id).slice(0, 100);
@@ -739,9 +750,10 @@ export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   const bastions = sanitizeBastions(raw.bastions);
   const itemLedger = uniqueList(raw.itemLedger, sanitizeLedgerEntry, MAX_LEDGER, true);
   const wishList = uniqueList(raw.wishList, sanitizeWish, MAX_WISH_LIST, false);
+  const handouts = uniqueList(raw.handouts, sanitizeHandout, MAX_HANDOUTS, false);
   if (
     !rules && !clock && !tables && !loyalty && loyaltyMaxOverride === undefined && !renown && !sessionZero && !bastions &&
-    !itemLedger && !wishList
+    !itemLedger && !wishList && !handouts
   ) return undefined;
   return {
     ...(rules ? { rules } : {}),
@@ -754,6 +766,7 @@ export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
     ...(bastions ? { bastions } : {}),
     ...(itemLedger ? { itemLedger } : {}),
     ...(wishList ? { wishList } : {}),
+    ...(handouts ? { handouts } : {}),
   };
 }function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
   if (!isRecord(raw)) return undefined;

@@ -699,6 +699,16 @@ export function CombatantCard({
                   Make Death Saving Throws at 0 HP (instead of dying at once)
                 </label>
               )}
+              <label className={enc.checkRow}>
+                <input
+                  type="checkbox"
+                  checked={c.hiddenFromDisplay === true}
+                  onChange={(e) =>
+                    onCommit(updateCombatant(encounter, c.id, e.target.checked ? { hiddenFromDisplay: true } : { hiddenFromDisplay: undefined }))
+                  }
+                />{' '}
+                Hide from the table display (until it is revealed)
+              </label>
               <label className={styles.field}>
                 <span className={styles.fieldLabel}>Notes</span>
                 <textarea

@@ -12,6 +12,7 @@ import {
   hasSameItem,
   inventoryItemFromCustom,
 } from '../../logic/dm-custom-codes';
+import { decodeHandoutCode, inventoryItemFromHandout } from '../../logic/dm-handouts';
 import styles from './InventoryPage.module.css';
 
 export interface ItemRedeemCardProps {
@@ -46,8 +47,18 @@ async function check(text: string): Promise<{ ok: true; preview: Preview } | { o
       preview: { name: d.item.name, summary: customItemSummary(d.item), extra, description: d.item.description, source: 'Custom magic item from your DM', item },
     };
   }
+  if (kind === 'hand') {
+    const d = await decodeHandoutCode(text);
+    if (!d.ok) return d;
+    return {
+      ok: true,
+      preview: { name: d.handout.title, summary: 'Handout (no weight)', extra: [], description: d.handout.text, source: 'Handout from your DM', item: inventoryItemFromHandout(d.handout, newCharacterId()) },
+    };
+  }
   const d = await decodeItemCode(text);
-  if (!d.ok) return { ok: false, error: kind === null && d.code === 'not-item' ? 'This is not an item code. Item codes start with ITEM- or CITEM-.' : d.error };
+  if (!d.ok) {
+    return { ok: false, error: kind === null && d.code === 'not-item' ? 'This is not a DM code. DM codes start with ITEM-, CITEM- or HAND-.' : d.error };
+  }
   const pv = previewItem(d.payload);
   return {
     ok: true,
@@ -62,7 +73,7 @@ async function check(text: string): Promise<{ ok: true; preview: Preview } | { o
   };
 }
 
-/** Paste a DM's item code (a catalog item or a custom item), preview it, and add it to the inventory. */
+/** Paste a DM's code (a catalog item, a custom item or a handout), preview it, and add it to the inventory. */
 export function ItemRedeemCard({ onAdd, inventory }: ItemRedeemCardProps) {
   const [text, setTextRaw] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -116,7 +127,7 @@ export function ItemRedeemCard({ onAdd, inventory }: ItemRedeemCardProps) {
           rows={2}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="ITEM-... or CITEM-..."
+          placeholder="ITEM-..., CITEM-... or HAND-..."
           style={{ width: '100%' }}
         />
         <div>

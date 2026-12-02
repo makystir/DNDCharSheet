@@ -37,6 +37,7 @@ import { encounterTreasureSource, type EncounterCrGroup } from '../../logic/dm-t
 import { canShowStatBlock, resolveCombatantStatBlock } from '../../logic/dm-library';
 import { useUndoToast } from '../../hooks/useUndoToast';
 import { useDmCommand } from '../../hooks/useDmCommand';
+import { OrderDisplay } from './OrderDisplay';
 import type { DmCommandRequest } from '../../logic/dm-actions';
 import { createDefaultRng } from '../../logic/random';
 import { clockNow } from '../../logic/dm-mode';
@@ -87,6 +88,7 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
   const [newName, setNewName] = useState('');
   const [startError, setStartError] = useState<string | null>(null);
   const [confirmParty, setConfirmParty] = useState(false);
+  const [showOrder, setShowOrder] = useState(false);
   const undoToast = useUndoToast();
   // The stat block drawer. id is the creature last shown (the pinned one when follow is off).
   const [statBlock, setStatBlock] = useState<{ encounterId: string; id: string; follow: boolean } | null>(null);
@@ -101,6 +103,9 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
         const now = clockNow();
         dm.update((d) => saveEncounter(d, campaign.id, nextTurn(current), now));
       } else onNotify('Start combat in an open encounter first.');
+    } else if (id === 'show-order') {
+      if (current && current.combatants.length > 0) setShowOrder(true);
+      else onNotify('Add combatants to an open encounter first.');
     }
   });
 
@@ -465,6 +470,9 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
             <button type="button" className={styles.btn} onClick={() => commit(sortByInitiative(open))}>
               Sort by Initiative
             </button>
+            <button type="button" className={styles.btn} onClick={() => setShowOrder(true)}>
+              Show to table
+            </button>
             {combatantsMissingInitiative(open).length > 0 && (
               <button type="button" className={styles.btn} onClick={() => commit(sortByInitiative(rollInitiatives(open, createDefaultRng())))}>
                 Roll Initiative for new combatants
@@ -677,6 +685,8 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
           }}
         />
       )}
+
+      {showOrder && <OrderDisplay encounter={open} onNextTurn={() => commit(nextTurn(open))} onClose={() => setShowOrder(false)} />}
     </div>
   );
 }

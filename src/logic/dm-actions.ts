@@ -3,6 +3,7 @@ import type { DmPage } from './dm-mode';
 /** In-session tasks the Dungeon Master workspace can start from the command palette or a per-page key. */
 export type DmCommandId =
   | 'add-combatants'
+  | 'show-order'
   | 'next-turn'
   | 'new-session'
   | 'quick-note'
@@ -30,6 +31,7 @@ export interface DmCommandInfo {
 export const DM_COMMANDS: readonly DmCommandInfo[] = [
   { id: 'next-turn', page: 'encounter', label: 'Next turn', description: 'Move the open fight to the next turn.', key: 'n' },
   { id: 'add-combatants', page: 'encounter', label: 'Add combatants to the encounter', description: 'Open the Add combatants dialog.', key: 'a' },
+  { id: 'show-order', page: 'encounter', label: 'Show the Initiative order to the table', description: 'Open a full-screen turn order for the players, with names only.', key: 't' },
   { id: 'new-session', page: 'journal', label: 'New session note', description: 'Start a new session entry in the journal.', key: 'n' },
   { id: 'quick-note', page: 'journal', label: 'Quick note', description: 'Type a line to add to the latest session note.', key: 'q' },
   { id: 'roll-npc', page: 'generators', label: 'Roll a quick NPC', description: 'Generate an NPC with the Quick NPC options.' },

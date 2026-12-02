@@ -191,6 +191,8 @@ export interface DmCombatant {
   actsAfterId?: string;
   /** Lair action positions (index in the stat block's lair action list) ticked as used this round. Cleared at each new round. */
   lairUsed?: number[];
+  /** Left off the players' table display (DMG 2024 "Open List": monsters can be added when they first act). Absent = shown. */
+  hiddenFromDisplay?: boolean;
   /** Monster only: make Death Saving Throws at 0 HP instead of dying outright. */
   diesLikeCharacter: boolean;
   notes: string;
@@ -557,6 +559,17 @@ export interface DmCampaignExt {
   itemLedger?: DmItemLedgerEntry[];
   /** Items the players hope to find (DMG 2024 "Player Wish List"). */
   wishList?: DmWishListEntry[];
+  /** Text handouts the DM can send to players as codes. */
+  handouts?: DmHandout[];
+}
+
+/** A text handout (a letter, a rumour, a map description) the DM gives to the players. Text only, no images. */
+export interface DmHandout {
+  id: string;
+  title: string;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 /** A magic item rarity on the DMG 2024 tables (Artifact has a value but no row on the award tables). */

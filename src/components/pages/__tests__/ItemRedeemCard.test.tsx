@@ -7,6 +7,7 @@ import { createCharacter } from '../../../storage/character-store';
 import { resolveMagicItem } from '../../../logic/magic-item-resolve';
 import { encodeItemCode } from '../../../logic/dm-item-codes';
 import { encodeCustomItemCode } from '../../../logic/dm-custom-codes';
+import { encodeHandoutCode } from '../../../logic/dm-handouts';
 
 function renderInventory() {
   let latest: Character = { ...createCharacter('Tester'), inventory: [{ id: 'keep', kind: 'equipment', name: 'Rope', quantity: 1 }] };
@@ -72,6 +73,25 @@ describe('ItemRedeemCard', () => {
     expect(screen.getByRole('note')).toHaveTextContent('already has this item');
     fireEvent.click(screen.getByRole('button', { name: 'Add another' }));
     expect(sheet.get().inventory).toHaveLength(3);
+  });
+
+  it('keeps a HAND- handout as a weightless item with the text in its notes', async () => {
+    const enc = await encodeHandoutCode({ title: 'Torn letter', text: 'Beware the mill.' });
+    if (!enc.ok) throw new Error(enc.error);
+    const sheet = renderInventory();
+    fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: enc.code } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(await screen.findByTestId('item-preview')).toHaveTextContent('Beware the mill.');
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }));
+    expect(sheet.get().inventory![1]).toMatchObject({ kind: 'equipment', name: 'Torn letter', weightLb: 0 });
+    expect(sheet.get().inventory![1].notes).toContain('Beware the mill.');
+  });
+
+  it('names all three prefixes when the text is not a DM code', async () => {
+    renderInventory();
+    fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: 'hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('ITEM-, CITEM- or HAND-');
   });
 
   it('still reads an old ITEM- code after the custom codes were added (unchanged path)', async () => {

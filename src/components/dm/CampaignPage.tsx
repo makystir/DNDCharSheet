@@ -50,6 +50,7 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import { copyResultText, copyText } from './copyText';
 import { downloadJson } from './downloadJson';
 import { SessionZeroCard } from './SessionZeroCard';
+import { HandoutsCard } from './HandoutsCard';
 import styles from './dm.module.css';
 
 interface CampaignPageProps {
@@ -480,6 +481,7 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
         </Card>
       )}
       {campaign && <SessionZeroCard dm={dm} campaign={campaign} />}
+      {campaign && <HandoutsCard dm={dm} campaign={campaign} onNotify={onNotify} />}
       <Card>
         <SectionHeader icon={FolderOpen} title="Campaigns" />
         <div className={styles.stack}>

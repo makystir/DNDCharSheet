@@ -66,6 +66,7 @@ describe('DM palette index and shortcut groups', () => {
     expect(index.filter((e) => e.type === 'action').map((e) => e.id)).toEqual([
       'dm-command-next-turn',
       'dm-command-add-combatants',
+      'dm-command-show-order',
       'dm-command-new-session',
       'dm-command-quick-note',
       'dm-command-roll-npc',

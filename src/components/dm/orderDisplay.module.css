@@ -1,0 +1,53 @@
+.display {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  overflow: auto;
+}
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.round {
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  font-weight: 700;
+  margin: 0;
+}
+.list {
+  list-style: none;
+  margin: 24px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.entry {
+  font-size: clamp(1.25rem, 3.5vw, 2.5rem);
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+}
+.active {
+  border-color: var(--accent);
+  background: var(--bg-secondary);
+  font-weight: 700;
+}
+.marker {
+  font-size: 0.6em;
+  margin-left: 12px;
+  color: var(--text-secondary);
+}
+.controls {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
