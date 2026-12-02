@@ -1,5 +1,5 @@
 /**
- * DM Reference page: look-up shelves from the DMG 2024 (hazards, traps; more tabs are added by later slices).
+ * DM Reference page: look-up shelves from the DMG 2024 (hazards, traps, poisons, contagions, environmental effects, fear and mental stress).
  * Static data only: nothing here is stored in DM data unless a button copies it into a note or an encounter.
  */
 import { useState } from 'react';
@@ -7,11 +7,16 @@ import { AccessibleTabs } from '../shared/AccessibleTabs';
 import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import type { DmApi } from './dmApi';
 import { HazardsPanel, TrapsPanel } from './HazardsTrapsPanel';
+import { ContagionsPanel, EnvironmentPanel, FearPanel, PoisonsPanel } from './LookupPanels';
 import styles from './dm.module.css';
 
 const TABS = [
   { id: 'hazards', label: 'Hazards' },
   { id: 'traps', label: 'Traps' },
+  { id: 'poisons', label: 'Poisons' },
+  { id: 'contagions', label: 'Contagions' },
+  { id: 'environment', label: 'Environment' },
+  { id: 'fear', label: 'Fear and stress' },
 ] as const;
 type RefTab = (typeof TABS)[number]['id'];
 
@@ -31,6 +36,10 @@ export function ReferencePage({ dm, onNotify }: ReferencePageProps) {
       <div role="tabpanel" id={panelIdFor('dm-ref', tab)} aria-labelledby={tabIdFor('dm-ref', tab)}>
         {tab === 'hazards' && <HazardsPanel dm={dm} onNotify={onNotify} />}
         {tab === 'traps' && <TrapsPanel dm={dm} onNotify={onNotify} />}
+        {tab === 'poisons' && <PoisonsPanel dm={dm} onNotify={onNotify} />}
+        {tab === 'contagions' && <ContagionsPanel dm={dm} onNotify={onNotify} />}
+        {tab === 'environment' && <EnvironmentPanel dm={dm} onNotify={onNotify} />}
+        {tab === 'fear' && <FearPanel dm={dm} onNotify={onNotify} />}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { SWUpdateProvider } from '../../../hooks/useSWUpdate';
@@ -37,6 +37,21 @@ describe('Reference page', () => {
     expect(screen.getByText('8 shown.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Spiked Pit' })).toBeInTheDocument();
     expect(screen.getByText('Building a Trap (DMG 2024, "Building Your Own Traps")')).toBeInTheDocument();
+  });
+  it('shows poisons with prices, the fear tables and the environment list', () => {
+    render(<Routed initial="reference" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Poisons' }));
+    expect(screen.getByText('14 shown.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Midnight Tears (1,500 GP)' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Contact' } });
+    expect(screen.getByText('2 shown.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Fear and stress' }));
+    expect(screen.getByText('Sample Fear DCs')).toBeInTheDocument();
+    expect(screen.getByText('9d6')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Environment' }));
+    expect(screen.getByText('16 shown.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Contagions' }));
+    expect(screen.getByRole('heading', { name: 'Sight Rot' })).toBeInTheDocument();
   });
   it('disables the add buttons without a campaign', () => {
     render(<Routed initial="reference" />);

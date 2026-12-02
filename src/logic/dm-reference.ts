@@ -1,4 +1,4 @@
-﻿/**
+/**
  * DMG reference shelf logic: search, copy text and the "hazard" combatant for the Hazards and Traps references
  * (DMG 2024 ch. 3, "Hazards" pp.76-79 and "Traps" pp.100-103). The data is static (src/data/dmg-hazards.ts,
  * dmg-traps.ts), so nothing here is saved in DM data except the combatant or note a button creates.
@@ -6,6 +6,7 @@
 import type { DmData } from '../types/dm';
 import type { DmgHazard, HazardSeverity } from '../data/dmg-hazards';
 import type { DmgTrap } from '../data/dmg-traps';
+import type { DmgContagion, DmgEnvironmentalEffect, DmgPoison, PoisonType } from '../data/dmg-reference';
 import { activeCampaign } from './dm-campaign';
 import { activeEncounter, addCombatants, createEncounter, customCombatant, openEncounter, saveEncounter } from './dm-encounter';
 
@@ -91,4 +92,42 @@ export function addHazardToEncounter(
   let result = saveEncounter(data, campaign.id, next, now);
   if (!usable) result = openEncounter(result, campaign.id, target.id);
   return { ok: true, data: result, encounterName: target.name, encounterCreated: !usable };
+}
+
+// ---- Poisons, contagions, environmental effects (data: src/data/dmg-reference.ts) ----
+
+const hasQuery = (query: string, ...fields: string[]) => {
+  const q = query.trim().toLowerCase();
+  return !q || fields.some((f) => f.toLowerCase().includes(q));
+};
+
+export type PoisonTypeFilter = PoisonType | '';
+
+export function filterPoisons(list: readonly DmgPoison[], query: string, type: PoisonTypeFilter): DmgPoison[] {
+  return list.filter((p) => (!type || p.type === type) && hasQuery(query, p.name, p.text));
+}
+
+/** "150 GP" style price as printed, with thousands separators. */
+export function priceLabel(gp: number): string {
+  return `${gp.toLocaleString('en-US')} GP`;
+}
+
+export function poisonText(p: DmgPoison): string {
+  return `${p.name} (${priceLabel(p.priceGp)})\n${p.type} Poison\n${p.text}`;
+}
+
+export function filterContagions(list: readonly DmgContagion[], query: string): DmgContagion[] {
+  return list.filter((c) => hasQuery(query, c.name, ...c.text));
+}
+
+export function contagionText(c: DmgContagion): string {
+  return [c.name, 'Magical Contagion', ...c.text].join('\n');
+}
+
+export function filterEnvironment(list: readonly DmgEnvironmentalEffect[], query: string): DmgEnvironmentalEffect[] {
+  return list.filter((e) => hasQuery(query, e.name, ...e.text));
+}
+
+export function environmentText(e: DmgEnvironmentalEffect): string {
+  return [e.name, ...e.text].join('\n');
 }
