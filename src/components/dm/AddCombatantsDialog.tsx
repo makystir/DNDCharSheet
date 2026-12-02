@@ -11,11 +11,15 @@ import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { recordRecentCreature } from '../../logic/dm-recent-creatures';
+import { combatantFromSidekick } from '../../logic/dm-sidekick';
+import { sidekickEligibility, sidekickLevelForParty } from '../../logic/sidekick';
+import { usableCreatures } from '../../logic/dm-encounter';
+import { SIDEKICK_CLASS_IDS, getSidekickClass, type SidekickClassId } from '../../data/sidekicks';
 import { MonsterFilterBar, useMonsterFilter } from './MonsterFilterBar';
 import styles from './dm.module.css';
 import enc from './encounter.module.css';
 
-type Tab = 'party' | 'npcs' | 'library' | 'custom';
+type Tab = 'party' | 'npcs' | 'library' | 'sidekick' | 'custom';
 
 interface LibraryEntry {
   key: string;
@@ -35,6 +39,11 @@ export interface AddCombatantsDialogProps {
   /** Journal note ids of NPCs already in this encounter. */
   presentNpcIds?: string[];
   /** keepOpen is true for the library's "Add and keep browsing" button: the caller should not close the dialog. */
+  /**
+   * Set when the campaign has the Sidekicks optional rule on: shows the Sidekick tab. The levels of the party members
+   * with a known level give the default sidekick level (Tasha's 2020 (5e, 2014 rules) ch.4 "Starting Level").
+   */
+  sidekicks?: { partyLevels: number[] };
   onAdd: (combatants: DmCombatant[], keepOpen?: boolean) => void;
   onClose: () => void;
 }
@@ -69,7 +78,7 @@ function libraryEntries(customMonsters: DmCustomMonster[]): LibraryEntry[] {
 }
 
 /** Adds party members, library creatures, or a custom creature to an encounter. */
-export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, npcs = [], presentNpcIds = [], onAdd, onClose }: AddCombatantsDialogProps) {
+export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, npcs = [], presentNpcIds = [], sidekicks, onAdd, onClose }: AddCombatantsDialogProps) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, true);
   useBodyScrollLock(true);
@@ -88,6 +97,13 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
   const [blockKey, setBlockKey] = useState<string | undefined>(undefined);
   const [npcManual, setNpcManual] = useState({ ac: '', hpMax: '', initiativeMod: '' });
   const [discarding, setDiscarding] = useState(false);
+  const sidekickCreatures = useMemo(() => (sidekicks ? usableCreatures().filter((cr) => sidekickEligibility(cr).eligible) : []), [sidekicks]);
+  const [skClass, setSkClass] = useState<SidekickClassId>('warrior');
+  const [skCreatureId, setSkCreatureId] = useState('');
+  const [skLevel, setSkLevel] = useState(() => String(sidekickLevelForParty(sidekicks?.partyLevels.length ? sidekicks.partyLevels : [1])));
+  const [skHp, setSkHp] = useState('');
+  const skCreature = sidekickCreatures.find((cr) => cr.id === skCreatureId);
+  const skEligibility = skCreature ? sidekickEligibility(skCreature, skClass) : null;
   // Unsaved work: the Custom fields differ from their defaults.
   const dirty = JSON.stringify(custom) !== JSON.stringify(CUSTOM_DEFAULTS);
   // Overlay click and Escape ask first when there is unsaved work; Cancel is an explicit discard.
@@ -169,6 +185,14 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
       if (keepOpen) setAdded(`Added ${count > 1 ? `${count} x ` : ''}${entry.name}.`);
       return;
     }
+    if (tab === 'sidekick') {
+      if (!skCreature) return setError('Pick a creature for the sidekick.');
+      const hp = Number(skHp);
+      if (skHp.trim() === '' || !Number.isInteger(hp) || hp < 1) return setError("Type the sidekick's Hit Point maximum (a whole number of 1 or more).");
+      const r = combatantFromSidekick({ creature: skCreature, classId: skClass, level: Number(skLevel), hpMax: hp }, newId());
+      if (!r.ok) return setError(r.error);
+      return onAdd([r.combatant]);
+    }
     if (custom.name.trim() === '') return setError('Give the creature a name.');
     const base = customCombatant(newId(), {
       name: custom.name,
@@ -225,6 +249,7 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
                   { id: 'party', label: 'Party' },
                   { id: 'npcs', label: 'NPCs' },
                   { id: 'library', label: 'Creature library' },
+                  ...(sidekicks ? [{ id: 'sidekick' as const, label: 'Sidekick' }] : []),
                   { id: 'custom', label: 'Custom' },
                 ],
               },
@@ -413,6 +438,55 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
                   {added}
                 </p>
               )}
+            </div>
+          )}
+
+          {tab === 'sidekick' && sidekicks && (
+            <div className={styles.stack} {...panelProps('sidekick')}>
+              <p className={styles.muted}>
+                A creature of Challenge Rating 1/2 or lower with levels in a sidekick class. It starts at the party's average level, makes
+                Death Saving Throws at 0 Hit Points and counts as a character, so it has no XP value. Type its Hit Point maximum: the
+                printed Hit Points plus a rolled Hit Die and its Constitution modifier (at least 1) for each level it gained. The card's
+                notes list the attack and DC changes for its proficiency bonus and its class features.
+              </p>
+              <div className={styles.formGrid}>
+                <label className={`${styles.field} ${styles.fieldSm}`}>
+                  <span className={styles.fieldLabel}>Sidekick class</span>
+                  <select className={styles.input} value={skClass} onChange={(e) => setSkClass(e.target.value as SidekickClassId)}>
+                    {SIDEKICK_CLASS_IDS.map((id) => (
+                      <option key={id} value={id}>
+                        {getSidekickClass(id).name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={`${styles.field} ${styles.fieldLg}`}>
+                  <span className={styles.fieldLabel}>Creature</span>
+                  <select className={styles.input} value={skCreatureId} onChange={(e) => setSkCreatureId(e.target.value)}>
+                    <option value="">Choose a creature</option>
+                    {sidekickCreatures.map((cr) => (
+                      <option key={cr.id} value={cr.id}>
+                        {cr.name} (CR {cr.challenge.cr ?? '?'})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={`${styles.field} ${styles.fieldXs}`}>
+                  <span className={styles.fieldLabel}>Level</span>
+                  <input className={styles.input} type="number" min={1} max={20} value={skLevel} onChange={(e) => setSkLevel(e.target.value)} />
+                </label>
+                <label className={`${styles.field} ${styles.fieldSm}`}>
+                  <span className={styles.fieldLabel}>Hit Point maximum</span>
+                  <input className={styles.input} type="number" min={1} value={skHp} onChange={(e) => setSkHp(e.target.value)} />
+                </label>
+              </div>
+              {skCreature && 'average' in skCreature.hp && (
+                <span className={styles.muted}>
+                  {skCreature.name}: AC {String(skCreature.ac)}, printed Hit Points {skCreature.hp.average ?? '?'}
+                  {skCreature.hp.dice ? ` (${skCreature.hp.dice})` : ''}.
+                </span>
+              )}
+              {skEligibility && !skEligibility.eligible && <p className={styles.error}>{skEligibility.reasons.join(' ')}</p>}
             </div>
           )}
 

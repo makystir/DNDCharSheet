@@ -646,6 +646,7 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
           presentMemberIds={presentMemberIds}
           npcs={npcNotes(campaign)}
           presentNpcIds={open.combatants.flatMap((c) => (c.npcNoteId ? [c.npcNoteId] : []))}
+          sidekicks={rules.sidekicks ? { partyLevels: campaign.party.flatMap((m) => memberStats(m)?.level ?? []) } : undefined}
           onAdd={(list, keepOpen) => {
             commit(addCombatants(open, list, dm.data.customMonsters));
             if (!keepOpen) setAdding(false);
