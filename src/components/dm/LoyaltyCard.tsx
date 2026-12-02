@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { HeartHandshake } from 'lucide-react';
 import type { DmCampaign } from '../../types/dm';
 import type { DmApi } from './dmApi';
@@ -26,7 +26,7 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import styles from './dm.module.css';
 
 /**
- * Secret Loyalty Score trackers for NPC party members and hirelings (DMG 2024 "Loyalty", p.57-58). Shown only when
+ * Secret Loyalty Score trackers for NPC party members and hirelings (DMG 2024 "Loyalty", p.89). Shown only when
  * the Loyalty optional rule is on. Scores are kept out of share codes and are not shown anywhere a player would see
  * this screen; the panel hides scores behind a reveal toggle so a shared screen does not give them away by accident.
  */

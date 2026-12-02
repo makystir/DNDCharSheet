@@ -1,5 +1,5 @@
-/**
- * A private Session Zero / Game Expectations sheet (DMG 2024 "Using the Game Expectations Sheet", p.14-15, and
+﻿/**
+ * A private Session Zero / Game Expectations sheet (DMG 2024 "Using the Game Expectations Sheet", pp.14-15 (sheet on p.14, "Using the Game Expectations Sheet" on p.15), and
  * "Session Zero" ch.1). The DMG sheet's own fields are: Game Theme and Flavor; Potentially Sensitive Elements;
  * Player's Hopes and Expectations; At-the-Table Concerns; and Limits (hard = don't mention or include, soft =
  * handle with care or off-camera). This is DM-private bookkeeping, not a game rule, so it is kept local-only and
@@ -20,7 +20,7 @@ export interface SessionZeroField {
   multiline?: boolean;
 }
 
-/** DMG 2024 p.14-15 "Game Expectations" sheet fields, in the sheet's own order. */
+/** DMG 2024 pp.14-15 (sheet on p.14, "Using the Game Expectations Sheet" on p.15) "Game Expectations" sheet fields, in the sheet's own order. */
 export const DMG_SESSION_ZERO_FIELDS: readonly SessionZeroField[] = [
   { key: 'theme', label: 'Game theme and flavor', hint: 'What direction do you envision for this game?', multiline: true },
   { key: 'sensitive', label: 'Potentially sensitive elements', hint: 'Examples: spiders, snakes, demons, romance, mind control', multiline: true },

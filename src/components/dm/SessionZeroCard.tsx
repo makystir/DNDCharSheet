@@ -1,4 +1,4 @@
-import { Shield } from 'lucide-react';
+﻿import { Shield } from 'lucide-react';
 import type { DmCampaign } from '../../types/dm';
 import type { DmApi } from './dmApi';
 import { rulesOf } from '../../logic/dm-rules';
@@ -15,7 +15,7 @@ import { SectionHeader } from '../shared/SectionHeader';
 import styles from './dm.module.css';
 
 /**
- * A private Session Zero / Game Expectations sheet (DMG 2024 p.14-15). Local-only DM notes: never shown to
+ * A private Session Zero / Game Expectations sheet (DMG 2024 pp.14-15 (sheet on p.14, "Using the Game Expectations Sheet" on p.15)). Local-only DM notes: never shown to
  * players, never put in a share code, and left out of a campaign export unless the DM ticks the include option
  * on that export.
  */

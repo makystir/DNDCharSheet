@@ -1,6 +1,6 @@
-/**
+﻿/**
  * DM-mode Loyalty trackers for NPC party members and hirelings (DMG 2024 "NPCs as Party Members", "Loyalty",
- * p.57-58). Shown only when `rules.loyalty` is on (gated by the Optional rules panel). Each tracker is secret DM
+ * p.89). Shown only when `rules.loyalty` is on (gated by the Optional rules panel). Each tracker is secret DM
  * bookkeeping: the score is hidden from the player-facing views and never included in a share code.
  *
  * The scale, maximum, starting value, change amounts and bands reuse the same pure functions the player-facing
@@ -40,7 +40,7 @@ function highestPartyCharisma(party: readonly DmPartyMember[]): number | undefin
 }
 
 /**
- * The Loyalty maximum for a campaign's party (DMG p.57: highest Charisma score in the party), with its breakdown.
+ * The Loyalty maximum for a campaign's party (DMG p.89: highest Charisma score in the party), with its breakdown.
  * Manual-only parties have no Charisma score, so a DM-entered override is required; when present, the override
  * always wins (it is how the DM corrects or supplies the number).
  */
@@ -123,7 +123,7 @@ export function setLoyaltyScore(data: DmData, campaignId: string, id: string, sc
   );
 }
 
-/** Apply one of the book's three Loyalty changes (DMG p.58), rolling its dice. */
+/** Apply one of the book's three Loyalty changes (DMG p.89), rolling its dice. */
 export function rollLoyaltyChange(
   data: DmData,
   campaignId: string,
@@ -164,7 +164,7 @@ export { loyaltyBand, LOYALTY_CHANGES };
 export type { LoyaltyBand };
 
 /**
- * Crew Loyalty and Mutiny (DMG p.58): true when at least half of the given records are at 0. The caller decides
+ * Crew Loyalty and Mutiny (DMG p.89): true when at least half of the given records are at 0. The caller decides
  * which records make up "the crew" (e.g. every tracker, or a DM-chosen subset).
  */
 export function crewMutinyThresholdMet(records: readonly DmLoyaltyRecord[]): boolean {
