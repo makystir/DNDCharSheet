@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins } from 'lucide-react';
+import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins, Library } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { DM_PAGE_INFO } from '../../logic/dm-mode';
 import { DM_COMMAND_EVENT, dmCommandById, dmCommandForKey } from '../../logic/dm-actions';
@@ -27,6 +27,7 @@ import { GeneratorsPage } from './GeneratorsPage';
 import { TreasurePage } from './TreasurePage';
 import { PricesPage } from './PricesPage';
 import { XpPage } from './XpPage';
+import { ReferencePage } from './ReferencePage';
 import { DmSettingsPage } from './DmSettingsPage';
 import navStyles from '../layout/Navigation.module.css';
 import appStyles from '../../App.module.css';
@@ -58,6 +59,7 @@ const DM_ICONS: Record<DmPage, LucideIcon> = {
   generators: Dices,
   treasure: Gem,
   prices: Coins,
+  reference: Library,
   xp: Trophy,
   settings: Settings,
 };
@@ -284,6 +286,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         )}
         {page === 'treasure' && <TreasurePage dm={dm} onNotify={notify} onOpenJournal={() => openJournal()} encounterCrs={treasureCrs} onRolled={treasureEncounterId ? () => { const eid = treasureEncounterId; const cid = activeCampaign(dm.data)?.id; if (cid) dm.update((d) => markAfterCombat(d, cid, eid, { treasureRolled: true }, Date.now())); } : undefined} />}
         {page === 'prices' && <PricesPage initialQuery={pricesQuery} onNotify={notify} />}
+        {page === 'reference' && <ReferencePage dm={dm} onNotify={notify} />}
         {page === 'xp' && <XpPage dm={dm} onNotify={notify} initialEncounterId={xpEncounterId} initialSharers={xpSharers} />}
         {page === 'settings' && (
           <DmSettingsPage dm={dm} theme={theme} onThemeToggle={onThemeToggle} onTurnOff={onTurnOff} onNotify={notify} onExported={() => setLastExportAt(getDmLastExportAt())} />

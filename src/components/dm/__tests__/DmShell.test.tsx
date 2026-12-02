@@ -162,7 +162,8 @@ describe('DmShell', () => {
       .getAllByRole('button')
       .map((b) => b.textContent);
     expect(labels.indexOf('Prices')).toBe(labels.indexOf('Party XP') + 1);
-    expect(labels.indexOf('Settings')).toBe(labels.indexOf('Prices') + 1);
+    expect(labels.indexOf('Reference')).toBe(labels.indexOf('Prices') + 1);
+    expect(labels.indexOf('Settings')).toBe(labels.indexOf('Reference') + 1);
   });
   it('turns DM mode off from its settings page', () => {
     const onTurnOff = vi.fn();
