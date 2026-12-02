@@ -68,6 +68,9 @@ describe('DM palette index and shortcut groups', () => {
       'dm-command-new-session',
       'dm-command-quick-note',
       'dm-command-roll-npc',
+      'dm-command-copy-recap',
+      'dm-command-export-campaign',
+      'dm-command-duplicate-campaign',
       'action-toggle-theme',
     ]);
   });

@@ -241,7 +241,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       )}
       <PageContainer pageKey={`dm-${page}`}>
         {page === 'campaign' && (
-          <CampaignPage dm={dm} onNotify={notify} onOpenParty={() => onNavigate('party')} />
+          <CampaignPage dm={dm} onNotify={notify} onOpenParty={() => onNavigate('party')} command={command} onCommandHandled={clearCommand} />
         )}
         {page === 'party' && (
           <PartyPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} />

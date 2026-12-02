@@ -411,3 +411,73 @@
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--accent-gold);
 }
+
+/* ---- optional rules, prep dashboard, clock, storage ---- */
+.settingHint {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.toggleControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.toggleControl input {
+  min-width: 18px;
+  min-height: 18px;
+}
+.dashGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.dashItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dashText {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.clockReadout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: baseline;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+}
+.logList {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.meter {
+  width: 100%;
+  height: 16px;
+}
+.alignEnd {
+  align-self: flex-end;
+}
+.snapshotItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
