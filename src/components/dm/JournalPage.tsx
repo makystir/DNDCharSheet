@@ -16,6 +16,7 @@ import {
   newNote,
   noteById,
   patchNote,
+  restoreNote,
   retitleNote,
   saveNote,
   searchJournal,
@@ -30,6 +31,8 @@ import { formatAgo } from '../../logic/dm-format';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { Toast } from '../shared/Toast';
+import { useUndoToast } from '../../hooks/useUndoToast';
 import { withoutStatBlockLine } from '../../logic/npc-stat-blocks';
 import { NoteEditor, NoteView } from './JournalNote';
 import { DmCommandRunner } from './DmCommandRunner';
@@ -71,6 +74,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
   const [deleting, setDeleting] = useState<DmNote | null>(null);
+  const undoToast = useUndoToast();
   const [quick, setQuick] = useState('');
   const quickRef = useRef<HTMLInputElement>(null);
   // With no campaign the page shows only "Create a campaign first", so a command has nothing to act on; drop it.
@@ -327,7 +331,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
           title="Delete entry"
           message={(() => {
             const n = backlinks(journal, deleting).length;
-            return `Delete "${deleting.title}"? This cannot be undone.${n > 0 ? ` ${n} other ${n === 1 ? 'entry links' : 'entries link'} to it; those links will show as missing.` : ''}`;
+            return `Delete "${deleting.title}"? You can undo this for a few seconds afterwards.${n > 0 ? ` ${n} other ${n === 1 ? 'entry links' : 'entries link'} to it; those links will show as missing.` : ''}`;
           })()}
           confirmLabel="Delete"
           onCancel={() => setDeleting(null)}
@@ -335,13 +339,23 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
             const id = deleting.id;
             const now = clockNow();
             if (fresh.current?.id === id) fresh.current = null;
+            const removed = deleting;
             dm.update((d) => deleteNote(d, campaignId, id, now));
             setSelectedId(null);
             setDeleting(null);
-            onNotify('Entry deleted.');
+            undoToast.show(`"${removed.title}" deleted`, removed, 0, (item) => {
+              dm.update((d) => restoreNote(d, campaignId, item as DmNote, clockNow()));
+              setSelectedId((item as DmNote).id);
+            });
           }}
         />
       )}
+      <Toast
+        message={undoToast.pending?.message ?? null}
+        duration={5000}
+        action={undoToast.pending ? { label: 'Undo', onAction: undoToast.undo } : undefined}
+      />
+
     </div>
   );
 }

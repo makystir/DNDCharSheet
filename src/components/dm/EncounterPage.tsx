@@ -17,6 +17,7 @@ import {
   combatantFromMember,
   createEncounter,
   deleteEncounter,
+restoreEncounter,
   duplicateEncounter,
   endEncounter,
   isOut,
@@ -227,17 +228,27 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
         {deleting && (
           <ConfirmDialog
             title="Delete encounter"
-            message={`Delete "${deleting.name}"? This cannot be undone.`}
+            message={`Delete "${deleting.name}"? You can undo this for a few seconds afterwards.`}
             confirmLabel="Delete"
             onCancel={() => setDeleting(null)}
             onConfirm={() => {
-              const id = deleting.id;
+              const removed = deleting;
+              const index = campaign.encounters.findIndex((x) => x.id === removed.id);
+              const wasActive = campaign.activeEncounterId === removed.id;
               const now = Date.now();
-              dm.update((d) => deleteEncounter(d, campaign.id, id, now));
+              dm.update((d) => deleteEncounter(d, campaign.id, removed.id, now));
               setDeleting(null);
+              undoToast.show(`"${removed.name}" deleted`, removed, index, (item, at) => {
+                dm.update((d) => restoreEncounter(d, campaign.id, item as DmEncounter, at, wasActive, Date.now()));
+              });
             }}
           />
         )}
+        <Toast
+          message={undoToast.pending?.message ?? null}
+          duration={5000}
+          action={undoToast.pending ? { label: 'Undo', onAction: undoToast.undo } : undefined}
+        />
       </div>
     );
   }

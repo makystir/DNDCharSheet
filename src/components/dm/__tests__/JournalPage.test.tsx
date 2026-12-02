@@ -246,6 +246,18 @@ describe('Journal page', () => {
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete entry' })).getByRole('button', { name: 'Delete' }));
     expect(saved().map((n) => n.id)).toEqual(['a']);
   });
+  it('puts a deleted entry back with Undo, keeping its edit time', () => {
+    seed(mk('m', 'Mira', 'Smith', { kind: 'npc', updatedAt: 5 }));
+    render(<Routed initial="journal" />);
+    fireEvent.click(list().getByRole('button', { name: /^Mira/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete entry' })).getByRole('button', { name: 'Delete' }));
+    expect(saved()).toHaveLength(0);
+    expect(screen.getByText('"Mira" deleted')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(saved()).toHaveLength(1);
+    expect(saved()[0]).toMatchObject({ id: 'm', title: 'Mira', body: 'Smith' });
+  });
 
   it('keeps each campaign\'s journal apart', () => {
     let d = createCampaign(emptyDmData(), { id: 'c', name: 'One', now: 1 });

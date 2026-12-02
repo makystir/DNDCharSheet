@@ -1007,6 +1007,19 @@ export function deleteEncounter(data: DmData, campaignId: string, encounterId: s
 }
 
 /**
+ * Put back an encounter that was just deleted (the Undo for Delete). It goes back
+ * at its old position and, when it was the open one and nothing else is open now,
+ * is opened again. Does nothing when an encounter with that id exists.
+ */
+export function restoreEncounter(data: DmData, campaignId: string, enc: DmEncounter, index: number, wasActive: boolean, now: number): DmData {
+  return mapEncounters(data, campaignId, (c) => {
+    if (c.encounters.some((e) => e.id === enc.id)) return c;
+    const at = Math.max(0, Math.min(index, c.encounters.length));
+    const encounters = [...c.encounters.slice(0, at), enc, ...c.encounters.slice(at)];
+    return { ...c, updatedAt: now, encounters, activeEncounterId: wasActive && c.activeEncounterId === null ? enc.id : c.activeEncounterId };
+  });
+}
+/**
  * Copy each player character's end-of-fight Hit Points and Temp HP back onto
  * its party card, so the party tracker is not left showing the pre-fight
  * numbers. Imported cards are snapshots of the player's sheet, so the player's

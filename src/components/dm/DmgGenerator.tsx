@@ -41,6 +41,8 @@ interface DmgGeneratorProps {
   onOpenJournal: OpenJournal;
   result: DmgResult | null;
   onResult: (result: DmgResult | null) => void;
+  /** Called just before a new roll replaces the shown result. */
+  onRolling?: () => void;
 }
 
 const BUTTON_LABELS: Record<DmgGeneratorId, string> = {
@@ -74,7 +76,7 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 /** A generator that rolls transcribed DMG 2024 tables: options, a Generate button, a result card with per-line "Again". */
-export function DmgGenerator({ id, dm, onNotify, onOpenJournal, result, onResult }: DmgGeneratorProps) {
+export function DmgGenerator({ id, dm, onNotify, onOpenJournal, result, onResult, onRolling }: DmgGeneratorProps) {
   const campaign = activeCampaign(dm.data);
   const [size, setSize] = useState<DmgOptions['size']>(result?.rolledWith.size ?? '');
   const [tier, setTier] = useState<AdventureTier>(result?.rolledWith.tier ?? '1-4');
@@ -85,6 +87,7 @@ export function DmgGenerator({ id, dm, onNotify, onOpenJournal, result, onResult
 
   const roll = () => {
     const opts: DmgOptions = { size, tier, hook };
+    onRolling?.();
     onResult({ parts: rollDmgGenerator(createDefaultRng(), id, opts), rolledWith: opts });
   };
   const again = (key: string) => {

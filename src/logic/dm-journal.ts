@@ -278,6 +278,13 @@ export function deleteNote(data: DmData, campaignId: string, noteId: string, now
   return mapCampaign(data, campaignId, (c) => ({ ...c, updatedAt: now, journal: c.journal.filter((n) => n.id !== noteId) }));
 }
 
+/** Put back an entry that was just deleted (the Undo for Delete), with its old edit time. Does nothing when the id exists or the journal is full. */
+export function restoreNote(data: DmData, campaignId: string, note: DmNote, now: number): DmData {
+  return mapCampaign(data, campaignId, (c) => {
+    if (c.journal.some((n) => n.id === note.id) || c.journal.length >= MAX_NOTES) return c;
+    return { ...c, updatedAt: now, journal: [...c.journal, note] };
+  });
+}
 /** Remove an entry that is still exactly as `newNote` made it and that nothing links to. Used when a new entry is abandoned. */
 export function discardUntouched(data: DmData, campaignId: string, original: Pick<DmNote, 'id' | 'title' | 'body'>, now: number): DmData {
   const c = data.campaigns.find((x) => x.id === campaignId);

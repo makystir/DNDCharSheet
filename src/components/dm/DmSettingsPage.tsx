@@ -27,7 +27,7 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
   const [error, setError] = useState<string | null>(null);
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
 
-  const exportData = () => {
+  const downloadExport = () => {
     const blob = new Blob([dmDataToJson(dm.data)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -37,7 +37,26 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
     URL.revokeObjectURL(url);
     recordDmExport();
     onExported?.();
+  };
+  const exportData = () => {
+    downloadExport();
     onNotify('Dungeon Master data exported.');
+  };
+  // Replacing everything is the one step that cannot be undone, so the current data is downloaded first.
+  const replaceWithImport = (incoming: DmData) => {
+    const hasData = dm.data.campaigns.length > 0;
+    if (hasData) {
+      try {
+        downloadExport();
+      } catch {
+        setPending(null);
+        setError('Could not save a backup of your current data, so nothing was replaced. Export it first, then import again.');
+        return;
+      }
+    }
+    dm.replace(incoming);
+    setPending(null);
+    onNotify(hasData ? 'Dungeon Master data imported. Your previous data was downloaded as a backup.' : 'Dungeon Master data imported.');
   };
 
   const onFile = async (file: File | undefined) => {
@@ -117,13 +136,11 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
       {pending && (
         <ConfirmDialog
           title="Replace Dungeon Master data"
-          message={`Replace everything saved here with the file? It holds ${pending.campaigns.length} ${pending.campaigns.length === 1 ? 'campaign' : 'campaigns'}. Your current campaigns will be lost unless you exported them.`}
+          message={`Replace everything saved here with the file? It holds ${pending.campaigns.length} ${pending.campaigns.length === 1 ? 'campaign' : 'campaigns'}. A backup file of your current campaigns is downloaded first.`}
           confirmLabel="Replace"
           onCancel={() => setPending(null)}
           onConfirm={() => {
-            dm.replace(pending);
-            setPending(null);
-            onNotify('Dungeon Master data imported.');
+            replaceWithImport(pending);
           }}
         />
       )}

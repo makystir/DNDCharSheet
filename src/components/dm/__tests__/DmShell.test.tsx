@@ -183,6 +183,40 @@ describe('DmShell', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Replace' }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(DM_DATA_KEY)!).campaigns[0].name).toBe('From file'));
   });
+  it('downloads a backup of the current data before an import replaces it', async () => {
+    localStorage.setItem(DM_DATA_KEY, JSON.stringify({ v: 1, campaigns: [{ id: 'old', name: 'Old campaign', party: [] }] }));
+    const created: Blob[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    URL.createObjectURL = (b: Blob | MediaSource) => {
+      created.push(b as Blob);
+      return 'blob:backup';
+    };
+    URL.revokeObjectURL = () => {};
+    render(<Harness initial="settings" />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const good = new File([JSON.stringify({ v: 1, campaigns: [{ id: 'z', name: 'From file', party: [] }] })], 'dm.json');
+    fireEvent.change(input, { target: { files: [good] } });
+    const dialog = await screen.findByRole('dialog', { name: 'Replace Dungeon Master data' });
+    expect(dialog).toHaveTextContent('A backup file of your current campaigns is downloaded first.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Replace' }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(DM_DATA_KEY)!).campaigns[0].name).toBe('From file'));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(await created[0].text()).toContain('Old campaign');
+    click.mockRestore();
+  });
+  it('does not replace the data when the backup cannot be made', async () => {
+    localStorage.setItem(DM_DATA_KEY, JSON.stringify({ v: 1, campaigns: [{ id: 'old', name: 'Old campaign', party: [] }] }));
+    URL.createObjectURL = () => {
+      throw new Error('no blob');
+    };
+    render(<Harness initial="settings" />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const good = new File([JSON.stringify({ v: 1, campaigns: [{ id: 'z', name: 'From file', party: [] }] })], 'dm.json');
+    fireEvent.change(input, { target: { files: [good] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was replaced');
+    expect(JSON.parse(localStorage.getItem(DM_DATA_KEY)!).campaigns[0].name).toBe('Old campaign');
+  });
 });
 
 describe('DM navigation shortcuts', () => {

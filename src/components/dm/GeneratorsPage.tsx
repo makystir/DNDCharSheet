@@ -55,6 +55,7 @@ import { AddToEncounterButton, AddToSessionNoteButton, type PreparedNpcNote } fr
 import type { DmData } from '../../types/dm';
 import type { DmgGeneratorId } from '../../logic/dmg-generators';
 import { SectionHeader } from '../shared/SectionHeader';
+import { pushPrevious, swapPrevious } from '../../logic/dm-result-history';
 import styles from './dm.module.css';
 import gen from './generators.module.css';
 
@@ -105,7 +106,7 @@ interface MenuChoice {
   theme: ShopId | '';
 }
 
-type ResultProps<T> = { result: T | null; onResult: (r: T | null) => void };
+type ResultProps<T> = { result: T | null; onResult: (r: T | null) => void; /** Called just before a new roll replaces the shown result, so the page can keep it as a previous result. */ onRolling?: () => void };
 
 type Tab = 'npc' | 'tavern' | 'shop' | DmgGeneratorId;
 
@@ -126,6 +127,32 @@ const TAB_GROUPS: { label: string; tabs: Tab[] }[] = [
   { label: 'People and places', tabs: ['npc', 'tavern', 'shop'] },
   { label: 'DMG tables', tabs: ['settlement', 'adventure', 'dungeon', 'npcDetails', 'weather', 'monster'] },
 ];
+type AnyResult = NpcResult | PlaceResult | DmgResult;
+/** A short name for a replaced result, shown on its Previous results button. */
+function previousLabel(tab: Tab, r: AnyResult): string {
+  if (tab === 'npc') return (r as NpcResult).npc.name;
+  if (tab === 'tavern' || tab === 'shop') return (r as PlaceResult).place.name;
+  const first = (r as DmgResult).parts[0];
+  const text = first ? `${first.label}: ${first.text}` : 'Result';
+  return text.length > 40 ? `${text.slice(0, 39)}…` : text;
+}
+/** Buttons that bring back the last results this tab replaced. The shown result takes the place of the one picked. */
+function PreviousResults({ items, onShow }: { items: string[]; onShow: (index: number) => void }) {
+  if (items.length === 0) return null;
+  return (
+    <div className={styles.stack} style={{ marginTop: 16 }} role="group" aria-label="Previous results">
+      <span className={styles.fieldLabel}>Previous results</span>
+      <span className={styles.muted}>Kept for this visit only, not saved to the campaign. Showing one swaps it with the result on screen.</span>
+      <div className={styles.row}>
+        {items.map((label, i) => (
+          <button key={i} type="button" className={styles.btn} onClick={() => onShow(i)} aria-label={`Show previous result ${i + 1}: ${label}`}>
+            {i + 1}. {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 const tabLabel = (id: Tab) => TABS.find((t) => t.id === id)?.label ?? id;
 const GENDER_OPTIONS: { value: NameGender; label: string }[] = [
   { value: 'male', label: 'Male' },
@@ -209,6 +236,7 @@ function NpcGenerator({
   onOpenLibrary,
   result: current,
   onResult,
+  onRolling,
   rollRequest,
   onRollHandled,
 }: Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<NpcResult> & { rollRequest?: DmCommandRequest | null; onRollHandled?: () => void }) {
@@ -222,6 +250,7 @@ function NpcGenerator({
   // A new NPC follows the suggestion again; rolling one part again keeps the DM's pick.
   const choice = npc ? statBlockChoice(npc, current?.statBlock) : null;
   const roll = () => {
+    onRolling?.();
     onResult({
       npc: generateNpc(createDefaultRng(), {
         species: species || undefined,
@@ -364,7 +393,7 @@ function NpcGenerator({
 }
 
 /** A tavern or a shop: a name and an owner, saved to the journal as two linked entries, with a priced menu. */
-function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, onOpenPrices, result: current, onResult }: { kind: 'tavern' | 'shop' } & Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<PlaceResult>) {
+function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, onOpenPrices, result: current, onResult, onRolling }: { kind: 'tavern' | 'shop' } & Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<PlaceResult>) {
   const campaign = activeCampaign(dm.data);
   const [trade, setTrade] = useState(current?.trade ?? SHOP_TYPES[0].id);
   // 'original' uses this app's word lists; 'dmg' uses the DMG 2024 p.94 tables.
@@ -406,6 +435,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, onOp
   };
 
   const roll = () => {
+    onRolling?.();
     const dmgType = kind === 'shop' && dmg ? rollDmgShopType(createDefaultRng()) : undefined;
     const { kindId, menu } = rollMenu(dmgType);
     onResult(withOpts({ place: build(rollOwner(ownerRole(tradeLabel(dmgType, kindId))), dmgType, kindId), kindId, menu }));
@@ -659,6 +689,24 @@ export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, on
   // A "roll a quick NPC" request waiting for the Quick NPC tab to mount and roll.
   const [npcRoll, setNpcRoll] = useState<DmCommandRequest | null>(null);
   const clearNpcRoll = () => setNpcRoll(null);
+  // The last results replaced on each tab (session only, like the results above; they are not saved to the campaign).
+  const [previous, setPrevious] = useState<Partial<Record<Tab, AnyResult[]>>>({});
+  const currentOf = (t: Tab): AnyResult | null => (t === 'npc' ? npcResult : t === 'tavern' || t === 'shop' ? placeResults[t] ?? null : dmgResults[t] ?? null);
+  const setCurrent = (t: Tab, r: AnyResult | null) => {
+    if (t === 'npc') setNpcResult(r as NpcResult | null);
+    else if (t === 'tavern' || t === 'shop') setPlaceResults((cur) => ({ ...cur, [t]: (r as PlaceResult | null) ?? undefined }));
+    else setDmgResults((cur) => ({ ...cur, [t]: (r as DmgResult | null) ?? undefined }));
+  };
+  // A new roll files the result it replaces under Previous results.
+  const keepCurrent = () => {
+    const shown = currentOf(tab);
+    if (shown) setPrevious((cur) => ({ ...cur, [tab]: pushPrevious(cur[tab] ?? [], shown) }));
+  };
+  const showPrevious = (index: number) => {
+    const swapped = swapPrevious(previous[tab] ?? [], currentOf(tab), index);
+    setPrevious((cur) => ({ ...cur, [tab]: swapped.list }));
+    setCurrent(tab, swapped.current);
+  };
   useDmCommand(command, onCommandHandled, (id) => {
     if (id !== 'roll-npc') return;
     setTab('npc');
@@ -716,12 +764,12 @@ export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, on
           />
         )}
         <div style={{ marginTop: 16 }} role="tabpanel" id={panelIdFor('dm-gen', tab)} aria-labelledby={isNarrow ? undefined : tabIdFor('dm-gen', tab)} aria-label={isNarrow ? tabLabel(tab) : undefined}>
-          {tab === 'npc' && <NpcGenerator dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={npcResult} onResult={setNpcResult} rollRequest={npcRoll} onRollHandled={clearNpcRoll} />}
+          {tab === 'npc' && <NpcGenerator dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={npcResult} onResult={setNpcResult} onRolling={keepCurrent} rollRequest={npcRoll} onRollHandled={clearNpcRoll} />}
           {tab === 'tavern' && (
-            <PlaceGenerator key="tavern" kind="tavern" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={placeResults.tavern ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, tavern: r ?? undefined }))} />
+            <PlaceGenerator key="tavern" kind="tavern" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={placeResults.tavern ?? null} onRolling={keepCurrent} onResult={(r) => setPlaceResults((cur) => ({ ...cur, tavern: r ?? undefined }))} />
           )}
           {tab === 'shop' && (
-            <PlaceGenerator key="shop" kind="shop" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} onOpenPrices={onOpenPrices} result={placeResults.shop ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, shop: r ?? undefined }))} />
+            <PlaceGenerator key="shop" kind="shop" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} onOpenPrices={onOpenPrices} result={placeResults.shop ?? null} onRolling={keepCurrent} onResult={(r) => setPlaceResults((cur) => ({ ...cur, shop: r ?? undefined }))} />
           )}
           {tab !== 'npc' && tab !== 'tavern' && tab !== 'shop' && (
             <DmgGenerator
@@ -731,9 +779,11 @@ export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, on
               onNotify={onNotify}
               onOpenJournal={onOpenJournal}
               result={dmgResults[tab] ?? null}
+              onRolling={keepCurrent}
               onResult={(r) => setDmgResults((cur) => ({ ...cur, [tab]: r ?? undefined }))}
             />
           )}
+          <PreviousResults items={(previous[tab] ?? []).map((r) => previousLabel(tab, r))} onShow={showPrevious} />
         </div>
       </Card>
     </div>

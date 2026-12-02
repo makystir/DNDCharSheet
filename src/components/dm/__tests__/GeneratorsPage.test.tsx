@@ -25,6 +25,37 @@ const journal = () => JSON.parse(localStorage.getItem(DM_DATA_KEY)!).campaigns[0
 
 beforeEach(() => localStorage.clear());
 
+describe('Generators page: previous results', () => {
+  it('keeps the last three replaced NPCs and brings one back, swapping with the one on screen', () => {
+    seed();
+    render(<Routed initial="generators" />);
+    const names: string[] = [];
+    const rollOne = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Generate NPC' }));
+      names.push(within(screen.getByLabelText('Generated NPC')).getByRole('heading').textContent!);
+    };
+    expect(screen.queryByRole('group', { name: 'Previous results' })).toBeNull();
+    for (let i = 0; i < 5; i++) rollOne();
+    const group = screen.getByRole('group', { name: 'Previous results' });
+    expect(within(group).getAllByRole('button')).toHaveLength(3);
+    fireEvent.click(within(group).getAllByRole('button')[1]);
+    const shown = within(screen.getByLabelText('Generated NPC')).getByRole('heading').textContent;
+    expect(shown).toBe(names[2]);
+    expect(within(screen.getByRole('group', { name: 'Previous results' })).getAllByRole('button')).toHaveLength(3);
+    expect(within(screen.getByRole('group', { name: 'Previous results' })).getAllByRole('button')[1].getAttribute('aria-label')).toContain(names[4].split(',')[0]);
+  });
+  it('does not file a previous result for a re-roll of one part, and keeps tabs apart', () => {
+    seed();
+    render(<Routed initial="generators" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Generate NPC' }));
+    fireEvent.click(within(screen.getByLabelText('Generated NPC')).getByRole('button', { name: 'Roll the flaw again' }));
+    expect(screen.queryByRole('group', { name: 'Previous results' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate NPC' }));
+    expect(screen.getByRole('group', { name: 'Previous results' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Weather' }));
+    expect(screen.queryByRole('group', { name: 'Previous results' })).toBeNull();
+  });
+});
 describe('Generators page', () => {
   it('generates an NPC with every part, and keeps what you chose', () => {
     seed();

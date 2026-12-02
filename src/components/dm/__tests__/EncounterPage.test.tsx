@@ -185,6 +185,19 @@ describe('Encounter page', () => {
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete encounter' })).getByRole('button', { name: 'Delete' }));
     expect(screen.queryByText('First')).not.toBeInTheDocument();
   });
+  it('puts a deleted encounter back with Undo', () => {
+    seedCampaign(false);
+    render(<Routed initial="encounter" />);
+    newEncounter('First');
+    fireEvent.click(screen.getByRole('button', { name: 'All encounters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete encounter First' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete encounter' })).getByRole('button', { name: 'Delete' }));
+    expect(screen.getByText('"First" deleted')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(DM_DATA_KEY)!).campaigns[0].encounters).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByText('First')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(DM_DATA_KEY)!).campaigns[0].encounters).toHaveLength(1);
+  });
 
   it('sets the encounter XP against the budget for the party', () => {
     seedCampaign();
