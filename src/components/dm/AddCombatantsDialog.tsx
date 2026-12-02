@@ -5,6 +5,8 @@ import { xpForCr } from '../../logic/dm-balance';
 import { combatantFromNpc, libraryCombatants, libraryMonsters, notAddableMessage, type LibraryMonster } from '../../logic/dm-library';
 import { filterNpcNotes } from '../../logic/dm-journal';
 import { suggestStatBlockForNote } from '../../logic/npc-stat-blocks';
+import { AccessibleTabs } from '../shared/AccessibleTabs';
+import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -207,31 +209,37 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
     </div>
   );
 
+  const panelProps = (id: string) => ({ role: 'tabpanel', id: panelIdFor('dm-addcombatants', id), 'aria-labelledby': tabIdFor('dm-addcombatants', id) });
+
   return (
     <>
       <div className={styles.overlay} onClick={requestClose} role="dialog" aria-modal="true" aria-label="Add combatants">
         <div ref={ref} className={styles.dialog} onClick={(e) => e.stopPropagation()}>
           <h2 className={styles.dialogTitle}>Add combatants</h2>
-          <div className={styles.tabs} role="tablist" aria-label="What to add">
-            {(['party', 'npcs', 'library', 'custom'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={tab === t}
-                className={tab === t ? styles.tabActive : styles.tab}
-                onClick={() => {
-                  setTab(t);
-                  setError(null);
-                }}
-              >
-                {t === 'party' ? 'Party' : t === 'npcs' ? 'NPCs' : t === 'library' ? 'Creature library' : 'Custom'}
-              </button>
-            ))}
-          </div>
-
+          <AccessibleTabs
+            ariaLabel="What to add"
+            idBase="dm-addcombatants"
+            groups={[
+              {
+                tabs: [
+                  { id: 'party', label: 'Party' },
+                  { id: 'npcs', label: 'NPCs' },
+                  { id: 'library', label: 'Creature library' },
+                  { id: 'custom', label: 'Custom' },
+                ],
+              },
+            ]}
+            value={tab}
+            onChange={(id) => {
+              setTab(id);
+              setError(null);
+            }}
+            className={styles.tabs}
+            tabClassName={styles.tab}
+            activeTabClassName={styles.tabActive}
+          />
           {tab === 'party' && (
-            <div className={styles.stack}>
+            <div className={styles.stack} {...panelProps('party')}>
               {party.length === 0 ? (
                 <p className={styles.muted}>This campaign has no party members yet. Add them on the Party page.</p>
               ) : (
@@ -275,7 +283,7 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
           )}
 
           {tab === 'npcs' && (
-            <div className={styles.stack}>
+            <div className={styles.stack} {...panelProps('npcs')}>
               {npcs.length === 0 ? (
                 <p className={styles.muted}>
                   This campaign has no saved NPCs. Generate one on the Generators page and save it to the journal.
@@ -376,7 +384,7 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
             </div>
           )}
           {tab === 'library' && (
-            <div className={styles.stack}>
+            <div className={styles.stack} {...panelProps('library')}>
               <div className={styles.row}>
                 <MonsterFilterBar filter={filter} searchLabel="Search creatures" />
               </div>
@@ -409,7 +417,7 @@ export function AddCombatantsDialog({ party, customMonsters, presentMemberIds, n
           )}
 
           {tab === 'custom' && (
-            <div className={styles.stack}>
+            <div className={styles.stack} {...panelProps('custom')}>
               <div className={styles.formGrid}>
                 <label className={styles.field}>
                   <span className={styles.fieldLabel}>Name</span>

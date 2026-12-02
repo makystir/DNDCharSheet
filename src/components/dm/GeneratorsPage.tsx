@@ -43,6 +43,8 @@ import { clockNow } from '../../logic/dm-mode';
 import { createDefaultRng } from '../../logic/random';
 import { suggestStatBlock, templateById } from '../../logic/npc-stat-blocks';
 import { Card } from '../shared/Card';
+import { AccessibleTabs } from '../shared/AccessibleTabs';
+import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { NpcStatBlockRow } from './NpcStatBlockRow';
 import { DmgGenerator, type DmgResult } from './DmgGenerator';
 import { ShopMenuView } from './ShopMenuView';
@@ -615,31 +617,21 @@ export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, on
             </select>
           </label>
         ) : (
-          <div className={gen.tabGroups} role="tablist" aria-label="Generator">
-            {TAB_GROUPS.map((g) => (
-              <div key={g.label} role="presentation" className={gen.tabGroup}>
-                <span className={styles.fieldLabel} aria-hidden="true">
-                  {g.label}
-                </span>
-                <div role="presentation" className={styles.tabs}>
-                  {g.tabs.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === id}
-                      className={tab === id ? styles.tabActive : styles.tab}
-                      onClick={() => setTab(id)}
-                    >
-                      {tabLabel(id)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <AccessibleTabs
+            ariaLabel="Generator"
+            idBase="dm-gen"
+            groups={TAB_GROUPS.map((g) => ({ label: g.label, tabs: g.tabs.map((id) => ({ id, label: tabLabel(id) })) }))}
+            value={tab}
+            onChange={setTab}
+            className={gen.tabGroups}
+            groupClassName={gen.tabGroup}
+            groupLabelClassName={styles.fieldLabel}
+            rowClassName={styles.tabs}
+            tabClassName={styles.tab}
+            activeTabClassName={styles.tabActive}
+          />
         )}
-        <div style={{ marginTop: 16 }}>
+        <div style={{ marginTop: 16 }} role="tabpanel" id={panelIdFor('dm-gen', tab)} aria-labelledby={isNarrow ? undefined : tabIdFor('dm-gen', tab)} aria-label={isNarrow ? tabLabel(tab) : undefined}>
           {tab === 'npc' && <NpcGenerator dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={npcResult} onResult={setNpcResult} />}
           {tab === 'tavern' && (
             <PlaceGenerator key="tavern" kind="tavern" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={placeResults.tavern ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, tavern: r ?? undefined }))} />

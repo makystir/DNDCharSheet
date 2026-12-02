@@ -140,12 +140,21 @@
   gap: 8px;
 }
 
+/* Desktop: keep the list in view while a long stat block is read. */
+@media (min-width: 768px) {
+  .results {
+    position: sticky;
+    top: 16px;
+  }
+}
 @media (max-width: 767px) {
   .layout {
     grid-template-columns: 1fr;
   }
 
+  /* No nested scroll on touch: the list grows with the page so a swipe never gets caught in it. */
   .results {
-    max-height: 40vh;
+    max-height: none;
+    overflow-y: visible;
   }
 }

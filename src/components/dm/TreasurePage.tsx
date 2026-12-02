@@ -38,6 +38,8 @@ import {
 } from '../../logic/dm-treasure';
 import { createDefaultRng } from '../../logic/random';
 import { Card } from '../shared/Card';
+import { AccessibleTabs } from '../shared/AccessibleTabs';
+import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { ItemCodeShare } from './ItemCodeShare';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
@@ -340,26 +342,22 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
 
       <Card>
         <SectionHeader icon={Gem} title="Roll treasure" />
-        <div className={styles.tabs} role="tablist" aria-label="Kind of treasure">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              className={tab === t.id ? styles.tabActive : styles.tab}
-              onClick={() => {
-                setTab(t.id);
-                setOutcome(null);
-                setRolledMagic([]);
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <AccessibleTabs
+          ariaLabel="Kind of treasure"
+          idBase="dm-treasure"
+          groups={[{ tabs: TABS }]}
+          value={tab}
+          onChange={(id) => {
+            setTab(id);
+            setOutcome(null);
+            setRolledMagic([]);
+          }}
+          className={styles.tabs}
+          tabClassName={styles.tab}
+          activeTabClassName={styles.tabActive}
+        />
 
-        <div className={styles.stack} style={{ marginTop: 16 }}>
+        <div className={styles.stack} style={{ marginTop: 16 }} role="tabpanel" id={panelIdFor('dm-treasure', tab)} aria-labelledby={tabIdFor('dm-treasure', tab)}>
           {(tab === 'individual' || tab === 'hoard') && (
             <div className={styles.row}>
               <label className={styles.field} style={{ flex: '0 1 160px' }}>

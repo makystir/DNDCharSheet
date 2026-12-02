@@ -24,6 +24,8 @@ import {
 } from '../../logic/dm-awards';
 import { clockNow } from '../../logic/dm-mode';
 import { Card } from '../shared/Card';
+import { AccessibleTabs } from '../shared/AccessibleTabs';
+import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { formatDate, formatNumber } from '../../logic/dm-format';
@@ -241,27 +243,23 @@ export function XpPage({ dm, onNotify, newId = defaultNewId, initialEncounterId,
 
       <Card>
         <SectionHeader icon={Trophy} title="Build an award" />
-        <div className={styles.tabs} role="tablist" aria-label="Kind of award">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              className={tab === t.id ? styles.tabActive : styles.tab}
-              onClick={() => {
-                setTab(t.id);
-                showToken.current++;
-                setShown(null);
-                setCreateError(null);
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <AccessibleTabs
+          ariaLabel="Kind of award"
+          idBase="dm-xp"
+          groups={[{ tabs: TABS }]}
+          value={tab}
+          onChange={(id) => {
+            setTab(id);
+            showToken.current++;
+            setShown(null);
+            setCreateError(null);
+          }}
+          className={styles.tabs}
+          tabClassName={styles.tab}
+          activeTabClassName={styles.tabActive}
+        />
 
-        <div className={styles.stack} style={{ marginTop: 16 }}>
+        <div className={styles.stack} style={{ marginTop: 16 }} role="tabpanel" id={panelIdFor('dm-xp', tab)} aria-labelledby={tabIdFor('dm-xp', tab)}>
           {tab === 'fight' && (
             <div className={styles.row}>
               <label className={styles.field} style={{ flex: '1 1 220px' }}>

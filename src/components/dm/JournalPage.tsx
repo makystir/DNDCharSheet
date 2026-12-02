@@ -22,6 +22,7 @@ import {
   type NotePatch,
 } from '../../logic/dm-journal';
 import { clockNow } from '../../logic/dm-mode';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatAgo } from '../../logic/dm-format';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
@@ -47,6 +48,17 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
   const [status, setStatus] = useState<DmQuestStatus | ''>('');
   const [selectedId, setSelectedId] = useState<string | null>(initialNoteId ?? null);
   const [editing, setEditing] = useState(false);
+  const detailRef = useRef<HTMLDivElement>(null);
+  const isNarrow = useMediaQuery('(max-width: 767px)');
+  // On a narrow screen the entry sits below the list, so bring it into view when one is picked (as the Library does).
+  useEffect(() => {
+    if (selectedId && isNarrow) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      detailRef.current?.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    }
+    // Only a new selection scrolls, not a change of screen width.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
   const [deleting, setDeleting] = useState<DmNote | null>(null);
 
   // A new entry is saved so it can be edited, but dropped again if it is left exactly as created.
@@ -216,6 +228,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
           ))}
         </ul>
 
+        <div ref={detailRef}>
         <Card>
           {!selected ? (
             <>
@@ -250,6 +263,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
             />
           )}
         </Card>
+        </div>
       </div>
 
       {deleting && (

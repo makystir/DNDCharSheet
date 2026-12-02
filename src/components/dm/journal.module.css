@@ -140,7 +140,9 @@
     grid-template-columns: 1fr;
   }
 
+  /* No nested scroll on touch: the list grows with the page so a swipe never gets caught in it. */
   .list {
-    max-height: 40vh;
+    max-height: none;
+    overflow-y: visible;
   }
 }

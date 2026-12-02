@@ -377,12 +377,16 @@
   }
 }
 
+/* The column next to the sidebar. The save and backup banners sit in it, in the flow and sticky at the top, so they never cover the page content or the sidebar title. */
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 /* Shared across every DM page: the browser would not save the latest changes. */
 .saveBanner {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
   z-index: 1100;
   margin: 0;
   padding: 8px 16px;
@@ -394,10 +398,8 @@
 }
 
 .backupNudge {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
   z-index: 1050;
   display: flex;
   flex-wrap: wrap;

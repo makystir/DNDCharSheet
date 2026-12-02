@@ -1,4 +1,4 @@
-﻿/**
+/**
  * DM Prices page: search-as-you-type price lookup over the D&D Shop Catalog V-1.8 (src/data/shop-catalog.ts).
  *
  * Third-party fan content, not official rules. Prices are shown as printed; no number is computed here, so there is
@@ -45,6 +45,8 @@ const TIERS: Array<{ key: 'normal' | 'cheap' | 'expensive'; label: string }> = [
 
 export function PricesPage() {
   const isNarrow = useMediaQuery('(max-width: 767px)');
+  // Focus the search on load only where there is a pointer and keyboard; on a phone it would open the on-screen keyboard.
+  const canHover = useMediaQuery('(hover: hover)');
   const [query, setQuery] = useState('');
   const [shop, setShop] = useState('');
   const [locale, setLocale] = useState<LocaleFilter>('');
@@ -87,7 +89,7 @@ export function PricesPage() {
             <input
               className={styles.input}
               type="search"
-              autoFocus
+              autoFocus={canHover}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="For example: chain mail"

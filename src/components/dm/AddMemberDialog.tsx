@@ -3,6 +3,8 @@ import type { Character } from '../../types/character';
 import type { DmManualStats } from '../../types/dm';
 import { DEFAULT_MANUAL_STATS } from '../../logic/dm-campaign';
 import { importCharacterFromText } from '../../logic/dm-import';
+import { AccessibleTabs } from '../shared/AccessibleTabs';
+import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -163,6 +165,9 @@ export function AddMemberDialog({
         ? 'Edit party member'
         : 'Add a party member';
 
+  const panelProps =
+    lockedTo === undefined ? { role: 'tabpanel', id: panelIdFor('dm-addmember', mode), 'aria-labelledby': tabIdFor('dm-addmember', mode) } : {};
+
   return (
     <>
     <div className={styles.overlay} onClick={requestClose} role="dialog" aria-modal="true" aria-label={title}>
@@ -170,36 +175,23 @@ export function AddMemberDialog({
         <h2 className={styles.dialogTitle}>{title}</h2>
 
         {lockedTo === undefined && (
-          <div className={styles.tabs} role="tablist" aria-label="How to add the member">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'import'}
-              className={mode === 'import' ? styles.tabActive : styles.tab}
-              onClick={() => {
-                setMode('import');
-                setError(null);
-              }}
-            >
-              From a share link
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'manual'}
-              className={mode === 'manual' ? styles.tabActive : styles.tab}
-              onClick={() => {
-                setMode('manual');
-                setError(null);
-              }}
-            >
-              Enter by hand
-            </button>
-          </div>
+          <AccessibleTabs
+            ariaLabel="How to add the member"
+            idBase="dm-addmember"
+            groups={[{ tabs: [{ id: 'import', label: 'From a share link' }, { id: 'manual', label: 'Enter by hand' }] }]}
+            value={mode}
+            onChange={(id) => {
+              setMode(id);
+              setError(null);
+            }}
+            className={styles.tabs}
+            tabClassName={styles.tab}
+            activeTabClassName={styles.tabActive}
+          />
         )}
 
         {mode === 'import' ? (
-          <div className={styles.stack}>
+          <div className={styles.stack} {...panelProps}>
             <p className={styles.muted}>
               {lockedTo === 'import' && memberName
                 ? `This replaces ${memberName}'s party card with a fresh snapshot. Ask the player to open Settings, then Share (read-only link), and send you the new link. Paste it here.`
@@ -237,6 +229,7 @@ export function AddMemberDialog({
         ) : (
           <form
             className={styles.stack}
+            {...panelProps}
             onSubmit={(e) => {
               e.preventDefault();
               if (draft.name.trim() === '') {

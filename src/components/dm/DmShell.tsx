@@ -187,6 +187,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         )}
       </nav>
 
+      <div className={styles.mainColumn}>
       {dm.saveFailed && (
         <p className={styles.saveBanner} role="alert">
           This browser would not save your latest changes (storage may be full or blocked). Export your data now.
@@ -216,6 +217,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
           <DmSettingsPage dm={dm} theme={theme} onThemeToggle={onThemeToggle} onTurnOff={onTurnOff} onNotify={notify} onExported={() => setLastExportAt(getDmLastExportAt())} />
         )}
       </PageContainer>
+      </div>
 
       <Toast key={toast?.id ?? 0} message={toast?.text ?? null} duration={5000} />
       <AriaLiveAnnouncer message={activeLabel} />
