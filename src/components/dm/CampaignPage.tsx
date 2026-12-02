@@ -48,6 +48,7 @@ import { Toast } from '../shared/Toast';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { copyResultText, copyText } from './copyText';
 import { downloadJson } from './downloadJson';
+import { SessionZeroCard } from './SessionZeroCard';
 import styles from './dm.module.css';
 
 interface CampaignPageProps {
@@ -145,6 +146,7 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
   const [importError, setImportError] = useState<string | null>(null);
   const [customDays, setCustomDays] = useState('');
   const [now] = useState(clockNow);
+  const [includeSessionZero, setIncludeSessionZero] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const undoToast = useUndoToast();
 
@@ -155,7 +157,7 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
   };
 
   const exportCampaign = (c: DmCampaign) => {
-    const json = exportCampaignJson(dm.data, c.id);
+    const json = exportCampaignJson(dm.data, c.id, includeSessionZero);
     if (!json) return;
     downloadJson(campaignExportFileName(c.name, new Date()), json);
     onNotify(`"${c.name}" exported as its own file.`);
@@ -469,9 +471,18 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
           </div>
         </Card>
       )}
+      {campaign && <SessionZeroCard dm={dm} campaign={campaign} />}
       <Card>
         <SectionHeader icon={FolderOpen} title="Campaigns" />
         <div className={styles.stack}>
+          <label className={styles.row}>
+            <input
+              type="checkbox"
+              checked={includeSessionZero}
+              onChange={(e) => setIncludeSessionZero(e.target.checked)}
+            />
+            Include private Session Zero notes when exporting a campaign
+          </label>
           {dm.data.campaigns.length === 0 ? (
             <p className={styles.muted}>No campaigns yet. Name one below to start tracking a party.</p>
           ) : (

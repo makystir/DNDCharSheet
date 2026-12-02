@@ -7,7 +7,7 @@
  */
 import type { DmCampaign, DmData, DmNote, DmNoteKind, DmQuestStatus } from '../types/dm';
 
-export const NOTE_KINDS: readonly DmNoteKind[] = ['session', 'npc', 'location', 'quest', 'note'];
+export const NOTE_KINDS: readonly DmNoteKind[] = ['session', 'npc', 'location', 'quest', 'note', 'faction'];
 
 export const KIND_LABELS: Record<DmNoteKind, string> = {
   session: 'Session',
@@ -15,6 +15,7 @@ export const KIND_LABELS: Record<DmNoteKind, string> = {
   location: 'Location',
   quest: 'Quest',
   note: 'Note',
+  faction: 'Faction',
 };
 
 export const KIND_PLURAL: Record<DmNoteKind, string> = {
@@ -23,6 +24,7 @@ export const KIND_PLURAL: Record<DmNoteKind, string> = {
   location: 'Locations',
   quest: 'Quests',
   note: 'Notes',
+  faction: 'Factions',
 };
 
 export const QUEST_STATUSES: readonly DmQuestStatus[] = ['open', 'done', 'dropped'];
@@ -46,6 +48,7 @@ export const NOTE_TEMPLATES: Record<DmNoteKind, string> = {
   location: 'Description:\n\nWho is here:\n\nHooks and secrets:\n\nNotes:\n',
   quest: 'Goal:\n\nObjectives:\n- [ ] \n\nReward:\n\nNotes:\n',
   note: '',
+  faction: 'Goals:\n\nMembers:\n\nNotes:\n',
 };
 
 // -------------------------------------------------------------- checklists

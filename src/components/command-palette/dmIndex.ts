@@ -13,6 +13,7 @@ const KIND_LABEL: Record<string, string> = {
   location: 'Location',
   quest: 'Quest',
   note: 'Note',
+  faction: 'Faction',
 };
 
 const SUMMARY_CHARS = 120;

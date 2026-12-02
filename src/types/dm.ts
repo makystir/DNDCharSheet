@@ -302,7 +302,7 @@ export interface DmCustomMonster {
 
 // ------------------------------------------------------------------ journal
 
-export type DmNoteKind = 'session' | 'npc' | 'location' | 'quest' | 'note';
+export type DmNoteKind = 'session' | 'npc' | 'location' | 'quest' | 'note' | 'faction';
 
 export type DmQuestStatus = 'open' | 'done' | 'dropped';
 
@@ -409,9 +409,57 @@ export interface DmTable {
   rows: DmTableRow[];
 }
 
+/** One change to a Loyalty Score, kept for a simple history line (newest last). */
+export interface DmLoyaltyLogEntry {
+  at: number;
+  /** The change applied (e.g. "+1d4 (3)", "Set to 12"). */
+  label: string;
+  /** Score after the change. */
+  score: number;
+}
+
+/**
+ * A secret Loyalty Score (DMG 2024 "Loyalty", 0-20) for one NPC party member or hireling. `noteId` links it to a
+ * journal NPC entry when the DM tracked it from there; a tracker created from the Party page has no `noteId`.
+ */
+export interface DmLoyaltyRecord {
+  id: string;
+  name: string;
+  score: number;
+  noteId?: string;
+  log: DmLoyaltyLogEntry[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type DmRenownScope = 'party' | string;
+
+/** The party's or one member's standing with a faction (DMG 2024 "Renown"). `factionId` is the faction's journal note id. */
+export interface DmRenownRecord {
+  id: string;
+  factionId: string;
+  /** 'party' for a single party-wide score, or a `DmPartyMember.id` for a per-member score. */
+  scope: DmRenownScope;
+  score: number;
+  updatedAt: number;
+}
+
+/** A private, local-only Session Zero / Game Expectations sheet (DMG 2024 p.14-15). Never included in share codes. */
+export interface DmSessionZero {
+  fields: Record<string, string>;
+}
+
 export interface DmCampaignExt {
   rules?: DmOptionalRules;
   clock?: DmClock;
   /** The DM's own random tables. */
   tables?: DmTable[];
+  /** NPC/hireling Loyalty trackers (shown only when `rules.loyalty` is on). */
+  loyalty?: DmLoyaltyRecord[];
+  /** Highest party Charisma override for the Loyalty maximum, when no member has a Charisma score. */
+  loyaltyMaxOverride?: number;
+  /** Faction Renown trackers (shown only when `rules.renown` is on). */
+  renown?: DmRenownRecord[];
+  /** Private Session Zero sheet. */
+  sessionZero?: DmSessionZero;
 }

@@ -20,10 +20,14 @@ import type {
   DmCustomMonster,
   DmData,
   DmEncounter,
+  DmLoyaltyLogEntry,
+  DmLoyaltyRecord,
   DmManualStats,
   DmMonsterEntry,
   DmNote,
   DmOptionalRules,
+  DmRenownRecord,
+  DmSessionZero,
   DmTable,
   DmTableRow,
   DmPartyMember,
@@ -477,14 +481,101 @@ function sanitizeTables(raw: unknown): DmTable[] | undefined {
   }
   return tables.length > 0 ? tables : undefined;
 }
-/** Per-campaign extras (optional rules, clock). Absent or junk input gives undefined, so an older save loads unchanged. */
+const MAX_LOYALTY_RECORDS = 200;
+const MAX_LOYALTY_LOG = 50;
+const MAX_RENOWN_RECORDS = 200;
+
+function sanitizeLoyaltyLog(raw: unknown): DmLoyaltyLogEntry[] {
+  return (Array.isArray(raw) ? raw : [])
+    .filter(isRecord)
+    .map((e): DmLoyaltyLogEntry => ({ at: num(e.at, 0), label: str(e.label).slice(0, 120), score: int(e.score, 0, 0, 20) }))
+    .slice(-MAX_LOYALTY_LOG);
+}
+function sanitizeLoyaltyRecord(raw: unknown): DmLoyaltyRecord | undefined {
+  if (!isRecord(raw)) return undefined;
+  const id = str(raw.id);
+  if (id === '') return undefined;
+  return {
+    id,
+    name: str(raw.name, 'NPC').slice(0, 80) || 'NPC',
+    score: int(raw.score, 0, 0, 20),
+    ...(typeof raw.noteId === 'string' && raw.noteId !== '' ? { noteId: raw.noteId.slice(0, 100) } : {}),
+    log: sanitizeLoyaltyLog(raw.log),
+    createdAt: num(raw.createdAt, 0),
+    updatedAt: num(raw.updatedAt, 0),
+  };
+}
+function sanitizeLoyaltyRecords(raw: unknown): DmLoyaltyRecord[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const out: DmLoyaltyRecord[] = [];
+  for (const x of raw) {
+    const r = sanitizeLoyaltyRecord(x);
+    if (!r || seen.has(r.id) || out.length >= MAX_LOYALTY_RECORDS) continue;
+    seen.add(r.id);
+    out.push(r);
+  }
+  return out.length > 0 ? out : undefined;
+}
+function sanitizeRenownRecord(raw: unknown): DmRenownRecord | undefined {
+  if (!isRecord(raw)) return undefined;
+  const id = str(raw.id);
+  const factionId = str(raw.factionId);
+  if (id === '' || factionId === '') return undefined;
+  const scope = raw.scope === 'party' || typeof raw.scope === 'string' ? str(raw.scope, 'party').slice(0, 100) || 'party' : 'party';
+  return { id, factionId, scope, score: Math.max(0, int(raw.score, 0, 0, 999999)), updatedAt: num(raw.updatedAt, 0) };
+}
+function sanitizeRenownRecords(raw: unknown): DmRenownRecord[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const out: DmRenownRecord[] = [];
+  for (const x of raw) {
+    const r = sanitizeRenownRecord(x);
+    if (!r || seen.has(r.id) || out.length >= MAX_RENOWN_RECORDS) continue;
+    seen.add(r.id);
+    out.push(r);
+  }
+  return out.length > 0 ? out : undefined;
+}
+const MAX_SESSION_ZERO_FIELDS = 40;
+const MAX_SESSION_ZERO_KEY = 60;
+const MAX_SESSION_ZERO_VALUE = 4000;
+function sanitizeSessionZero(raw: unknown): DmSessionZero | undefined {
+  if (!isRecord(raw) || !isRecord(raw.fields)) return undefined;
+  const fields: Record<string, string> = {};
+  let count = 0;
+  for (const [k, v] of Object.entries(raw.fields)) {
+    if (count >= MAX_SESSION_ZERO_FIELDS) break;
+    const key = k.slice(0, MAX_SESSION_ZERO_KEY);
+    if (key === '' || typeof v !== 'string') continue;
+    fields[key] = v.slice(0, MAX_SESSION_ZERO_VALUE);
+    count++;
+  }
+  return Object.keys(fields).length > 0 ? { fields } : undefined;
+}
+
+/** Per-campaign extras (optional rules, clock, loyalty, renown, Session Zero). Absent or junk input gives undefined, so an older save loads unchanged. */
 export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   if (!isRecord(raw)) return undefined;
   const rules = sanitizeRules(raw.rules);
   const clock = sanitizeClock(raw.clock);
   const tables = sanitizeTables(raw.tables);
-  if (!rules && !clock && !tables) return undefined;
-  return { ...(rules ? { rules } : {}), ...(clock ? { clock } : {}), ...(tables ? { tables } : {}) };
+  const loyalty = sanitizeLoyaltyRecords(raw.loyalty);
+  const loyaltyMaxOverride = typeof raw.loyaltyMaxOverride === 'number' && Number.isFinite(raw.loyaltyMaxOverride)
+    ? int(raw.loyaltyMaxOverride, 0, 0, 20)
+    : undefined;
+  const renown = sanitizeRenownRecords(raw.renown);
+  const sessionZero = sanitizeSessionZero(raw.sessionZero);
+  if (!rules && !clock && !tables && !loyalty && loyaltyMaxOverride === undefined && !renown && !sessionZero) return undefined;
+  return {
+    ...(rules ? { rules } : {}),
+    ...(clock ? { clock } : {}),
+    ...(tables ? { tables } : {}),
+    ...(loyalty ? { loyalty } : {}),
+    ...(loyaltyMaxOverride !== undefined ? { loyaltyMaxOverride } : {}),
+    ...(renown ? { renown } : {}),
+    ...(sessionZero ? { sessionZero } : {}),
+  };
 }function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);

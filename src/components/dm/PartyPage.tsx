@@ -21,6 +21,8 @@ import { Toast } from '../shared/Toast';
 import { useUndoToast } from '../../hooks/useUndoToast';
 import { AddMemberDialog, type AddMemberMode } from './AddMemberDialog';
 import { PartyMemberCard } from './PartyMemberCard';
+import { LoyaltyCard } from './LoyaltyCard';
+import { rulesOf } from '../../logic/dm-rules';
 import styles from './dm.module.css';
 
 interface PartyPageProps {
@@ -239,6 +241,8 @@ export function PartyPage({ dm, onNotify, onOpenCampaign }: PartyPageProps) {
           }}
         />
       )}
+      {rulesOf(campaign).loyalty && <LoyaltyCard dm={dm} campaign={campaign} onNotify={onNotify} />}
+
       <Toast
         message={undoToast.pending?.message ?? null}
         duration={5000}

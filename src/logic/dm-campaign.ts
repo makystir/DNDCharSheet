@@ -391,20 +391,27 @@ function customIdsUsedBy(campaign: DmCampaign): Set<string> {
  * It is ordinary DM data, so the settings page's import reads it too (and replaces everything), while
  * `importCampaignAsNew` adds it next to the existing campaigns.
  */
-export function campaignExportData(data: DmData, campaignId: string): DmData | undefined {
+/**
+ * `includeSessionZero` defaults to false: the Session Zero sheet (hard/soft limits, private tone notes) is DM-only
+ * bookkeeping and is left out of a campaign export unless the DM explicitly ticks the option.
+ */
+export function campaignExportData(data: DmData, campaignId: string, includeSessionZero = false): DmData | undefined {
   const campaign = data.campaigns.find((c) => c.id === campaignId);
   if (!campaign) return undefined;
   const used = customIdsUsedBy(campaign);
+  const exportedCampaign = includeSessionZero || !campaign.ext?.sessionZero
+    ? campaign
+    : { ...campaign, ext: { ...campaign.ext, sessionZero: undefined } };
   return {
     v: 1,
-    campaigns: [campaign],
+    campaigns: [exportedCampaign],
     customMonsters: data.customMonsters.filter((m) => used.has(m.id)),
     activeCampaignId: campaign.id,
   };
 }
 
-export function exportCampaignJson(data: DmData, campaignId: string): string | undefined {
-  const doc = campaignExportData(data, campaignId);
+export function exportCampaignJson(data: DmData, campaignId: string, includeSessionZero = false): string | undefined {
+  const doc = campaignExportData(data, campaignId, includeSessionZero);
   return doc ? JSON.stringify(doc, null, 2) : undefined;
 }
 

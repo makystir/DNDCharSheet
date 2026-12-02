@@ -222,4 +222,10 @@ describe('saved journal', () => {
     const out = parseDmData(JSON.stringify({ v: 1, campaigns: [{ id: 'c', name: 'T', party: [] }] }));
     expect(out.ok && out.data.campaigns[0].journal).toEqual([]);
   });
+
+  it('accepts the faction kind (Renown optional rule)', () => {
+    const d = saveNote(createCampaign(emptyDmData(), { id: 'c', name: 'T', now: 1 }), 'c', newNote([], { id: 'f1', kind: 'faction', now: 2 }), 2);
+    const parsed = parseDmData(JSON.stringify(d));
+    expect(parsed.ok && parsed.data.campaigns[0].journal[0].kind).toBe('faction');
+  });
 });

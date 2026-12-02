@@ -26,6 +26,7 @@ import {
   type NotePatch,
 } from '../../logic/dm-journal';
 import { clockNow } from '../../logic/dm-mode';
+import { rulesOf } from '../../logic/dm-rules';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 import type { DmCommandRequest } from '../../logic/dm-actions';
@@ -38,6 +39,7 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import { useUndoToast } from '../../hooks/useUndoToast';
 import { withoutStatBlockLine } from '../../logic/npc-stat-blocks';
 import { NoteEditor, NoteView } from './JournalNote';
+import { RenownPanel } from './RenownPanel';
 import { DmCommandRunner } from './DmCommandRunner';
 import { useDmCommand } from '../../hooks/useDmCommand';
 import styles from './dm.module.css';
@@ -127,6 +129,9 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
 
   const selected = noteById(journal, selectedId);
   const campaignId = campaign.id;
+  const rules = rulesOf(campaign);
+  // Faction entries are only offered when Renown is on, but an existing faction entry (rule turned off afterwards) still shows.
+  const availableKinds = NOTE_KINDS.filter((k) => k !== 'faction' || rules.renown);
 
   /** Drops an untouched new entry and returns the journal as it stands afterwards. */
   const dropFresh = (): DmNote[] => {
@@ -193,7 +198,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
       <Card>
         <div className={styles.stack}>
           <div className={jr.newRow} role="group" aria-label="New entry">
-            {NOTE_KINDS.map((k) => (
+            {availableKinds.map((k) => (
               <button key={k} type="button" className={k === 'session' ? styles.btnPrimary : styles.btn} onClick={() => create(k)}>
                 New {KIND_LABELS[k].toLowerCase()}
               </button>
@@ -236,7 +241,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
               <span className={styles.fieldLabel}>Show</span>
               <select className={styles.input} value={kind} onChange={(e) => setKind(e.target.value as DmNoteKind | '')}>
                 <option value="">Everything</option>
-                {NOTE_KINDS.map((k) => (
+                {NOTE_KINDS.filter((k) => k !== 'faction' || rules.renown || journal.some((n) => n.kind === 'faction')).map((k) => (
                   <option key={k} value={k}>
                     {KIND_PLURAL[k]}
                   </option>
@@ -343,6 +348,9 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
               onStatBlock={(key) => patch(selected.id, { statBlockKey: key, body: withoutStatBlockLine(selected.body) })}
               onToggleCheck={(line) => patch(selected.id, { body: toggleChecklistLine(selected.body, line) })}
             />
+          )}
+          {selected && !editing && selected.kind === 'faction' && rules.renown && (
+            <RenownPanel dm={dm} campaign={campaign} note={selected} />
           )}
         </Card>
         </div>
