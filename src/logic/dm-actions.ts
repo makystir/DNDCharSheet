@@ -1,7 +1,15 @@
 import type { DmPage } from './dm-mode';
 
 /** In-session tasks the Dungeon Master workspace can start from the command palette or a per-page key. */
-export type DmCommandId = 'add-combatants' | 'next-turn' | 'new-session' | 'quick-note' | 'roll-npc';
+export type DmCommandId =
+  | 'add-combatants'
+  | 'next-turn'
+  | 'new-session'
+  | 'quick-note'
+  | 'roll-npc'
+  | 'copy-recap'
+  | 'export-campaign'
+  | 'duplicate-campaign';
 
 export interface DmCommandInfo {
   id: DmCommandId;
@@ -25,6 +33,9 @@ export const DM_COMMANDS: readonly DmCommandInfo[] = [
   { id: 'new-session', page: 'journal', label: 'New session note', description: 'Start a new session entry in the journal.', key: 'n' },
   { id: 'quick-note', page: 'journal', label: 'Quick note', description: 'Type a line to add to the latest session note.', key: 'q' },
   { id: 'roll-npc', page: 'generators', label: 'Roll a quick NPC', description: 'Generate an NPC with the Quick NPC options.' },
+  { id: 'copy-recap', page: 'campaign', label: 'Copy the Previously on recap', description: 'Copy the latest session recap, open quests and last encounter.', key: 'r' },
+  { id: 'export-campaign', page: 'campaign', label: 'Export this campaign', description: 'Download the open campaign as its own file.', key: 'e' },
+  { id: 'duplicate-campaign', page: 'campaign', label: 'Duplicate this campaign', description: 'Make a copy of the open campaign.' },
 ];
 
 /** The browser event the App raises when the palette picks a command; the DM shell listens for it. */

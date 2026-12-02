@@ -12,8 +12,9 @@
  * down unless a rule says otherwise). It is a convenience figure, not a rule.
  */
 import type { Character } from '../types/character';
-import type { DmAward, DmCampaign, DmData, DmManualStats, DmPartyMember } from '../types/dm';
-import { MAX_AWARDS } from './dm-awards';
+import type { DmAward, DmCampaign, DmCombatant, DmData, DmEncounter, DmManualStats, DmPartyMember } from '../types/dm';
+import { awardIdFromUuid, MAX_AWARDS } from './dm-awards';
+import { customIdOfKey } from './dm-encounter';
 import type { Breakdown } from './breakdown';
 import { characterArmorClassBreakdown } from './armor-class';
 import { characterHitPointMaxBreakdown, effectiveHp, effectiveTempHp, hitPointMaxOf } from './hit-points-state';
@@ -368,4 +369,162 @@ export function partySummary(stats: MemberStats[]): PartySummary {
     sharedLanguages: shared,
     allLanguages: [...seen.values()],
   };
+}
+
+// ------------------------------------------------- export, import, duplicate
+const MAX_CAMPAIGN_NAME = 80;
+
+function customIdsUsedBy(campaign: DmCampaign): Set<string> {
+  const ids = new Set<string>();
+  for (const e of campaign.encounters) {
+    for (const id of Object.keys(e.customMonsterSnapshots ?? {})) ids.add(id);
+    for (const c of e.combatants) {
+      const id = customIdOfKey(c.libraryKey);
+      if (id) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+/**
+ * One campaign as a self-contained DM data document: the campaign plus only the custom monsters its encounters use.
+ * It is ordinary DM data, so the settings page's import reads it too (and replaces everything), while
+ * `importCampaignAsNew` adds it next to the existing campaigns.
+ */
+export function campaignExportData(data: DmData, campaignId: string): DmData | undefined {
+  const campaign = data.campaigns.find((c) => c.id === campaignId);
+  if (!campaign) return undefined;
+  const used = customIdsUsedBy(campaign);
+  return {
+    v: 1,
+    campaigns: [campaign],
+    customMonsters: data.customMonsters.filter((m) => used.has(m.id)),
+    activeCampaignId: campaign.id,
+  };
+}
+
+export function exportCampaignJson(data: DmData, campaignId: string): string | undefined {
+  const doc = campaignExportData(data, campaignId);
+  return doc ? JSON.stringify(doc, null, 2) : undefined;
+}
+
+function slug(name: string): string {
+  const s = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return s === '' ? 'campaign' : s;
+}
+
+/** File name for one campaign's export, for example dm-campaign-curse-of-the-ember-throne-2025-03-14.json. */
+export function campaignExportFileName(name: string, now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `dm-campaign-${slug(name)}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+}
+
+/**
+ * A copy of a campaign with new ids on everything that has one (campaign, party members, encounters, combatants,
+ * journal entries, awards) and every reference between them remapped. `[[links]]` match by title, so they need no change.
+ * `newId` supplies fresh unique strings (for example `crypto.randomUUID`).
+ */
+export function cloneCampaign(source: DmCampaign, input: { newId: () => string; name: string; now: number }): DmCampaign {
+  const { newId, now } = input;
+  const memberIds = new Map(source.party.map((m) => [m.id, newId()]));
+  const noteIds = new Map(source.journal.map((n) => [n.id, newId()]));
+  const encounterIds = new Map(source.encounters.map((e) => [e.id, newId()]));
+  const remap = (map: Map<string, string>, id: string | undefined): string | undefined =>
+    id === undefined ? undefined : map.get(id);
+  const encounters = source.encounters.map((e) => {
+    const combatantIds = new Map(e.combatants.map((c) => [c.id, newId()]));
+    const groupIds = new Map<string, string>();
+    const combatants = e.combatants.map((c): DmCombatant => {
+      const next: DmCombatant = { ...c, id: combatantIds.get(c.id) ?? newId() };
+      if (c.memberId !== undefined) {
+        const m = remap(memberIds, c.memberId);
+        if (m) next.memberId = m;
+        else delete next.memberId;
+      }
+      if (c.npcNoteId !== undefined) {
+        const n = remap(noteIds, c.npcNoteId);
+        if (n) next.npcNoteId = n;
+        else delete next.npcNoteId;
+      }
+      if (c.groupId !== undefined) {
+        if (!groupIds.has(c.groupId)) groupIds.set(c.groupId, newId());
+        next.groupId = groupIds.get(c.groupId);
+      }
+      return next;
+    });
+    const next: DmEncounter = {
+      ...e,
+      id: encounterIds.get(e.id) ?? newId(),
+      combatants,
+      activeId: e.activeId === null ? null : (combatantIds.get(e.activeId) ?? null),
+    };
+    if (e.summaryNoteId !== undefined) {
+      const n = remap(noteIds, e.summaryNoteId);
+      if (n) next.summaryNoteId = n;
+      else {
+        delete next.summaryNoteId;
+        delete next.summaryNoteTitle;
+      }
+    }
+    return next;
+  });
+  return {
+    ...source,
+    id: newId(),
+    name: cleanName(input.name, 'Campaign'),
+    party: source.party.map((m) => ({ ...m, id: memberIds.get(m.id) ?? newId() })),
+    encounters,
+    activeEncounterId: source.activeEncounterId === null ? null : (encounterIds.get(source.activeEncounterId) ?? null),
+    journal: source.journal.map((n) => ({ ...n, id: noteIds.get(n.id) ?? newId() })),
+    awards: (source.awards ?? []).map((a) => ({ ...a, id: awardIdFromUuid(newId()) })),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/** Add a copy of a campaign, named "<name> (copy)" (cut to 80 characters), and make it the open campaign. */
+export function duplicateCampaign(data: DmData, id: string, input: { newId: () => string; now: number }): DmData {
+  const source = data.campaigns.find((c) => c.id === id);
+  if (!source) return data;
+  const suffix = ' (copy)';
+  const name = `${source.name.slice(0, MAX_CAMPAIGN_NAME - suffix.length)}${suffix}`;
+  const copy = cloneCampaign(source, { newId: input.newId, name, now: input.now });
+  return { ...data, campaigns: [...data.campaigns, copy], activeCampaignId: copy.id };
+}
+
+/**
+ * Add every campaign of an imported document next to the existing ones, with new ids so nothing collides.
+ * Custom monsters are merged by id and an existing monster wins. The last added campaign becomes the open one.
+ */
+export function importCampaignAsNew(
+  data: DmData,
+  incoming: DmData,
+  input: { newId: () => string; now: number },
+): { data: DmData; added: number } {
+  if (incoming.campaigns.length === 0) return { data, added: 0 };
+  const copies = incoming.campaigns.map((c) => cloneCampaign(c, { newId: input.newId, name: c.name, now: input.now }));
+  const known = new Set(data.customMonsters.map((m) => m.id));
+  const customMonsters = [...data.customMonsters, ...incoming.customMonsters.filter((m) => !known.has(m.id))];
+  return {
+    data: { ...data, campaigns: [...data.campaigns, ...copies], customMonsters, activeCampaignId: copies[copies.length - 1].id },
+    added: copies.length,
+  };
+}
+
+/** Put back a campaign that was just deleted (the Undo for Delete) at its old position. Does nothing when its id exists. */
+export function restoreCampaign(data: DmData, campaign: DmCampaign, index: number, wasActive: boolean): DmData {
+  if (data.campaigns.some((c) => c.id === campaign.id)) return data;
+  const campaigns = [...data.campaigns];
+  campaigns.splice(Math.min(Math.max(0, index), campaigns.length), 0, campaign);
+  return { ...data, campaigns, activeCampaignId: wasActive || data.activeCampaignId === null ? campaign.id : data.activeCampaignId };
+}
+
+/** Put back a party member that was just removed (the Undo for Remove) at its old position. Does nothing when its id exists. */
+export function restoreMember(data: DmData, campaignId: string, member: DmPartyMember, index: number, now: number): DmData {
+  return mapCampaign(data, campaignId, (c) => {
+    if (c.party.some((m) => m.id === member.id)) return c;
+    const party = [...c.party];
+    party.splice(Math.min(Math.max(0, index), party.length), 0, member);
+    return { ...c, updatedAt: now, party };
+  });
 }

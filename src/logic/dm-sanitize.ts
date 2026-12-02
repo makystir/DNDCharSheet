@@ -6,7 +6,11 @@
 import type {
   DmAward,
   DmAwardSource,
+  DmCalendar,
   DmCampaign,
+  DmCampaignExt,
+  DmClock,
+  DmClockLogEntry,
   DmCombatCondition,
   DmCombatant,
   DmCustomMonster,
@@ -15,6 +19,7 @@ import type {
   DmManualStats,
   DmMonsterEntry,
   DmNote,
+  DmOptionalRules,
   DmPartyMember,
 } from '../types/dm';
 import { CONDITIONS } from '../data/conditions';
@@ -24,6 +29,8 @@ import { ABILITY_KEYS, blankCustomMonster } from './dm-library';
 import { MAX_BODY, MAX_NOTES, MAX_TITLE, NOTE_KINDS, QUEST_STATUSES } from './dm-journal';
 import { cleanLabel, MAX_AWARDS, MAX_LABEL, validateAward } from './dm-awards';
 import { validateSharedPayload } from './share-validate';
+import { RULE_INFO } from './dm-rules';
+import { cleanCalendar, MAX_CALENDAR_MONTHS, MAX_CLOCK_DAY, MAX_CLOCK_LOG, MINUTES_PER_DAY } from './dm-clock';
 
 function str(v: unknown, fallback = ''): string {
   return typeof v === 'string' ? v : fallback;
@@ -293,7 +300,59 @@ function sanitizeAward(raw: unknown): DmAward | undefined {
   return { id, kind, amount, label, source, createdAt: raw.createdAt };
 }
 
-function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
+function sanitizeRules(raw: unknown): DmOptionalRules | undefined {
+  if (!isRecord(raw)) return undefined;
+  const rules: DmOptionalRules = {};
+  // Only known rule ids, and only a literal `true` is kept: anything else means off.
+  for (const r of RULE_INFO) if (raw[r.id] === true) rules[r.id] = true;
+  return Object.keys(rules).length > 0 ? rules : undefined;
+}
+function sanitizeCalendar(raw: unknown): DmCalendar | undefined {
+  if (!isRecord(raw) || !Array.isArray(raw.months)) return undefined;
+  return cleanCalendar({
+    months: raw.months
+      .slice(0, MAX_CALENDAR_MONTHS)
+      .filter(isRecord)
+      .map((m) => ({ name: str(m.name), days: num(m.days, 1) })),
+    startYear: num(raw.startYear, 0),
+    startMonth: num(raw.startMonth, 0),
+    startDay: num(raw.startDay, 1),
+  });
+}
+function sanitizeClockLog(raw: unknown): DmClockLogEntry[] {
+  return (Array.isArray(raw) ? raw : []).filter(isRecord).map((e): DmClockLogEntry => {
+    const entry: DmClockLogEntry = {
+      at: num(e.at, 0),
+      day: int(e.day, 0, 0, MAX_CLOCK_DAY),
+      minutes: int(e.minutes, 0, 0, MINUTES_PER_DAY - 1),
+      label: str(e.label).slice(0, 60),
+    };
+    if (typeof e.prevDay === 'number' && typeof e.prevMinutes === 'number') {
+      entry.prevDay = int(e.prevDay, 0, 0, MAX_CLOCK_DAY);
+      entry.prevMinutes = int(e.prevMinutes, 0, 0, MINUTES_PER_DAY - 1);
+    }
+    return entry;
+  }).slice(-MAX_CLOCK_LOG);
+}
+function sanitizeClock(raw: unknown): DmClock | undefined {
+  if (!isRecord(raw)) return undefined;
+  const calendar = sanitizeCalendar(raw.calendar);
+  return {
+    day: int(raw.day, 0, 0, MAX_CLOCK_DAY),
+    minutes: int(raw.minutes, 0, 0, MINUTES_PER_DAY - 1),
+    lastBastionTurnDay: typeof raw.lastBastionTurnDay === 'number' ? int(raw.lastBastionTurnDay, 0, 0, MAX_CLOCK_DAY) : null,
+    ...(calendar ? { calendar } : {}),
+    log: sanitizeClockLog(raw.log),
+  };
+}
+/** Per-campaign extras (optional rules, clock). Absent or junk input gives undefined, so an older save loads unchanged. */
+export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
+  if (!isRecord(raw)) return undefined;
+  const rules = sanitizeRules(raw.rules);
+  const clock = sanitizeClock(raw.clock);
+  if (!rules && !clock) return undefined;
+  return { ...(rules ? { rules } : {}), ...(clock ? { clock } : {}) };
+}function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);
   if (id === '') return undefined;
@@ -314,6 +373,7 @@ function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
     .filter(((seen: Set<string>) => (a: DmAward) => (seen.has(a.id) ? false : (seen.add(a.id), true)))(new Set<string>()))
     .slice(-MAX_AWARDS);
   const wantedEncounter = str(raw.activeEncounterId);
+  const ext = sanitizeExt(raw.ext);
   return {
     id,
     name: str(raw.name, 'Campaign').slice(0, 80) || 'Campaign',
@@ -322,6 +382,7 @@ function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
     encounters,
     journal,
     awards,
+    ...(ext ? { ext } : {}),
     activeEncounterId: encounters.some((e) => e.id === wantedEncounter) ? wantedEncounter : null,
     createdAt: num(raw.createdAt, 0),
     updatedAt: num(raw.updatedAt, 0),

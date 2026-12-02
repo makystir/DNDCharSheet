@@ -55,6 +55,8 @@ export interface DmCampaign {
   journal: DmNote[];
   /** XP and level awards the DM has made, newest last (Stage 8). Absent in older data. */
   awards?: DmAward[];
+  /** Optional rules, campaign clock and other per-campaign extras. Absent in older saves (every rule off, no clock). */
+  ext?: DmCampaignExt;
   createdAt: number;
   updatedAt: number;
 }
@@ -253,4 +255,70 @@ export interface DmNote {
   statBlockKey?: string;
   createdAt: number;
   updatedAt: number;
+}
+// ---------------------------------------------------------- campaign extras
+/**
+ * Optional rules a DM can switch on for one campaign. Every rule is off unless set to true (an absent
+ * object or field means off). Turning a rule off hides its tools and keeps its data.
+ */
+export interface DmOptionalRules {
+  /** NPCs as party members: Loyalty (DMG 2024 "NPCs as Party Members"). */
+  loyalty?: boolean;
+  /** Renown (DMG 2024 "Renown"). */
+  renown?: boolean;
+  /** Bastions (DMG 2024 chapter 8). */
+  bastions?: boolean;
+  /** Initiative scores instead of rolling (DMG 2024 "Using Initiative Scores"). */
+  initiativeScores?: boolean;
+  /** Mobs (DMG 2024 "Mobs"). */
+  mobAttacks?: boolean;
+  /** Sidekicks (Tasha's Cauldron of Everything, Dungeon Master's Tools). */
+  sidekicks?: boolean;
+  /** Group patrons (Tasha's Cauldron of Everything, chapter 2). */
+  patrons?: boolean;
+  /** Session Zero extras (Tasha's Cauldron of Everything, Dungeon Master's Tools). */
+  sessionZeroTasha?: boolean;
+}
+/** One advance of the campaign clock, kept so the last advance can be undone. */
+export interface DmClockLogEntry {
+  /** Real time (ms since epoch) of the advance. */
+  at: number;
+  /** Campaign day after the advance. */
+  day: number;
+  /** Minutes after midnight after the advance. */
+  minutes: number;
+  /** What was advanced, e.g. "+8 hours". */
+  label: string;
+  /** Day and minutes before the advance, so Undo can restore them. */
+  prevDay?: number;
+  prevMinutes?: number;
+}
+export interface DmCalendarMonth {
+  name: string;
+  days: number;
+}
+/** A calendar the DM typed in. No calendar is built in. */
+export interface DmCalendar {
+  months: DmCalendarMonth[];
+  startYear: number;
+  /** 0-based index into `months`. */
+  startMonth: number;
+  /** 1-based day of the start month. */
+  startDay: number;
+}
+/** The campaign's in-game clock: whole days since the campaign began, and the time of day. */
+export interface DmClock {
+  /** Whole days elapsed since the campaign began (0 = the first day). */
+  day: number;
+  /** Minutes after midnight, 0-1439. */
+  minutes: number;
+  /** The day the last Bastion turn was taken, or null (used when Bastions are on). */
+  lastBastionTurnDay: number | null;
+  calendar?: DmCalendar;
+  /** Newest last, capped. */
+  log: DmClockLogEntry[];
+}
+export interface DmCampaignExt {
+  rules?: DmOptionalRules;
+  clock?: DmClock;
 }

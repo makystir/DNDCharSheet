@@ -568,6 +568,13 @@ export function saveCustomMonster(data: DmData, monster: DmCustomMonster, now: n
 export function deleteCustomMonster(data: DmData, id: string): DmData {
   return { ...data, customMonsters: data.customMonsters.filter((m) => m.id !== id) };
 }
+/** Put back a custom monster that was just deleted (the Undo for Delete) at its old position. Does nothing when its id exists. */
+export function restoreCustomMonster(data: DmData, monster: DmCustomMonster, index: number): DmData {
+  if (data.customMonsters.some((m) => m.id === monster.id)) return data;
+  const customMonsters = [...data.customMonsters];
+  customMonsters.splice(Math.min(Math.max(0, index), customMonsters.length), 0, monster);
+  return { ...data, customMonsters };
+}
 
 // ------------------------------------------------------- into an encounter
 
