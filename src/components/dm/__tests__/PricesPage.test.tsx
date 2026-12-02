@@ -97,9 +97,9 @@ describe('Prices page', () => {
   it('shows one price column when a tier is chosen', () => {
     render(<Routed initial="prices" />);
     search('chain mail');
-    expect(within(screen.getAllByRole('table')[0]).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Item', 'Normal', 'Cheap', 'Expensive', 'Availability']);
+    expect(within(screen.getAllByRole('table')[0]).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Item', 'Normal', 'Cheap', 'Expensive', 'Availability', 'Copy']);
     select('Price tier', 'cheap');
-    expect(within(screen.getAllByRole('table')[0]).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Item', 'Cheap', 'Availability']);
+    expect(within(screen.getAllByRole('table')[0]).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Item', 'Cheap', 'Availability', 'Copy']);
     const row = rowOf('Chain Mail');
     expect(within(row).getByText('56 gp')).toBeInTheDocument();
     expect(within(row).queryByText('75 gp')).not.toBeInTheDocument();

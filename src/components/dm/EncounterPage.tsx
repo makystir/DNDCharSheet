@@ -34,6 +34,8 @@ import { appendToLatestSession, npcNotes } from '../../logic/dm-journal';
 import { encounterTreasureSource, type EncounterCrGroup } from '../../logic/dm-treasure';
 import { canShowStatBlock, resolveCombatantStatBlock } from '../../logic/dm-library';
 import { useUndoToast } from '../../hooks/useUndoToast';
+import { useDmCommand } from '../../hooks/useDmCommand';
+import type { DmCommandRequest } from '../../logic/dm-actions';
 import { createDefaultRng } from '../../logic/random';
 import { clockNow } from '../../logic/dm-mode';
 import { Card } from '../shared/Card';
@@ -60,6 +62,9 @@ interface EncounterPageProps {
   onOpenTreasure: (groups: EncounterCrGroup[], encounterId?: string) => void;
   /** Open the Journal, with the given note selected when there is one. */
   onOpenJournal: OpenJournal;
+  /** A palette command or per-page key for this page (next turn, add combatants). */
+  command?: DmCommandRequest | null;
+  onCommandHandled?: () => void;
 }
 
 /** Combat log lines pasted into the session note with the summary (a long fight's log can run past 100 lines). */
@@ -68,7 +73,7 @@ const SUMMARY_LOG_LINES = 10;
 const STATUS_LABEL = { setup: 'Setting up', running: 'In progress', ended: 'Finished' } as const;
 
 /** Run an encounter: build the order, roll Initiative, step through turns, track Hit Points. */
-export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onOpenTreasure, onOpenJournal }: EncounterPageProps) {
+export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onOpenTreasure, onOpenJournal, command, onCommandHandled }: EncounterPageProps) {
   const campaign = activeCampaign(dm.data);
   const [adding, setAdding] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -79,6 +84,19 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
   const undoToast = useUndoToast();
   // The stat block drawer. id is the creature last shown (the pinned one when follow is off).
   const [statBlock, setStatBlock] = useState<{ encounterId: string; id: string; follow: boolean } | null>(null);
+
+  useDmCommand(command, onCommandHandled, (id) => {
+    const current = campaign ? activeEncounter(campaign) : undefined;
+    if (id === 'add-combatants') {
+      if (current && current.status !== 'ended') setAdding(true);
+      else onNotify('Open an encounter that has not finished first.');
+    } else if (id === 'next-turn') {
+      if (campaign && current?.status === 'running') {
+        const now = clockNow();
+        dm.update((d) => saveEncounter(d, campaign.id, nextTurn(current), now));
+      } else onNotify('Start combat in an open encounter first.');
+    }
+  });
 
   if (!campaign) {
     return (
@@ -359,6 +377,9 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
           <>
             <button type="button" className={styles.btn} onClick={() => setAdding(true)}>
               Add combatants
+            </button>
+            <button type="button" className={styles.btn} onClick={addWholeParty}>
+              Add whole party
             </button>
           </>
         )}

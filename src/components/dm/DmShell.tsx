@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { DM_PAGE_INFO } from '../../logic/dm-mode';
+import { DM_COMMAND_EVENT, dmCommandById, dmCommandForKey } from '../../logic/dm-actions';
+import type { DmCommandRequest } from '../../logic/dm-actions';
 import type { DmPage } from '../../logic/dm-mode';
 import type { EncounterCrGroup } from '../../logic/dm-treasure';
 import { activeCampaign } from '../../logic/dm-campaign';
@@ -83,6 +85,10 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
   const [journalNoteId, setJournalNoteId] = useState<string | undefined>(undefined);
   // A Library entry to open selected, handed over by a stat block link on the Generators page.
   const [libraryKey, setLibraryKey] = useState<string | undefined>(undefined);
+  // A search for the Prices page to start with, handed over by a shop menu item on the Generators page.
+  const [pricesQuery, setPricesQuery] = useState<string | undefined>(undefined);
+  // An in-session command (palette or per-page key) waiting for its page to run it. Any other navigation drops it.
+  const [command, setCommand] = useState<DmCommandRequest | null>(null);
   const go = useCallback(
     (target: DmPage) => {
       setXpEncounterId(undefined);
@@ -91,10 +97,32 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       setXpSharers(undefined);
       setJournalNoteId(undefined);
       setLibraryKey(undefined);
+      setPricesQuery(undefined);
+      setCommand(null);
       onNavigate(target);
     },
     [onNavigate],
   );
+  const clearCommand = useCallback(() => setCommand(null), []);
+  const pageRef = useRef(page);
+  useEffect(() => {
+    pageRef.current = page;
+  });
+  const runCommand = useCallback(
+    (id: string) => {
+      const info = dmCommandById(id);
+      if (!info) return;
+      if (info.page !== pageRef.current) go(info.page);
+      setCommand({ id: info.id });
+    },
+    [go],
+  );
+  useEffect(() => {
+    const onCommand = (e: Event) => runCommand(String((e as CustomEvent).detail));
+    window.addEventListener(DM_COMMAND_EVENT, onCommand);
+    return () => window.removeEventListener(DM_COMMAND_EVENT, onCommand);
+  }, [runCommand]);
+
   const openPartyXp = (encounterId: string, sharers?: number) => {
     setXpEncounterId(encounterId);
     setXpSharers(sharers);
@@ -110,6 +138,10 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     setJournalNoteId(noteId);
     onNavigate('journal');
   };
+  const openPrices = (query: string) => {
+    setPricesQuery(query);
+    onNavigate('prices');
+  };
   const openLibrary = (key: string) => {
     setLibraryKey(key);
     onNavigate('library');
@@ -121,11 +153,21 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const item = DM_NAV.find((n) => n.shortcut === e.key);
-      if (item) go(item.id);
+      if (item) {
+        go(item.id);
+        return;
+      }
+      // Per-page letters: not while a field, an editable area or a dialog has the keyboard.
+      if ((e.target as HTMLElement).isContentEditable || e.repeat || document.querySelector('[aria-modal="true"]')) return;
+      const cmd = dmCommandForKey(pageRef.current, e.key);
+      if (cmd) {
+        e.preventDefault();
+        runCommand(cmd.id);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
+  }, [go, runCommand]);
 
   const activeLabel = DM_NAV.find((n) => n.id === page)?.label ?? '';
 
@@ -204,14 +246,14 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         {page === 'party' && (
           <PartyPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} />
         )}
-        {page === 'encounter' && <EncounterPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenPartyXp={openPartyXp} onOpenTreasure={openTreasure} onOpenJournal={openJournal} />}
+        {page === 'encounter' && <EncounterPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenPartyXp={openPartyXp} onOpenTreasure={openTreasure} onOpenJournal={openJournal} command={command} onCommandHandled={clearCommand} />}
         {page === 'library' && <LibraryPage dm={dm} onNotify={notify} onOpenEncounter={() => onNavigate('encounter')} initialKey={libraryKey} />}
-        {page === 'journal' && <JournalPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} initialNoteId={journalNoteId} />}
+        {page === 'journal' && <JournalPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} initialNoteId={journalNoteId} command={command} onCommandHandled={clearCommand} />}
         {page === 'generators' && (
-          <GeneratorsPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenJournal={openJournal} onOpenLibrary={openLibrary} />
+          <GeneratorsPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenJournal={openJournal} onOpenLibrary={openLibrary} onOpenPrices={openPrices} command={command} onCommandHandled={clearCommand} />
         )}
         {page === 'treasure' && <TreasurePage dm={dm} onNotify={notify} onOpenJournal={() => openJournal()} encounterCrs={treasureCrs} onRolled={treasureEncounterId ? () => { const eid = treasureEncounterId; const cid = activeCampaign(dm.data)?.id; if (cid) dm.update((d) => markAfterCombat(d, cid, eid, { treasureRolled: true }, Date.now())); } : undefined} />}
-        {page === 'prices' && <PricesPage />}
+        {page === 'prices' && <PricesPage initialQuery={pricesQuery} onNotify={notify} />}
         {page === 'xp' && <XpPage dm={dm} onNotify={notify} initialEncounterId={xpEncounterId} initialSharers={xpSharers} />}
         {page === 'settings' && (
           <DmSettingsPage dm={dm} theme={theme} onThemeToggle={onThemeToggle} onTurnOff={onTurnOff} onNotify={notify} onExported={() => setLastExportAt(getDmLastExportAt())} />

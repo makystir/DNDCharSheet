@@ -27,4 +27,27 @@ describe('ItemCodeShare', () => {
     expect(alert).toHaveTextContent('Too big to share.');
     expect(alert.className).toMatch(/error/);
   });
+
+  it('copies the code to the clipboard in the same click that creates it', async () => {
+    encode.mockResolvedValue({ ok: true, code: 'abc123' });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    const onNotify = vi.fn();
+    render(<ItemCodeShare item={item} onNotify={onNotify} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create item code' }));
+    await screen.findByLabelText('Item code for Ring of Mending');
+    expect(writeText).toHaveBeenCalledWith('abc123');
+    expect(onNotify).toHaveBeenCalledWith('Code created and copied');
+  });
+
+  it('keeps the code box and Copy code when the clipboard is refused', async () => {
+    encode.mockResolvedValue({ ok: true, code: 'abc123' });
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } });
+    const onNotify = vi.fn();
+    render(<ItemCodeShare item={item} onNotify={onNotify} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create item code' }));
+    expect(await screen.findByLabelText('Item code for Ring of Mending')).toHaveValue('abc123');
+    expect(screen.getByRole('button', { name: 'Copy code' })).toBeInTheDocument();
+    await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Code created. Use Copy code to copy it.'));
+  });
 });

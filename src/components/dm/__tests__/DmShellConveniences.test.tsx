@@ -61,7 +61,15 @@ describe('DM palette index and shortcut groups', () => {
       'Go to Prices',
       'Go to Settings',
     ]);
-    expect(index.filter((e) => e.type === 'action').map((e) => e.id)).toEqual(['action-toggle-theme']);
+    // The theme toggle, plus the in-session commands (next turn, quick note, ...).
+    expect(index.filter((e) => e.type === 'action').map((e) => e.id)).toEqual([
+      'dm-command-next-turn',
+      'dm-command-add-combatants',
+      'dm-command-new-session',
+      'dm-command-quick-note',
+      'dm-command-roll-npc',
+      'action-toggle-theme',
+    ]);
   });
 
   it('documents DM keys 1-9 then 0, in the same order as the navigation, and leaves the player groups untouched', () => {

@@ -7,7 +7,7 @@
  * ui-parity: PWACharSheet has no shop, price or menu generator, so there is no counterpart to match. This follows the
  * Generators and Prices page conventions (the shared priceParts chips, styles.muted, dm.module.css fields).
  */
-import { Dices } from 'lucide-react';
+import { Dices, Search } from 'lucide-react';
 import { ATTRIBUTION, REFERENCE_TABLES, SHOP_ITEMS } from '../../data/shop-catalog';
 import {
   NO_MENU_TEXT,
@@ -33,9 +33,11 @@ interface ShopMenuViewProps {
   /** Replaces the no-menu message, for a DMG shop type the catalog has no shop for. */
   noMenuText?: string;
   onReplace: (itemId: string) => void;
+  /** Opens the Prices page with this item's name as the search, to see its full catalog entry. */
+  onOpenPrices?: (itemName: string) => void;
 }
 
-export function ShopMenuView({ menu, noMenuText, onReplace }: ShopMenuViewProps) {
+export function ShopMenuView({ menu, noMenuText, onReplace, onOpenPrices }: ShopMenuViewProps) {
   const source = menuSourceFor(menu.kindId);
   const { locale, tier } = menu.options;
   const groups = groupMenu(menu);
@@ -97,6 +99,17 @@ export function ShopMenuView({ menu, noMenuText, onReplace }: ShopMenuViewProps)
                       Range: {item.cheap?.text ?? '-'} to {item.expensive?.text ?? '-'}
                     </span>
                     <Marks item={item} />
+                    {onOpenPrices && (
+                      <button
+                        type="button"
+                        className={sm.replace}
+                        aria-label={`Look up ${item.name} on the Prices page`}
+                        title="Look up on the Prices page"
+                        onClick={() => onOpenPrices(item.name)}
+                      >
+                        <Search size={14} aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={sm.replace}

@@ -31,6 +31,7 @@ import { useCommandPalette } from './components/command-palette/useCommandPalett
 import { CommandPalette } from './components/command-palette/CommandPalette';
 import { ShortcutsHelp } from './components/shared/ShortcutsHelp';
 import { DM_SHORTCUT_GROUPS } from './config/shortcuts';
+import { DM_ACTION_PREFIX, DM_COMMAND_EVENT } from './logic/dm-actions';
 import { lazy } from 'react';
 import { CharacterPage } from './components/pages/CharacterPage';
 import { PageLoader } from './components/layout/PageLoader';
@@ -509,6 +510,10 @@ function App() {
           navigate('settings');
           break;
         default:
+          // A Dungeon Master command from the palette: the DM shell listens for this event and runs it.
+          if (action.startsWith(DM_ACTION_PREFIX)) {
+            window.dispatchEvent(new CustomEvent(DM_COMMAND_EVENT, { detail: action.slice(DM_ACTION_PREFIX.length) }));
+          }
           break;
       }
     },

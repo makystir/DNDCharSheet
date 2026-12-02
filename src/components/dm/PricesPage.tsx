@@ -9,7 +9,7 @@
  * SectionHeader, dm.module.css fields) and the Library's filter-bar layout.
  */
 import { useMemo, useState } from 'react';
-import { Coins } from 'lucide-react';
+import { Coins, Copy } from 'lucide-react';
 import {
   ATTRIBUTION,
   REFERENCE_TABLES,
@@ -20,6 +20,7 @@ import {
   displayHeading,
   EMPTY_SHOP_FILTER,
   filterShopItems,
+  priceRowText,
   shopName,
   sortItems,
   type LocaleFilter,
@@ -29,6 +30,7 @@ import {
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
+import { copyResultText, copyText } from './copyText';
 import styles from './dm.module.css';
 import pr from './prices.module.css';
 import { ItemMarkers, Marks, Price, ReferenceTableView, ShopLine } from './priceParts';
@@ -43,11 +45,17 @@ const TIERS: Array<{ key: 'normal' | 'cheap' | 'expensive'; label: string }> = [
 ];
 
 
-export function PricesPage() {
+interface PricesPageProps {
+  /** Search text to start with, for example the name of a shop menu item that linked here. */
+  initialQuery?: string;
+  onNotify?: (text: string) => void;
+}
+
+export function PricesPage({ initialQuery, onNotify }: PricesPageProps = {}) {
   const isNarrow = useMediaQuery('(max-width: 767px)');
   // Focus the search on load only where there is a pointer and keyboard; on a phone it would open the on-screen keyboard.
   const canHover = useMediaQuery('(hover: hover)');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery ?? '');
   const [shop, setShop] = useState('');
   const [locale, setLocale] = useState<LocaleFilter>('');
   const [tier, setTier] = useState<TierFilter>('');
@@ -65,6 +73,17 @@ export function PricesPage() {
   const shown = matches.slice(0, limit);
   const columns = tier ? TIERS.filter((t) => t.key === tier) : TIERS;
   const filtered = query !== '' || shop !== '' || locale !== '' || tier !== '' || limitedOnly;
+
+  // Copies the row as printed, for the tiers on screen (no conversion or arithmetic).
+  const copyRow = async (item: (typeof SHOP_ITEMS)[number]) => {
+    const ok = await copyText(priceRowText(item, columns));
+    onNotify?.(copyResultText(ok));
+  };
+  const copyButton = (item: (typeof SHOP_ITEMS)[number]) => (
+    <button type="button" className={styles.btn} onClick={() => copyRow(item)} aria-label={`Copy price of ${item.name}`} title="Copy this price">
+      <Copy size={16} aria-hidden="true" />
+    </button>
+  );
 
   const clear = () => {
     setQuery(EMPTY_SHOP_FILTER.query);
@@ -166,6 +185,7 @@ export function PricesPage() {
                   </th>
                 ))}
                 <th scope="col">Availability</th>
+                <th scope="col">Copy</th>
               </tr>
             </thead>
             <tbody>
@@ -183,6 +203,7 @@ export function PricesPage() {
                   <td>
                     <Marks item={item} />
                   </td>
+                  <td>{copyButton(item)}</td>
                 </tr>
               ))}
             </tbody>
@@ -205,6 +226,7 @@ export function PricesPage() {
                   ))}
                 </div>
                 <Marks item={item} />
+                <div>{copyButton(item)}</div>
               </li>
             ))}
           </ul>

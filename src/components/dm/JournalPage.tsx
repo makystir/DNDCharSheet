@@ -4,6 +4,7 @@ import type { DmNote, DmNoteKind, DmQuestStatus } from '../../types/dm';
 import type { DmApi } from './dmApi';
 import { activeCampaign } from '../../logic/dm-campaign';
 import {
+  appendToLatestSession,
   KIND_LABELS,
   KIND_PLURAL,
   NOTE_KINDS,
@@ -23,12 +24,16 @@ import {
 } from '../../logic/dm-journal';
 import { clockNow } from '../../logic/dm-mode';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+
+import type { DmCommandRequest } from '../../logic/dm-actions';
 import { formatAgo } from '../../logic/dm-format';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { withoutStatBlockLine } from '../../logic/npc-stat-blocks';
 import { NoteEditor, NoteView } from './JournalNote';
+import { DmCommandRunner } from './DmCommandRunner';
+import { useDmCommand } from '../../hooks/useDmCommand';
 import styles from './dm.module.css';
 import jr from './journal.module.css';
 
@@ -38,10 +43,16 @@ interface JournalPageProps {
   onOpenCampaign: () => void;
   /** A note to open selected, for example the one a combat summary was just added to. */
   initialNoteId?: string;
+  /** A palette command or per-page key for this page (new session note, quick note). */
+  command?: DmCommandRequest | null;
+  onCommandHandled?: () => void;
 }
 
+/** Longest quick note, in characters. */
+const MAX_QUICK_NOTE = 500;
+
 /** Sessions, NPCs, places, quests and notes for the open campaign, with search and links between them. */
-export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: JournalPageProps) {
+export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, command, onCommandHandled }: JournalPageProps) {
   const campaign = activeCampaign(dm.data);
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<DmNoteKind | ''>('');
@@ -60,6 +71,10 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
   const [deleting, setDeleting] = useState<DmNote | null>(null);
+  const [quick, setQuick] = useState('');
+  const quickRef = useRef<HTMLInputElement>(null);
+  // With no campaign the page shows only "Create a campaign first", so a command has nothing to act on; drop it.
+  useDmCommand(campaign ? null : command, onCommandHandled, () => onNotify('Create a campaign first. The journal belongs to a campaign.'));
 
   // A new entry is saved so it can be edited, but dropped again if it is left exactly as created.
   const fresh = useRef<(Pick<DmNote, 'id' | 'title' | 'body'> & { campaignId: string }) | null>(null);
@@ -132,6 +147,16 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
     if (kind !== '' && kind !== k) setKind('');
   };
 
+  /** Adds one line to the latest session note (a new session note when there is none). */
+  const addQuickNote = () => {
+    const text = quick.trim();
+    if (!text) return;
+    const result = appendToLatestSession(dm.data, campaignId, text, crypto.randomUUID(), clockNow());
+    dm.replace(result.data);
+    setQuick('');
+    onNotify(`Added to ${result.created ? 'the new session note' : 'session note'} "${result.title}".`);
+  };
+
   const patch = (id: string, p: NotePatch) => {
     const now = clockNow();
     dm.update((d) => patchNote(d, campaignId, id, p, now));
@@ -139,6 +164,15 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
 
   return (
     <div className={styles.page}>
+      <DmCommandRunner
+        command={command}
+        onHandled={onCommandHandled}
+        handler={(id) => {
+          if (id === 'new-session') create('session');
+          // Later than this commit: the page container moves focus to the main region after a route change.
+          else if (id === 'quick-note') window.setTimeout(() => quickRef.current?.focus(), 0);
+        }}
+      />
       <div className={styles.pageHeader}>
         <div>
           <h1 className={styles.pageTitle}>Journal</h1>
@@ -157,6 +191,28 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId }: Jou
               </button>
             ))}
           </div>
+          <form
+            className={styles.row}
+            onSubmit={(e) => {
+              e.preventDefault();
+              addQuickNote();
+            }}
+          >
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>Quick note</span>
+              <input
+                ref={quickRef}
+                className={styles.input}
+                value={quick}
+                maxLength={MAX_QUICK_NOTE}
+                onChange={(e) => setQuick(e.target.value)}
+                placeholder="A line for the latest session note"
+              />
+            </label>
+            <button type="submit" className={styles.btn} style={{ alignSelf: 'flex-end' }} disabled={quick.trim() === ''}>
+              Add to session note
+            </button>
+          </form>
           <div className={styles.row}>
             <label className={styles.field}>
               <span className={styles.fieldLabel}>Search titles and text</span>

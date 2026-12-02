@@ -36,6 +36,15 @@ export function displayHeading(heading: string): string {
 }
 
 /**
+ * One catalog row as plain text for the clipboard: the name, the shop, and each shown tier's price exactly as printed
+ * (no conversion or arithmetic), followed by the third-party label.
+ */
+export function priceRowText(item: ShopItem, tiers: ReadonlyArray<{ key: 'cheap' | 'normal' | 'expensive'; label: string }>): string {
+  const prices = tiers.map((t) => `${t.label} ${item[t.key]?.text ?? '-'}`).join(', ');
+  return `${item.name} (${shopName(item.shop)}): ${prices}. Third-party price list, not official rules.`;
+}
+
+/**
  * Lower-case text a query word is matched against: item name, section path and shop name, plus the name and section as\n * printed when they were corrected, so a search for the printed spelling still finds the item.
  */
 export function searchHaystack(item: ShopItem): string {

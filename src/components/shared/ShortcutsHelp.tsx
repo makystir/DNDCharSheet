@@ -114,7 +114,7 @@ export function ShortcutsHelp({ onClose, groups = SHORTCUT_GROUPS }: ShortcutsHe
               <h3 className={styles.groupTitle}>{group.title}</h3>
               <dl className={styles.list}>
                 {group.shortcuts.map((shortcut) => (
-                  <div key={`${group.title}-${shortcut.keys}`} className={styles.row}>
+                  <div key={`${group.title}-${shortcut.keys}-${shortcut.description}`} className={styles.row}>
                     <dt className={styles.keys}>
                       <kbd className={styles.kbd}>{shortcut.keys}</kbd>
                     </dt>

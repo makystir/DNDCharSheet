@@ -5,6 +5,7 @@ import { CONDITIONS } from '../../data/conditions';
 import { fuzzyMatch } from './fuzzyMatch';
 import { DM_PAGE_INFO } from '../../logic/dm-mode';
 import type { DmPage } from '../../logic/dm-mode';
+import { DM_ACTION_PREFIX, DM_COMMANDS } from '../../logic/dm-actions';
 
 // ─── Search Index (D&D 5.5e / 2024) ───────────────────────────────────────────
 //
@@ -142,6 +143,21 @@ function buildDmPageEntries(): SearchableEntity[] {
   }));
 }
 
+/** The Dungeon Master's in-session commands (next turn, quick note, ...), run through the palette's action path. */
+function buildDmCommandEntries(): SearchableEntity[] {
+  return DM_COMMANDS.map((cmd) => {
+    const pageLabel = DM_PAGE_INFO.find((p) => p.id === cmd.page)?.label ?? cmd.page;
+    const description = `${cmd.description} On the ${pageLabel} page${cmd.key ? `, press ${cmd.key.toUpperCase()}` : ''}.`;
+    return {
+      id: `dm-command-${cmd.id}`,
+      name: cmd.label,
+      type: 'action' as const,
+      searchText: `${cmd.label} ${description} dungeon master dm`.toLowerCase(),
+      displayData: { type: 'action' as const, action: `${DM_ACTION_PREFIX}${cmd.id}`, description },
+    };
+  });
+}
+
 /** Actions that make sense in the Dungeon Master workspace (no character is loaded there). */
 const DM_ACTIONS = new Set(['toggle-theme']);
 
@@ -210,6 +226,7 @@ export interface ResultGroup {
 export function buildSearchIndex(character?: Character, dmMode = false): SearchableEntity[] {
   return [
     ...(dmMode ? buildDmPageEntries() : buildPageEntries(character)),
+    ...(dmMode ? buildDmCommandEntries() : []),
     ...buildActionEntries(dmMode),
     ...buildConditionEntries(),
   ];

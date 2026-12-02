@@ -8,6 +8,7 @@ import { SearchInput } from './SearchInput';
 import { ResultsList } from './ResultsList';
 import { DetailView } from './DetailView';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { DM_ACTION_PREFIX } from '../../logic/dm-actions';
 import styles from './CommandPalette.module.css';
 
 // FRAMEWORK ported from PWACharSheet's command-palette/CommandPalette.tsx (the
@@ -136,9 +137,11 @@ export function CommandPalette() {
   }, [isOpen]);
 
   // Restore focus on close
-  const handleClose = useCallback(() => {
+  const handleClose = useCallback((restoreFocus = true) => {
     dispatch({ type: 'CLOSE' });
     close();
+    // A Dungeon Master command that moves focus itself (the quick note field) must not have it taken back.
+    if (!restoreFocus) return;
     // Restore focus to previously focused element
     requestAnimationFrame(() => {
       if (previousFocusRef.current && document.body.contains(previousFocusRef.current)) {
@@ -167,7 +170,7 @@ export function CommandPalette() {
       }
       if (data.type === 'action') {
         runAction(data.action);
-        handleClose();
+        handleClose(!data.action.startsWith(DM_ACTION_PREFIX));
         return;
       }
       const scrollPos = bodyRef.current?.scrollTop ?? 0;
@@ -338,7 +341,7 @@ export function CommandPalette() {
           />
           <button
             className={styles.closeButton}
-            onClick={handleClose}
+            onClick={() => handleClose()}
             aria-label="Close"
             type="button"
           >

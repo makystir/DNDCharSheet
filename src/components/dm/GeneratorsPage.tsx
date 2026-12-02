@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Dices } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useDmCommand } from '../../hooks/useDmCommand';
+import type { DmCommandRequest } from '../../logic/dm-actions';
 import { ALIGNMENTS, type Alignment } from '../../types/character';
 import { CLASS_LIST, type ClassId } from '../../data/classes';
 import { getSpecies, type SpeciesId } from '../../data/species';
@@ -10,6 +12,7 @@ import type { ShopId } from '../../data/shop-catalog';
 import type { NameGender } from '../../data/name-tables';
 import type { DmApi, OpenJournal } from './dmApi';
 import { activeCampaign } from '../../logic/dm-campaign';
+import { noteById } from '../../logic/dm-journal';
 import {
   NPC_PARTS,
   dmgShopName,
@@ -48,6 +51,8 @@ import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { NpcStatBlockRow } from './NpcStatBlockRow';
 import { DmgGenerator, type DmgResult } from './DmgGenerator';
 import { ShopMenuView } from './ShopMenuView';
+import { AddToEncounterButton, AddToSessionNoteButton, type PreparedNpcNote } from './GeneratorActions';
+import type { DmData } from '../../types/dm';
 import type { DmgGeneratorId } from '../../logic/dmg-generators';
 import { SectionHeader } from '../shared/SectionHeader';
 import styles from './dm.module.css';
@@ -60,6 +65,11 @@ interface GeneratorsPageProps {
   onOpenJournal: OpenJournal;
   /** Opens the Library page on a stat block (a Library key such as npc:guard). */
   onOpenLibrary?: (key: string) => void;
+  /** Opens the Prices page searching for an item (a shop menu item's name). */
+  onOpenPrices?: (itemName: string) => void;
+  /** A palette command for this page (roll a quick NPC). */
+  command?: DmCommandRequest | null;
+  onCommandHandled?: () => void;
 }
 
 /** A generated NPC, and the journal note it was saved as (cleared when the NPC changes). */
@@ -76,6 +86,8 @@ interface PlaceResult {
   ownerStatBlock?: string;
   /** The place's journal note (the owner's note is linked from it). */
   savedId?: string;
+  /** The owner's journal note, saved with the place. Meaningful only while savedId is set. */
+  ownerId?: string;
   /** The options in force when it was rolled, restored into the selects after a tab switch. */
   source: 'original' | 'dmg';
   /** The Kind of shop select value, which may be 'random'. */
@@ -190,7 +202,16 @@ function statBlockChoice(npc: GeneratedNpc, override: string | undefined) {
   return { suggestion, templateId: template ? templateId : '', ref };
 }
 /** Quick NPC: pick what you know, leave the rest random, roll parts again, save to the journal. */
-function NpcGenerator({ dm, onNotify, onOpenJournal, onOpenLibrary, result: current, onResult }: Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<NpcResult>) {
+function NpcGenerator({
+  dm,
+  onNotify,
+  onOpenJournal,
+  onOpenLibrary,
+  result: current,
+  onResult,
+  rollRequest,
+  onRollHandled,
+}: Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<NpcResult> & { rollRequest?: DmCommandRequest | null; onRollHandled?: () => void }) {
   const campaign = activeCampaign(dm.data);
   const [species, setSpecies] = useState<SpeciesId | ''>('');
   const [gender, setGender] = useState<NameGender | ''>('');
@@ -210,6 +231,18 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, onOpenLibrary, result: curr
         role,
       }),
     });
+  };
+
+  // The palette's "Roll a quick NPC": rolls with the options as they stand.
+  useDmCommand(rollRequest, onRollHandled, () => roll());
+
+  /** The NPC's journal note, saved now unless it already is. Nothing is stored until the add to the encounter succeeds. */
+  const prepareNote = (data: DmData, now: number): PreparedNpcNote => {
+    const existing = current?.savedId && campaign ? noteById(campaign.journal, current.savedId) : undefined;
+    if (existing) return { data, note: existing, savedNow: false, onSaved: () => {} };
+    const id = crypto.randomUUID();
+    const saved = saveNpcToJournal(data, campaign?.id ?? '', npc as GeneratedNpc, { npc: id }, now, choice?.ref);
+    return { data: saved.data, note: { id, title: saved.title }, savedNow: true, onSaved: () => onResult({ npc: npc as GeneratedNpc, savedId: id, statBlock: current?.statBlock }) };
   };
 
   const save = () => {
@@ -289,6 +322,14 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, onOpenLibrary, result: curr
             <button type="button" className={styles.btn} onClick={save} disabled={!campaign || !!current?.savedId}>
               {current?.savedId ? 'Saved' : 'Save to journal'}
             </button>
+            <AddToEncounterButton
+              dm={dm}
+              onNotify={onNotify}
+              npcName={npc.name}
+              statBlockKey={choice?.ref?.key}
+              prepare={prepareNote}
+            />
+            <AddToSessionNoteButton dm={dm} onNotify={onNotify} text={`${npcHeadline(npc)}\n${npcJournalBody(npc)}`} />
             <button
               type="button"
               className={styles.btn}
@@ -323,7 +364,7 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, onOpenLibrary, result: curr
 }
 
 /** A tavern or a shop: a name and an owner, saved to the journal as two linked entries, with a priced menu. */
-function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, result: current, onResult }: { kind: 'tavern' | 'shop' } & Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<PlaceResult>) {
+function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, onOpenPrices, result: current, onResult }: { kind: 'tavern' | 'shop' } & Omit<GeneratorsPageProps, 'onOpenCampaign'> & ResultProps<PlaceResult>) {
   const campaign = activeCampaign(dm.data);
   const [trade, setTrade] = useState(current?.trade ?? SHOP_TYPES[0].id);
   // 'original' uses this app's word lists; 'dmg' uses the DMG 2024 p.94 tables.
@@ -413,26 +454,47 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
     onNotify((await copyText(menuText(current.menu, place.name))) ? 'Copied.' : 'Could not copy. Select the text instead.');
   };
 
+  const placeSaveInput = (cur: PlaceResult, p: NonNullable<typeof place>) => ({
+    kind,
+    name: p.name,
+    trade: kind === 'shop' ? tradeLabel(p.dmgType, cur.kindId) : undefined,
+    menuText: cur.menu.entries.length > 0 ? menuText(cur.menu, p.name) : undefined,
+  });
+
+  /** The owner's journal note (saved with the place unless it already is), for adding the owner to an encounter. */
+  const prepareOwner = (data: DmData, now: number): PreparedNpcNote => {
+    if (!place || !current || !campaign) throw new Error('No place to save');
+    const existing = current.savedId && current.ownerId ? noteById(campaign.journal, current.ownerId) : undefined;
+    if (existing) return { data, note: existing, savedNow: false, onSaved: () => {} };
+    const placeId = crypto.randomUUID();
+    const ownerId = crypto.randomUUID();
+    const saved = savePlaceWithOwner(data, campaign.id, placeSaveInput(current, place), place.owner, { place: placeId, owner: ownerId }, now, ownerChoice?.ref);
+    return { data: saved.data, note: { id: ownerId, title: saved.ownerTitle }, savedNow: true, onSaved: () => onResult({ ...current, savedId: placeId, ownerId }) };
+  };
+
+  /** What "Add to session note" appends: the place, its owner and the menu, as "Copy menu" would give it. */
+  const sessionText = () => {
+    if (!place || !current) return '';
+    const what = kind === 'tavern' ? 'A tavern' : `A ${tradeLabel(place.dmgType, current.kindId).toLowerCase()}`;
+    return [`${place.name}. ${what}, owned by ${npcHeadline(place.owner)}.`, current.menu.entries.length > 0 ? menuText(current.menu, place.name) : ''].filter(Boolean).join('\n');
+  };
+
   const save = () => {
     if (!place || !campaign || !current) return;
     const now = clockNow();
     const placeId = crypto.randomUUID();
+    const ownerId = crypto.randomUUID();
     const result = savePlaceWithOwner(
       dm.data,
       campaign.id,
-      {
-        kind,
-        name: place.name,
-        trade: kind === 'shop' ? tradeLabel(place.dmgType, current.kindId) : undefined,
-        menuText: current.menu.entries.length > 0 ? menuText(current.menu, place.name) : undefined,
-      },
+      placeSaveInput(current, place),
       place.owner,
-      { place: placeId, owner: crypto.randomUUID() },
+      { place: placeId, owner: ownerId },
       now,
       ownerChoice?.ref,
     );
     dm.replace(result.data);
-    onResult({ ...current, savedId: placeId, source: current.source, trade: current.trade });
+    onResult({ ...current, savedId: placeId, ownerId, source: current.source, trade: current.trade });
     onNotify(`${result.placeTitle} and its owner ${result.ownerTitle} saved to the journal.`);
   };
 
@@ -517,6 +579,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
             <button type="button" className={styles.btn} onClick={save} disabled={!campaign || !!current.savedId}>
               {current.savedId ? 'Saved' : 'Save to journal'}
             </button>
+            <AddToSessionNoteButton dm={dm} onNotify={onNotify} text={sessionText()} />
             {campaign && (
               <button type="button" className={styles.btn} onClick={() => onOpenJournal(current.savedId)}>
                 Open journal
@@ -548,6 +611,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
             }
             footer={
               ownerChoice && (
+                <>
                 <NpcStatBlockRow
                   suggestion={ownerChoice.suggestion}
                   value={ownerChoice.templateId}
@@ -555,6 +619,17 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
                   onOpenLibrary={onOpenLibrary}
                   onChange={(id) => onResult({ ...current, ownerStatBlock: id, savedId: undefined })}
                 />
+                <div className={styles.row}>
+                  <AddToEncounterButton
+                    dm={dm}
+                    onNotify={onNotify}
+                    npcName={place.owner.name}
+                    statBlockKey={ownerChoice.ref?.key}
+                    prepare={prepareOwner}
+                    label="Add owner to encounter"
+                  />
+                </div>
+                </>
               )
             }
           />
@@ -562,6 +637,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
             menu={current.menu}
             noMenuText={place.dmgType && current.kindId === '' ? `The catalog has no shop like a ${place.dmgType.toLowerCase()}, so there is no price menu.` : undefined}
             onReplace={(itemId) => setMenu(replaceMenuItem(createDefaultRng(), current.menu, itemId))}
+            onOpenPrices={onOpenPrices}
           />
         </div>
       )}
@@ -573,13 +649,21 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
   );
 }
 /** Tools for improvising: an NPC, a tavern, a shop, and the Dungeon Master's Guide 2024 tables. */
-export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, onOpenLibrary }: GeneratorsPageProps) {
+export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, onOpenLibrary, onOpenPrices, command, onCommandHandled }: GeneratorsPageProps) {
   const isNarrow = useMediaQuery('(max-width: 767px)');
   const [tab, setTab] = useState<Tab>('npc');
   // Each generator's last result lives here, so it survives switching tabs (and its saved-note id travels with it).
   const [npcResult, setNpcResult] = useState<NpcResult | null>(null);
   const [placeResults, setPlaceResults] = useState<Partial<Record<'tavern' | 'shop', PlaceResult>>>({});
   const [dmgResults, setDmgResults] = useState<Partial<Record<DmgGeneratorId, DmgResult>>>({});
+  // A "roll a quick NPC" request waiting for the Quick NPC tab to mount and roll.
+  const [npcRoll, setNpcRoll] = useState<DmCommandRequest | null>(null);
+  const clearNpcRoll = () => setNpcRoll(null);
+  useDmCommand(command, onCommandHandled, (id) => {
+    if (id !== 'roll-npc') return;
+    setTab('npc');
+    setNpcRoll({ id });
+  });
   const campaign = activeCampaign(dm.data);
   return (
     <div className={styles.page}>
@@ -632,12 +716,12 @@ export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, on
           />
         )}
         <div style={{ marginTop: 16 }} role="tabpanel" id={panelIdFor('dm-gen', tab)} aria-labelledby={isNarrow ? undefined : tabIdFor('dm-gen', tab)} aria-label={isNarrow ? tabLabel(tab) : undefined}>
-          {tab === 'npc' && <NpcGenerator dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={npcResult} onResult={setNpcResult} />}
+          {tab === 'npc' && <NpcGenerator dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={npcResult} onResult={setNpcResult} rollRequest={npcRoll} onRollHandled={clearNpcRoll} />}
           {tab === 'tavern' && (
             <PlaceGenerator key="tavern" kind="tavern" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={placeResults.tavern ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, tavern: r ?? undefined }))} />
           )}
           {tab === 'shop' && (
-            <PlaceGenerator key="shop" kind="shop" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} result={placeResults.shop ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, shop: r ?? undefined }))} />
+            <PlaceGenerator key="shop" kind="shop" dm={dm} onNotify={onNotify} onOpenJournal={onOpenJournal} onOpenLibrary={onOpenLibrary} onOpenPrices={onOpenPrices} result={placeResults.shop ?? null} onResult={(r) => setPlaceResults((cur) => ({ ...cur, shop: r ?? undefined }))} />
           )}
           {tab !== 'npc' && tab !== 'tavern' && tab !== 'shop' && (
             <DmgGenerator

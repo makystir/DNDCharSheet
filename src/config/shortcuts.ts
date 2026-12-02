@@ -1,5 +1,6 @@
 import { NAV_ITEMS } from '../components/layout/navItems';
 import { DM_PAGE_INFO } from '../logic/dm-mode';
+import { DM_COMMANDS } from '../logic/dm-actions';
 
 /**
  * Single source of truth for the app's keyboard shortcuts, surfaced by the
@@ -54,9 +55,17 @@ const DM_PAGE_SHORTCUTS: KeyboardShortcut[] = DM_PAGE_INFO.map((info) => ({
   description: `Go to ${info.label}`,
 }));
 
+/** Per-page keys, derived from DM_COMMANDS (the list DmShell's key handler matches against). Palette-only commands are left out. */
+const DM_COMMAND_SHORTCUTS: KeyboardShortcut[] = DM_COMMANDS.flatMap((cmd) => {
+  if (!cmd.key) return [];
+  const page = DM_PAGE_INFO.find((p) => p.id === cmd.page)?.label ?? cmd.page;
+  return [{ keys: cmd.key.toUpperCase(), description: `${page}: ${cmd.label.charAt(0).toLowerCase()}${cmd.label.slice(1)}` }];
+});
+
 /** Shortcut groups shown by the overlay while in the Dungeon Master workspace. */
 export const DM_SHORTCUT_GROUPS: ShortcutGroup[] = [
   { title: 'Dungeon Master pages', shortcuts: DM_PAGE_SHORTCUTS },
+  { title: 'On a page (not while typing in a field)', shortcuts: DM_COMMAND_SHORTCUTS },
   { title: 'Actions', shortcuts: GLOBAL_SHORTCUTS },
 ];
 

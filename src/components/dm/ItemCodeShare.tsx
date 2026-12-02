@@ -23,6 +23,14 @@ export function ItemCodeShare({ item, onNotify }: ItemCodeShareProps) {
     }
     setError(null);
     setCode(encoded.code);
+    // Copy in the same click. Some browsers refuse a clipboard write this long after the click; the code box and
+    // the Copy code button below stay as the fallback.
+    try {
+      await navigator.clipboard.writeText(encoded.code);
+      onNotify('Code created and copied');
+    } catch {
+      onNotify('Code created. Use Copy code to copy it.');
+    }
   };
 
   const copy = async () => {
