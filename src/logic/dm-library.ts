@@ -86,6 +86,8 @@ export interface LibraryMonster {
   legendaryUsesInLair?: number;
   /** Lair actions (Monster Manual 2024 creatures only). */
   lairActions?: DmMonsterEntry[];
+  /** Habitats printed on the stat block (Monster Manual 2024 creatures only). */
+  habitat?: string[];
   /** Can go straight into an encounter (has a fixed Armor Class and Hit Points). */
   addable: boolean;
   /** Set for custom monsters. */
@@ -382,6 +384,7 @@ export function fromMonsterManual2024Entry(e: MonsterManual2024Entry): LibraryMo
     legendaryUses,
     ...(inLair !== undefined && inLair !== legendaryUses ? { legendaryUsesInLair: inLair } : {}),
     lairActions: e.lairActions.map(mmEntry),
+    habitat: [...e.habitat],
     addable: true,
   };
 }
@@ -453,20 +456,49 @@ export interface LibraryFilter {
   /** Creature type, matched ignoring case and any subtype. */
   type?: string;
   origin?: LibraryOrigin;
+  /** Habitat groups from `habitatOptions()`; a creature matches when it has any of them (or is printed as "Any"). */
+  habitats?: string[];
+  /** Only creatures whose XP is at most this many (the XP left in an encounter budget); creatures without an XP value are left out. */
+  maxXp?: number | null;
 }
 
 export function typeOf(m: LibraryMonster): string {
   return m.creatureType.replace(/\s*\(.*\)\s*$/, '').trim();
 }
 
+/** The habitat group a printed habitat belongs to: every "Planar (...)" place is grouped as "Planar". */
+export function habitatGroup(habitat: string): string {
+  return habitat.startsWith('Planar') ? 'Planar' : habitat;
+}
+
+/**
+ * Habitat choices present in the list. "Any" is not a choice: the Monster Manual 2024 prints it for creatures that can
+ * live anywhere, so those creatures match every habitat. Planar places are grouped under one "Planar" choice.
+ */
+export function habitatOptions(list: LibraryMonster[]): string[] {
+  const groups = new Set<string>();
+  for (const m of list) for (const h of m.habitat ?? []) if (h !== 'Any') groups.add(habitatGroup(h));
+  return [...groups].sort((a, b) => a.localeCompare(b));
+}
+
+function matchesHabitat(m: LibraryMonster, wanted: string[]): boolean {
+  if (wanted.length === 0) return true;
+  const own = m.habitat ?? [];
+  return own.includes('Any') || own.some((h) => wanted.includes(habitatGroup(h)));
+}
+
 export function filterMonsters(list: LibraryMonster[], f: LibraryFilter): LibraryMonster[] {
   const q = (f.query ?? '').trim().toLowerCase();
+  const habitats = f.habitats ?? [];
+  const maxXp = f.maxXp ?? null;
   return list.filter(
     (m) =>
       (q === '' || m.name.toLowerCase().includes(q)) &&
       (!f.cr || m.cr === f.cr) &&
       (!f.type || typeOf(m).toLowerCase() === f.type.toLowerCase()) &&
-      (!f.origin || m.origin === f.origin),
+      (!f.origin || m.origin === f.origin) &&
+      matchesHabitat(m, habitats) &&
+      (maxXp === null || (m.xp !== null && m.xp <= maxXp)),
   );
 }
 

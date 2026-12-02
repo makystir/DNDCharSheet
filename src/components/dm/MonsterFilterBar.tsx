@@ -1,5 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { crOptions, filterMonsters, typeOptions, type LibraryMonster, type LibraryOrigin } from '../../logic/dm-library';
+import {
+  crOptions,
+  filterMonsters,
+  habitatOptions,
+  typeOptions,
+  type LibraryMonster,
+  type LibraryOrigin,
+} from '../../logic/dm-library';
 import styles from './dm.module.css';
 
 export interface MonsterFilter {
@@ -9,23 +16,37 @@ export interface MonsterFilter {
   setQuery: (v: string) => void;
   setCr: (v: string) => void;
   setType: (v: string) => void;
+  /** Habitat groups the list is narrowed to (empty = any). */
+  habitats: string[];
+  toggleHabitat: (h: string) => void;
   /** CR choices present in the list being filtered. */
   crs: string[];
   /** Creature-type choices present in the list being filtered. */
   types: string[];
-  /** The creatures that match the name, CR and type (and the optional origin passed in). */
+  /** Habitat choices present in the list being filtered. */
+  habitatChoices: string[];
+  /** The creatures that match the name, CR, type and habitat (and the optional origin and XP limit passed in). */
   matches: LibraryMonster[];
 }
 
-/** Name, CR and type filter state over a list of library creatures. Pass `origin` to narrow by source as well. */
-export function useMonsterFilter(list: LibraryMonster[], origin?: LibraryOrigin): MonsterFilter {
+/**
+ * Name, CR, type and habitat filter state over a list of library creatures. Pass `origin` to narrow by source as
+ * well, and `maxXp` to keep only creatures that fit in that much XP.
+ */
+export function useMonsterFilter(list: LibraryMonster[], origin?: LibraryOrigin, maxXp?: number | null): MonsterFilter {
   const [query, setQuery] = useState('');
   const [cr, setCr] = useState('');
   const [type, setType] = useState('');
+  const [habitats, setHabitats] = useState<string[]>([]);
   const crs = useMemo(() => crOptions(list), [list]);
   const types = useMemo(() => typeOptions(list), [list]);
-  const matches = useMemo(() => filterMonsters(list, { query, cr, type, origin }), [list, query, cr, type, origin]);
-  return { query, cr, type, setQuery, setCr, setType, crs, types, matches };
+  const habitatChoices = useMemo(() => habitatOptions(list), [list]);
+  const matches = useMemo(
+    () => filterMonsters(list, { query, cr, type, origin, habitats, maxXp }),
+    [list, query, cr, type, origin, habitats, maxXp],
+  );
+  const toggleHabitat = (h: string) => setHabitats((cur) => (cur.includes(h) ? cur.filter((x) => x !== h) : [...cur, h]));
+  return { query, cr, type, setQuery, setCr, setType, habitats, toggleHabitat, crs, types, habitatChoices, matches };
 }
 
 /**
@@ -77,6 +98,32 @@ export function MonsterFilterBar({
       </label>
       {children}
     </>
+  );
+}
+
+/**
+ * Habitat toggles for the Library. Creatures printed with the habitat "Any" match every choice; Planar places are one
+ * "Planar" choice. Only Monster Manual 2024 creatures print a habitat, so choosing one hides the others.
+ */
+export function HabitatFilter({ filter }: { filter: MonsterFilter }) {
+  if (filter.habitatChoices.length === 0) return null;
+  return (
+    <div className={styles.stack} role="group" aria-label="Habitat">
+      <span className={styles.fieldLabel}>Habitat</span>
+      <div className={styles.row}>
+        {filter.habitatChoices.map((h) => (
+          <button
+            key={h}
+            type="button"
+            className={filter.habitats.includes(h) ? styles.btnPrimary : styles.btn}
+            aria-pressed={filter.habitats.includes(h)}
+            onClick={() => filter.toggleHabitat(h)}
+          >
+            {h}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

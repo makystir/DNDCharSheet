@@ -13171,7 +13171,7 @@
   "habitat": [
    "Forest",
    "Grassland",
-   "Planar ( Feywild)",
+   "Planar (Feywild)",
    "Underdark"
   ],
   "treasure": [
@@ -13288,7 +13288,7 @@
   "reactions": [],
   "legendaryActions": [],
   "lairActions": [],
-  "description": "A medium fey of chaotic evil alignment, encountered in Forest, Grassland, and Planar ( Feywild). It fights with Grab and Light Hammer. Its challenge rating is 1.",
+  "description": "A medium fey of chaotic evil alignment, encountered in Forest, Grassland, and Planar (Feywild). It fights with Grab and Light Hammer. Its challenge rating is 1.",
   "page": 62
  },
  {
@@ -14275,7 +14275,7 @@
   "habitat": [
    "Forest",
    "Grassland",
-   "Planar ( Feywild)"
+   "Planar (Feywild)"
   ],
   "treasure": [
    "Armaments",
@@ -14413,7 +14413,7 @@
   "reactions": [],
   "legendaryActions": [],
   "lairActions": [],
-  "description": "A large fey of neutral good alignment, encountered in Forest, Grassland, and Planar ( Feywild). It fights with Pike and Longbow. Its challenge rating is 2.",
+  "description": "A large fey of neutral good alignment, encountered in Forest, Grassland, and Planar (Feywild). It fights with Pike and Longbow. Its challenge rating is 2.",
   "page": 67
  },
  {
@@ -14424,7 +14424,7 @@
   "habitat": [
    "Forest",
    "Grassland",
-   "Planar ( Feywild)"
+   "Planar (Feywild)"
   ],
   "treasure": [
    "Armaments",
@@ -14585,7 +14585,7 @@
   "reactions": [],
   "legendaryActions": [],
   "lairActions": [],
-  "description": "A large fey of neutral good alignment, encountered in Forest, Grassland, and Planar ( Feywild). It fights with Forest Staff and Sun Ray. Its challenge rating is 7.",
+  "description": "A large fey of neutral good alignment, encountered in Forest, Grassland, and Planar (Feywild). It fights with Forest Staff and Sun Ray. Its challenge rating is 7.",
   "page": 67
  },
  {
@@ -21724,7 +21724,7 @@
   "alignment": "Neutral",
   "habitat": [
    "Desert",
-   "Planar (Elemental Plane of FIre)"
+   "Planar (Elemental Plane of Fire)"
   ],
   "treasure": [
    "Armaments"
@@ -21881,7 +21881,7 @@
   "reactions": [],
   "legendaryActions": [],
   "lairActions": [],
-  "description": "A large elemental of neutral alignment, encountered in Desert and Planar (Elemental Plane of FIre). It can fly and fights with Heated Blade and Hurl Flame. Its challenge rating is 11.",
+  "description": "A large elemental of neutral alignment, encountered in Desert and Planar (Elemental Plane of Fire). It can fly and fights with Heated Blade and Hurl Flame. Its challenge rating is 11.",
   "page": 109
  },
  {
@@ -23734,7 +23734,7 @@
   "alignment": "Neutral",
   "habitat": [
    "Desert",
-   "Planar (Elemental Plane of FIre)"
+   "Planar (Elemental Plane of Fire)"
   ],
   "treasure": [],
   "ac": 13,
@@ -23881,7 +23881,7 @@
   "reactions": [],
   "legendaryActions": [],
   "lairActions": [],
-  "description": "A large elemental of neutral alignment, encountered in Desert and Planar (Elemental Plane of FIre). It fights with Burn. Its challenge rating is 5.",
+  "description": "A large elemental of neutral alignment, encountered in Desert and Planar (Elemental Plane of Fire). It fights with Burn. Its challenge rating is 5.",
   "page": 118
  },
  {
@@ -57496,7 +57496,7 @@
   "alignment": "Lawful Neutral",
   "habitat": [
    "Desert",
-   "Plannar (Upper Planes)"
+   "Planar (Upper Planes)"
   ],
   "treasure": [
    "Arcana"
@@ -57702,7 +57702,7 @@
     "summary": "The sphinx and its allies add 1d6 to ability checks made for a Study action within a mile of the lair."
    }
   ],
-  "description": "A large celestial of lawful neutral alignment, encountered in Desert and Plannar (Upper Planes). It can fly, fights with Claw and Mind-Rending Roar, can take legendary actions, and can shape the area around its lair. Its challenge rating is 11.",
+  "description": "A large celestial of lawful neutral alignment, encountered in Desert and Planar (Upper Planes). It can fly, fights with Claw and Mind-Rending Roar, can take legendary actions, and can shape the area around its lair. Its challenge rating is 11.",
   "page": 293
  },
  {
@@ -57712,7 +57712,7 @@
   "alignment": "Lawful Neutral",
   "habitat": [
    "Desert",
-   "Plannar (Upper Planes)"
+   "Planar (Upper Planes)"
   ],
   "treasure": [
    "Arcana"
@@ -57880,7 +57880,7 @@
   "reactions": [],
   "legendaryActions": [],
   "lairActions": [],
-  "description": "A large celestial of lawful neutral alignment, encountered in Desert and Plannar (Upper Planes). It can fly and fights with Claw and Curse of the Riddle. Its challenge rating is 8.",
+  "description": "A large celestial of lawful neutral alignment, encountered in Desert and Planar (Upper Planes). It can fly and fights with Claw and Curse of the Riddle. Its challenge rating is 8.",
   "page": 292
  },
  {
@@ -57890,7 +57890,7 @@
   "alignment": "Lawful Neutral",
   "habitat": [
    "Desert",
-   "Plannar (Upper Planes)"
+   "Planar (Upper Planes)"
   ],
   "treasure": [
    "Arcana"
@@ -58122,7 +58122,7 @@
     "summary": "The sphinx and its allies add 1d6 to ability checks made for a Study action within a mile of the lair."
    }
   ],
-  "description": "A large celestial of lawful neutral alignment, encountered in Desert and Plannar (Upper Planes). It can fly, fights with Claw, Roar, and Second Roar, can take legendary actions, and can shape the area around its lair. Its challenge rating is 17.",
+  "description": "A large celestial of lawful neutral alignment, encountered in Desert and Planar (Upper Planes). It can fly, fights with Claw, Roar, and Second Roar, can take legendary actions, and can shape the area around its lair. Its challenge rating is 17.",
   "page": 294
  },
  {
@@ -58132,7 +58132,7 @@
   "alignment": "Lawful Good",
   "habitat": [
    "Desert",
-   "Plannar (Upper Planes)"
+   "Planar (Upper Planes)"
   ],
   "treasure": [
    "Arcana"
@@ -58244,7 +58244,7 @@
   ],
   "legendaryActions": [],
   "lairActions": [],
-  "description": "A tiny celestial of lawful good alignment, encountered in Desert and Plannar (Upper Planes). It can fly and fights with Rend. Its challenge rating is 1.",
+  "description": "A tiny celestial of lawful good alignment, encountered in Desert and Planar (Upper Planes). It can fly and fights with Rend. Its challenge rating is 1.",
   "page": 291
  },
  {

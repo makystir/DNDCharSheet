@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import type { DmCustomMonster } from '../../types/dm';
-import type { DmApi } from './dmApi';
+import { DIFFICULTIES, DIFFICULTY_LABELS, type EncounterDifficulty } from '../../data/xp-tables';
+import type { DmApi, OpenJournal } from './dmApi';
 import { activeCampaign } from '../../logic/dm-campaign';
 import {
   blankCustomMonster,
@@ -16,7 +17,8 @@ import {
   type LibraryMonster,
   type LibraryOrigin,
 } from '../../logic/dm-library';
-import { encounterSummary } from '../../logic/dm-encounter-summary';
+import { encounterSummary, remainingXp } from '../../logic/dm-encounter-summary';
+import { filterNpcNotes, npcNotes } from '../../logic/dm-journal';
 import { loadRecentCreatures, recordRecentCreature } from '../../logic/dm-recent-creatures';
 import { addCombatants, createEncounter, openEncounter, parseCopyCount, saveEncounter, MAX_COMBATANTS } from '../../logic/dm-encounter';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -29,7 +31,7 @@ import { useUndoToast } from '../../hooks/useUndoToast';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { MonsterStatBlock } from './MonsterStatBlock';
 import { MonsterEditorDialog } from './MonsterEditorDialog';
-import { MonsterFilterBar, RecentCreatures, useMonsterFilter } from './MonsterFilterBar';
+import { HabitatFilter, MonsterFilterBar, RecentCreatures, useMonsterFilter } from './MonsterFilterBar';
 import { formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import lib from './library.module.css';
@@ -40,7 +42,12 @@ interface LibraryPageProps {
   onOpenEncounter: () => void;
   /** A Library key to open selected, handed over by the page that linked here. */
   initialKey?: string;
+  /** Opens a journal note (used by the saved NPC rows). */
+  onOpenJournal?: OpenJournal;
 }
+
+/** The Source select value that lists the NPCs saved in the active campaign's journal instead of creatures. */
+const SAVED_NPCS = 'npc-note';
 
 const ORIGIN_LABEL: Record<LibraryOrigin, string> = {
   npc: 'Monster Manual NPCs',
@@ -76,9 +83,10 @@ function EncounterSummaryLine({
 }
 
 /** Search the creatures, read a stat block, copy one into your own monsters, or send it into an encounter. */
-export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: LibraryPageProps) {
+export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey, onOpenJournal }: LibraryPageProps) {
   const campaign = activeCampaign(dm.data);
-  const [origin, setOrigin] = useState<LibraryOrigin | ''>('');
+  const [origin, setOrigin] = useState<LibraryOrigin | typeof SAVED_NPCS | ''>('');
+  const [budgetFit, setBudgetFit] = useState<EncounterDifficulty | ''>('');
   const [selectedKey, setSelectedKey] = useState<string | null>(initialKey ?? null);
   const [editing, setEditing] = useState<{ monster: DmCustomMonster; isNew: boolean } | null>(null);
   const [deleting, setDeleting] = useState<LibraryMonster | null>(null);
@@ -91,7 +99,16 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
   const isNarrow = useMediaQuery('(max-width: 767px)');
 
   const all = useMemo(() => libraryMonsters(dm.data), [dm.data]);
-  const filter = useMonsterFilter(all, origin || undefined);
+  const openEncounters = (campaign?.encounters ?? []).filter((e) => e.status !== 'ended');
+  const chosenEncounter =
+    openEncounters.find((e) => e.id === encounterId) ??
+    openEncounters.find((e) => e.id === campaign?.activeEncounterId) ??
+    openEncounters[0];
+  // DMG 2024 ch.4 "XP Budget per Character": the XP still unspent against the chosen difficulty limits which creatures fit.
+  const remaining = campaign && chosenEncounter && budgetFit ? remainingXp(campaign, chosenEncounter, budgetFit) : null;
+  const filter = useMonsterFilter(all, origin && origin !== SAVED_NPCS ? origin : undefined, remaining ? remaining.total : null);
+  const savedNpcs = campaign ? filterNpcNotes(npcNotes(campaign), filter.query) : [];
+  const showSavedNpcs = (origin === '' || origin === SAVED_NPCS) && savedNpcs.length > 0;
   const shown = filter.matches;
   const selected = all.find((m) => m.key === selectedKey) ?? null;
   const recent = recentKeys.flatMap((k) => all.find((m) => m.key === k) ?? []);
@@ -106,11 +123,6 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedKey]);
 
-  const openEncounters = (campaign?.encounters ?? []).filter((e) => e.status !== 'ended');
-  const chosenEncounter =
-    openEncounters.find((e) => e.id === encounterId) ??
-    openEncounters.find((e) => e.id === campaign?.activeEncounterId) ??
-    openEncounters[0];
   const count = parseCopyCount(qty);
 
   const edit = (m: LibraryMonster) => {
@@ -176,25 +188,92 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
           <MonsterFilterBar filter={filter} searchLabel="Search by name">
             <label className={`${styles.field} ${styles.fieldMd}`}>
               <span className={styles.fieldLabel}>Source</span>
-              <select className={styles.input} value={origin} onChange={(e) => setOrigin(e.target.value as LibraryOrigin | '')}>
+              <select className={styles.input} value={origin} onChange={(e) => setOrigin(e.target.value as LibraryOrigin | typeof SAVED_NPCS | '')}>
                 <option value="">All</option>
                 {(Object.keys(ORIGIN_LABEL) as LibraryOrigin[]).map((o) => (
                   <option key={o} value={o}>
                     {ORIGIN_LABEL[o]}
                   </option>
                 ))}
+                <option value={SAVED_NPCS}>Saved NPCs (journal)</option>
+              </select>
+            </label>
+            <label className={`${styles.field} ${styles.fieldMd}`}>
+              <span className={styles.fieldLabel}>Fits remaining budget</span>
+              <select
+                className={styles.input}
+                value={budgetFit}
+                onChange={(e) => setBudgetFit(e.target.value as EncounterDifficulty | '')}
+                disabled={!chosenEncounter}
+              >
+                <option value="">Off</option>
+                {DIFFICULTIES.map((d) => (
+                  <option key={d} value={d}>
+                    {DIFFICULTY_LABELS[d]} budget
+                  </option>
+                ))}
               </select>
             </label>
           </MonsterFilterBar>
         </div>
+        <HabitatFilter filter={filter} />
+        {!chosenEncounter && (
+          <p className={styles.muted}>Open an encounter to filter creatures by the XP it has left.</p>
+        )}
+        {chosenEncounter && budgetFit && !remaining && (
+          <p className={styles.muted}>Add party members to the campaign to compare creatures with a budget.</p>
+        )}
+        {chosenEncounter && remaining && (
+          <p className={styles.muted} data-testid="library-remaining-budget">
+            {chosenEncounter.name}:{' '}
+            <CalculatedValue
+              label={`XP left (${DIFFICULTY_LABELS[budgetFit as EncounterDifficulty]} budget)`}
+              breakdown={remaining}
+            >
+              {formatNumber(remaining.total)} XP left
+            </CalculatedValue>
+            . Only creatures worth that much or less are shown.
+          </p>
+        )}
       </Card>
 
       <RecentCreatures monsters={recent} selectedKey={selectedKey} onSelect={setSelectedKey} />
 
+      {showSavedNpcs && (
+        <Card>
+          <SectionHeader icon={BookOpen} title={`Saved NPCs (${savedNpcs.length})`} />
+          <ul className={lib.results} aria-label="Saved NPCs">
+            {savedNpcs.map((n) => {
+              const block = n.statBlockKey ? all.find((m) => m.key === n.statBlockKey) : undefined;
+              return (
+                <li key={n.id} className={lib.resultButton}>
+                  <span>{n.title}</span>
+                  <span className={lib.resultMeta}>
+                    {block ? `Stat block: ${block.name} (${block.source})` : 'No stat block attached'}
+                  </span>
+                  <span className={styles.row}>
+                    {block && (
+                      <button type="button" className={styles.btn} onClick={() => setSelectedKey(block.key)}>
+                        View stat block
+                      </button>
+                    )}
+                    {onOpenJournal && (
+                      <button type="button" className={styles.btn} onClick={() => onOpenJournal(n.id)}>
+                        Open journal
+                      </button>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
       <div className={lib.layout}>
         <ul className={lib.results} aria-label="Creatures">
-          {shown.length === 0 && <li className={styles.muted} style={{ padding: 12 }}>No creature matches those filters.</li>}
-          {shown.map((m) => (
+          {shown.length === 0 && origin !== SAVED_NPCS && <li className={styles.muted} style={{ padding: 12 }}>No creature matches those filters.</li>}
+          {(origin === SAVED_NPCS ? [] : shown).map((m) => (
             <li key={m.key}>
               <button
                 type="button"
