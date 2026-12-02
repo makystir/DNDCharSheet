@@ -10,6 +10,7 @@ import {
   libraryCombatants,
   libraryMonsters,
   notAddableMessage,
+  restoreCustomMonster,
   saveCustomMonster,
   typeOf,
   type LibraryMonster,
@@ -23,6 +24,8 @@ import { clockNow } from '../../logic/dm-mode';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { Toast } from '../shared/Toast';
+import { useUndoToast } from '../../hooks/useUndoToast';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { MonsterStatBlock } from './MonsterStatBlock';
 import { MonsterEditorDialog } from './MonsterEditorDialog';
@@ -79,6 +82,7 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
   const [selectedKey, setSelectedKey] = useState<string | null>(initialKey ?? null);
   const [editing, setEditing] = useState<{ monster: DmCustomMonster; isNew: boolean } | null>(null);
   const [deleting, setDeleting] = useState<LibraryMonster | null>(null);
+  const undoToast = useUndoToast();
   const [encounterId, setEncounterId] = useState('');
   const [qty, setQty] = useState('1');
   const [group, setGroup] = useState(true);
@@ -341,12 +345,25 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey }: Libra
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             const id = deleting.customId;
+            const index = dm.data.customMonsters.findIndex((m) => m.id === id);
+            const removed = index >= 0 ? dm.data.customMonsters[index] : undefined;
             if (id) dm.update((d) => deleteCustomMonster(d, id));
             setSelectedKey(null);
             setDeleting(null);
+            if (removed) {
+              undoToast.show(`"${removed.name}" deleted`, removed, index, (item, at) => {
+                dm.update((d) => restoreCustomMonster(d, item as DmCustomMonster, at));
+                setSelectedKey(`custom:${(item as DmCustomMonster).id}`);
+              });
+            }
           }}
         />
       )}
+      <Toast
+        message={undoToast.pending?.message ?? null}
+        duration={5000}
+        action={undoToast.pending ? { label: 'Undo', onAction: undoToast.undo } : undefined}
+      />
     </div>
   );
 }

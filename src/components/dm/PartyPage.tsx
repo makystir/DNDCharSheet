@@ -10,12 +10,15 @@ import {
   memberStats,
   partySummary,
   removeMember,
+  restoreMember,
   updateManualMember,
 } from '../../logic/dm-campaign';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { Toast } from '../shared/Toast';
+import { useUndoToast } from '../../hooks/useUndoToast';
 import { AddMemberDialog, type AddMemberMode } from './AddMemberDialog';
 import { PartyMemberCard } from './PartyMemberCard';
 import styles from './dm.module.css';
@@ -42,6 +45,7 @@ export function PartyPage({ dm, onNotify, onOpenCampaign }: PartyPageProps) {
   const [dialog, setDialog] = useState<DialogState>(null);
   const [now] = useState(() => Date.now());
   const [removing, setRemoving] = useState<DmPartyMember | null>(null);
+  const undoToast = useUndoToast();
   /** A pasted link whose character name differs from the card it would replace, awaiting confirmation. */
   const [mismatch, setMismatch] = useState<{ character: Character; memberId: string; memberName: string } | null>(null);
 
@@ -222,11 +226,24 @@ export function PartyPage({ dm, onNotify, onOpenCampaign }: PartyPageProps) {
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
             const id = removing.id;
-            dm.update((d) => removeMember(d, campaign.id, id, Date.now()));
+            const campaignId = campaign.id;
+            const index = campaign.party.findIndex((m) => m.id === id);
+            const removed = index >= 0 ? campaign.party[index] : undefined;
+            dm.update((d) => removeMember(d, campaignId, id, Date.now()));
             setRemoving(null);
+            if (removed) {
+              undoToast.show(`${removed.name} removed`, removed, index, (item, at) => {
+                dm.update((d) => restoreMember(d, campaignId, item as DmPartyMember, at, Date.now()));
+              });
+            }
           }}
         />
       )}
+      <Toast
+        message={undoToast.pending?.message ?? null}
+        duration={5000}
+        action={undoToast.pending ? { label: 'Undo', onAction: undoToast.undo } : undefined}
+      />
     </div>
   );
 }

@@ -1,11 +1,23 @@
 import { useRef, useState } from 'react';
-import { Download, Settings as SettingsIcon, Upload } from 'lucide-react';
+import { Archive, Download, HardDrive, Settings as SettingsIcon, Upload } from 'lucide-react';
 import type { DmData } from '../../types/dm';
 import type { DmApi } from './dmApi';
 import { dmDataToJson, dmExportFileName } from '../../storage/dm-store';
 import { recordDmExport } from '../../storage/dm-backup';
+import {
+  estimateDmStorage,
+  formatBytes,
+  listSnapshots,
+  readSnapshot,
+  takeSnapshot,
+  STORAGE_WARN_FRACTION,
+} from '../../storage/dm-snapshots';
+import { formatAgo } from '../../logic/dm-format';
+import { clockNow } from '../../logic/dm-mode';
+import { downloadJson } from './downloadJson';
 import { parseDmData } from '../../logic/dm-sanitize';
 import { Card } from '../shared/Card';
+import { CalculatedValue } from '../shared/CalculatedValue';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import styles from './dm.module.css';
@@ -25,16 +37,15 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<DmData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [snapshots, setSnapshots] = useState(listSnapshots);
+  const [restoring, setRestoring] = useState<number | null>(null);
+  const [now] = useState(clockNow);
+  // Re-read after every data change, since saving can change the size. (Cheap: one pass over a few keys.)
+  const storage = estimateDmStorage();
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
 
   const downloadExport = () => {
-    const blob = new Blob([dmDataToJson(dm.data)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = dmExportFileName(new Date());
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadJson(dmExportFileName(new Date()), dmDataToJson(dm.data));
     recordDmExport();
     onExported?.();
   };
@@ -54,6 +65,7 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
         return;
       }
     }
+    void takeSnapshot(dm.data, 'Before import', Date.now()).then(() => setSnapshots(listSnapshots()));
     dm.replace(incoming);
     setPending(null);
     onNotify(hasData ? 'Dungeon Master data imported. Your previous data was downloaded as a backup.' : 'Dungeon Master data imported.');
@@ -101,6 +113,101 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
       </Card>
 
       <Card>
+        <SectionHeader icon={HardDrive} title="Storage" />
+        <div className={styles.stack} data-testid="storage-meter">
+          <p className={styles.muted}>
+            An estimate of the space your Dungeon Master data uses in this browser, against a nominal 5 MB. Browsers differ,
+            so the real limit may be higher or lower.
+          </p>
+          <meter
+            className={styles.meter}
+            min={0}
+            max={1}
+            low={STORAGE_WARN_FRACTION}
+            high={STORAGE_WARN_FRACTION}
+            optimum={0}
+            value={Math.min(1, storage.fraction)}
+            aria-label="Storage used"
+          />
+          <span>
+            <CalculatedValue
+              label="Storage used"
+              breakdown={{
+                total: storage.totalBytes,
+                components: storage.keys.map((k) => ({ label: `${k.key} (bytes, 2 per character)`, value: k.bytes })),
+                note: `${formatBytes(storage.totalBytes)} of ${formatBytes(storage.budgetBytes)}`,
+              }}
+            >
+              {formatBytes(storage.totalBytes)}
+            </CalculatedValue>{' '}
+            of {formatBytes(storage.budgetBytes)} ({Math.round(storage.fraction * 100)}%)
+          </span>
+          {storage.warn && (
+            <p className={styles.error} role="alert">
+              Storage is getting full. Export your data and delete campaigns or custom monsters you no longer need.
+            </p>
+          )}
+        </div>
+      </Card>
+      <Card>
+        <SectionHeader icon={Archive} title="Snapshots" />
+        <div className={styles.stack}>
+          <p className={styles.muted}>
+            The app keeps up to 3 compressed copies of your data in this browser, taken before an import or a campaign
+            delete, or when you ask. They share the browser's storage, so keep a file backup too.
+          </p>
+          <div className={styles.row}>
+            <button
+              type="button"
+              className={styles.btn}
+              onClick={() => {
+                void takeSnapshot(dm.data, 'Manual snapshot', Date.now()).then((ok) => {
+                  setSnapshots(listSnapshots());
+                  onNotify(ok ? 'Snapshot saved.' : 'Could not keep a snapshot (nothing to save, no gzip support, or storage is full). Export a file instead.');
+                });
+              }}
+            >
+              Take snapshot now
+            </button>
+          </div>
+          {snapshots.length === 0 ? (
+            <p className={styles.muted}>No snapshots yet.</p>
+          ) : (
+            <ul className={styles.campaignList} aria-label="Snapshots">
+              {[...snapshots].reverse().map((s, shown) => {
+                const index = snapshots.length - 1 - shown;
+                return (
+                  <li key={`${s.at}-${index}`} className={styles.snapshotItem}>
+                    <span>
+                      <span className={styles.campaignName}>{s.label}</span>
+                      <span className={styles.muted}> · {formatAgo(s.at, now)}</span>
+                    </span>
+                    <span className={styles.row}>
+                      <button type="button" className={styles.btn} onClick={() => setRestoring(index)} aria-label={`Restore snapshot ${s.label}`}>
+                        Restore
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.btn}
+                        aria-label={`Download snapshot ${s.label}`}
+                        onClick={() => {
+                          void readSnapshot(index).then((data) => {
+                            if (data) downloadJson(dmExportFileName(new Date(s.at)), dmDataToJson(data));
+                            else onNotify('Could not read that snapshot.');
+                          });
+                        }}
+                      >
+                        Download
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </Card>
+      <Card>
         <SectionHeader icon={Download} title="Back up your campaigns" />
         <div className={styles.stack}>
           <p className={styles.muted}>
@@ -133,6 +240,28 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
         </div>
       </Card>
 
+      {restoring !== null && (
+        <ConfirmDialog
+          title="Restore snapshot"
+          message="Replace everything saved here with this snapshot? A snapshot of your current data is kept first."
+          confirmLabel="Restore"
+          onCancel={() => setRestoring(null)}
+          onConfirm={() => {
+            const index = restoring;
+            setRestoring(null);
+            void readSnapshot(index).then(async (data) => {
+              if (!data) {
+                onNotify('Could not read that snapshot.');
+                return;
+              }
+              await takeSnapshot(dm.data, 'Before restore', Date.now());
+              dm.replace(data);
+              setSnapshots(listSnapshots());
+              onNotify('Snapshot restored.');
+            });
+          }}
+        />
+      )}
       {pending && (
         <ConfirmDialog
           title="Replace Dungeon Master data"
