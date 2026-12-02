@@ -41,6 +41,8 @@ import { Card } from '../shared/Card';
 import { AccessibleTabs } from '../shared/AccessibleTabs';
 import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { ItemCodeShare } from './ItemCodeShare';
+import { ItemTrackerPanel } from './ItemTrackerPanel';
+import { addLedgerEntry, ledgerEntryFor, recipients, singleRarity } from '../../logic/dm-magic-economy';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { formatNumber } from '../../logic/dm-format';
@@ -57,7 +59,7 @@ interface TreasurePageProps {
   onRolled?: () => void;
 }
 
-type Tab = 'individual' | 'hoard' | 'quest' | 'magic' | 'items' | 'reference';
+type Tab = 'individual' | 'hoard' | 'quest' | 'magic' | 'items' | 'tracker' | 'reference';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'individual', label: 'Individual' },
@@ -65,6 +67,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'quest', label: 'Quest reward' },
   { id: 'magic', label: 'Magic items' },
   { id: 'items', label: 'Gems and art' },
+  { id: 'tracker', label: 'Item tracker' },
   { id: 'reference', label: 'Reference' },
 ];
 
@@ -238,6 +241,14 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
     onNotify(`Saved to the journal as "${base.title}".`);
   };
 
+  /** Record a rolled item on the ledger once its code is made. A rarity printed as a range falls back to the rarity rolled on. */
+  const recordCode = (r: RolledMagicItem, to: string) => {
+    if (!campaign) return;
+    const now = clockNow();
+    const entry = ledgerEntryFor(campaign, { itemName: r.item.name, rarity: singleRarity(r.item.rarity) ?? r.tier, to, via: 'code' }, crypto.randomUUID(), now);
+    dm.update((d) => addLedgerEntry(d, campaign.id, entry, now));
+  };
+
   const magicList =
     rolledMagic.length > 0 && (
           <ul className={tr.lines} aria-label="Rolled magic items">
@@ -254,7 +265,12 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
                   <>
                     <p>{r.item.description}</p>
                     <div className={styles.muted}>Source: {r.item.source}</div>
-                    <ItemCodeShare item={r.item} onNotify={onNotify} />
+                    <ItemCodeShare
+                      item={r.item}
+                      onNotify={onNotify}
+                      recipients={campaign ? recipients(campaign) : undefined}
+                      onCreated={campaign ? (to) => recordCode(r, to) : undefined}
+                    />
                   </>
                 ) : (
                   <p role="note" className={styles.muted}>
@@ -562,6 +578,8 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
             </>
           )}
 
+          {tab === 'tracker' && (campaign ? <ItemTrackerPanel dm={dm} campaign={campaign} onNotify={onNotify} /> : <p className={styles.muted}>Create a campaign to track the items you hand out.</p>)}
+
           {tab === 'reference' && (
             <div className={styles.stack}>
               <h3 className={tr.heading}>Random Individual Treasure</h3>
@@ -647,7 +665,7 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
         </div>
       </Card>
 
-      {outcome && tab !== 'items' && tab !== 'reference' && (
+      {outcome && tab !== 'items' && tab !== 'tracker' && tab !== 'reference' && (
         <Card>
           <div className={tr.result} aria-label="Treasure result" ref={resultRef}>
             <h2 className={tr.heading}>{outcome.title}</h2>

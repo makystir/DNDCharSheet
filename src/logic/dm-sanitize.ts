@@ -25,6 +25,9 @@ import type {
   DmCustomMonster,
   DmData,
   DmEncounter,
+  DmItemLedgerEntry,
+  DmItemRarity,
+  DmWishListEntry,
   DmLoyaltyLogEntry,
   DmLoyaltyRecord,
   DmManualStats,
@@ -58,6 +61,7 @@ import {
   MAX_EVENT_LINE,
   MAX_EVENT_LINES,
 } from './dm-bastion';
+import { MAX_ITEM_NAME, MAX_LEDGER, MAX_WISH_LIST } from './dm-magic-economy';
 import { cleanCalendar, MAX_CALENDAR_MONTHS, MAX_CLOCK_DAY, MAX_CLOCK_LOG, MINUTES_PER_DAY } from './dm-clock';
 
 function str(v: unknown, fallback = ''): string {
@@ -660,6 +664,56 @@ function sanitizeBastions(raw: unknown): DmBastion[] | undefined {
   }
   return out.length > 0 ? out : undefined;
 }
+const ITEM_RARITY_IDS: readonly DmItemRarity[] = ['common', 'uncommon', 'rare', 'veryRare', 'legendary', 'artifact'];
+const itemRarity = (v: unknown): DmItemRarity | undefined => ITEM_RARITY_IDS.find((r) => r === v);
+function sanitizeLedgerEntry(raw: unknown): DmItemLedgerEntry | undefined {
+  if (!isRecord(raw)) return undefined;
+  const id = str(raw.id).slice(0, 100);
+  const itemName = str(raw.itemName).replace(/\s+/g, ' ').trim().slice(0, MAX_ITEM_NAME);
+  if (id === '' || itemName === '') return undefined;
+  const rarity = itemRarity(raw.rarity);
+  const via = raw.via === 'code' || raw.via === 'custom' ? raw.via : 'manual';
+  return {
+    id,
+    itemName,
+    ...(rarity ? { rarity } : {}),
+    to: str(raw.to, 'party').slice(0, 100) || 'party',
+    toName: str(raw.toName).slice(0, 80),
+    tier: int(raw.tier, 1, 1, 4) as 1 | 2 | 3 | 4,
+    via,
+    at: num(raw.at, 0),
+    ...(typeof raw.day === 'number' ? { day: int(raw.day, 0, 0, MAX_CLOCK_DAY) } : {}),
+  };
+}
+function sanitizeWish(raw: unknown): DmWishListEntry | undefined {
+  if (!isRecord(raw)) return undefined;
+  const id = str(raw.id).slice(0, 100);
+  const itemName = str(raw.itemName).replace(/\s+/g, ' ').trim().slice(0, MAX_ITEM_NAME);
+  if (id === '' || itemName === '') return undefined;
+  const rarity = itemRarity(raw.rarity);
+  return {
+    id,
+    who: str(raw.who, 'party').slice(0, 100) || 'party',
+    whoName: str(raw.whoName).slice(0, 80),
+    itemName,
+    ...(rarity ? { rarity } : {}),
+    ...(raw.got === true ? { got: true } : {}),
+    createdAt: num(raw.createdAt, 0),
+  };
+}
+function uniqueList<T extends { id: string }>(raw: unknown, fn: (x: unknown) => T | undefined, cap: number, keepLast: boolean): T[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const x of raw) {
+    const v = fn(x);
+    if (!v || seen.has(v.id)) continue;
+    seen.add(v.id);
+    out.push(v);
+  }
+  const capped = keepLast ? out.slice(-cap) : out.slice(0, cap);
+  return capped.length > 0 ? capped : undefined;
+}
 /** Per-campaign extras (optional rules, clock, loyalty, renown, Session Zero). Absent or junk input gives undefined, so an older save loads unchanged. */
 export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   if (!isRecord(raw)) return undefined;
@@ -673,7 +727,12 @@ export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   const renown = sanitizeRenownRecords(raw.renown);
   const sessionZero = sanitizeSessionZero(raw.sessionZero);
   const bastions = sanitizeBastions(raw.bastions);
-  if (!rules && !clock && !tables && !loyalty && loyaltyMaxOverride === undefined && !renown && !sessionZero && !bastions) return undefined;
+  const itemLedger = uniqueList(raw.itemLedger, sanitizeLedgerEntry, MAX_LEDGER, true);
+  const wishList = uniqueList(raw.wishList, sanitizeWish, MAX_WISH_LIST, false);
+  if (
+    !rules && !clock && !tables && !loyalty && loyaltyMaxOverride === undefined && !renown && !sessionZero && !bastions &&
+    !itemLedger && !wishList
+  ) return undefined;
   return {
     ...(rules ? { rules } : {}),
     ...(clock ? { clock } : {}),
@@ -683,6 +742,8 @@ export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
     ...(renown ? { renown } : {}),
     ...(sessionZero ? { sessionZero } : {}),
     ...(bastions ? { bastions } : {}),
+    ...(itemLedger ? { itemLedger } : {}),
+    ...(wishList ? { wishList } : {}),
   };
 }function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
   if (!isRecord(raw)) return undefined;

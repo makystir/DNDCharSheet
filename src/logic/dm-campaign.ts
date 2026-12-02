@@ -484,16 +484,27 @@ export function cloneCampaign(source: DmCampaign, input: { newId: () => string; 
     activeEncounterId: source.activeEncounterId === null ? null : (encounterIds.get(source.activeEncounterId) ?? null),
     journal: source.journal.map((n) => ({ ...n, id: noteIds.get(n.id) ?? newId() })),
     awards: (source.awards ?? []).map((a) => ({ ...a, id: awardIdFromUuid(newId()) })),
-    // Bastions point at a party member: give each a new id and follow the member's new id (dropped when the member is gone).
-    ...(source.ext?.bastions
+    // Bastions, ledger lines and wishes point at a party member: follow the member's new id. A bastion whose member
+    // is gone drops the link; a ledger line or wish falls back to the party (its typed name is kept).
+    ...(source.ext
       ? {
           ext: {
             ...source.ext,
-            bastions: source.ext.bastions.map((b) => {
-              const { memberId, ...rest } = b;
-              const mapped = remap(memberIds, memberId);
-              return { ...rest, id: newId(), ...(mapped ? { memberId: mapped } : {}) };
-            }),
+            ...(source.ext.bastions
+              ? {
+                  bastions: source.ext.bastions.map((b) => {
+                    const { memberId, ...rest } = b;
+                    const mapped = remap(memberIds, memberId);
+                    return { ...rest, id: newId(), ...(mapped ? { memberId: mapped } : {}) };
+                  }),
+                }
+              : {}),
+            ...(source.ext.itemLedger
+              ? { itemLedger: source.ext.itemLedger.map((e) => ({ ...e, id: newId(), to: remap(memberIds, e.to) ?? 'party' })) }
+              : {}),
+            ...(source.ext.wishList
+              ? { wishList: source.ext.wishList.map((w) => ({ ...w, id: newId(), who: remap(memberIds, w.who) ?? 'party' })) }
+              : {}),
           },
         }
       : {}),

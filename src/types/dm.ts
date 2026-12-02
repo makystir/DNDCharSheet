@@ -525,4 +525,44 @@ export interface DmCampaignExt {
   sessionZero?: DmSessionZero;
   /** Player characters' Bastions (shown only when `rules.bastions` is on). */
   bastions?: DmBastion[];
+  /** Magic items handed out, newest last (DMG 2024 "Magic Item Tracker"). */
+  itemLedger?: DmItemLedgerEntry[];
+  /** Items the players hope to find (DMG 2024 "Player Wish List"). */
+  wishList?: DmWishListEntry[];
+}
+
+/** A magic item rarity on the DMG 2024 tables (Artifact has a value but no row on the award tables). */
+export type DmItemRarity = 'common' | 'uncommon' | 'rare' | 'veryRare' | 'legendary' | 'artifact';
+
+/** One magic item the DM handed out. */
+export interface DmItemLedgerEntry {
+  id: string;
+  itemName: string;
+  /** Absent when the rarity is not known (for example a "Rarity Varies" item the DM did not set). */
+  rarity?: DmItemRarity;
+  /** 'party', or the `DmPartyMember.id` of the character who got it. */
+  to: string;
+  /** The recipient's name when the entry was made, so the line still reads after the member is removed. */
+  toName: string;
+  /** Tier of play (1-4) the item counts against on the Magic Item Tracker. */
+  tier: 1 | 2 | 3 | 4;
+  /** How it was recorded: an item code, a custom item code, or typed in. */
+  via: 'code' | 'custom' | 'manual';
+  /** Real time (ms since epoch). */
+  at: number;
+  /** The campaign clock day, when the clock is in use. */
+  day?: number;
+}
+
+/** One entry on a player's wish list. */
+export interface DmWishListEntry {
+  id: string;
+  /** 'party' or a `DmPartyMember.id`. */
+  who: string;
+  whoName: string;
+  itemName: string;
+  rarity?: DmItemRarity;
+  /** Set once the item has been awarded. */
+  got?: boolean;
+  createdAt: number;
 }

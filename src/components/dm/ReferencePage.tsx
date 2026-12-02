@@ -8,6 +8,7 @@ import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import type { DmApi } from './dmApi';
 import { HazardsPanel, TrapsPanel } from './HazardsTrapsPanel';
 import { TravelPanel } from './TravelPanel';
+import { CraftingPanel, MagicItemsPanel } from './MagicItemsPanel';
 import { ContagionsPanel, EnvironmentPanel, FearPanel, PoisonsPanel } from './LookupPanels';
 import styles from './dm.module.css';
 
@@ -19,6 +20,8 @@ const TABS = [
   { id: 'environment', label: 'Environment' },
   { id: 'fear', label: 'Fear and stress' },
   { id: 'travel', label: 'Travel' },
+  { id: 'magic', label: 'Magic items' },
+  { id: 'crafting', label: 'Item values and crafting' },
 ] as const;
 type RefTab = (typeof TABS)[number]['id'];
 
@@ -43,6 +46,8 @@ export function ReferencePage({ dm, onNotify }: ReferencePageProps) {
         {tab === 'environment' && <EnvironmentPanel dm={dm} onNotify={onNotify} />}
         {tab === 'fear' && <FearPanel dm={dm} onNotify={onNotify} />}
         {tab === 'travel' && <TravelPanel dm={dm} onNotify={onNotify} />}
+        {tab === 'magic' && <MagicItemsPanel dm={dm} onNotify={onNotify} />}
+        {tab === 'crafting' && <CraftingPanel />}
       </div>
     </div>
   );
