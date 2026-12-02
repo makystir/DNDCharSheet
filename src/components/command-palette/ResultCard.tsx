@@ -21,6 +21,12 @@ function getTypeBadgeLabel(type: string): string {
       return 'Action';
     case 'condition':
       return 'Condition';
+    case 'journal':
+      return 'Journal';
+    case 'table':
+      return 'Table';
+    case 'creature':
+      return 'Creature';
     default:
       return type;
   }
@@ -35,6 +41,8 @@ function getTypeSummary(entry: SearchResultEntry): string {
     }
     case 'dm-page':
       return data.hint;
+    case 'dm-entity':
+      return data.summary;
     case 'action': {
       const action = data as ActionDisplayData;
       return action.description || '—';

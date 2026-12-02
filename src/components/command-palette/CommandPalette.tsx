@@ -9,6 +9,8 @@ import { ResultsList } from './ResultsList';
 import { DetailView } from './DetailView';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { DM_ACTION_PREFIX } from '../../logic/dm-actions';
+import { DM_OPEN_EVENT, useDmSearchSource, type DmOpenDetail } from '../../logic/dm-search-source';
+import { buildDmEntities } from './dmIndex';
 import styles from './CommandPalette.module.css';
 
 // FRAMEWORK ported from PWACharSheet's command-palette/CommandPalette.tsx (the
@@ -101,7 +103,11 @@ export function CommandPalette() {
 
   // Build search index from the active character (Spells page command is gated
   // on isSpellcaster through visibleNavItems — no dead command for a non-caster).
-  const searchIndex = useMemo(() => buildSearchIndex(character, dmNavigate !== undefined), [character, dmNavigate]);
+  const dmData = useDmSearchSource();
+  const isDm = dmNavigate !== undefined;
+  // The journal, tables and creatures are indexed only while the palette is open in the DM workspace.
+  const dmEntities = useMemo(() => (isOpen && isDm && dmData ? buildDmEntities(dmData) : []), [isOpen, isDm, dmData]);
+  const searchIndex = useMemo(() => buildSearchIndex(character, isDm, dmEntities), [character, isDm, dmEntities]);
 
   // Compute results from query
   const results: GroupedResults = useMemo(() => {
@@ -171,6 +177,12 @@ export function CommandPalette() {
       if (data.type === 'action') {
         runAction(data.action);
         handleClose(!data.action.startsWith(DM_ACTION_PREFIX));
+        return;
+      }
+      if (data.type === 'dm-entity') {
+        const detail: DmOpenDetail = { kind: data.entityType, id: data.target };
+        window.dispatchEvent(new CustomEvent(DM_OPEN_EVENT, { detail }));
+        handleClose(false);
         return;
       }
       const scrollPos = bodyRef.current?.scrollTop ?? 0;
@@ -355,7 +367,9 @@ export function CommandPalette() {
             <>
               {state.query.trim() === '' && (
                 <div className={styles.emptyState}>
-                  Type to search pages, actions, and conditions
+                  {isDm
+                    ? 'Type to search pages, actions, conditions, your journal, tables and creatures'
+                    : 'Type to search pages, actions, and conditions'}
                 </div>
               )}
               {state.query.trim() !== '' && results.totalCount === 0 && (

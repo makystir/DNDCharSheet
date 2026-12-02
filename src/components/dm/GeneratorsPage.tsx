@@ -55,6 +55,7 @@ import { AddToEncounterButton, AddToSessionNoteButton, type PreparedNpcNote } fr
 import type { DmData } from '../../types/dm';
 import type { DmgGeneratorId } from '../../logic/dmg-generators';
 import { SectionHeader } from '../shared/SectionHeader';
+import { CustomTablesCard } from './CustomTablesCard';
 import { pushPrevious, swapPrevious } from '../../logic/dm-result-history';
 import styles from './dm.module.css';
 import gen from './generators.module.css';
@@ -71,6 +72,10 @@ interface GeneratorsPageProps {
   /** A palette command for this page (roll a quick NPC). */
   command?: DmCommandRequest | null;
   onCommandHandled?: () => void;
+  /** A custom table to open selected (handed over by a palette search result). */
+  initialTableId?: string;
+  /** Changes each time a search result opens a table, so the same table can be opened again. */
+  tableOpenKey?: number;
 }
 
 /** A generated NPC, and the journal note it was saved as (cleared when the NPC changes). */
@@ -679,7 +684,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, onOp
   );
 }
 /** Tools for improvising: an NPC, a tavern, a shop, and the Dungeon Master's Guide 2024 tables. */
-export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, onOpenLibrary, onOpenPrices, command, onCommandHandled }: GeneratorsPageProps) {
+export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, onOpenLibrary, onOpenPrices, command, onCommandHandled, initialTableId, tableOpenKey }: GeneratorsPageProps) {
   const isNarrow = useMediaQuery('(max-width: 767px)');
   const [tab, setTab] = useState<Tab>('npc');
   // Each generator's last result lives here, so it survives switching tabs (and its saved-note id travels with it).
@@ -786,6 +791,7 @@ export function GeneratorsPage({ dm, onNotify, onOpenCampaign, onOpenJournal, on
           <PreviousResults items={(previous[tab] ?? []).map((r) => previousLabel(tab, r))} onShow={showPrevious} />
         </div>
       </Card>
+      <CustomTablesCard key={tableOpenKey} dm={dm} onNotify={onNotify} initialTableId={initialTableId} />
     </div>
   );
 }

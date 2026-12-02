@@ -24,6 +24,8 @@ import type {
   DmMonsterEntry,
   DmNote,
   DmOptionalRules,
+  DmTable,
+  DmTableRow,
   DmPartyMember,
 } from '../types/dm';
 import { CONDITIONS } from '../data/conditions';
@@ -34,6 +36,7 @@ import { MAX_BODY, MAX_NOTES, MAX_TITLE, NOTE_KINDS, QUEST_STATUSES } from './dm
 import { cleanLabel, MAX_AWARDS, MAX_LABEL, validateAward } from './dm-awards';
 import { validateSharedPayload } from './share-validate';
 import { RULE_INFO } from './dm-rules';
+import { MAX_TABLE_NAME, MAX_TABLE_ROWS, MAX_TABLE_ROW_TEXT, MAX_TABLE_SIDES, MAX_TABLE_WEIGHT, MAX_TABLES } from './dm-tables';
 import { cleanCalendar, MAX_CALENDAR_MONTHS, MAX_CLOCK_DAY, MAX_CLOCK_LOG, MINUTES_PER_DAY } from './dm-clock';
 
 function str(v: unknown, fallback = ''): string {
@@ -445,13 +448,43 @@ function sanitizeClock(raw: unknown): DmClock | undefined {
     log: sanitizeClockLog(raw.log),
   };
 }
+function sanitizeTableRow(raw: unknown, mode: 'list' | 'die', sides: number): DmTableRow | undefined {
+  if (!isRecord(raw)) return undefined;
+  const row: DmTableRow = { text: str(raw.text).slice(0, MAX_TABLE_ROW_TEXT) };
+  if (mode === 'list') {
+    if (typeof raw.weight === 'number') row.weight = int(raw.weight, 1, 1, MAX_TABLE_WEIGHT);
+  } else {
+    if (typeof raw.from === 'number') row.from = int(raw.from, 1, 1, sides);
+    if (typeof raw.to === 'number') row.to = int(raw.to, 1, 1, sides);
+  }
+  return row;
+}
+function sanitizeTables(raw: unknown): DmTable[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const tables: DmTable[] = [];
+  for (const t of raw.filter(isRecord)) {
+    const id = str(t.id);
+    if (id === '' || seen.has(id) || tables.length >= MAX_TABLES) continue;
+    seen.add(id);
+    const mode = t.mode === 'die' ? 'die' : 'list';
+    const sides = int(t.sides, 20, 2, MAX_TABLE_SIDES);
+    const rows = (Array.isArray(t.rows) ? t.rows : [])
+      .slice(0, MAX_TABLE_ROWS)
+      .map((r) => sanitizeTableRow(r, mode, sides))
+      .filter((r): r is DmTableRow => r !== undefined);
+    tables.push({ id, name: str(t.name, 'Table').slice(0, MAX_TABLE_NAME) || 'Table', mode, ...(mode === 'die' ? { sides } : {}), rows });
+  }
+  return tables.length > 0 ? tables : undefined;
+}
 /** Per-campaign extras (optional rules, clock). Absent or junk input gives undefined, so an older save loads unchanged. */
 export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   if (!isRecord(raw)) return undefined;
   const rules = sanitizeRules(raw.rules);
   const clock = sanitizeClock(raw.clock);
-  if (!rules && !clock) return undefined;
-  return { ...(rules ? { rules } : {}), ...(clock ? { clock } : {}) };
+  const tables = sanitizeTables(raw.tables);
+  if (!rules && !clock && !tables) return undefined;
+  return { ...(rules ? { rules } : {}), ...(clock ? { clock } : {}), ...(tables ? { tables } : {}) };
 }function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);

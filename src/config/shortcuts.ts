@@ -66,7 +66,10 @@ const DM_COMMAND_SHORTCUTS: KeyboardShortcut[] = DM_COMMANDS.flatMap((cmd) => {
 export const DM_SHORTCUT_GROUPS: ShortcutGroup[] = [
   { title: 'Dungeon Master pages', shortcuts: DM_PAGE_SHORTCUTS },
   { title: 'On a page (not while typing in a field)', shortcuts: DM_COMMAND_SHORTCUTS },
-  { title: 'Actions', shortcuts: GLOBAL_SHORTCUTS },
+  {
+    title: 'Actions',
+    shortcuts: [{ keys: 'Ctrl / \u2318 + K', description: 'Search your journal, tables, creatures, pages and actions' }],
+  },
 ];
 
 /** Grouped shortcut definitions consumed by the ShortcutsHelp overlay. */

@@ -80,6 +80,13 @@ export function DetailView({ entity, onBack }: DetailViewProps) {
         return <ActionDetail data={displayData} />;
       case 'condition':
         return <ConditionDetail data={displayData} />;
+      case 'dm-entity':
+        return (
+          <dl className={styles.fieldList}>
+            <Field label="Summary" value={displayData.summary} />
+            <Field label="Excerpt" value={displayData.detail} />
+          </dl>
+        );
       default:
         return null;
     }

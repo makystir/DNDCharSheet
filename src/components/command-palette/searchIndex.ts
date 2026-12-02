@@ -21,7 +21,13 @@ import { DM_ACTION_PREFIX, DM_COMMANDS } from '../../logic/dm-actions';
 
 // ─── Entity Types ────────────────────────────────────────────────────────────
 
-export type EntityType = 'page' | 'action' | 'condition';
+export type EntityType = 'page' | 'action' | 'condition' | 'journal' | 'creature' | 'table';
+
+/** The entity types built from the Dungeon Master's own data (journal, tables, Library creatures). */
+export const DM_ENTITY_TYPES: readonly EntityType[] = ['journal', 'table', 'creature'];
+
+/** At most this many results of each Dungeon Master type, so one type cannot fill the list. */
+export const MAX_DM_RESULTS_PER_TYPE = 8;
 
 // ─── Display Data Interfaces ─────────────────────────────────────────────────
 
@@ -53,11 +59,24 @@ export interface ConditionDisplayData {
   endsWhen: string;
 }
 
+/** A journal entry, table or Library creature in the Dungeon Master's data; selecting it opens it. */
+export interface DmEntityDisplayData {
+  type: 'dm-entity';
+  entityType: 'journal' | 'creature' | 'table';
+  /** Journal note id, Library key, or table id. */
+  target: string;
+  /** One line shown under the name. */
+  summary: string;
+  /** A longer excerpt for the detail view. */
+  detail: string;
+}
+
 export type EntityDisplayData =
   | PageDisplayData
   | DmPageDisplayData
   | ActionDisplayData
-  | ConditionDisplayData;
+  | ConditionDisplayData
+  | DmEntityDisplayData;
 
 // ─── Searchable Entity ───────────────────────────────────────────────────────
 
@@ -223,12 +242,14 @@ export interface ResultGroup {
  * character (Spells is gated on isSpellcaster), so the character is threaded in;
  * actions and conditions are character-independent.
  */
-export function buildSearchIndex(character?: Character, dmMode = false): SearchableEntity[] {
+export function buildSearchIndex(character?: Character, dmMode = false, dmEntities: SearchableEntity[] = []): SearchableEntity[] {
   return [
     ...(dmMode ? buildDmPageEntries() : buildPageEntries(character)),
     ...(dmMode ? buildDmCommandEntries() : []),
     ...buildActionEntries(dmMode),
     ...buildConditionEntries(),
+    // Dungeon Master entries (journal, tables, creatures) only exist in the DM workspace.
+    ...(dmMode ? dmEntities : []),
   ];
 }
 
@@ -237,8 +258,31 @@ export function buildSearchIndex(character?: Character, dmMode = false): Searcha
 const GROUP_ORDER: { type: EntityType; label: string }[] = [
   { type: 'page', label: 'Pages' },
   { type: 'action', label: 'Actions' },
+  { type: 'journal', label: 'Journal' },
+  { type: 'table', label: 'My tables' },
+  { type: 'creature', label: 'Creatures' },
   { type: 'condition', label: 'Conditions' },
 ];
+
+/**
+ * A match for a Dungeon Master entry: every word of the query must appear in its name or text (plain substrings, so a
+ * word in a long journal body does not match by scattered letters). A name hit outranks a body hit.
+ */
+function dmEntityMatch(query: string, entity: SearchableEntity): { score: number; ranges: [number, number][] } | null {
+  const words = query.split(/\s+/).filter(Boolean);
+  if (words.length === 0 || !words.every((w) => entity.searchText.includes(w))) return null;
+  const name = entity.name.toLowerCase();
+  const inName = words.every((w) => name.includes(w));
+  const ranges: [number, number][] = [];
+  if (inName) {
+    for (const w of words) {
+      const at = name.indexOf(w);
+      ranges.push([at, at + w.length]);
+    }
+  }
+  const prefix = name.startsWith(words[0]) ? 20 : 0;
+  return { score: inName ? 100 + prefix : 10, ranges };
+}
 
 export function searchEntities(
   index: SearchableEntity[],
@@ -255,6 +299,11 @@ export function searchEntities(
   const scored: SearchResultEntry[] = [];
 
   for (const entity of index) {
+    if (DM_ENTITY_TYPES.includes(entity.type)) {
+      const hit = dmEntityMatch(normalizedQuery, entity);
+      if (hit) scored.push({ entity, score: hit.score, nameMatchRanges: hit.ranges });
+      continue;
+    }
     // Match against name with 2x score multiplier
     const nameMatch = fuzzyMatch(normalizedQuery, entity.name.toLowerCase());
     // Match against searchText (which already includes name + description, lowercased)
@@ -290,8 +339,19 @@ export function searchEntities(
   // Sort by score descending
   scored.sort((a, b) => b.score - a.score);
 
-  // Cap at maxResults
-  const capped = scored.slice(0, maxResults);
+  // Cap at maxResults, and each Dungeon Master type at its own limit
+  const perType = new Map<EntityType, number>();
+  const capped: SearchResultEntry[] = [];
+  for (const entry of scored) {
+    if (capped.length >= maxResults) break;
+    const t = entry.entity.type;
+    if (DM_ENTITY_TYPES.includes(t)) {
+      const n = perType.get(t) ?? 0;
+      if (n >= MAX_DM_RESULTS_PER_TYPE) continue;
+      perType.set(t, n + 1);
+    }
+    capped.push(entry);
+  }
 
   // Group by entity type in fixed order
   const groups: ResultGroup[] = [];

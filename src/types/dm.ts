@@ -386,7 +386,32 @@ export interface DmClock {
   /** Newest last, capped. */
   log: DmClockLogEntry[];
 }
+/** One line of a custom table. */
+export interface DmTableRow {
+  text: string;
+  /** Weighted tables: how many times as likely this row is (a whole number, 1 when absent). */
+  weight?: number;
+  /** Die tables: the lowest and highest roll that picks this row, typed by the DM. */
+  from?: number;
+  to?: number;
+}
+
+/**
+ * A table the Dungeon Master wrote (DMG 2024 "Random Encounters" tells DMs to make their own tables). `list` picks a
+ * row by weight; `die` rolls a die with `sides` sides and picks the row whose range holds the result.
+ */
+export interface DmTable {
+  id: string;
+  name: string;
+  mode: 'list' | 'die';
+  /** Die tables only. */
+  sides?: number;
+  rows: DmTableRow[];
+}
+
 export interface DmCampaignExt {
   rules?: DmOptionalRules;
   clock?: DmClock;
+  /** The DM's own random tables. */
+  tables?: DmTable[];
 }

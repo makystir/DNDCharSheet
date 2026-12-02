@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { DM_PAGE_INFO } from '../../logic/dm-mode';
 import { DM_COMMAND_EVENT, dmCommandById, dmCommandForKey } from '../../logic/dm-actions';
 import type { DmCommandRequest } from '../../logic/dm-actions';
+import { DM_OPEN_EVENT, publishDmSearchSource, type DmOpenDetail } from '../../logic/dm-search-source';
 import type { DmPage } from '../../logic/dm-mode';
 import type { EncounterCrGroup } from '../../logic/dm-treasure';
 import { activeCampaign } from '../../logic/dm-campaign';
@@ -85,6 +86,10 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
   const [journalNoteId, setJournalNoteId] = useState<string | undefined>(undefined);
   // A Library entry to open selected, handed over by a stat block link on the Generators page.
   const [libraryKey, setLibraryKey] = useState<string | undefined>(undefined);
+  // A custom table to open selected on the Generators page, handed over by a palette search result.
+  const [tableId, setTableId] = useState<string | undefined>(undefined);
+  // Bumped when the palette opens an entry, so a page that is already showing remounts on the new entry.
+  const [openSeq, setOpenSeq] = useState(0);
   // A search for the Prices page to start with, handed over by a shop menu item on the Generators page.
   const [pricesQuery, setPricesQuery] = useState<string | undefined>(undefined);
   // An in-session command (palette or per-page key) waiting for its page to run it. Any other navigation drops it.
@@ -97,6 +102,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       setXpSharers(undefined);
       setJournalNoteId(undefined);
       setLibraryKey(undefined);
+      setTableId(undefined);
       setPricesQuery(undefined);
       setCommand(null);
       onNavigate(target);
@@ -146,6 +152,30 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     setLibraryKey(key);
     onNavigate('library');
   };
+  // Let the command palette search this campaign's journal, tables and the Library, and open what it finds.
+  useEffect(() => {
+    publishDmSearchSource(dm.data);
+  }, [dm.data]);
+  useEffect(() => () => publishDmSearchSource(null), []);
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const { kind, id } = (e as CustomEvent<DmOpenDetail>).detail;
+      setOpenSeq((s) => s + 1);
+      if (kind === 'journal') {
+        setJournalNoteId(id);
+        onNavigate('journal');
+      } else if (kind === 'creature') {
+        setLibraryKey(id);
+        onNavigate('library');
+      } else {
+        setTableId(id);
+        onNavigate('generators');
+      }
+    };
+    window.addEventListener(DM_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(DM_OPEN_EVENT, onOpen);
+  }, [onNavigate]);
+
   // Number-key shortcuts, ignored while typing in a form field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -247,10 +277,10 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
           <PartyPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} />
         )}
         {page === 'encounter' && <EncounterPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenPartyXp={openPartyXp} onOpenTreasure={openTreasure} onOpenJournal={openJournal} command={command} onCommandHandled={clearCommand} />}
-        {page === 'library' && <LibraryPage dm={dm} onNotify={notify} onOpenEncounter={() => onNavigate('encounter')} initialKey={libraryKey} />}
-        {page === 'journal' && <JournalPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} initialNoteId={journalNoteId} command={command} onCommandHandled={clearCommand} />}
+        {page === 'library' && <LibraryPage key={openSeq} dm={dm} onNotify={notify} onOpenEncounter={() => onNavigate('encounter')} initialKey={libraryKey} onOpenJournal={openJournal} />}
+        {page === 'journal' && <JournalPage key={openSeq} dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} initialNoteId={journalNoteId} command={command} onCommandHandled={clearCommand} />}
         {page === 'generators' && (
-          <GeneratorsPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenJournal={openJournal} onOpenLibrary={openLibrary} onOpenPrices={openPrices} command={command} onCommandHandled={clearCommand} />
+          <GeneratorsPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenJournal={openJournal} onOpenLibrary={openLibrary} onOpenPrices={openPrices} command={command} onCommandHandled={clearCommand} initialTableId={tableId} tableOpenKey={openSeq} />
         )}
         {page === 'treasure' && <TreasurePage dm={dm} onNotify={notify} onOpenJournal={() => openJournal()} encounterCrs={treasureCrs} onRolled={treasureEncounterId ? () => { const eid = treasureEncounterId; const cid = activeCampaign(dm.data)?.id; if (cid) dm.update((d) => markAfterCombat(d, cid, eid, { treasureRolled: true }, Date.now())); } : undefined} />}
         {page === 'prices' && <PricesPage initialQuery={pricesQuery} onNotify={notify} />}
