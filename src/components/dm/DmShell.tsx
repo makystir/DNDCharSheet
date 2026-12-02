@@ -19,6 +19,8 @@ import { UpdateBanner } from '../shared/UpdateBanner';
 import type { OpenJournal } from './dmApi';
 import { DmBackupNudge } from './DmBackupNudge';
 import { getDmLastExportAt } from '../../storage/dm-backup';
+import { dmFileSync, isFileSyncSupported } from '../../storage/dm-file-sync';
+import { dmDataToJson } from '../../storage/dm-store';
 import { CampaignPage } from './CampaignPage';
 import { PartyPage } from './PartyPage';
 import { EncounterPage } from './EncounterPage';
@@ -118,6 +120,13 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     [onNavigate],
   );
   const clearCommand = useCallback(() => setCommand(null), []);
+  // Optional file sync (File System Access API, Chromium only): find a chosen file once, then write after changes.
+  useEffect(() => {
+    if (isFileSyncSupported()) void dmFileSync().init();
+  }, []);
+  useEffect(() => {
+    if (isFileSyncSupported()) dmFileSync().dataChanged(() => dmDataToJson(dm.data));
+  }, [dm.data]);
   const pageRef = useRef(page);
   useEffect(() => {
     pageRef.current = page;

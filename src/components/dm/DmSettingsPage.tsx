@@ -20,6 +20,8 @@ import { Card } from '../shared/Card';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { FileSyncCard } from './FileSyncCard';
+import { dmFileSync, isFileSyncSupported } from '../../storage/dm-file-sync';
 import styles from './dm.module.css';
 
 interface DmSettingsPageProps {
@@ -36,6 +38,8 @@ interface DmSettingsPageProps {
 export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, onExported }: DmSettingsPageProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<DmData | null>(null);
+  // True while the pending import came from the synced file (its version is then taken as seen).
+  const [pendingFromFile, setPendingFromFile] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState(listSnapshots);
   const [restoring, setRestoring] = useState<number | null>(null);
@@ -67,6 +71,8 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
     }
     void takeSnapshot(dm.data, 'Before import', Date.now()).then(() => setSnapshots(listSnapshots()));
     dm.replace(incoming);
+    if (pendingFromFile) void dmFileSync().acceptFileVersion();
+    setPendingFromFile(false);
     setPending(null);
     onNotify(hasData ? 'Dungeon Master data imported. Your previous data was downloaded as a backup.' : 'Dungeon Master data imported.');
   };
@@ -79,6 +85,18 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
       setError(parsed.error);
       return;
     }
+    setPendingFromFile(false);
+    setPending(parsed.data);
+  };
+
+  const onSyncedFile = (text: string) => {
+    setError(null);
+    const parsed = parseDmData(text);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
+    setPendingFromFile(true);
     setPending(parsed.data);
   };
 
@@ -240,6 +258,8 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
         </div>
       </Card>
 
+      {isFileSyncSupported() && <FileSyncCard dm={dm} onNotify={onNotify} onLoad={onSyncedFile} />}
+
       {restoring !== null && (
         <ConfirmDialog
           title="Restore snapshot"
@@ -267,7 +287,10 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
           title="Replace Dungeon Master data"
           message={`Replace everything saved here with the file? It holds ${pending.campaigns.length} ${pending.campaigns.length === 1 ? 'campaign' : 'campaigns'}. A backup file of your current campaigns is downloaded first.`}
           confirmLabel="Replace"
-          onCancel={() => setPending(null)}
+          onCancel={() => {
+            setPending(null);
+            setPendingFromFile(false);
+          }}
           onConfirm={() => {
             replaceWithImport(pending);
           }}
