@@ -37,12 +37,14 @@ interface BastionTurnProps {
   orders: DmBastionOrderEntry[];
   /** True when the Maintain order is issued to the whole Bastion. */
   maintain: boolean;
+  /** Called after a turn is recorded, so the card can clear its chosen orders. */
+  onRecorded?: () => void;
 }
 /**
  * The turn panel of one Bastion (DMG 2024 ch. 8, "Bastion Turns", "Orders", "Bastion Events"): rolls the 1d100 event
  * when the Maintain order is issued, shows the printed event text and the dice it calls for, then records the turn.
  */
-export function BastionTurn({ dm, campaignId, bastion, onNotify, orders, maintain }: BastionTurnProps) {
+export function BastionTurn({ dm, campaignId, bastion, onNotify, orders, maintain, onRecorded }: BastionTurnProps) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [armoryStocked, setArmoryStocked] = useState(false);
   const [walled, setWalled] = useState(false);
@@ -121,6 +123,7 @@ export function BastionTurn({ dm, campaignId, bastion, onNotify, orders, maintai
       }),
     );
     setPending(null);
+    onRecorded?.();
     onNotify(`Bastion turn recorded for ${bastion.name}.`);
   };
   const lastEntry = bastion.log.at(-1);

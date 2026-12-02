@@ -20,7 +20,35 @@ import { SectionHeader } from '../shared/SectionHeader';
 import { Toast } from '../shared/Toast';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { BastionTurn } from './BastionTurn';
+import { BASTION_ORDERS, orderById } from '../../data/dmg-bastions/orders';
+import {
+  BASIC_FACILITIES,
+  FACILITY_SPACE,
+  SPECIAL_FACILITIES,
+  SPECIAL_FACILITIES_TABLE_PAGE,
+  specialFacilityById,
+} from '../../data/dmg-bastions/facilities';
+import type { FacilitySpace } from '../../data/dmg-bastions/facilities';
+import {
+  addBasicFacilityCost,
+  basicFacility,
+  facilityFromCatalog,
+  levelAllows,
+  ordersForFacility,
+  specialFacilityCount,
+} from '../../logic/dm-bastion-facilities';
+import type { DmBastionOrderEntry } from '../../types/dm';
 import styles from './dm.module.css';
+/** What the book prints about a special facility, shown before it is added. The description text is in the book. */
+function CatalogDetail({ id }: { id: string }) {
+  const f = specialFacilityById(id);
+  if (!f) return null;
+  return (
+    <p className={styles.muted} data-testid="catalog-detail">
+      {`${f.name}: level ${f.level}. Prerequisite: ${f.prerequisite ?? 'None'}${f.orderPrerequisites ? ' (certain orders have additional prerequisites)' : ''}. Space: ${FACILITY_SPACE[f.space].label}. Hirelings: ${f.hirelings}. Order: ${orderById(f.order)?.name ?? f.order}. Read its description on DMG 2024 p.${f.page}; the table is on p.${SPECIAL_FACILITIES_TABLE_PAGE}.`}
+    </p>
+  );
+}
 interface BastionCardProps {
   dm: DmApi;
   campaign: DmCampaign;
@@ -34,12 +62,29 @@ export function BastionCard({ dm, campaign, bastion, onNotify, onRemoved }: Bast
   const undoToast = useUndoToast();
   const [facilityName, setFacilityName] = useState('');
   const [facilityKind, setFacilityKind] = useState<'basic' | 'special'>('special');
-  const clock = clockOf(campaign);
+  const [catalogId, setCatalogId] = useState('');
+  const [basicName, setBasicName] = useState<(typeof BASIC_FACILITIES)[number]>('Bedroom');
+  const [basicSpace, setBasicSpace] = useState<FacilitySpace>('cramped');
+  const [mode, setMode] = useState<'maintain' | 'orders'>('maintain');
+  // The order chosen for each special facility on the turn being prepared (facility id -> order id).
+  const [chosen, setChosen] = useState<Record<string, string>>({});  const clock = clockOf(campaign);
+  const basic = bastion.facilities.filter((f) => f.kind === 'basic');
+  const special = bastion.facilities.filter((f) => f.kind === 'special');
   const patch = (p: Parameters<typeof updateBastion>[3]) => dm.update((d) => updateBastion(d, campaign.id, bastion.id, p, clockNow()));
   const index = (campaign.ext?.bastions ?? []).findIndex((b) => b.id === bastion.id);
   const remove = () => {
     dm.update((d) => removeBastion(d, campaign.id, bastion.id, clockNow()));
     onRemoved(bastion, index);
+  };
+  const addCatalogFacility = () => {
+    const record = facilityFromCatalog(catalogId, crypto.randomUUID());
+    if (!record) return;
+    dm.update((d) => addBastionFacility(d, campaign.id, bastion.id, record, clockNow()));
+    setCatalogId('');
+  };
+  const addBasic = () => {
+    const record = basicFacility(basicName, basicSpace, crypto.randomUUID());
+    dm.update((d) => addBastionFacility(d, campaign.id, bastion.id, record, clockNow()));
   };
   const addFacility = () => {
     const name = facilityName.trim();
@@ -67,8 +112,11 @@ export function BastionCard({ dm, campaign, bastion, onNotify, onRemoved }: Bast
           ],
         };
   const party = campaign.party;
-  const basic = bastion.facilities.filter((f) => f.kind === 'basic');
-  const special = bastion.facilities.filter((f) => f.kind === 'special');
+  const count = specialFacilityCount(bastion);
+  const orders: DmBastionOrderEntry[] = special.flatMap((f) => {
+    const order = chosen[f.id];
+    return order && ordersForFacility(f).includes(order as never) ? [{ facilityName: f.name, order }] : [];
+  });
   const facilityItem = (f: DmBastion['facilities'][number]) => (
     <li key={f.id} className={styles.row} data-testid="bastion-facility">
       <span className={styles.statLabel}>{f.name}</span>
@@ -180,7 +228,13 @@ export function BastionCard({ dm, campaign, bastion, onNotify, onRemoved }: Bast
           )}
         </div>
         <h3 className={styles.fieldLabel}>Facilities</h3>
-        {bastion.facilities.length === 0 ? (
+        <p className={styles.muted}>
+          Special facilities:{' '}
+          <CalculatedValue label="Special facilities allowed at this level" breakdown={count.allowed}>
+            {count.used} of {count.allowed.total}
+          </CalculatedValue>{' '}
+          (DMG 2024 p.335). A Bastion starts with two free basic facilities, one Cramped and one Roomy.
+        </p>        {bastion.facilities.length === 0 ? (
           <p className={styles.muted}>No facilities yet.</p>
         ) : (
           <>
@@ -234,9 +288,112 @@ export function BastionCard({ dm, campaign, bastion, onNotify, onRemoved }: Bast
             Add facility
           </button>
         </div>
+        <div className={styles.row}>
+          <label className={`${styles.field} ${styles.fieldLg}`}>
+            <span className={styles.fieldLabel}>Special facility from the book</span>
+            <select
+              className={styles.input}
+              value={catalogId}
+              aria-label={`${bastion.name} special facility to add`}
+              onChange={(e) => setCatalogId(e.target.value)}
+            >
+              <option value="">Choose a facility</option>
+              {SPECIAL_FACILITIES.map((f) => (
+                <option key={f.id} value={f.id} disabled={!levelAllows(f, bastion.level)}>
+                  {`${f.name} (level ${f.level}, ${FACILITY_SPACE[f.space].label}, ${f.order})`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className={styles.btn} disabled={catalogId === '' || bastion.facilities.length >= MAX_BASTION_FACILITIES} onClick={addCatalogFacility}>
+            Add special facility
+          </button>
+        </div>
+        {catalogId !== '' && <CatalogDetail id={catalogId} />}
+        <div className={styles.row}>
+          <label className={`${styles.field} ${styles.fieldSm}`}>
+            <span className={styles.fieldLabel}>Basic facility</span>
+            <select
+              className={styles.input}
+              value={basicName}
+              aria-label={`${bastion.name} basic facility to add`}
+              onChange={(e) => setBasicName(e.target.value as (typeof BASIC_FACILITIES)[number])}
+            >
+              {BASIC_FACILITIES.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={`${styles.field} ${styles.fieldSm}`}>
+            <span className={styles.fieldLabel}>Space</span>
+            <select className={styles.input} value={basicSpace} aria-label={`${bastion.name} basic facility space`} onChange={(e) => setBasicSpace(e.target.value as FacilitySpace)}>
+              {(Object.keys(FACILITY_SPACE) as FacilitySpace[]).map((s) => (
+                <option key={s} value={s}>
+                  {`${FACILITY_SPACE[s].label} (${FACILITY_SPACE[s].squares} squares)`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className={styles.btn} disabled={bastion.facilities.length >= MAX_BASTION_FACILITIES} onClick={addBasic}>
+            Add basic facility
+          </button>
+          <span className={styles.muted}>{`Adding later costs ${addBasicFacilityCost(basicSpace).gp.toLocaleString('en-US')} GP and ${addBasicFacilityCost(basicSpace).days} days (DMG 2024 p.335).`}</span>
+        </div>
         <h3 className={styles.fieldLabel}>Bastion turn</h3>
-        <BastionTurn dm={dm} campaignId={campaign.id} bastion={bastion} onNotify={onNotify} orders={[]} maintain />
-        {bastion.log.length > 0 && (
+        <div className={styles.row} role="radiogroup" aria-label={`${bastion.name} turn type`}>
+          <label className={styles.row}>
+            <input type="radio" name={`mode-${bastion.id}`} checked={mode === 'maintain'} onChange={() => setMode('maintain')} />
+            Maintain order (whole Bastion, rolls an event)
+          </label>
+          <label className={styles.row}>
+            <input type="radio" name={`mode-${bastion.id}`} checked={mode === 'orders'} onChange={() => setMode('orders')} />
+            Orders to special facilities
+          </label>
+        </div>
+        {mode === 'orders' && (
+          <div className={styles.stack}>
+            {special.length === 0 && <p className={styles.muted}>Add a special facility to give it an order.</p>}
+            {special.map((f) => (
+              <label key={f.id} className={`${styles.field} ${styles.fieldMd}`}>
+                <span className={styles.fieldLabel}>{f.name}</span>
+                <select
+                  className={styles.input}
+                  value={chosen[f.id] ?? ''}
+                  aria-label={`${f.name} order`}
+                  onChange={(e) => setChosen((cur) => ({ ...cur, [f.id]: e.target.value }))}
+                >
+                  <option value="">No order</option>
+                  {ordersForFacility(f).map((o) => (
+                    <option key={o} value={o}>
+                      {orderById(o)?.name ?? o}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <details>
+              <summary>What the orders do (DMG 2024 p.336)</summary>
+              <ul className={styles.stack}>
+                {BASTION_ORDERS.map((o) => (
+                  <li key={o.id}>
+                    <strong>{o.name}.</strong> {o.text}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        )}
+        <BastionTurn
+          dm={dm}
+          campaignId={campaign.id}
+          bastion={bastion}
+          onNotify={onNotify}
+          orders={orders}
+          maintain={mode === 'maintain'}
+          onRecorded={() => setChosen({})}
+        />        {bastion.log.length > 0 && (
           <>
             <h3 className={styles.fieldLabel}>Turn log</h3>
             <ul className={styles.logList} aria-label={`${bastion.name} turn log`}>

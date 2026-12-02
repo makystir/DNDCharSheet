@@ -83,6 +83,13 @@ export function markBastionTurn(data: DmData, campaignId: string, now: number): 
   return withClock(data, campaignId, now, (clock) => ({ ...clock, lastBastionTurnDay: clock.day }));
 }
 
+/**
+ * Let a Bastion turn's worth of time pass: move the clock forward 7 days (DMG 2024 ch. 8, "Frequency of Bastion Turns")
+ * and record the new day as the day of the Bastion turn, so the countdown starts again.
+ */
+export function advanceBastionTurn(data: DmData, campaignId: string, now: number): DmData {
+  return markBastionTurn(advanceClock(data, campaignId, BASTION_TURN_DAYS * MINUTES_PER_DAY, '+7 days (Bastion turn)', now), campaignId, now);
+}
 /** Days until the next Bastion turn (0 or less = due), or null when no turn has been recorded yet. */
 export function bastionCountdown(clock: DmClock): Breakdown | null {
   if (clock.lastBastionTurnDay === null) return null;

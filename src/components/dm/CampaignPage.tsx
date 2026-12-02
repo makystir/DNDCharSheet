@@ -28,6 +28,7 @@ import {
   formatDayLabel,
   formatTimeOfDay,
   markBastionTurn,
+  advanceBastionTurn,
   setCalendar,
   timeBreakdown,
   undoLastAdvance,
@@ -378,6 +379,13 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
                   onClick={() => dm.update((d) => markBastionTurn(d, campaign.id, Date.now()))}
                 >
                   Bastion turn taken today
+                </button>
+                <button
+                  type="button"
+                  className={styles.btn}
+                  onClick={() => dm.update((d) => advanceBastionTurn(d, campaign.id, Date.now()))}
+                >
+                  Advance 7 days for a Bastion turn
                 </button>
               </div>
             )}

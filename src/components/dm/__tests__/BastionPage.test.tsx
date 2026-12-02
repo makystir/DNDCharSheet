@@ -62,6 +62,46 @@ describe('Bastions page (optional rule)', () => {
     expect(bastion?.log[0]).toMatchObject({ maintain: true, day: 0, event: { roll: 1, name: 'All Is Well' } });
     expect(bastion?.lastTurnDay).toBe(0);
   });
+  it('adds a special facility from the book and shows its printed details and the allowance tooltip text', () => {
+    seed((d) => addBastion(on(d), 'c', { id: 'b1', name: 'Keep', ownerName: 'Aria', now: 3 }));
+    render(<Routed initial="bastion" />);
+    fireEvent.change(screen.getByLabelText('Keep special facility to add'), { target: { value: 'pub' } });
+    expect(screen.getByTestId('catalog-detail')).toHaveTextContent('Space: Roomy. Hirelings: 1. Order: Research.');
+    // The Pub is level 13, so a level 5 owner cannot choose it.
+    expect(screen.getByRole('option', { name: /Pub \(level 13/ })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Keep special facility to add'), { target: { value: 'library' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add special facility' }));
+    expect(stored().campaigns[0].ext?.bastions?.[0].facilities[0]).toMatchObject({ name: 'Library', catalogId: 'library', kind: 'special', space: 'roomy' });
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+  });
+  it('adds a basic facility', () => {
+    seed((d) => addBastion(on(d), 'c', { id: 'b1', name: 'Keep', ownerName: 'Aria', now: 3 }));
+    render(<Routed initial="bastion" />);
+    fireEvent.change(screen.getByLabelText('Keep basic facility to add'), { target: { value: 'Kitchen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add basic facility' }));
+    expect(stored().campaigns[0].ext?.bastions?.[0].facilities[0]).toMatchObject({ name: 'Kitchen', kind: 'basic', space: 'cramped' });
+  });
+  it('records a turn of orders to a facility', () => {
+    seed((d) => addBastion(on(d), 'c', { id: 'b1', name: 'Keep', ownerName: 'Aria', now: 3 }));
+    render(<Routed initial="bastion" />);
+    fireEvent.change(screen.getByLabelText('Keep special facility to add'), { target: { value: 'smithy' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add special facility' }));
+    fireEvent.click(screen.getByLabelText('Orders to special facilities'));
+    expect(screen.getByRole('button', { name: 'Record this turn' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Smithy order'), { target: { value: 'craft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record this turn' }));
+    const log = stored().campaigns[0].ext?.bastions?.[0].log ?? [];
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ maintain: false, orders: [{ facilityName: 'Smithy', order: 'craft' }] });
+    expect(log[0]).not.toHaveProperty('event');
+  });
+  it('advances the clock 7 days for a Bastion turn and restarts the countdown', () => {
+    seed((d) => addBastion(on(d), 'c', { id: 'b1', name: 'Keep', ownerName: 'Aria', now: 3 }));
+    render(<Routed initial="bastion" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Advance 7 days for a Bastion turn' }));
+    expect(stored().campaigns[0].ext?.clock).toMatchObject({ day: 7, lastBastionTurnDay: 7 });
+    expect(within(screen.getByTestId('bastion-clock')).getByText(/Next Bastion turn in/)).toBeInTheDocument();
+  });
   it('removes a Bastion with an Undo', () => {
     seed((d) => addBastion(on(d), 'c', { id: 'b1', name: 'Keep', ownerName: 'Aria', now: 3 }));
     render(<Routed initial="bastion" />);

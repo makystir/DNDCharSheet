@@ -4,6 +4,8 @@ import { MAX_BASTIONS, addBastion, bastionsOf, restoreBastion } from '../../logi
 import { clockNow } from '../../logic/dm-mode';
 import { rulesOf } from '../../logic/dm-rules';
 import { FALL_OF_A_BASTION } from '../../data/dmg-bastions/events';
+import { advanceBastionTurn, bastionCountdown, clockOf, formatDayLabel } from '../../logic/dm-clock';
+import { CalculatedValue } from '../shared/CalculatedValue';
 import { useUndoToast } from '../../hooks/useUndoToast';
 import { Card } from '../shared/Card';
 import { Toast } from '../shared/Toast';
@@ -48,6 +50,8 @@ export function BastionPage({ dm, onNotify, onOpenCampaign }: BastionPageProps) 
     );
   }
   const list = bastionsOf(campaign);
+  const clock = clockOf(campaign);
+  const countdown = bastionCountdown(clock);
   const add = () => {
     const bastionName = name.trim();
     if (bastionName === '') return;
@@ -75,6 +79,24 @@ export function BastionPage({ dm, onNotify, onOpenCampaign }: BastionPageProps) 
         A Bastion belongs to a player character who has reached level 5. By default a Bastion turn occurs every 7 days of in-game
         time (DMG 2024 pp.333-334). Bastion events happen when a Bastion is under the Maintain order.
       </p>
+      <Card>
+        <div className={styles.row} data-testid="bastion-clock">
+          <span>{formatDayLabel(clock.day)}.</span>
+          {countdown ? (
+            <span>
+              Next Bastion turn in{' '}
+              <CalculatedValue label="Days until the next Bastion turn" breakdown={countdown}>
+                {countdown.total <= 0 ? 'now (due)' : `${countdown.total} ${countdown.total === 1 ? 'day' : 'days'}`}
+              </CalculatedValue>
+            </span>
+          ) : (
+            <span className={styles.muted}>No Bastion turn recorded yet.</span>
+          )}
+          <button type="button" className={styles.btn} onClick={() => dm.update((d) => advanceBastionTurn(d, campaign.id, clockNow()))}>
+            Advance 7 days for a Bastion turn
+          </button>
+        </div>
+      </Card>
       <Card>
         <div className={styles.row}>
           <label className={`${styles.field} ${styles.fieldMd}`}>
