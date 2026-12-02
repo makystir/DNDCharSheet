@@ -3,6 +3,7 @@ import type { DmData, DmNote } from '../../types/dm';
 import { createCampaign, emptyDmData } from '../dm-campaign';
 import {
   MAX_NOTES,
+  NOTE_TEMPLATES,
   SESSION_TEMPLATE,
   backlinks,
   deleteNote,
@@ -125,7 +126,7 @@ describe('creating entries', () => {
 
   it('gives other kinds a plain starting title and no number', () => {
     const e = newNote([], { id: 'x', kind: 'npc', now: 1 });
-    expect(e).toMatchObject({ title: 'New NPC', sessionNumber: null, body: '' });
+    expect(e).toMatchObject({ title: 'New NPC', sessionNumber: null, body: NOTE_TEMPLATES.npc });
   });
 
   it('keeps titles unique, because links go by title', () => {

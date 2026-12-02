@@ -15,11 +15,13 @@ import {
   discardUntouched,
   newNote,
   noteById,
+  openThreads,
   patchNote,
   restoreNote,
   retitleNote,
   saveNote,
   searchJournal,
+  toggleChecklistLine,
   MAX_NOTES,
   type NotePatch,
 } from '../../logic/dm-journal';
@@ -32,6 +34,7 @@ import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { Toast } from '../shared/Toast';
+import { CalculatedValue } from '../shared/CalculatedValue';
 import { useUndoToast } from '../../hooks/useUndoToast';
 import { withoutStatBlockLine } from '../../logic/npc-stat-blocks';
 import { NoteEditor, NoteView } from './JournalNote';
@@ -96,6 +99,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
     [],
   );
   const journal = useMemo(() => campaign?.journal ?? [], [campaign]);
+  const threads = useMemo(() => openThreads(journal), [journal]);
   // The time the list's "edited" text counts from; it moves on when the journal changes.
   const listedAt = useMemo(() => (journal ? clockNow() : 0), [journal]);
   const hits = useMemo(
@@ -253,6 +257,23 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
               </label>
             )}
           </div>
+          <p className={jr.threads} data-testid="open-threads">
+            Open threads:{' '}
+            <CalculatedValue
+              label="Open threads"
+              breakdown={{
+                total: threads.openQuests + threads.uncheckedItems,
+                components: [
+                  { label: 'Open quests', value: threads.openQuests },
+                  { label: 'Unchecked items in open quests and sessions', value: threads.uncheckedItems },
+                ],
+              }}
+            >
+              {threads.openQuests + threads.uncheckedItems}
+            </CalculatedValue>{' '}
+            ({threads.openQuests} open {threads.openQuests === 1 ? 'quest' : 'quests'}, {threads.uncheckedItems} unchecked{' '}
+            {threads.uncheckedItems === 1 ? 'item' : 'items'})
+          </p>
         </div>
       </Card>
 
@@ -320,6 +341,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
               onDelete={() => setDeleting(selected)}
               onStatus={(s) => patch(selected.id, { status: s })}
               onStatBlock={(key) => patch(selected.id, { statBlockKey: key, body: withoutStatBlockLine(selected.body) })}
+              onToggleCheck={(line) => patch(selected.id, { body: toggleChecklistLine(selected.body, line) })}
             />
           )}
         </Card>

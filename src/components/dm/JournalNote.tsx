@@ -9,6 +9,7 @@ import {
   STATUS_LABELS,
   backlinks,
   parseBody,
+  parseChecklist,
   resolveLink,
 } from '../../logic/dm-journal';
 import styles from './dm.module.css';
@@ -25,11 +26,14 @@ interface NoteViewProps {
   onStatus: (status: DmQuestStatus) => void;
   /** NPC entries: store a Library stat block key ('' removes it). */
   onStatBlock?: (key: string) => void;
+  /** Tick or untick the checklist line (zero-based line number in the body). */
+  onToggleCheck?: (line: number) => void;
 }
 
 /** One entry, read-only, with its `[[links]]` as buttons and the entries that link back to it. */
-export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDelete, onStatus, onStatBlock }: NoteViewProps) {
-  const segments = parseBody(note.body);
+export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDelete, onStatus, onStatBlock, onToggleCheck }: NoteViewProps) {
+  const checklist = new Map(parseChecklist(note.body).map((c) => [c.line, c]));
+  const bodyLines = note.body.split('\n');
   const back = backlinks(journal, note);
   return (
     <article className={jr.note} aria-label={`${note.title} entry`}>
@@ -68,26 +72,43 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
         {note.body.trim() === '' ? (
           <span className={styles.muted}>Nothing written yet. Press Edit to add to it. Write [[Another entry]] to link to it.</span>
         ) : (
-          segments.map((s, i) => {
-            if (s.type === 'text') return <span key={i}>{s.text}</span>;
-            const target = resolveLink(journal, s.title);
-            return target ? (
-              <button key={i} type="button" className={jr.link} onClick={() => onOpen(target.id)} aria-label={`Open ${target.title}`}>
-                {s.title}
-              </button>
-            ) : (
-              <button
-                key={i}
-                type="button"
-                className={jr.linkMissing}
-                onClick={() => onCreateLinked(s.title)}
-                aria-label={`Create ${s.title}`}
-                title="No entry has this title yet. Press to create it."
-              >
-                {s.title} (new)
-              </button>
-            );
-          })
+          bodyLines.map((lineText, li) => {
+            const item = checklist.get(li);
+            const text = item ? item.text : lineText;
+            const parts = parseBody(text).map((s, i) => {
+              if (s.type === 'text') return <span key={i}>{s.text}</span>;
+              const target = resolveLink(journal, s.title);
+              return target ? (
+                <button key={i} type="button" className={jr.link} onClick={() => onOpen(target.id)} aria-label={`Open ${target.title}`}>
+                  {s.title}
+                </button>
+              ) : (
+                <button
+                  key={i}
+                  type="button"
+                  className={jr.linkMissing}
+                  onClick={() => onCreateLinked(s.title)}
+                  aria-label={`Create ${s.title}`}
+                  title="No entry has this title yet. Press to create it."
+                >
+                  {s.title} (new)
+                </button>
+              );
+            });
+            if (item) {
+              return (
+                <label key={li} className={jr.checkRow}>
+                  <input type="checkbox" checked={item.checked} onChange={() => onToggleCheck?.(li)} disabled={!onToggleCheck} />
+                  <span className={item.checked ? jr.checkDone : undefined}>{item.text.trim() === '' ? '(empty item)' : parts}</span>
+                </label>
+              );
+            }
+            return (
+              <span key={li}>
+                {parts}
+                {li < bodyLines.length - 1 ? '\n' : ''}
+              </span>
+            );          })
         )}
       </div>
 

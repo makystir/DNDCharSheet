@@ -35,6 +35,64 @@ export const MAX_BODY = 50000;
 
 /** A starting outline for a new session entry. The DM can change or delete it. */
 export const SESSION_TEMPLATE = 'Recap:\n\nWhat happened:\n\nLoose ends:\n\nNext time:\n';
+/**
+ * Starting outlines for new entries, by kind. The DM can change or delete them. The NPC outline names the three
+ * attitudes of DMG 2024 "Attitude" (Friendly, Indifferent, Hostile); "Secret" is only a heading to write under.
+ * Sessions use `SESSION_TEMPLATE`; the plain note starts empty.
+ */
+export const NOTE_TEMPLATES: Record<DmNoteKind, string> = {
+  session: SESSION_TEMPLATE,
+  npc: 'Appearance:\n\nWants:\n\nSecret:\n\nAttitude (Friendly, Indifferent or Hostile):\n\nNotes:\n',
+  location: 'Description:\n\nWho is here:\n\nHooks and secrets:\n\nNotes:\n',
+  quest: 'Goal:\n\nObjectives:\n- [ ] \n\nReward:\n\nNotes:\n',
+  note: '',
+};
+
+// -------------------------------------------------------------- checklists
+const CHECK_LINE = /^(\s*[-*] )\[( |x|X)\]( ?)(.*)$/;
+
+export interface ChecklistLine {
+  /** Zero-based line number in the body. */
+  line: number;
+  checked: boolean;
+  text: string;
+}
+
+/** The `- [ ]` and `- [x]` lines of a body, in order. */
+export function parseChecklist(body: string): ChecklistLine[] {
+  const out: ChecklistLine[] = [];
+  body.split('\n').forEach((l, line) => {
+    const m = CHECK_LINE.exec(l);
+    if (m) out.push({ line, checked: m[2] !== ' ', text: m[4] });
+  });
+  return out;
+}
+
+/** Tick or untick one checklist line. A line that is not a checklist line leaves the body unchanged. */
+export function toggleChecklistLine(body: string, line: number): string {
+  const lines = body.split('\n');
+  const m = CHECK_LINE.exec(lines[line] ?? '');
+  if (!m) return body;
+  lines[line] = `${m[1]}[${m[2] === ' ' ? 'x' : ' '}]${m[3]}${m[4]}`;
+  return lines.join('\n');
+}
+
+export interface OpenThreads {
+  openQuests: number;
+  /** Unticked checklist lines in open quests and sessions (empty lines do not count). */
+  uncheckedItems: number;
+}
+
+/** Open quests and unticked checklist items, for the journal's "Open threads" line. */
+export function openThreads(journal: readonly DmNote[]): OpenThreads {
+  const quests = journal.filter((n) => n.kind === 'quest' && n.status === 'open');
+  const counted = journal.filter((n) => (n.kind === 'quest' && n.status === 'open') || n.kind === 'session');
+  const uncheckedItems = counted.reduce(
+    (sum, n) => sum + parseChecklist(n.body).filter((c) => !c.checked && c.text.trim() !== '').length,
+    0,
+  );
+  return { openQuests: quests.length, uncheckedItems };
+}
 
 // ------------------------------------------------------------------- links
 
@@ -155,7 +213,7 @@ export function newNote(journal: DmNote[], input: { id: string; kind: DmNoteKind
     id: input.id,
     kind: input.kind,
     title: uniqueTitle(journal, input.title ?? fallback),
-    body: isSession ? SESSION_TEMPLATE : '',
+    body: NOTE_TEMPLATES[input.kind],
     status: 'open',
     sessionNumber: number,
     createdAt: input.now,
