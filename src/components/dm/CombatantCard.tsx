@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import type { DmCombatCondition, DmCombatant, DmEncounter } from '../../types/dm';
+import type { DmCombatCondition, DmCombatant, DmEncounter, DmMonsterEntry } from '../../types/dm';
 import { CONDITIONS, getCondition } from '../../data/conditions';
 import { DAMAGE_TYPES } from '../../data/damage-types';
 import {
@@ -13,6 +13,7 @@ import {
   giveTempHp,
   healCombatant,
   isDown,
+  isBloodied,
   isOut,
   moveCombatant,
   parseDamageTypes,
@@ -25,6 +26,7 @@ import {
   setConcentration,
   setInitiative,
   setLegendaryInLair,
+  setReactionUsed,
   stabilizeCombatant,
   updateCombatant,
 } from '../../logic/dm-encounter';
@@ -34,6 +36,7 @@ import { resolveConditionTooltip } from '../../logic/tooltip-content';
 import { Card } from '../shared/Card';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { CombatantStatus, CombatantTrackingControls } from './CombatantStatus';
 import styles from './dm.module.css';
 import enc from './encounter.module.css';
 
@@ -51,6 +54,8 @@ interface CombatantCardProps {
   onToggleStatBlock?: () => void;
   /** Open the journal note of the generated NPC this combatant came from. Absent when it has none or the note is gone. */
   onOpenNpcNotes?: () => void;
+  /** Lair actions from the creature's stat block (monsters that have them). */
+  lairActions?: readonly DmMonsterEntry[];
 }
 
 /** Why a concentration DC is what it is (PHB 2024 "Concentration"). */
@@ -79,6 +84,7 @@ export function CombatantCard({
   statBlockOpen = false,
   onToggleStatBlock,
   onOpenNpcNotes,
+  lairActions,
 }: CombatantCardProps) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
@@ -220,6 +226,11 @@ export function CombatantCard({
           {isActive && <span className={enc.turnTag}>Turn</span>}
           {out && <span className={enc.outTag}>{c.kind === 'pc' ? 'Dead' : 'Defeated'}</span>}
           {down && !out && <span className={enc.outTag}>{c.hp.stable ? 'Stable' : '0 HP'}</span>}
+          {isBloodied(c) && !out && (
+            <span className={enc.bloodiedTag} title="Half its Hit Points or fewer. No game effect on its own (PHB 2024, Hit Points)." data-testid="bloodied-badge">
+              Bloodied
+            </span>
+          )}
         </div>
 
         <div className={enc.vitals}>
@@ -349,6 +360,10 @@ export function CombatantCard({
           </div>
         )}
 
+        {!out && (
+          <CombatantStatus encounter={encounter} combatant={c} isActive={isActive} lairActions={lairActions} onCommit={onCommit} onNotify={onNotify} />
+        )}
+
         {!ended && !out && (
           <div className={enc.quick}>
             {!setup && (
@@ -377,6 +392,17 @@ export function CombatantCard({
               </>
             )}
             <span className={enc.spacer} />
+            {!setup && (
+              <button
+                type="button"
+                className={styles.btn}
+                aria-pressed={c.reactionUsed === true}
+                aria-label={`Reaction used for ${c.name}`}
+                onClick={() => onCommit(setReactionUsed(encounter, c.id, c.reactionUsed !== true))}
+              >
+                Reaction
+              </button>
+            )}
             {c.kind === 'monster' && (
               <button type="button" className={styles.btn} onClick={duplicate} aria-label={`Duplicate ${c.name}`}>
                 Duplicate
@@ -584,6 +610,8 @@ export function CombatantCard({
                 />
               </div>
             </div>
+
+            <CombatantTrackingControls encounter={encounter} combatant={c} onCommit={onCommit} />
 
             <div className={enc.group}>
               <span className={enc.groupTitle}>Details</span>

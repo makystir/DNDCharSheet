@@ -28,6 +28,7 @@ import {
   ownSnapshot,
 } from './dm-encounter';
 
+import { abilitiesFromEntries } from './dm-abilities';
 export { monsterManualKey };
 
 export const ABILITY_KEYS: readonly Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -608,6 +609,9 @@ export function combatantFromLibrary(m: LibraryMonster, id: string): DmCombatant
   base.sourceLabel = `${m.name} (custom)`;
   base.libraryKey = m.key;
   if (m.legendaryUses > 0) base.legendary = { max: m.legendaryUses, used: 0 };
+  // MM 2024 "Limited Usage": a custom monster marks X/Day and Recharge parts in the entry name, e.g. "Fire Breath (Recharge 5-6)".
+  const limited = abilitiesFromEntries([...m.traits, ...m.actions, ...m.bonusActions, ...m.reactions]);
+  if (limited.length > 0) base.abilities = limited;
   return base;
 }
 

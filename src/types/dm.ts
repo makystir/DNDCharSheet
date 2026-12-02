@@ -149,9 +149,75 @@ export interface DmCombatant {
   libraryKey?: string;
   /** Journal note (a generated NPC) this combatant was made from. A link for navigation only; absent in older saves. */
   npcNoteId?: string;
+  /** In its lair, for a creature without an in-lair legendary count (the legendary toggle is `legendaryLair.active`). Absent = not in lair. */
+  inLair?: boolean;
+  /** Limited-use abilities (Legendary Resistance, X/Day, Recharge) copied from the stat block when the combatant was added. Absent in older saves. */
+  abilities?: DmCombatAbility[];
+  /** Timed or open-ended effects the DM tracks as reminders (not rules). Absent in older saves. */
+  effects?: DmCombatEffect[];
+  /** Reaction used since the start of this combatant's last turn (PHB 2024 "Reactions"). Absent = not used. */
+  reactionUsed?: boolean;
+  /** Ongoing damage or effect text shown as a reminder when this combatant's turn starts. Never applied. */
+  ongoing?: string;
+  /** Id of the combatant this one acts right after in the order (a summon's controller). Bookkeeping only. */
+  actsAfterId?: string;
+  /** Lair action positions (index in the stat block's lair action list) ticked as used this round. Cleared at each new round. */
+  lairUsed?: number[];
   /** Monster only: make Death Saving Throws at 0 HP instead of dying outright. */
   diesLikeCharacter: boolean;
   notes: string;
+}
+
+/** One limited-use part of a stat block (MM 2024 "Limited Usage"). */
+export interface DmCombatAbility {
+  id: string;
+  name: string;
+  /** `uses`: X/Day style count. `recharge`: Recharge X-Y. */
+  kind: 'uses' | 'recharge';
+  /** Uses only: how many times between Long Rests. */
+  max: number;
+  /** Uses only: how many have been spent. */
+  used: number;
+  /** Uses only: the count while in the lair, when the stat block prints one ("3/Day, or 4/Day in Lair"). */
+  maxLair?: number;
+  /** Recharge only: the printed range, e.g. "5-6". */
+  rechargeText?: string;
+  /** Recharge only: the lowest d6 result that recharges it (the X in Recharge X-Y). */
+  rechargeMin?: number;
+  /** Recharge only: whether it is ready to use. Absent = ready. */
+  available?: boolean;
+}
+
+/** A reminder effect with an optional round countdown (not a game rule: the books set no generic duration). */
+export interface DmCombatEffect {
+  id: string;
+  label: string;
+  /** Rounds remaining; absent = lasts until the DM removes it. */
+  rounds?: number;
+}
+
+export interface DmChaseParticipant {
+  id: string;
+  name: string;
+  role: 'quarry' | 'pursuer';
+  /** Constitution modifier, which sets the Dash limit. Null until the DM types it in (never assumed). */
+  conMod: number | null;
+  /** Dash actions taken so far in this chase. */
+  dashes: number;
+  /** Passive Perception, when known (the escape check is compared with the highest one among the pursuers). */
+  passivePerception?: number;
+  /** Pursuers only: feet between this pursuer and the quarry. */
+  distance?: number;
+}
+
+/** A chase run next to an encounter (DMG 2024 "Chases"). */
+export interface DmChase {
+  kind: 'urban' | 'wilderness';
+  /** Starts at 1. */
+  round: number;
+  participants: DmChaseParticipant[];
+  /** The last complication roll: the 1d12 result and the printed text. */
+  lastComplication?: { roll: number; text: string };
 }
 
 export type DmEncounterStatus = 'setup' | 'running' | 'ended';
@@ -183,6 +249,8 @@ export interface DmEncounter {
   summaryNoteTitle?: string;
   /** Characters sharing the XP, as chosen on the Encounter page and carried to Party XP. */
   xpSharers?: number;
+  /** Chase run next to the fight. Absent in older saves. */
+  chase?: DmChase;
   createdAt: number;
   updatedAt: number;
 }

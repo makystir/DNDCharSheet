@@ -27,7 +27,9 @@
  */
 import type {
   DmCampaign,
+  DmCombatAbility,
   DmCombatCondition,
+  DmCombatEffect,
   DmCombatant,
   DmCustomMonster,
   DmData,
@@ -42,9 +44,10 @@ import type { MonsterManual2024Entry } from '../data/monster-manual-2024';
 import type { ConditionId } from '../data/conditions';
 import { getCondition } from '../data/conditions';
 import { abilityModifier } from './abilities';
+import { abilitiesFromFeatures, abilityMax, parseRecharge, rechargeSucceeds } from './dm-abilities';
 import { xpForCr } from './dm-balance';
 import { concentrationCheck } from './concentration';
-import { rollD20, type D20Mode } from './dice';
+import { rollD20, rollDie, type D20Mode } from './dice';
 import {
   applyDamage,
   applyHealing,
@@ -266,6 +269,9 @@ export function combatantFromMonsterManual(e: MonsterManual2024Entry, id: string
   // stat block". It is read from the stat block's `legendaryActionUses` (monsters.json) and never
   // assumed; a creature whose entry carries no count gets no legendary tracker. The in-lair count
   // ("Legendary Action Uses: 3 (4 in Lair)") is `legendaryActionUses.inLair`.
+  // MM 2024 "Limited Usage": X/Day and Recharge X-Y parts (Legendary Resistance included) become trackers.
+  const limited = abilitiesFromFeatures([...e.traits, ...e.actions, ...e.bonusActions, ...e.reactions]);
+  if (limited.length > 0) c.abilities = limited;
   const uses = e.legendaryActionUses;
   if (e.legendaryActions.length > 0 && uses) {
     c.legendary = { max: uses.normal, used: 0 };
@@ -372,6 +378,9 @@ export function makeCopies(
     concentrationDcs: [...base.concentrationDcs],
     legendary: base.legendary ? { ...base.legendary } : undefined,
     legendaryLair: base.legendaryLair ? { ...base.legendaryLair } : undefined,
+    abilities: base.abilities ? base.abilities.map((a) => ({ ...a })) : undefined,
+    effects: base.effects ? base.effects.map((x) => ({ ...x })) : undefined,
+    lairUsed: base.lairUsed ? [...base.lairUsed] : undefined,
   }));
 }
 
@@ -438,7 +447,15 @@ export function removeCombatant(enc: DmEncounter, id: string): DmEncounter {
     const rest = enc.combatants.filter((x) => x.id !== id);
     activeId = rest.length === 0 ? null : rest[Math.min(idx, rest.length - 1)].id;
   }
-  const combatants = enc.combatants.filter((x) => x.id !== id);
+  // A removed anchor releases the combatants that acted after it.
+  const combatants = enc.combatants
+    .filter((x) => x.id !== id)
+    .map((x) => {
+      if (x.actsAfterId !== id) return x;
+      const { actsAfterId: _link, ...unlinked } = x;
+      void _link;
+      return unlinked;
+    });
   const snapshots = pruneSnapshots(enc.customMonsterSnapshots, combatants);
   const { customMonsterSnapshots: _before, ...rest } = enc;
   void _before;
@@ -516,6 +533,7 @@ export function rollInitiatives(enc: DmEncounter, rng: RNG, options: InitiativeR
   const targets = enc.combatants.filter(
     (c) =>
       wanted.has(c.id) &&
+      !followsAnchor(c, enc.combatants) &&
       (options.reroll === true || c.initiative === null) &&
       (options.monstersOnly !== true || c.kind === 'monster'),
   );
@@ -540,7 +558,17 @@ export function rollInitiatives(enc: DmEncounter, rng: RNG, options: InitiativeR
   );
 }
 
-/** Highest Initiative first. Ties and unrolled combatants keep their current order. */
+/** A combatant that acts right after another one in the encounter (a summon's "acts after" link). */
+function followsAnchor(c: DmCombatant, list: readonly DmCombatant[]): boolean {
+  return c.actsAfterId !== undefined && c.actsAfterId !== c.id && list.some((o) => o.id === c.actsAfterId);
+}
+
+/**
+ * Highest Initiative first. Ties and unrolled combatants keep their current order. A combatant with an
+ * "acts after" link is placed directly after its anchor (and after any other followers already placed there),
+ * whatever its own Initiative is. This is bookkeeping: the books give a summon its own Initiative or have
+ * it share its controller's, and the DM decides which.
+ */
 export function sortByInitiative(enc: DmEncounter): DmEncounter {
   const indexed = enc.combatants.map((c, i) => ({ c, i }));
   indexed.sort((a, b) => {
@@ -549,11 +577,34 @@ export function sortByInitiative(enc: DmEncounter): DmEncounter {
     if (ai !== bi) return bi - ai;
     return a.i - b.i;
   });
-  return { ...enc, combatants: indexed.map((x) => x.c) };
+  const sorted = indexed.map((x) => x.c);
+  const followers = sorted.filter((c) => followsAnchor(c, sorted));
+  if (followers.length === 0) return { ...enc, combatants: sorted };
+  const result = sorted.filter((c) => !followers.includes(c));
+  let pending = followers;
+  while (pending.length > 0) {
+    const placed: DmCombatant[] = [];
+    for (const f of pending) {
+      const at = result.findIndex((o) => o.id === f.actsAfterId);
+      if (at < 0) continue;
+      let pos = at + 1;
+      while (pos < result.length && result[pos].actsAfterId === f.actsAfterId) pos++;
+      result.splice(pos, 0, f);
+      placed.push(f);
+    }
+    if (placed.length === 0) {
+      // A cycle of links: keep the remaining combatants in their sorted order at the end.
+      result.push(...pending);
+      break;
+    }
+    pending = pending.filter((f) => !placed.includes(f));
+  }
+  return { ...enc, combatants: result };
 }
 
+/** Combatants that still need an Initiative. One that acts after another is placed by that link, so it is not missing. */
 export function combatantsMissingInitiative(enc: DmEncounter): DmCombatant[] {
-  return enc.combatants.filter((c) => c.initiative === null);
+  return enc.combatants.filter((c) => c.initiative === null && !followsAnchor(c, enc.combatants));
 }
 
 export type StartResult = { ok: true; encounter: DmEncounter } | { ok: false; error: string };
@@ -598,6 +649,64 @@ function tickConditions(enc: DmEncounter): DmEncounter {
   return withLog({ ...enc, combatants }, ...lines);
 }
 
+/**
+ * Effects count down like timed conditions: one round is lost when a new round begins and the effect is
+ * removed at 0. Reminder only: the books give effects no generic duration.
+ */
+function tickEffects(enc: DmEncounter): DmEncounter {
+  const lines: string[] = [];
+  const combatants = enc.combatants.map((c) => {
+    if (!c.effects || c.effects.every((x) => x.rounds === undefined)) return c;
+    const next: DmCombatEffect[] = [];
+    for (const fx of c.effects) {
+      if (fx.rounds === undefined) next.push(fx);
+      else if (fx.rounds - 1 >= 1) next.push({ ...fx, rounds: fx.rounds - 1 });
+      else lines.push(`${c.name}: "${fx.label}" has run out.`);
+    }
+    return { ...c, effects: next };
+  });
+  return withLog({ ...enc, combatants }, ...lines);
+}
+
+/** Lair action ticks are per round: they all clear when a new round begins. */
+function clearLairTicks(enc: DmEncounter): DmEncounter {
+  if (!enc.combatants.some((c) => c.lairUsed !== undefined && c.lairUsed.length > 0)) return enc;
+  return {
+    ...enc,
+    combatants: enc.combatants.map((c) => {
+      if (c.lairUsed === undefined) return c;
+      const { lairUsed: _cleared, ...rest } = c;
+      void _cleared;
+      return rest;
+    }),
+  };
+}
+
+/**
+ * Start-of-turn bookkeeping for the combatant whose turn it is: a Reaction is available again (PHB 2024
+ * "Reactions": none can be taken until the start of your next turn), and the DM is reminded of ongoing
+ * effects and of Recharge abilities that still need a roll (MM 2024 "Limited Usage": roll 1d6 at the start
+ * of each of the monster's turns).
+ */
+function startOfTurn(enc: DmEncounter, id: string): DmEncounter {
+  const c = findCombatant(enc, id);
+  if (!c) return enc;
+  const lines: string[] = [];
+  if (c.ongoing !== undefined && c.ongoing.trim() !== '') lines.push(`${c.name} has an ongoing effect: ${c.ongoing.trim()} (reminder only).`);
+  for (const a of c.abilities ?? []) {
+    if (a.kind === 'recharge' && a.available === false) lines.push(`${c.name}: roll recharge for ${a.name} (Recharge ${a.rechargeText ?? ''}).`);
+  }
+  let next = enc;
+  if (c.reactionUsed) {
+    next = mapCombatant(next, id, (x) => {
+      const { reactionUsed: _used, ...rest } = x;
+      void _used;
+      return rest;
+    });
+  }
+  return withLog(next, ...lines);
+}
+
 /** A legendary-action user regains every expended use at the start of its own turn (MM 2024 "Legendary Actions", L566). */
 function refillLegendary(enc: DmEncounter, id: string): DmEncounter {
   const c = findCombatant(enc, id);
@@ -617,9 +726,9 @@ export function nextTurn(enc: DmEncounter): DmEncounter {
     const wrapped = start >= 0 && start + step >= n;
     let next: DmEncounter = { ...enc, activeId: c.id };
     if (wrapped) {
-      next = withLog(tickConditions({ ...next, round: enc.round + 1 }), `Round ${enc.round + 1}.`);
+      next = withLog(clearLairTicks(tickEffects(tickConditions({ ...next, round: enc.round + 1 }))), `Round ${enc.round + 1}.`);
     }
-    return withLog(refillLegendary(next, c.id), `${c.name}'s turn.`);
+    return startOfTurn(withLog(refillLegendary(next, c.id), `${c.name}'s turn.`), c.id);
   }
   return enc;
 }
@@ -866,6 +975,233 @@ export function setLegendaryInLair(enc: DmEncounter, id: string, active: boolean
   );
 }
 
+// --------------------------------------------------- limited-use abilities
+
+/** Whether the creature is in its lair: the legendary toggle when it has one, otherwise the plain flag. */
+export function isInLair(c: DmCombatant): boolean {
+  return c.legendaryLair ? c.legendaryLair.active : c.inLair === true;
+}
+
+/** Put a creature in or out of its lair (switches the legendary count too, when it prints an in-lair one). */
+export function setInLair(enc: DmEncounter, id: string, active: boolean): DmEncounter {
+  const c = findCombatant(enc, id);
+  if (!c || isInLair(c) === active) return enc;
+  if (c.legendaryLair && c.legendary) return setLegendaryInLair(enc, id, active);
+  return withLog(
+    mapCombatant(enc, id, (x) => {
+      if (active) return { ...x, inLair: true };
+      const { inLair: _off, ...rest } = x;
+      void _off;
+      return rest;
+    }),
+    `${c.name} ${active ? 'is now in its lair' : 'is no longer in its lair'}.`,
+  );
+}
+
+function mapAbility(enc: DmEncounter, id: string, abilityId: string, fn: (a: DmCombatAbility) => DmCombatAbility): DmEncounter {
+  return mapCombatant(enc, id, (c) => ({ ...c, abilities: (c.abilities ?? []).map((a) => (a.id === abilityId ? fn(a) : a)) }));
+}
+
+/** Spend one use of an X/Day ability, or mark a Recharge ability as used. */
+export function spendAbility(enc: DmEncounter, id: string, abilityId: string): DmEncounter {
+  const c = findCombatant(enc, id);
+  const a = c?.abilities?.find((x) => x.id === abilityId);
+  if (!c || !a) return enc;
+  if (a.kind === 'recharge') {
+    if (a.available === false) return enc;
+    return withLog(mapAbility(enc, id, abilityId, (x) => ({ ...x, available: false })), `${c.name} uses ${a.name}. It is spent until it recharges.`);
+  }
+  const max = abilityMax(a, isInLair(c));
+  if (a.used >= max) return enc;
+  return withLog(
+    mapAbility(enc, id, abilityId, (x) => ({ ...x, used: a.used + 1 })),
+    `${c.name} uses ${a.name} (${a.used + 1}/${max}).`,
+  );
+}
+
+/** Give back one use (a mis-click) or make a Recharge ability ready. */
+export function restoreAbility(enc: DmEncounter, id: string, abilityId: string): DmEncounter {
+  const c = findCombatant(enc, id);
+  const a = c?.abilities?.find((x) => x.id === abilityId);
+  if (!c || !a) return enc;
+  if (a.kind === 'recharge') {
+    if (a.available !== false) return enc;
+    return mapAbility(enc, id, abilityId, (x) => ({ ...x, available: true }));
+  }
+  if (a.used <= 0) return enc;
+  return mapAbility(enc, id, abilityId, (x) => ({ ...x, used: Math.max(0, x.used - 1) }));
+}
+
+/** A Long Rest (or the DM's call): every limited-use ability is ready again. Not done automatically. */
+export function resetAbilities(enc: DmEncounter, id: string): DmEncounter {
+  const c = findCombatant(enc, id);
+  if (!c?.abilities || c.abilities.length === 0) return enc;
+  return withLog(
+    mapCombatant(enc, id, (x) => ({
+      ...x,
+      abilities: (x.abilities ?? []).map((a) => ({ ...a, used: 0, ...(a.kind === 'recharge' ? { available: true } : {}) })),
+    })),
+    `${c.name} regains all limited-use abilities.`,
+  );
+}
+
+export interface RechargeRoll {
+  roll: number;
+  recharged: boolean;
+}
+
+/**
+ * Roll 1d6 for a spent Recharge ability (MM 2024 "Limited Usage"): it is regained on a result within the
+ * printed range. Undefined when the ability is not a spent Recharge ability.
+ */
+export function rollRecharge(enc: DmEncounter, id: string, abilityId: string, rng: RNG): { encounter: DmEncounter; result: RechargeRoll } | undefined {
+  const c = findCombatant(enc, id);
+  const a = c?.abilities?.find((x) => x.id === abilityId);
+  if (!c || !a || a.kind !== 'recharge' || a.available !== false) return undefined;
+  const roll = rollDie(rng, 6);
+  const max = parseRecharge(a.rechargeText ?? '')?.max ?? 6;
+  const recharged = rechargeSucceeds(roll, a.rechargeMin ?? 6, max);
+  const text = `${c.name} rolls ${roll} to recharge ${a.name} (needs ${a.rechargeText ?? ''}): ${recharged ? 'recharged' : 'not recharged'}.`;
+  const next = recharged ? mapAbility(enc, id, abilityId, (x) => ({ ...x, available: true })) : enc;
+  return { encounter: withLog(next, text), result: { roll, recharged } };
+}
+
+// --------------------------------------------------------- bookkeeping bundle
+
+/** Bloodied: half your Hit Points or fewer (PHB 2024 "Hit Points", Docs L1079). No game effect on its own. */
+export function isBloodied(c: DmCombatant): boolean {
+  return !c.hp.dead && c.hp.hp * 2 <= c.hp.max;
+}
+
+let effectCounter = 0;
+
+/** Add a reminder effect with an optional round countdown. */
+export function addEffect(enc: DmEncounter, id: string, label: string, rounds?: number): DmEncounter {
+  const c = findCombatant(enc, id);
+  const clean = label.trim().slice(0, 60);
+  if (!c || clean === '' || (c.effects?.length ?? 0) >= 20) return enc;
+  const r = rounds !== undefined && Number.isInteger(rounds) && rounds >= 1 ? Math.min(rounds, 99999) : undefined;
+  effectCounter += 1;
+  const entry: DmCombatEffect = { id: `fx${Date.now().toString(36)}${effectCounter}`, label: clean, ...(r !== undefined ? { rounds: r } : {}) };
+  return withLog(
+    mapCombatant(enc, id, (x) => ({ ...x, effects: [...(x.effects ?? []), entry] })),
+    `${c.name}: ${clean}${r ? ` for ${r} ${r === 1 ? 'round' : 'rounds'}` : ''}.`,
+  );
+}
+
+export function removeEffect(enc: DmEncounter, id: string, effectId: string): DmEncounter {
+  const c = findCombatant(enc, id);
+  const fx = c?.effects?.find((x) => x.id === effectId);
+  if (!c || !fx) return enc;
+  return withLog(
+    mapCombatant(enc, id, (x) => {
+      const effects = (x.effects ?? []).filter((y) => y.id !== effectId);
+      if (effects.length > 0) return { ...x, effects };
+      const { effects: _none, ...rest } = x;
+      void _none;
+      return rest;
+    }),
+    `${c.name}: "${fx.label}" ended.`,
+  );
+}
+
+/** Mark the Reaction as used (it comes back at the start of this combatant's next turn). */
+export function setReactionUsed(enc: DmEncounter, id: string, used: boolean): DmEncounter {
+  const c = findCombatant(enc, id);
+  if (!c || (c.reactionUsed === true) === used) return enc;
+  return mapCombatant(enc, id, (x) => {
+    if (used) return { ...x, reactionUsed: true };
+    const { reactionUsed: _off, ...rest } = x;
+    void _off;
+    return rest;
+  });
+}
+
+/** The ongoing-damage reminder text shown when this combatant's turn starts. Empty clears it. */
+export function setOngoing(enc: DmEncounter, id: string, text: string): DmEncounter {
+  const clean = text.trim().slice(0, 120);
+  return mapCombatant(enc, id, (x) => {
+    if (clean !== '') return { ...x, ongoing: clean };
+    const { ongoing: _off, ...rest } = x;
+    void _off;
+    return rest;
+  });
+}
+
+/**
+ * Make `id` act directly after `anchorId` in the order (or clear the link with null). It copies the anchor's
+ * Initiative so the order reads naturally. Does nothing for itself or a link that would make a cycle.
+ */
+export function setActsAfter(enc: DmEncounter, id: string, anchorId: string | null): DmEncounter {
+  const c = findCombatant(enc, id);
+  if (!c) return enc;
+  if (anchorId === null) {
+    return mapCombatant(enc, id, (x) => {
+      const { actsAfterId: _off, ...rest } = x;
+      void _off;
+      return rest;
+    });
+  }
+  const anchor = findCombatant(enc, anchorId);
+  if (!anchor || anchorId === id) return enc;
+  // Follow the anchor's own links: if they lead back to this combatant, the link would be a cycle.
+  const seen = new Set<string>([id]);
+  for (let cur: DmCombatant | undefined = anchor; cur; cur = cur.actsAfterId ? findCombatant(enc, cur.actsAfterId) : undefined) {
+    if (seen.has(cur.id)) return enc;
+    seen.add(cur.id);
+  }
+  return withLog(
+    mapCombatant(enc, id, (x) => ({ ...x, actsAfterId: anchorId, initiative: anchor.initiative ?? x.initiative })),
+    `${c.name} acts after ${anchor.name}.`,
+  );
+}
+
+/**
+ * An Initiative score (DMG 2024 "Using Initiative Scores", Docs L1669-1677): 10 plus all modifiers to the
+ * Initiative roll, plus 5 with Advantage on Initiative rolls and minus 5 with Disadvantage.
+ */
+export function initiativeScoreFor(mod: number, mode: D20Mode = 'normal'): number {
+  return 10 + mod + (mode === 'advantage' ? 5 : mode === 'disadvantage' ? -5 : 0);
+}
+
+/**
+ * Give combatants their Initiative score instead of a roll (the optional rule). A surprised combatant has
+ * Disadvantage on the Initiative roll (PHB 2024 "Initiative"), so it gets -5. Same selection as rollInitiatives.
+ */
+export function applyInitiativeScores(enc: DmEncounter, options: InitiativeRollOptions = {}): DmEncounter {
+  const wanted = new Set(options.ids ?? enc.combatants.map((c) => c.id));
+  const targets = enc.combatants.filter(
+    (c) =>
+      wanted.has(c.id) &&
+      !followsAnchor(c, enc.combatants) &&
+      (options.reroll === true || c.initiative === null) &&
+      (options.monstersOnly !== true || c.kind === 'monster'),
+  );
+  if (targets.length === 0) return enc;
+  const scores = new Map(targets.map((c) => [c.id, initiativeScoreFor(c.initiativeMod, c.surprised ? 'disadvantage' : 'normal')]));
+  return withLog(
+    { ...enc, combatants: enc.combatants.map((c) => (scores.has(c.id) ? { ...c, initiative: scores.get(c.id) as number } : c)) },
+    `Initiative scores used for ${targets.map((c) => c.name).join(', ')}.`,
+  );
+}
+
+/** Tick or untick a lair action (by its position in the stat block's list) as used this round. */
+export function toggleLairUsed(enc: DmEncounter, id: string, index: number): DmEncounter {
+  const c = findCombatant(enc, id);
+  if (!c || !Number.isInteger(index) || index < 0) return enc;
+  const used = new Set(c.lairUsed ?? []);
+  if (used.has(index)) used.delete(index);
+  else used.add(index);
+  return mapCombatant(enc, id, (x) => {
+    if (used.size === 0) {
+      const { lairUsed: _none, ...rest } = x;
+      void _none;
+      return rest;
+    }
+    return { ...x, lairUsed: [...used].sort((a, b) => a - b) };
+  });
+}
+
 // ------------------------------------------------------------- duplication
 
 /** A combatant as it starts a fresh fight: full Hit Points, no conditions, nothing spent. */
@@ -881,6 +1217,15 @@ function freshCombatant(c: DmCombatant): DmCombatant {
       ? { max: c.legendaryLair ? c.legendaryLair.normal : c.legendary.max, used: 0 }
       : undefined,
     legendaryLair: c.legendaryLair ? { ...c.legendaryLair, active: false } : undefined,
+    abilities: c.abilities
+      ? c.abilities.map((a) => ({ ...a, used: 0, ...(a.kind === 'recharge' ? { available: true } : {}) }))
+      : undefined,
+    effects: undefined,
+    reactionUsed: undefined,
+    ongoing: undefined,
+    lairUsed: undefined,
+    inLair: undefined,
+    actsAfterId: undefined,
   };
 }
 
@@ -907,13 +1252,22 @@ export function duplicateCombatant(enc: DmEncounter, id: string, newId: () => st
  */
 export function duplicateEncounter(src: DmEncounter, newId: () => string, now: number): DmEncounter {
   const groups = new Map<string, string>();
+  const idMap = new Map<string, string>();
   const combatants = src.combatants.map((c) => {
     let groupId = c.groupId;
     if (groupId !== undefined) {
       if (!groups.has(groupId)) groups.set(groupId, newId());
       groupId = groups.get(groupId);
     }
-    return { ...freshCombatant(c), id: newId(), groupId, initiative: null };
+    const fresh = freshCombatant(c);
+    const copy = { ...fresh, id: newId(), groupId, initiative: null };
+    idMap.set(c.id, copy.id);
+    return copy;
+  }).map((c, i) => {
+    // "Acts after" links point at the copies of the same combatants.
+    const anchor = src.combatants[i].actsAfterId;
+    const mapped = anchor !== undefined ? idMap.get(anchor) : undefined;
+    return mapped !== undefined ? { ...c, actsAfterId: mapped } : c;
   });
   const snapshots = pruneSnapshots(src.customMonsterSnapshots, combatants);
   return {

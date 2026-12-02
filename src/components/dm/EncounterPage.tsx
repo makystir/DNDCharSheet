@@ -7,6 +7,7 @@ import type { BudgetMember } from '../../logic/dm-balance';
 import { encounterSummary } from '../../logic/dm-encounter-summary';
 import {
   activeEncounter,
+  applyInitiativeScores,
   combatantsMissingInitiative,
   dealDamage,
   healCombatant,
@@ -39,13 +40,17 @@ import { useDmCommand } from '../../hooks/useDmCommand';
 import type { DmCommandRequest } from '../../logic/dm-actions';
 import { createDefaultRng } from '../../logic/random';
 import { clockNow } from '../../logic/dm-mode';
+import { rulesOf } from '../../logic/dm-rules';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { Toast } from '../shared/Toast';
 import { AddCombatantsDialog } from './AddCombatantsDialog';
+import { ChaseTracker } from './ChaseTracker';
 import { CombatantCard } from './CombatantCard';
+import { MobHelper } from './MobHelper';
+import { SituationalRules } from './SituationalRules';
 import { EncounterBalance } from './EncounterBalance';
 import { StatBlockDrawer } from './StatBlockDrawer';
 import { XpAwardCard } from './XpAwardCard';
@@ -350,8 +355,10 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
     onNotify('Party cards updated with the end-of-fight Hit Points.');
   };
 
+  const rules = rulesOf(campaign);
   const renderCard = (c: DmCombatant) => (
     <CombatantCard
+      lairActions={canShowStatBlock(c) ? resolveCombatantStatBlock(c, open, dm.data.customMonsters)?.monster.lairActions : undefined}
       key={c.id}
       encounter={open}
       combatant={c}
@@ -421,6 +428,11 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
                 <button type="button" className={styles.btn} onClick={() => commit(rollInitiatives(open, createDefaultRng()))}>
                   Roll everyone missing
                 </button>
+                {rules.initiativeScores && (
+                  <button type="button" className={styles.btn} onClick={() => commit(applyInitiativeScores(open))}>
+                    Use Initiative scores
+                  </button>
+                )}
               </div>
               <span className={styles.muted}>
                 Players roll their own Initiative: type it in. The DM rolls for monsters, and a group of identical creatures
@@ -570,6 +582,10 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
       ) : (
         <div className={enc.cards}>{open.combatants.map(renderCard)}</div>
       )}
+
+      <SituationalRules />
+      {rules.mobAttacks && <MobHelper />}
+      {!ended && <ChaseTracker encounter={open} campaign={campaign} customMonsters={dm.data.customMonsters} onCommit={commit} />}
 
       {open.log.length > 0 && (
         <Card>

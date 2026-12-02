@@ -11,7 +11,11 @@ import type {
   DmCampaignExt,
   DmClock,
   DmClockLogEntry,
+  DmChase,
+  DmChaseParticipant,
+  DmCombatAbility,
   DmCombatCondition,
+  DmCombatEffect,
   DmCombatant,
   DmCustomMonster,
   DmData,
@@ -98,7 +102,85 @@ const CONDITION_IDS = new Set<string>(CONDITIONS.map((c) => c.id).filter((id) =>
 
 const LIBRARY_KEY_RE = /^(npc|creature|monster-manual|custom):\S/;
 
-function sanitizeCombatant(raw: unknown): DmCombatant | undefined {
+const MAX_ABILITIES = 20;
+const MAX_CHASE_PARTICIPANTS = 30;
+const MAX_EFFECTS = 20;
+function sanitizeAbilities(v: unknown): DmCombatAbility[] {
+  const out: DmCombatAbility[] = [];
+  for (const x of Array.isArray(v) ? v : []) {
+    if (!isRecord(x) || out.length >= MAX_ABILITIES) continue;
+    const id = str(x.id).slice(0, 40);
+    const name = str(x.name).slice(0, 80);
+    if (id === '' || name === '' || out.some((o) => o.id === id)) continue;
+    if (x.kind === 'recharge') {
+      const min = int(x.rechargeMin, 6, 1, 6);
+      const text = str(x.rechargeText).slice(0, 8);
+      out.push({
+        id,
+        name,
+        kind: 'recharge',
+        max: 1,
+        used: 0,
+        rechargeText: text === '' ? `${min}-6` : text,
+        rechargeMin: min,
+        ...(x.available === false ? { available: false } : {}),
+      });
+    } else if (x.kind === 'uses') {
+      const max = int(x.max, 1, 1, 99);
+      const lair = typeof x.maxLair === 'number' && Number.isFinite(x.maxLair) ? int(x.maxLair, max, 1, 99) : undefined;
+      out.push({
+        id,
+        name,
+        kind: 'uses',
+        max,
+        used: int(x.used, 0, 0, lair !== undefined ? Math.max(max, lair) : max),
+        ...(lair !== undefined ? { maxLair: lair } : {}),
+      });
+    }
+  }
+  return out;
+}
+function sanitizeEffects(v: unknown): DmCombatEffect[] {
+  const out: DmCombatEffect[] = [];
+  for (const x of Array.isArray(v) ? v : []) {
+    if (!isRecord(x) || out.length >= MAX_EFFECTS) continue;
+    const id = str(x.id).slice(0, 40);
+    const label = str(x.label).trim().slice(0, 60);
+    if (id === '' || label === '' || out.some((o) => o.id === id)) continue;
+    const rounds = typeof x.rounds === 'number' && Number.isInteger(x.rounds) && x.rounds >= 1 ? Math.min(x.rounds, 99999) : undefined;
+    out.push(rounds === undefined ? { id, label } : { id, label, rounds });
+  }
+  return out;
+}
+function sanitizeChase(raw: unknown): DmChase | undefined {
+  if (!isRecord(raw)) return undefined;
+  const participants: DmChaseParticipant[] = [];
+  for (const x of Array.isArray(raw.participants) ? raw.participants : []) {
+    if (!isRecord(x) || participants.length >= MAX_CHASE_PARTICIPANTS) continue;
+    const id = str(x.id).slice(0, 100);
+    if (id === '' || participants.some((p) => p.id === id)) continue;
+    participants.push({
+      id,
+      name: str(x.name, 'Creature').slice(0, 60) || 'Creature',
+      role: x.role === 'quarry' ? 'quarry' : 'pursuer',
+      conMod: typeof x.conMod === 'number' && Number.isFinite(x.conMod) ? int(x.conMod, 0, -5, 20) : null,
+      dashes: int(x.dashes, 0, 0, 99),
+      ...(typeof x.passivePerception === 'number' && Number.isFinite(x.passivePerception)
+        ? { passivePerception: int(x.passivePerception, 10, 0, 60) }
+        : {}),
+      ...(typeof x.distance === 'number' && Number.isFinite(x.distance) ? { distance: int(x.distance, 0, 0, 100000) } : {}),
+    });
+  }
+  const comp = isRecord(raw.lastComplication) ? raw.lastComplication : undefined;
+  return {
+    kind: raw.kind === 'wilderness' ? 'wilderness' : 'urban',
+    round: int(raw.round, 1, 1, 999),
+    participants,
+    ...(comp && typeof comp.text === 'string' && comp.text !== ''
+      ? { lastComplication: { roll: int(comp.roll, 1, 1, 12), text: comp.text.slice(0, 600) } }
+      : {}),
+  };
+}function sanitizeCombatant(raw: unknown): DmCombatant | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);
   if (id === '' || !isRecord(raw.hp)) return undefined;
@@ -156,7 +238,18 @@ function sanitizeCombatant(raw: unknown): DmCombatant | undefined {
       out.legendary = { max, used: Math.min(out.legendary.used, max) };
     }
   }
-  const key = typeof raw.libraryKey === 'string' ? raw.libraryKey.trim() : '';
+  const abilities = sanitizeAbilities(raw.abilities);
+  if (abilities.length > 0) out.abilities = abilities;
+  const effects = sanitizeEffects(raw.effects);
+  if (effects.length > 0) out.effects = effects;
+  if (raw.reactionUsed === true) out.reactionUsed = true;
+  if (raw.inLair === true) out.inLair = true;
+  if (typeof raw.ongoing === 'string' && raw.ongoing.trim() !== '') out.ongoing = raw.ongoing.trim().slice(0, 120);
+  if (typeof raw.actsAfterId === 'string' && raw.actsAfterId !== '') out.actsAfterId = raw.actsAfterId.slice(0, 100);
+  const lair = (Array.isArray(raw.lairUsed) ? raw.lairUsed : [])
+    .filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < 40)
+    .slice(0, 40);
+  if (lair.length > 0) out.lairUsed = [...new Set(lair)].sort((x, y) => x - y);  const key = typeof raw.libraryKey === 'string' ? raw.libraryKey.trim() : '';
   if (key.length <= LIBRARY_KEY_MAX && LIBRARY_KEY_RE.test(key)) out.libraryKey = key;
   if (typeof raw.npcNoteId === 'string' && raw.npcNoteId !== '') out.npcNoteId = raw.npcNoteId.slice(0, 100);
   if (typeof raw.memberId === 'string') out.memberId = raw.memberId;
@@ -176,8 +269,14 @@ function sanitizeEncounter(raw: unknown): DmEncounter | undefined {
     .map(sanitizeCombatant)
     .filter((c): c is DmCombatant => c !== undefined)
     .slice(0, MAX_COMBATANTS);
+  const ids = new Set(combatants.map((c) => c.id));
+  for (const c of combatants) {
+    // An "acts after" link must point at another combatant of the same encounter.
+    if (c.actsAfterId !== undefined && (c.actsAfterId === c.id || !ids.has(c.actsAfterId))) delete c.actsAfterId;
+  }
   const status = raw.status === 'running' || raw.status === 'ended' ? raw.status : 'setup';
   const activeId = typeof raw.activeId === 'string' && combatants.some((c) => c.id === raw.activeId) ? raw.activeId : null;
+  const chase = sanitizeChase(raw.chase);
   const used = new Set<string>();
   for (const c of combatants) {
     const customId = customIdOfKey(c.libraryKey);
@@ -196,6 +295,7 @@ function sanitizeEncounter(raw: unknown): DmEncounter | undefined {
     combatants,
     log: strList(raw.log).slice(-MAX_LOG_LINES),
     ...(snaps.length > 0 ? { customMonsterSnapshots: Object.fromEntries(snaps.map((m) => [m.id, m])) } : {}),
+    ...(chase ? { chase } : {}),
     ...(raw.awardMade === true ? { awardMade: true } : {}),
     ...(raw.treasureRolled === true ? { treasureRolled: true } : {}),
     ...(raw.summaryAdded === true ? { summaryAdded: true } : {}),

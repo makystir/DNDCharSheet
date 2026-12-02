@@ -227,6 +227,11 @@ export function MonsterEditorDialog({ monster, isNew, onSave, onClose }: Monster
                 />
               </label>
             )}
+            {key !== 'legendaryActions' && (
+              <span className={styles.muted}>
+                To track a limited-use part in combat, put its usage in the entry name, for example "Legendary Resistance (3/Day)" or "Fire Breath (Recharge 5-6)".
+              </span>
+            )}
             {d[key].map((entry, i) => (
               <div key={i} className={lib.entryRow}>
                 <label className={styles.field}>

@@ -379,3 +379,68 @@
   border-radius: var(--radius-md);
 }
 
+
+/* Combat tracking extras: bloodied badge, limited-use pips, lair panel, tables. */
+.bloodiedTag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-red);
+  background: var(--bg-tertiary);
+  color: var(--accent-red);
+}
+.abilityRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pips {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-gold);
+  background: var(--accent-gold);
+}
+.pipUsed {
+  background: transparent;
+}
+.lairList {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lairText {
+  color: var(--text-secondary);
+}
+.tableWrap {
+  overflow-x: auto;
+}
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dataTable th,
+.dataTable td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+@media (hover: none) {
+  .pip {
+    width: 22px;
+    height: 22px;
+  }
+}
