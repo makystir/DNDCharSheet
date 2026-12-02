@@ -215,7 +215,7 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, onOpenLibrary, result: curr
 
   return (
     <div className={styles.stack}>
-      <div className={styles.formGrid}>
+      <div className={`${styles.formGrid} ${gen.filterGrid}`}>
         <label className={styles.field}>
           <span className={styles.fieldLabel}>Species</span>
           <select className={styles.input} value={species} onChange={(e) => setSpecies(e.target.value as SpeciesId | '')}>
@@ -250,7 +250,7 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, onOpenLibrary, result: curr
           </select>
         </label>
         <label className={styles.field}>
-          <span className={styles.fieldLabel}>Class flavor (how they carry themselves)</span>
+          <span className={styles.fieldLabel}>Class flavor</span>
           <select className={styles.input} value={classId} onChange={(e) => setClassId(e.target.value as ClassId | '')}>
             <option value="">None</option>
             {CLASS_LIST.map((c) => (
@@ -307,8 +307,7 @@ function NpcGenerator({ dm, onNotify, onOpenJournal, onOpenLibrary, result: curr
         />
       )}
       <p className={styles.muted}>
-        Names, looks and the description come from the same generators as the character wizard. Class flavor only changes how
-        the description reads. It gives the NPC no class features, and the species is not a stat block.
+        Names, looks and the description come from the same generators as the character wizard. Class flavor (how they carry themselves) only changes how the description reads. It gives the NPC no class features, and the species is not a stat block.
       </p>
     </div>
   );
@@ -451,7 +450,7 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, resu
           </select>
         </label>
       )}
-      <div className={styles.formGrid}>
+      <div className={`${styles.formGrid} ${gen.filterGrid}`}>
         <label className={styles.field}>
           <span className={styles.fieldLabel}>Locale</span>
           <select className={styles.input} value={locale} onChange={(e) => setLocale(e.target.value as MenuChoice['locale'])}>

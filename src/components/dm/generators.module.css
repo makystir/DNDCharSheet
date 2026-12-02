@@ -42,3 +42,8 @@
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
+
+/* Filter rows: labels may wrap, so bottom-align and keep every control on one line. */
+.filterGrid {
+  align-items: flex-end;
+}

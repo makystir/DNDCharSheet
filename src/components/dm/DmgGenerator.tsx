@@ -116,7 +116,7 @@ export function DmgGenerator({ id, dm, onNotify, onOpenJournal, result, onResult
         </label>
       )}
       {id === 'adventure' && (
-        <div className={styles.formGrid}>
+        <div className={`${styles.formGrid} ${gen.filterGrid}`}>
           <label className={styles.field}>
             <span className={styles.fieldLabel}>Party level</span>
             <select className={styles.input} value={tier} onChange={(e) => setTier(e.target.value as AdventureTier)}>
