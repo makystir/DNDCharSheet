@@ -58,33 +58,38 @@ export function BringToLevel({ character, onChange, now, classId = '', onApplied
   };
 
   return (
-    <div className={styles.field} data-testid="bring-to-level">
-      <label className={styles.fieldLabel} htmlFor="adv-bring-level">
-        Bring me to level
-      </label>
-      <select
-        id="adv-bring-level"
-        className={styles.classSelect}
-        value={chosen}
-        onChange={(e) => setTarget(Number.parseInt(e.target.value, 10))}
-      >
-        {options.map((n) => (
-          <option key={n} value={n}>
-            Level {n}
-          </option>
-        ))}
-      </select>
-      {!isMulticlass && (
+    <div className={styles.bringToLevel} data-testid="bring-to-level">
+      <h5 className={styles.subHeading}>Catch up several levels</h5>
+      <div className={styles.bringControls}>
+        <div className={styles.field}>
+        <label className={styles.fieldLabel} htmlFor="adv-bring-level">
+          Bring me to level
+        </label>
         <select
+          id="adv-bring-level"
           className={styles.classSelect}
-          aria-label="Hit points for each level"
-          value={hpMode}
-          onChange={(e) => setHpMode(e.target.value as HpMode)}
+          value={chosen}
+          onChange={(e) => setTarget(Number.parseInt(e.target.value, 10))}
         >
-          <option value="fixed">Fixed HP each level</option>
-          <option value="rolled">Roll HP each level</option>
+          {options.map((n) => (
+            <option key={n} value={n}>
+              Level {n}
+            </option>
+          ))}
         </select>
-      )}
+        </div>
+        {!isMulticlass && (
+          <select
+            className={styles.classSelect}
+            aria-label="Hit points for each level"
+            value={hpMode}
+            onChange={(e) => setHpMode(e.target.value as HpMode)}
+          >
+            <option value="fixed">Fixed HP each level</option>
+            <option value="rolled">Roll HP each level</option>
+          </select>
+        )}
+      </div>
       <ul className={styles.previewList} data-testid="bring-to-level-plan">
         {plan.steps.map((step) => (
           <li key={step.level}>
@@ -96,7 +101,7 @@ export function BringToLevel({ character, onChange, now, classId = '', onApplied
         Gains every level in one step. You then answer the choices it lists in Choices Pending. Undo reverses the
         whole batch.
       </p>
-      <button type="button" className={styles.secondaryBtn} disabled={plan.steps.length === 0} onClick={apply}>
+      <button type="button" className={`${styles.primaryBtn} ${styles.bringAction}`} disabled={plan.steps.length === 0} onClick={apply}>
         Bring me to level {chosen}
       </button>
     </div>
