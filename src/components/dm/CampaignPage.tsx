@@ -459,7 +459,7 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
               entered.
             </p>
             {RULE_INFO.map((r) => (
-              <div key={r.id} className={styles.settingRow}>
+              <div key={r.id} className={`${styles.settingRow} ${styles.settingRowTop}`}>
                 <span className={styles.settingLabel}>
                   <span className={styles.settingName}>{r.label}</span>
                   <span className={styles.settingHint}>

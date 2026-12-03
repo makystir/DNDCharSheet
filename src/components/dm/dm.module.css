@@ -417,6 +417,19 @@
   font-size: 0.82rem;
   color: var(--text-secondary);
 }
+/* A setting row whose control stays level with the title line, however many description lines follow. */
+.settingRowTop {
+  --setting-title-line: 1.5rem;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.settingRowTop .settingName {
+  line-height: var(--setting-title-line);
+}
+.settingRowTop .toggleControl {
+  /* The 44px touch target is centred on the title line. */
+  margin-block-start: calc((var(--setting-title-line) - 44px) / 2);
+}
 .toggleControl {
   display: inline-flex;
   align-items: center;
