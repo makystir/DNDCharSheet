@@ -920,7 +920,19 @@ export interface RollEventPayload {
   isFumble: boolean;
   /** total >= dc when a dc is given; undefined for a flat roll. */
   passed?: boolean;
+  /**
+   * What kind of roll this is. Absent means a d20 roll (every entry saved before
+   * damage and Hit Die rolls were logged). For 'damage' and 'hit-die' `natural`
+   * holds the dice total before modifiers, `mode` is 'normal' and `isCrit` marks
+   * a Critical Hit (damage only).
+   */
+  kind?: RollKind;
+  /** Display-only detail for a damage or Hit Die roll, e.g. '2d6: 3 + 4 +2 slashing'. */
+  detail?: string;
 }
+
+/** The kinds of roll the event log records. Absent on a payload = 'd20'. */
+export type RollKind = 'd20' | 'damage' | 'hit-die';
 
 /**
  * The current persisted-schema version. Bumped only on breaking changes.

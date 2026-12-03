@@ -1,5 +1,5 @@
 import type { D20Mode } from '../../logic/dice';
-import type { LogEvent, RollEventPayload } from '../../types/character';
+import type { LogEvent, RollEventPayload, RollKind } from '../../types/character';
 import { filterByCategory } from '../../logic/event-log';
 
 /**
@@ -38,6 +38,10 @@ export interface RollHistoryEntry {
   passed?: boolean;
   /** When the roll was recorded (epoch ms). */
   timestamp: number;
+  /** 'd20' for every entry saved before damage and Hit Die rolls were logged. */
+  kind: RollKind;
+  /** Display detail for a damage or Hit Die roll. */
+  detail?: string;
 }
 
 /** A valid D20Mode, defaulting to 'normal' for a malformed persisted value. */
@@ -61,7 +65,9 @@ export function rollEventToHistoryEntry(event: LogEvent): RollHistoryEntry {
     isCrit: Boolean(p.isCrit),
     isFumble: Boolean(p.isFumble),
     timestamp: event.timestamp,
+    kind: p.kind === 'damage' || p.kind === 'hit-die' ? p.kind : 'd20',
   };
+  if (typeof p.detail === 'string' && p.detail !== '') entry.detail = p.detail;
   if (typeof p.dc === 'number') {
     entry.dc = p.dc;
     entry.passed = typeof p.passed === 'boolean' ? p.passed : undefined;

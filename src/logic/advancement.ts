@@ -31,10 +31,10 @@ import type { ClassFeature, HitDie } from '../data/classes';
 import { getClass } from '../data/classes';
 import type { Breakdown } from './breakdown';
 import { abilityModifier, clampLevel, proficiencyBonus, MAX_LEVEL, MIN_LEVEL } from './abilities';
-import { classFeaturesByLevel, resolveClass, resolveClasses } from './classes';
+import { allClasses, classFeaturesByLevel, primaryClass, resolveClass, resolveClasses } from './classes';
 import { effectiveAbilityScores } from './feats';
 import { characterHitPointMaxBreakdown } from './hit-points-state';
-import { reconcileSpellcastingForLevel } from './spellcasting';
+import { reconcileSpellcastingForLevel, shouldResetSpellcasting } from './spellcasting';
 import { bonusFeatSlotLevels } from './bonus-feats';
 import { clampResourcesSpent } from './resources';
 
@@ -595,6 +595,95 @@ export function setLevel(character: Character, rawLevel: number): Character {
   return clampResourcesSpent(next);
 }
 
+// ─── Changing a class or subclass (player-improvements D10) ──────────────────
+
+/**
+ * Remove everything recorded FOR a class that is being replaced, so no stale class data stays behind:
+ *  - `classChoices` groups of that class (keys are `<classId>.<choice>`, e.g. 'fighter.maneuvers');
+ *  - the per-level HP records gained in that class (a stored Hit Die face belongs to that class's die; a record
+ *    without a `classId` is a legacy record read as the initial class);
+ *  - feats that class's Fighting Style feature granted (`grantedBy`).
+ * Records for other classes and ASI/background feats are kept. Pure; returns a new Character.
+ */
+function clearClassRecords(character: Character, classId: string): Character {
+  const next: Character = { ...character };
+  if (next.classChoices) {
+    const kept = Object.fromEntries(
+      Object.entries(next.classChoices).filter(([key]) => !key.startsWith(`${classId}.`)),
+    );
+    if (Object.keys(kept).length > 0) next.classChoices = kept;
+    else delete next.classChoices;
+  }
+  if (next.advancement) {
+    const advancement = { ...next.advancement };
+    if (advancement.levels) {
+      advancement.levels = advancement.levels.filter(
+        (record) => record.classId !== undefined && record.classId !== classId,
+      );
+    }
+    if (advancement.feats) {
+      advancement.feats = advancement.feats.filter((feat) => feat.grantedBy !== classId);
+    }
+    next.advancement = advancement;
+  }
+  return next;
+}
+
+/**
+ * Pick the INITIAL class (classes[0]) from the Class & Features select. A fresh selection: the previous class's
+ * subclass, skill choices, class choices, per-level HP records and granted feats are dropped, along with the
+ * spell picks tied to its list. An empty or unknown id clears the class entirely. For a multiclass character
+ * only the initial class is replaced (its level and every other class are kept, and a class already taken as a
+ * multiclass cannot be picked again). PHB 2024 "Multiclassing" and "Gaining a Level".
+ */
+export function setClass(character: Character, raw: string): Character {
+  const prevEntry = primaryClass(character);
+  if (raw === '' || getClass(raw) === undefined) {
+    const next: Character = prevEntry ? clearClassRecords(character, prevEntry.id) : { ...character };
+    delete next.classes;
+    // Drop spell selections tied to the old class's list (spell state must not survive an incompatible change).
+    if (shouldResetSpellcasting(prevEntry, undefined)) delete next.spellcasting;
+    return next;
+  }
+  const entries = allClasses(character);
+  if (entries.length >= 2) {
+    // A class the character already has as a multiclass can't be picked here, so no class is ever listed twice.
+    if (entries.slice(1).some((e) => e.id === raw)) return character;
+    const nextClass: ClassEntry = { id: raw as ClassEntry['id'], level: entries[0].level };
+    const base = prevEntry && prevEntry.id !== raw ? clearClassRecords(character, prevEntry.id) : character;
+    const next: Character = { ...base, classes: [nextClass, ...entries.slice(1)] };
+    // Only the replaced class's spell picks go; the other classes keep theirs.
+    if (shouldResetSpellcasting(prevEntry, nextClass) && prevEntry && next.spellcasting?.byClass) {
+      const byClass = { ...next.spellcasting.byClass };
+      delete byClass[prevEntry.id];
+      next.spellcasting = { ...next.spellcasting, byClass };
+    }
+    return next;
+  }
+  // Single class: classes[0] is the initial class and its level mirrors the character level.
+  const nextClass: ClassEntry = { id: raw as ClassEntry['id'], level: character.level };
+  const base = prevEntry && prevEntry.id !== raw ? clearClassRecords(character, prevEntry.id) : character;
+  const next: Character = { ...base, classes: [nextClass] };
+  if (shouldResetSpellcasting(prevEntry, nextClass)) delete next.spellcasting;
+  return next;
+}
+
+/**
+ * Set (or clear, with an empty id) the subclass of one class entry, keeping every other class. A subclass change
+ * on a subclass caster (Eldritch Knight / Arcane Trickster) changes the spell source, so spell state is
+ * reconciled. Returns the character unchanged for an unknown index.
+ */
+export function setSubclassAt(character: Character, index: number, raw: string): Character {
+  const entries = allClasses(character);
+  const prevEntry = entries[index];
+  if (prevEntry === undefined) return character;
+  const nextClass: ClassEntry = { ...prevEntry };
+  if (raw === '') delete nextClass.subclassId;
+  else nextClass.subclassId = raw as ClassEntry['subclassId'];
+  const next: Character = { ...character, classes: entries.map((e, i) => (i === index ? nextClass : e)) };
+  if (shouldResetSpellcasting(prevEntry, nextClass)) delete next.spellcasting;
+  return next;
+}
 // ─── XP award (recorded + logged; XP mode only) ──────────────────────────────
 
 /**

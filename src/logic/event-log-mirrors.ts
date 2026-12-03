@@ -25,6 +25,17 @@ import { rollSummary } from './roll-log';
  * roll event appended; never reads the log back.
  */
 export function mirrorRoll(character: Character, payload: RollEventPayload): Character {
+  // Damage and Hit Die rolls are not d20 tests: no mode, DC or fumble. Their summary is the total plus detail.
+  if (payload.kind === 'damage' || payload.kind === 'hit-die') {
+    const detail = payload.detail ? ` (${payload.detail})` : '';
+    return appendEvent(character, {
+      category: 'roll',
+      type: payload.kind === 'damage' ? 'roll.damage' : 'roll.hit-die',
+      summary: `${payload.name}: ${payload.total}${detail}`,
+      payload: payload as unknown as Record<string, unknown>,
+    });
+  }
+
   let summary: string;
   try {
     summary = rollSummary({

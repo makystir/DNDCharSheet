@@ -12,6 +12,7 @@ import { getDiceEntryMode, type DiceEntryMode } from '../../hooks/useDiceEntryMo
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { useRollLog } from '../shared/rollLogContext';
 import { RecoveredList } from './RecoveredList';
 import styles from './Rests.module.css';
 
@@ -62,6 +63,7 @@ export function ShortRestDialog({
   const [error, setError] = useState('');
   const [announce, setAnnounce] = useState('');
 
+  const { logRoll } = useRollLog();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, true);
@@ -152,6 +154,19 @@ export function ShortRestDialog({
     ];
     if (character.spellcasting?.pactSlotsExpended) parts.push('Pact Magic slots restored.');
     if (recovered.length > 0) parts.push(`Recovered ${recovered.length} limited-use feature${recovered.length === 1 ? '' : 's'}.`);
+    // Roll history (O33): each Hit Die spent, with the die face as `natural` and the Con modifier as the rest.
+    faces.forEach((face, i) => {
+      logRoll({
+        name: `Hit Die d${hitDie}`,
+        total: preview.rolled?.[i] ?? face,
+        natural: face,
+        mode: 'normal',
+        isCrit: false,
+        isFumble: false,
+        kind: 'hit-die',
+        detail: `d${hitDie} ${face} ${conMod >= 0 ? '+' : '-'} ${Math.abs(conMod)} Con`,
+      });
+    });
     onComplete(preview.character, parts.join(' '));
   };
 

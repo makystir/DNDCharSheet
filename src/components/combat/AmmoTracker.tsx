@@ -4,6 +4,7 @@ import type { Character, InventoryItem } from '../../types/character';
 import type { Breakdown } from '../../logic/breakdown';
 import { getEquipment } from '../../data/equipment';
 import { equippedWeapons, matchingAmmunition, recoverAmmo } from '../../logic/attacks';
+import { setItemQuantity } from '../../logic/ammunition';
 import { resolveWeaponPropertyTooltip } from '../../logic/tooltip-content';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
@@ -77,11 +78,7 @@ export function AmmoTracker({
     }
   }
 
-  const setQuantity = (id: string, quantity: number) =>
-    onChange({
-      ...character,
-      inventory: (character.inventory ?? []).map((item) => (item.id === id ? { ...item, quantity } : item)),
-    });
+  const setQuantity = (id: string, quantity: number) => onChange(setItemQuantity(character, id, quantity));
 
   // Fire/Recover can disable the focused button; move focus to the stack name first.
   const focusStack = (el: HTMLElement) =>

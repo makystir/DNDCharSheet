@@ -28,8 +28,8 @@ function totalBreakdown(entry: RollHistoryEntry): Breakdown {
   return {
     total: entry.total,
     components: [
-      { label: 'd20 (kept)', value: entry.natural },
-      { label: 'Modifiers & effects', value: adjustment },
+      { label: entry.kind === 'd20' ? 'd20 (kept)' : entry.kind === 'damage' ? 'Damage dice' : 'Hit Die', value: entry.natural },
+      { label: entry.kind === 'd20' ? 'Modifiers & effects' : 'Modifiers', value: adjustment },
     ],
   };
 }
@@ -74,20 +74,23 @@ export function RollHistoryPanel({ history, onClear, defaultExpanded = false }: 
                 return (
                   <div key={entry.id} className={styles.entry}>
                     <span className={styles.rollName}>{entry.name}</span>
-                    <span className={styles.die} title={`Kept d20: ${entry.natural}`}>
-                      {entry.natural}
-                    </span>
+                    {entry.kind === 'd20' && (
+                      <span className={styles.die} title={`Kept d20: ${entry.natural}`}>
+                        {entry.natural}
+                      </span>
+                    )}
                     <span className={styles.total}>
                       <CalculatedValue label={`${entry.name} total`} breakdown={totalBreakdown(entry)} />
                     </span>
+                    {entry.detail && <span className={styles.modeTag}>{entry.detail}</span>}
                     {modeTag && <span className={styles.modeTag}>{modeTag}</span>}
                     {entry.dc !== undefined && (
                       <span className={`${styles.outcome} ${outcomeClass}`}>
                         DC {entry.dc} {entry.passed ? '✓' : '✗'}
                       </span>
                     )}
-                    {entry.isCrit && <span className={styles.crit}>crit!</span>}
-                    {entry.isFumble && <span className={styles.fumble}>fumble!</span>}
+                    {entry.isCrit && <span className={styles.crit}>{entry.kind === 'damage' ? 'critical hit' : 'crit!'}</span>}
+                    {entry.kind === 'd20' && entry.isFumble && <span className={styles.fumble}>fumble!</span>}
                   </div>
                 );
               })}

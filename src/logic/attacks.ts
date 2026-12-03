@@ -54,6 +54,7 @@ import {
 import { effectiveConditionIds } from './hit-points-state';
 import type { RNG } from './random';
 import { resolveWeapon } from './weapons';
+import { setItemQuantity } from './ammunition';
 import { choiceGrantsMartialWeapons } from './class-choice-effects';
 
 // ─── Proficiency ─────────────────────────────────────────────────────────────
@@ -619,10 +620,7 @@ export function fireAmmo(character: Character, weapon: WeaponData): FireAmmoResu
   if (!stack) return { character, blocked: true, consumed: false, remaining: 0 };
   const remaining = stack.quantity - 1;
   return {
-    character: {
-      ...character,
-      inventory: (character.inventory ?? []).map((item) => (item.id === stack.id ? { ...item, quantity: remaining } : item)),
-    },
+    character: setItemQuantity(character, stack.id, remaining),
     blocked: false,
     consumed: true,
     remaining,

@@ -10,6 +10,7 @@ const entry: RollHistoryEntry = {
   total: 14,
   natural: 11,
   mode: 'normal',
+  kind: 'd20',
   isCrit: false,
   isFumble: false,
   timestamp: 1,

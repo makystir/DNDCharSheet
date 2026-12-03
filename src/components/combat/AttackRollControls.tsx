@@ -10,6 +10,7 @@ import { formatSigned } from '../../logic/breakdown';
 import { createDefaultRng } from '../../logic/random';
 import { getDiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { useD20Roller, type D20RollHandler } from '../shared/useD20Roller';
+import { useRollLog } from '../shared/rollLogContext';
 import styles from './AttackRollControls.module.css';
 
 export interface AttackRollControlsProps {
@@ -42,6 +43,7 @@ export function AttackRollControls({
   blockedReason,
   onAttackRolled,
 }: AttackRollControlsProps) {
+  const { logRoll } = useRollLog();
   const [crit, setCrit] = useState(false);
   const [attackLine, setAttackLine] = useState('');
   const [damageLine, setDamageLine] = useState('');
@@ -84,6 +86,17 @@ export function AttackRollControls({
     const parts = r.rolls.length > 0 ? `${r.dice}: ${r.rolls.join(' + ')}` : r.dice;
     const flat = r.flat !== 0 ? ` ${r.flat > 0 ? '+' : '-'} ${Math.abs(r.flat)}` : '';
     setDamageLine(`Damage: ${r.total} ${damage.damageType} (${parts}${flat})${crit ? ', Critical Hit' : ''}`);
+    // Roll history (O33): the dice total is `natural`, the flat bonus is the rest of the total.
+    logRoll({
+      name: `${name} damage`,
+      total: r.total,
+      natural: r.diceTotal,
+      mode: 'normal',
+      isCrit: crit,
+      isFumble: false,
+      kind: 'damage',
+      detail: `${parts}${flat} ${damage.damageType}`,
+    });
   };
 
   return (

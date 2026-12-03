@@ -3,6 +3,7 @@ import { Scale, Shield as ShieldIcon, Sword, Package, Pencil, X } from 'lucide-r
 import type { Character, InventoryItem } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { isUsableItem } from '../../logic/usable-items';
+import { withItemQuantity } from '../../logic/ammunition';
 import {
   carriedWeightBreakdown,
   carryingCapacityBreakdown,
@@ -162,8 +163,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
       emit({ ...current, inventory: next, equipped: eq });
     });
   };
-  const setQuantity = (id: string, qty: number) =>
-    setInventory(inventory.map((i) => (i.id === id ? { ...i, quantity: Math.max(1, qty) } : i)));
+  const setQuantity = (id: string, qty: number) => setInventory(withItemQuantity(inventory, id, qty, 1));
 
   // ── Equip toggles ──
   const toggleWeaponEquipped = (id: string) => {
@@ -202,7 +202,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
   // The last one leaves the list with the same Undo toast as Remove; a larger stack goes down by one (the shell's Undo toast covers it).
   const consumeItem = (item: InventoryItem) => {
     if (item.quantity > 1) {
-      setInventory(inventory.map((i) => (i.id === item.id ? { ...i, quantity: i.quantity - 1 } : i)));
+      setInventory(withItemQuantity(inventory, item.id, item.quantity - 1, 1));
     } else {
       removeItem(item.id, `${itemName(item)} used`);
     }

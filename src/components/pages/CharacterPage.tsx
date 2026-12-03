@@ -6,13 +6,14 @@ import {
   resolveClass,
   classProficiencies,
   classFeaturesByLevel,
+  classFeaturesByLevelTagged,
 } from '../../logic/classes';
-import { shouldResetSpellcasting } from '../../logic/spellcasting';
+import { setClass as setClassLogic, setSubclassAt as setSubclassAtLogic } from '../../logic/advancement';
 import { getSpecies } from '../../data/species';
 import type { SpeciesChoiceSpec } from '../../data/species';
 import { CLASS_LIST, getClass } from '../../data/classes';
 import type { ClassData } from '../../data/classes';
-import type { ClassEntry, SpeciesSelection } from '../../types/character';
+import type { SpeciesSelection } from '../../types/character';
 import { useEffect, useState } from 'react';
 import { Card } from '../shared/Card';
 import { CollapsibleSection } from '../shared/CollapsibleSection';
@@ -175,71 +176,18 @@ export function CharacterPage({
   // Ability scores, save proficiencies and skill proficiencies are edited in
   // the Overview's Abilities, Saves & Skills card (OverviewAbilities).
 
-  // Selecting a class starts a fresh selection (dropping a stale subclass/skill
-  // choice from a previous class); the empty value clears the class entirely.
-  // The class level mirrors the character level this stage (single-class).
+  // Selecting a class starts a fresh selection (D10: logic/advancement.setClass drops the previous class's
+  // subclass, skill and class choices, HP records and granted feats); the empty value clears the class entirely.
   const setClass = (raw: string) => {
-    const prevEntry = primaryClass(character);
-    if (raw === '' || getClass(raw) === undefined) {
-      const next = { ...character };
-      const nextClass = undefined;
-      delete next.classes;
-      // Drop spell selections tied to the old class's list (review finding:
-      // spell state must not survive an incompatible class change).
-      if (shouldResetSpellcasting(prevEntry, nextClass)) delete next.spellcasting;
-      onChange(next);
-      return;
-    }
-    const entries = allClasses(character);
-    if (entries.length >= 2) {
-      // Multiclass: replace only the initial class (classes[0]), keeping its
-      // level and every other class. A class the character already has as a
-      // multiclass can't be picked here (the option is disabled), so no class
-      // is ever listed twice.
-      if (entries.slice(1).some((e) => e.id === raw)) return;
-      const nextClass: ClassEntry = { id: raw as ClassEntry['id'], level: entries[0].level };
-      const next: Character = { ...character, classes: [nextClass, ...entries.slice(1)] };
-      // Only the replaced class's spell picks go; the other classes keep theirs.
-      if (shouldResetSpellcasting(prevEntry, nextClass) && prevEntry && next.spellcasting?.byClass) {
-        const byClass = { ...next.spellcasting.byClass };
-        delete byClass[prevEntry.id];
-        next.spellcasting = { ...next.spellcasting, byClass };
-      }
-      onChange(next);
-      return;
-    }
-    // Single class: classes[0] is the initial class and its level mirrors the
-    // character level (PHB 2024 "Multiclassing").
-    const nextClass: ClassEntry = { id: raw as ClassEntry['id'], level: character.level };
-    const next: Character = { ...character, classes: [nextClass] };
-    if (shouldResetSpellcasting(prevEntry, nextClass)) delete next.spellcasting;
-    onChange(next);
+    const next = setClassLogic(character, raw);
+    if (next !== character) onChange(next);
   };
 
-  /**
-   * Sets (or clears) the subclass of one class entry, keeping every other class
-   * (a multiclass character's other classes must survive a subclass change).
-   */
+  /** Sets (or clears) the subclass of one class entry, keeping every other class (logic/advancement). */
   const setSubclassAt = (index: number, raw: string) => {
-    const entries = allClasses(character);
-    const prevEntry = entries[index];
-    if (prevEntry === undefined) return;
-    const nextClass: ClassEntry = { ...prevEntry };
-    if (raw === '') {
-      delete nextClass.subclassId;
-    } else {
-      nextClass.subclassId = raw as ClassEntry['subclassId'];
-    }
-    const next: Character = {
-      ...character,
-      classes: entries.map((e, i) => (i === index ? nextClass : e)),
-    };
-    // A subclass change on a subclass caster (Eldritch Knight / Arcane
-    // Trickster) changes the spell source, so reconcile the spell state.
-    if (shouldResetSpellcasting(prevEntry, nextClass)) delete next.spellcasting;
-    onChange(next);
-  };
-  const setSubclass = (raw: string) => setSubclassAt(0, raw);
+    const next = setSubclassAtLogic(character, index, raw);
+    if (next !== character) onChange(next);
+  };  const setSubclass = (raw: string) => setSubclassAt(0, raw);
 
   // Toggles a single class skill-choice proficiency, deduped and capped at the
   // class's allowed count (PHB 2024 Core <Class> Traits: Skill Proficiencies).
@@ -317,8 +265,10 @@ export function CharacterPage({
 
   // Per-class feature groups for the multiclass display: each class's features
   // whose level is at or below THAT class's level (PHB 2024 "Multiclassing"),
-  // grouped by level ascending. Reuses the same ClassFeature rows the
-  // single-class view renders, so each row's name/effect/source are unchanged.
+  // grouped by level ascending. Built from classFeaturesByLevelTagged, the same
+  // source the Overview's Traits card reads (D11), so the two lists cannot
+  // differ. Each row keeps its name/effect/source.
+  const taggedByLevel = classFeaturesByLevelTagged(character);
   const perClassSections = classEntries.flatMap((entry) => {
     const data = getClass(entry.id);
     if (!data) return [];
@@ -326,14 +276,9 @@ export function CharacterPage({
       ? data.subclasses.find((s) => s.id === entry.subclassId)
       : undefined;
     const byLevel = new Map<number, typeof data.features>();
-    // Class features plus the chosen subclass's features (both gated at THIS
-    // class's level; sort is stable so class rows precede subclass rows).
-    const reachable = [...data.features, ...(subclass?.features ?? [])];
-    for (const feature of reachable.sort((a, b) => a.level - b.level)) {
-      if (feature.level > entry.level) continue;
-      const bucket = byLevel.get(feature.level);
-      if (bucket) bucket.push(feature);
-      else byLevel.set(feature.level, [feature]);
+    for (const [level, tagged] of taggedByLevel) {
+      const features = tagged.filter((t) => t.classId === entry.id).map((t) => t.feature);
+      if (features.length > 0) byLevel.set(level, features);
     }
     return [{ entry, data, subclassName: subclass?.name, byLevel }];
   });

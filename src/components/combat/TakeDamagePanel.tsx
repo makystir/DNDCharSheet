@@ -12,19 +12,18 @@ import {
   type DamageRequest,
 } from '../../logic/hit-points-state';
 import { resolveHitPointRuleTooltip } from '../../logic/tooltip-content';
-import { concentrationCheck, shouldEndConcentration } from '../../logic/concentration';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { parseNumberInput } from '../pages/sheet-helpers';
-import { ConcentrationCheckPrompt } from './ConcentrationCheckPrompt';
+import type { HpEditorApi } from '../shared/HpEditor';
 import styles from './HitPoints.module.css';
 
 export interface TakeDamagePanelProps {
   character: Character;
   onChange: (next: Character) => void;
-  /** Optional app-level Toast sink (Concentration results). */
-  onNotify?: (message: string) => void;
+  /** The shared HP editor (shared/HpEditor): applying damage, its status line and the Concentration check. */
+  editor: HpEditorApi;
 }
 
 /**
@@ -46,7 +45,7 @@ export interface TakeDamagePanelProps {
  * No rule is computed here: the preview and the applied change both come from
  * applyDamageToCharacter (logic/hit-points-state.ts).
  */
-export function TakeDamagePanel({ character, onChange, onNotify }: TakeDamagePanelProps) {
+export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanelProps) {
   const [amountRaw, setAmountRaw] = useState('');
   const [flatRaw, setFlatRaw] = useState('');
   const [damageType, setDamageType] = useState('');
@@ -56,25 +55,20 @@ export function TakeDamagePanel({ character, onChange, onNotify }: TakeDamagePan
   const [crit, setCrit] = useState(false);
   // D4: default OFF, so damage absorbed by Temp HP still counts as damage taken.
   const [absorbedIsNoDamage, setAbsorbedIsNoDamage] = useState(false);
-  const [status, setStatus] = useState('');
   const [confirmKnockOut, setConfirmKnockOut] = useState(false);
-  // Stage A5b: damage that forces a Concentration check, awaiting the save.
-  const [pendingCheck, setPendingCheck] = useState<number | null>(null);
   // Bumped after Apply so focus returns to the amount input once it re-renders.
   const [focusTick, setFocusTick] = useState(0);
   const amountRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
 
+  // Focus returns after Apply, and after a Concentration check is answered or dismissed.
+  const focusKey = focusTick + editor.checkDoneTick;
   useEffect(() => {
-    if (focusTick === 0) return;
+    if (focusKey === 0) return;
     // Fall back to the status line when the input is now disabled (the hit killed the character).
     const input = amountRef.current;
     (input && !input.disabled ? input : statusRef.current)?.focus();
-  }, [focusTick]);
-
-  // A pending check is moot once Concentration has ended (End Concentration,
-  // auto-end); drop it so it cannot reappear for a later spell.
-  if (pendingCheck !== null && !character.concentration) setPendingCheck(null);
+  }, [focusKey]);
 
   const max = hitPointMaxOf(character);
   const hp = effectiveHp(character);
@@ -112,35 +106,16 @@ export function TakeDamagePanel({ character, onChange, onNotify }: TakeDamagePan
 
   const handleApply = () => {
     if (!outcome || amount <= 0) return;
-    const r = outcome.result;
-    onChange(outcome.character);
-    const typeText = damageType ? ` ${damageType}` : '';
-    const parts = [`Took ${r.damageDealt}${typeText} damage.`];
-    if (r.tempAbsorbed > 0) parts.push(`${r.tempAbsorbed} absorbed by Temp HP.`);
-    if (r.instantDeath) parts.push('Massive Damage: the character dies.');
-    else if (r.next.dead) parts.push('Third death-save failure: the character dies.');
-    else if (r.atZero) parts.push('Dropped to 0 Hit Points.');
-    else if (r.failuresAdded > 0) {
-      parts.push(`${r.failuresAdded} death-save failure${r.failuresAdded === 1 ? '' : 's'}.`);
-    }
-    // Stage A5b, D4: a hit forces a Concentration check when it counts as damage
-    // taken (tookDamage already honours the Temp-HP toggle) and the character
-    // keeps concentrating. If the hit ends it (0 HP, Incapacitated, dead) there
-    // is nothing to save for; App's auto-end announces that.
-    const after = outcome.character;
-    const checkNeeded = r.tookDamage && !!after.concentration && shouldEndConcentration(after) === null;
-    if (checkNeeded) {
-      const dc = concentrationCheck(r.damageDealt).dc;
-      parts.push(`Concentration check required: Constitution save DC ${dc}.`);
-      setPendingCheck(r.damageDealt);
-    } else {
-      setPendingCheck(null);
-    }
-    setStatus(parts.join(' '));
+    const applied = editor.applyDamage(request, {
+      absorbedCountsAsDamage: !absorbedIsNoDamage,
+      typeLabel: damageType,
+    });
+    if (!applied) return;
     reset();
     // With a check pending, the prompt takes focus instead of the amount input.
-    if (!checkNeeded) setFocusTick((n) => n + 1);
+    if (!applied.checkNeeded) setFocusTick((n) => n + 1);
   };
+
   // What is switched on under "Damage options", so a folded panel still says so.
   const activeOptions = [
     damageType || null,
@@ -383,7 +358,7 @@ export function TakeDamagePanel({ character, onChange, onNotify }: TakeDamagePan
         className={styles.liveRegion}
         data-testid="damage-status"
       >
-        {status}
+        {editor.damageStatus}
       </div>
       {confirmKnockOut && (
         <ConfirmDialog
@@ -397,19 +372,7 @@ export function TakeDamagePanel({ character, onChange, onNotify }: TakeDamagePan
           onCancel={() => setConfirmKnockOut(false)}
         />
       )}
-      {pendingCheck !== null && character.concentration && (
-        <ConcentrationCheckPrompt
-          character={character}
-          damage={pendingCheck}
-          onChange={onChange}
-          onNotify={onNotify}
-          onDone={(message) => {
-            setPendingCheck(null);
-            setStatus(message);
-            setFocusTick((n) => n + 1);
-          }}
-        />
-      )}
+      {editor.concentrationPrompt}
     </section>
   );
 }
