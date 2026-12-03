@@ -26,7 +26,6 @@ import {
   spellcastingFocusOptions,
   spellListClassIds,
   spellSaveDcBreakdown,
-  spellSlotAvailableBreakdown,
   spellSlotMaxBreakdown,
   spellSlots,
   spellcastingClasses,
@@ -60,6 +59,8 @@ import type { CatalogSpell, SpellId } from '../../data/spells';
 import { ABILITY_NAMES } from '../../types/character';
 import { setConcentrating as setConcentratingLogic } from '../../logic/concentration';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { SpellSlotTracker } from '../shared/SpellSlotTracker';
+import { setPactExpended, setSlotsExpended } from '../../logic/spell-slot-spend';
 import { Card } from '../shared/Card';
 import { CollapsibleSection } from '../shared/CollapsibleSection';
 import { EmptyState } from '../shared/EmptyState';
@@ -528,22 +529,6 @@ export function SpellsPage({
     }
   };
 
-  const setSlotExpended = (slotLevel: number, next: number) => {
-    // Clamp against the EFFECTIVE pool: the combined Spellcasting pool for a
-    // multiclass caster, else the single class's own slots (unchanged).
-    const pool = isMulticlass ? combinedSlots : slots;
-    const max = pool?.[slotLevel] ?? 0;
-    const clamped = Math.max(0, Math.min(max, next));
-    patchSpellcasting({
-      slotsExpended: { ...sc.slotsExpended, [slotLevel]: clamped },
-    });
-  };
-
-  const setPactExpended = (next: number) => {
-    const max = (isMulticlass ? combinedPact : pact)?.slots ?? 0;
-    patchSpellcasting({ pactSlotsExpended: Math.max(0, Math.min(max, next)) });
-  };
-
   // ── Mystic Arcanum (Warlock) ──────────────────────────────────────────────
   // PHB 2024 "Warlock: Mystic Arcanum": one chosen Warlock spell per granted
   // arcanum level (6/7/8/9), cast once per Long Rest WITHOUT a slot. Tracked
@@ -812,10 +797,10 @@ export function SpellsPage({
                 const max = combinedSlots[lvl] ?? 0;
                 if (max <= 0) return null;
                 return (
-                  <SlotTracker
+                  <SpellSlotTracker
                     key={lvl}
                     label={`Level ${lvl}`}
-                    breakdown={{
+                    maxBreakdown={{
                       total: max,
                       components: [
                         {
@@ -826,16 +811,17 @@ export function SpellsPage({
                     }}
                     max={max}
                     expended={sc.slotsExpended?.[lvl] ?? 0}
-                    onChange={(n) => setSlotExpended(lvl, n)}
+                    onSet={(n) => onChange(setSlotsExpended(character, lvl, n))}
+                    layout="stepper"
                     note="Recovers on a Long Rest"
                   />
                 );
               })
             ) : null}
             {combinedPact && combinedPact.slots > 0 && (
-              <SlotTracker
+              <SpellSlotTracker
                 label={`Pact Magic (level ${combinedPact.slotLevel})`}
-                breakdown={{
+                maxBreakdown={{
                   total: combinedPact.slots,
                   components: [
                     { label: 'Warlock Pact Magic', value: combinedPact.slots },
@@ -843,7 +829,8 @@ export function SpellsPage({
                 }}
                 max={combinedPact.slots}
                 expended={sc.pactSlotsExpended ?? 0}
-                onChange={setPactExpended}
+                onSet={(n) => onChange(setPactExpended(character, n))}
+                layout="stepper"
                 note="Recovers on a Short or Long Rest"
               />
             )}
@@ -862,9 +849,9 @@ export function SpellsPage({
         <Card>
           <CollapsibleSection title="Spell Slots" storageKey="dnd-collapse-spell-slots">
             {pact ? (
-              <SlotTracker
+              <SpellSlotTracker
                 label={`Pact Magic (level ${pact.slotLevel})`}
-                breakdown={{
+                maxBreakdown={{
                   total: pact.slots,
                   components: [
                     {
@@ -875,7 +862,8 @@ export function SpellsPage({
                 }}
                 max={pact.slots}
                 expended={sc.pactSlotsExpended ?? 0}
-                onChange={setPactExpended}
+                onSet={(n) => onChange(setPactExpended(character, n))}
+                layout="stepper"
                 note="Recovers on a Short or Long Rest"
               />
             ) : slots && topSpellLevel > 0 ? (
@@ -884,13 +872,14 @@ export function SpellsPage({
                 if (max <= 0) return null;
                 const bd = spellSlotMaxBreakdown(character, lvl);
                 return (
-                  <SlotTracker
+                  <SpellSlotTracker
                     key={lvl}
                     label={`Level ${lvl}`}
-                    breakdown={bd ?? { total: max, components: [{ label: 'Max', value: max }] }}
+                    maxBreakdown={bd ?? { total: max, components: [{ label: 'Max', value: max }] }}
                     max={max}
                     expended={sc.slotsExpended?.[lvl] ?? 0}
-                    onChange={(n) => setSlotExpended(lvl, n)}
+                    onSet={(n) => onChange(setSlotsExpended(character, lvl, n))}
+                    layout="stepper"
                     note="Recovers on a Long Rest"
                   />
                 );
@@ -1472,61 +1461,5 @@ function PreparedClassSection({
         </Card>
       )}
     </>
-  );
-}
-
-interface SlotTrackerProps {
-  label: string;
-  breakdown: { total: number; components: { label: string; value: number }[] };
-  max: number;
-  expended: number;
-  onChange: (next: number) => void;
-  note?: string;
-}
-
-/** A single slot-level row: max (with CalculatedValue) + available/expended +/-. */
-function SlotTracker({ label, breakdown, max, expended, onChange, note }: SlotTrackerProps) {
-  const available = Math.max(0, max - expended);
-  const availableBreakdown = spellSlotAvailableBreakdown(max, expended, label);
-  return (
-    <div className={styles.slotRow}>
-      <span className={styles.slotLabel}>{label}</span>
-      <span className={styles.slotMax}>
-        <CalculatedValue label={`${label} slots`} breakdown={breakdown}>
-          {max}
-        </CalculatedValue>
-        <span className={styles.slotMaxCaption}> max</span>
-      </span>
-      <div className={styles.slotControls}>
-        <button
-          type="button"
-          className={styles.slotButton}
-          aria-label={`Spend a ${label} slot`}
-          disabled={available <= 0}
-          onClick={() => onChange(expended + 1)}
-        >
-          −
-        </button>
-        <span className={styles.slotCount} aria-live="polite">
-          <CalculatedValue label={`${label} available`} breakdown={availableBreakdown}>
-            {available}
-          </CalculatedValue>{' '}
-          /{' '}
-          <CalculatedValue label={`${label} max`} breakdown={breakdown}>
-            {max}
-          </CalculatedValue>
-        </span>
-        <button
-          type="button"
-          className={styles.slotButton}
-          aria-label={`Recover a ${label} slot`}
-          disabled={expended <= 0}
-          onClick={() => onChange(expended - 1)}
-        >
-          +
-        </button>
-      </div>
-      {note && <span className={styles.slotNote}>{note}</span>}
-    </div>
   );
 }

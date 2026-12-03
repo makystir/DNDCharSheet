@@ -3,12 +3,13 @@ import type { ReactNode } from 'react';
 import type { BreakdownComponent } from '../../logic/breakdown';
 import { d20FromFaces, d20TestBreakdown, rollD20, type D20Mode, type D20Roll } from '../../logic/dice';
 import { createDefaultRng, type RNG } from '../../logic/random';
-import { getDiceEntryMode, type DiceEntryMode } from '../../hooks/useDiceEntryMode';
+import { useDiceEntryMode, type DiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { toRollPayload } from '../../logic/roll-log';
 import { CalculatedValue } from './CalculatedValue';
 import { useRollLog } from './rollLogContext';
+import { DiceModeChip } from './DiceModeChip';
 import styles from './RollPrompt.module.css';
 
 /** What a resolved RollPrompt hands back to its caller. */
@@ -83,7 +84,9 @@ export function RollPrompt({
   diceEntryMode,
   rng,
 }: RollPromptProps) {
-  const [entryMode] = useState<DiceEntryMode>(() => diceEntryMode ?? getDiceEntryMode());
+  // Follows the live preference so the Dice mode chip below can flip it mid-prompt; a test override pins it.
+  const { mode: liveEntryMode } = useDiceEntryMode();
+  const entryMode: DiceEntryMode = diceEntryMode ?? liveEntryMode;
   const [source] = useState<RNG>(() => rng ?? createDefaultRng());
   const isManual = entryMode === 'manual';
   const [mode, setMode] = useState<D20Mode>(initialMode);
@@ -151,6 +154,7 @@ export function RollPrompt({
 
         {rolled === null ? (
           <>
+            {diceEntryMode === undefined && <DiceModeChip />}
             <div role="radiogroup" aria-label="Roll type" className={styles.modes}>
               {MODE_OPTIONS.map((o) => (
                 <label key={o.value} className={styles.modeLabel}>

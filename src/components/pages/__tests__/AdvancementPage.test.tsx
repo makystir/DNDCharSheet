@@ -584,6 +584,7 @@ describe('AdvancementPage - multi-level award log', () => {
     const { get } = renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }], advancement: { leveling: { mode: 'xp', xp: 0 } } } as Partial<Character>);
     const enc = await encodeAward({ kind: 'level', amount: 4, id: 'abcdef123456', label: '' });
     if (!enc.ok) throw new Error(enc.error);
+    fireEvent.click(screen.getByRole('button', { name: 'DM code' }));
     fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
@@ -593,5 +594,17 @@ describe('AdvancementPage - multi-level award log', () => {
     expect(rows.length).toBeGreaterThanOrEqual(3);
     expect(errors.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
     errors.mockRestore();
+  });
+});
+
+describe('AdvancementPage - DM code card (O10)', () => {
+  it('is collapsed by default and opens on tap', () => {
+    renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
+    const toggle = screen.getByRole('button', { name: 'DM code' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Paste a code from your DM')).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Paste a code from your DM')).toBeInTheDocument();
   });
 });

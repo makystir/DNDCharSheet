@@ -91,6 +91,8 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
   const leveledUpRef = useRef(false);
   const prevPendingRef = useRef<number | null>(null);
   const [showLog, setShowLog] = useState(false);
+  // The DM code card starts collapsed (player UX report O10); Menu and the Loot card still reach it.
+  const [codeCollapsed, setCodeCollapsed] = useState(true);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   // The HP-roll dialog is opened by two distinct buttons with different intent;
   // we track which one so the resolver never has to re-derive it from mayLevelUp
@@ -677,8 +679,14 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
 
       {/* ── DM award code (Stage 8): paste, preview, apply ─────────────────── */}
       <Card>
-        <SectionHeader icon={Trophy} title="DM code" />
-        <RedeemCodeBox character={character} onChange={onChange} now={now} />
+        <SectionHeader
+          icon={Trophy}
+          title="DM code"
+          collapsible
+          collapsed={codeCollapsed}
+          onToggleCollapse={() => setCodeCollapsed((prev) => !prev)}
+        />
+        {!codeCollapsed && <RedeemCodeBox character={character} onChange={onChange} now={now} />}
       </Card>
 
       {/* ── Progression (XP/milestone progress, what to do now, what is coming up) ─ */}

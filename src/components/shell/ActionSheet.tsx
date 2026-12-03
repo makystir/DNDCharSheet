@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BedDouble, Dices, History, Moon, Share2, Ticket, Undo2 } from 'lucide-react';
 import type { Character } from '../../types/character';
+import { DiceModeChip } from '../shared/DiceModeChip';
 import { RollHistoryPanel } from '../shared/RollHistoryPanel';
 import { ShareLinkPanel } from '../shared/ShareLinkPanel';
 import type { RollHistoryEntry } from '../shared/rollHistoryAdapter';
@@ -28,7 +29,7 @@ export interface ActionSheetProps {
 }
 
 /**
- * The one compact action sheet behind the vitals bar's Actions button (UX report P14, P25, P26): Roll a
+ * The one compact action sheet behind the vitals bar's Menu button (UX report P14, P25, P26): Roll a
  * check, Roll history, Rests, Undo and Redeem a code. It replaces the floating Roll button and the
  * floating Roll History dock, so the screen keeps only the bottom navigation and the slim vitals bar.
  */
@@ -54,7 +55,7 @@ export function ActionSheet({
     fn();
   };
   return (
-    <SheetDialog title="Actions" onClose={onClose}>
+    <SheetDialog title="Menu" onClose={onClose}>
       <ul className={styles.actions}>
         <li>
           {character ? (
@@ -84,6 +85,16 @@ export function ActionSheet({
               <span className={styles.actionHint}>Advantage, Disadvantage and an optional DC</span>
             </span>
           </button>
+        </li>
+        <li>
+          <div className={styles.action}>
+            <Dices size={20} aria-hidden="true" className={styles.actionIcon} />
+            <span className={styles.actionText}>
+              Dice mode
+              <span className={styles.actionHint}>Let the app roll, or type the result of your own dice</span>
+              <DiceModeChip />
+            </span>
+          </div>
         </li>
         <li>
           <button

@@ -70,12 +70,23 @@ describe('VitalsBar', () => {
     expect(screen.queryByTestId('vitals-slots')).toBeNull();
   });
 
-  it('opens the HP sheet and the action sheet from 44px buttons', () => {
+  it('opens the HP sheet and the Menu sheet from 44px buttons', () => {
     const { onOpenHp, onOpenActions } = renderBar(wizard());
     fireEvent.click(screen.getByRole('button', { name: 'Open Hit Points controls' }));
     expect(onOpenHp).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     expect(onOpenActions).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the Heroic Inspiration chip only while it is held, and a tap spends it (O12)', () => {
+    const onChange = vi.fn();
+    const held = wizard({ heroicInspiration: true });
+    const { unmount } = render(<VitalsBar character={held} onOpenHp={vi.fn()} onOpenActions={vi.fn()} onChange={onChange} />);
+    fireEvent.click(screen.getByTestId('vitals-inspiration'));
+    expect(onChange).toHaveBeenCalledWith({ ...held, heroicInspiration: false });
+    unmount();
+    render(<VitalsBar character={wizard()} onOpenHp={vi.fn()} onOpenActions={vi.fn()} onChange={onChange} />);
+    expect(screen.queryByTestId('vitals-inspiration')).toBeNull();
   });
 
   it('publishes its measured height as --vitals-bar-height and removes it on unmount', () => {

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Heart, Shield, Footprints, Brain, Eye } from 'lucide-react';
+import { Heart, Shield, Footprints, Brain, Eye, Lightbulb, Search } from 'lucide-react';
 import { CONDITION_COLORS, CONDITION_COLOR_FALLBACK, getCondition } from '../../data/conditions';
 import { exhaustionLevelOf } from '../../logic/conditions';
 import { characterResources } from '../../logic/resources';
-import { passivePerceptionBreakdown } from '../../logic/passive-checks';
+import { passivePerceptionBreakdown, passiveSkillBreakdown } from '../../logic/passive-checks';
 import type { Character } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { speedBreakdown } from '../../logic/species';
@@ -48,6 +48,8 @@ export function CombatStatusStrip({ character, omitVitals = false }: CombatStatu
   const ac = characterArmorClassBreakdown(character);
   const speed = speedBreakdown(character);
   const passivePerception = passivePerceptionBreakdown(character);
+  const passiveInsight = passiveSkillBreakdown(character, 'insight');
+  const passiveInvestigation = passiveSkillBreakdown(character, 'investigation');
   const inFight = isInFight(character);
   const initiative = initiativeResult(character);
   const concentrating = character.concentration;
@@ -134,6 +136,20 @@ export function CombatStatusStrip({ character, omitVitals = false }: CombatStatu
           <CalculatedValue label="Passive Perception" breakdown={passivePerception} />
         </span>
         <span className={styles.srOnly}>Passive Perception</span>
+      </span>
+      <span className={styles.stat}>
+        <Lightbulb size={16} aria-hidden="true" className={styles.icon} />
+        <span className={styles.value} data-testid="strip-passive-insight">
+          <CalculatedValue label="Passive Insight" breakdown={passiveInsight} />
+        </span>
+        <span className={styles.srOnly}>Passive Insight</span>
+      </span>
+      <span className={styles.stat}>
+        <Search size={16} aria-hidden="true" className={styles.icon} />
+        <span className={styles.value} data-testid="strip-passive-investigation">
+          <CalculatedValue label="Passive Investigation" breakdown={passiveInvestigation} />
+        </span>
+        <span className={styles.srOnly}>Passive Investigation</span>
       </span>
       {inFight && (
         <span className={styles.chip} data-testid="strip-round">

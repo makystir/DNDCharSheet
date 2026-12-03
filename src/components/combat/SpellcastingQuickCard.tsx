@@ -5,7 +5,6 @@ import { formatSigned } from '../../logic/breakdown';
 import {
   anySpellcaster,
   perClassSpellcasting,
-  spellSlotAvailableBreakdown,
 } from '../../logic/spellcasting';
 import { setConcentrating } from '../../logic/concentration';
 import { knownSpellsByClass } from '../../logic/known-spells';
@@ -15,6 +14,7 @@ import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { CastSpellControl } from '../shared/CastSpellControl';
+import { SpellSlotTracker } from '../shared/SpellSlotTracker';
 import { PinButton } from '../shared/PinButton';
 import { SpellName } from '../shared/SpellName';
 import styles from './SpellcastingQuickCard.module.css';
@@ -24,44 +24,6 @@ export interface SpellcastingQuickCardProps {
   onChange: (next: Character) => void;
   /** Optional app-level Toast sink (Concentration changes). */
   onNotify?: (message: string) => void;
-}
-
-/** One pip per slot: filled = available. Tapping an available pip spends one; a spent pip recovers one. */
-function SlotPips({
-  label,
-  max,
-  expended,
-  onSet,
-}: {
-  label: string;
-  max: number;
-  expended: number;
-  onSet: (expended: number) => void;
-}) {
-  const available = max - expended;
-  return (
-    <div className={styles.slotRow} data-testid={`slots-${label}`}>
-      <span className={styles.slotLabel}>
-        <CalculatedValue label={`${label} slots available`} breakdown={spellSlotAvailableBreakdown(max, expended, label)}>
-          {label}: {available}/{max}
-        </CalculatedValue>
-      </span>
-      <span className={styles.pips}>
-        {Array.from({ length: max }, (_, i) => {
-          const isAvailable = i < available;
-          return (
-            <button
-              key={i}
-              type="button"
-              className={isAvailable ? styles.pipOn : styles.pipOff}
-              aria-label={isAvailable ? `Spend a ${label} slot` : `Recover a ${label} slot`}
-              onClick={() => onSet(isAvailable ? expended + 1 : expended - 1)}
-            />
-          );
-        })}
-      </span>
-    </div>
-  );
 }
 
 /**
@@ -147,19 +109,21 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
       {(levels.length > 0 || pact) && (
         <div className={styles.slots} aria-label="Spell slots" role="group">
           {levels.map((s) => (
-            <SlotPips
+            <SpellSlotTracker
               key={s.level}
               label={`Level ${s.level}`}
               max={s.max}
               expended={s.expended}
+              layout="pips"
               onSet={(n) => onChange(setSlotsExpended(character, s.level, n))}
             />
           ))}
           {pact && (
-            <SlotPips
+            <SpellSlotTracker
               label={`Pact Magic (level ${pact.slotLevel})`}
               max={pact.max}
               expended={pact.expended}
+              layout="pips"
               onSet={(n) => onChange(setPactExpended(character, n))}
             />
           )}

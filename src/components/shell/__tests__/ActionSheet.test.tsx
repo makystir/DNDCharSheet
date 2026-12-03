@@ -31,7 +31,7 @@ function renderSheet(props: Partial<Parameters<typeof ActionSheet>[0]> = {}) {
 describe('ActionSheet', () => {
   it('lists Roll a check, Roll history, both rests, Undo and Redeem', () => {
     renderSheet();
-    const sheet = within(screen.getByRole('dialog', { name: 'Actions' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Menu' }));
     for (const name of [/^Roll a check/, /^Custom d20 roll/, /^Roll history \(1\)/, /^Short rest/, /^Long rest/, /^Undo last change/, /^Redeem a code/]) {
       expect(sheet.getByRole('button', { name })).toBeInTheDocument();
     }

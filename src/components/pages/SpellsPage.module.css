@@ -41,7 +41,7 @@
   color: var(--text-secondary);
 }
 
-/* ── Slots ───────────────────────────────────────────────────────────────── */
+/* ── Mystic Arcanum rows (spell slot controls live in shared/SpellSlotTracker) ── */
 .slotRow {
   display: flex;
   flex-wrap: wrap;
@@ -55,56 +55,6 @@
   flex: 0 0 90px;
   font-weight: 600;
   color: var(--text-primary);
-}
-
-.slotMax {
-  font-variant-numeric: tabular-nums;
-}
-
-.slotMaxCaption {
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-}
-
-.slotControls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.slotButton {
-  width: 32px;
-  height: 32px;
-  font-size: 1.2rem;
-  line-height: 1;
-  color: var(--text-primary);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.slotButton:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.slotButton:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 1px;
-}
-
-.slotCount {
-  min-width: 56px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.slotNote {
-  flex: 1 1 100%;
-  font-size: 0.72rem;
-  color: var(--text-secondary);
 }
 
 /* ── Prepared / Cantrips / Spellbook ─────────────────────────────────────── */

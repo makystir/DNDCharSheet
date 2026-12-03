@@ -16,7 +16,7 @@ import {
 } from '../../../logic/hit-points-state';
 import { hitDiceByDieType, hitDiceTotal } from '../../../logic/classes';
 import { initiativeBreakdown } from '../../../logic/initiative';
-import { passivePerceptionBreakdown } from '../../../logic/passive-checks';
+import { passivePerceptionBreakdown, passiveSkillBreakdown } from '../../../logic/passive-checks';
 import { darkvisionBreakdown, speedBreakdown } from '../../../logic/species';
 import { Card } from '../../shared/Card';
 import { CalculatedValue } from '../../shared/CalculatedValue';
@@ -92,6 +92,9 @@ export function OverviewVitals({ character, onChange }: OverviewVitalsProps) {
   const initiative = initiativeBreakdown(scores, character.initiativeBonus);
   const speed = speedBreakdown(character);
   const passivePerception = passivePerceptionBreakdown(character);
+  // PHB 2024 "Passive Checks" (Docs/PlayersHandbook.md L1914-1918): 10 + the check modifier, same as Perception.
+  const passiveInsight = passiveSkillBreakdown(character, 'insight');
+  const passiveInvestigation = passiveSkillBreakdown(character, 'investigation');
   const proficiency = proficiencyBonusBreakdown(character.level);
   const darkvision = darkvisionBreakdown(character);
 
@@ -185,6 +188,12 @@ export function OverviewVitals({ character, onChange }: OverviewVitalsProps) {
         </Tile>
         <Tile label="Passive Perception" hint="passivePerception">
           <CalculatedValue label="Passive Perception" breakdown={passivePerception} />
+        </Tile>
+        <Tile label="Passive Insight" testId="vital-passive-insight">
+          <CalculatedValue label="Passive Insight" breakdown={passiveInsight} />
+        </Tile>
+        <Tile label="Passive Investigation" testId="vital-passive-investigation">
+          <CalculatedValue label="Passive Investigation" breakdown={passiveInvestigation} />
         </Tile>
         <Tile label="Proficiency Bonus">
           <CalculatedValue label="Proficiency Bonus" breakdown={proficiency}>

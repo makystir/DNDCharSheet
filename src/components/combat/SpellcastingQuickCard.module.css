@@ -41,43 +41,6 @@
   margin-top: 12px;
 }
 
-.slotRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.slotLabel {
-  min-width: 10rem;
-  color: var(--text-primary);
-}
-
-.pips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.pipOn,
-.pipOff {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  cursor: pointer;
-  border: 2px solid var(--accent-gold);
-  background-clip: content-box;
-  padding: 10px;
-}
-
-.pipOn {
-  background-color: var(--accent-gold);
-}
-
-.pipOff {
-  background-color: transparent;
-}
-
 .lists {
   margin-top: 12px;
 }

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Brain, Dices, Heart, Shield } from 'lucide-react';
+import { Brain, Dices, Heart, Shield, Sparkles } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { characterHitPointMaxBreakdown, currentHpBreakdown } from '../../logic/hit-points-state';
@@ -11,6 +11,8 @@ export interface VitalsBarProps {
   character: Character;
   onOpenHp: () => void;
   onOpenActions: () => void;
+  /** Saves a character edit (the Heroic Inspiration chip toggles it off). The chip needs this to be shown. */
+  onChange?: (next: Character) => void;
 }
 
 /** CSS custom property other sticky elements (the Combat strip) offset themselves by. */
@@ -18,12 +20,12 @@ const HEIGHT_VAR = '--vitals-bar-height';
 
 /**
  * The slim vitals bar shown on every player page (UX report P5, P13): Hit Points with Temp HP, Armor
- * Class, a Concentration marker and one dot per spell slot, plus the Actions button. It sticks to the top
+ * Class, a Concentration marker and one dot per spell slot, plus the Menu button. It sticks to the top
  * of the page, above Personal Details on the Character Overview. The heart button opens the HP sheet.
  * Every figure comes from the logic layer and keeps its breakdown tooltip; the bar measures its own
  * height so anything sticky below it can sit flush against it.
  */
-export function VitalsBar({ character, onOpenHp, onOpenActions }: VitalsBarProps) {
+export function VitalsBar({ character, onOpenHp, onOpenActions, onChange }: VitalsBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const summary = useMemo(() => vitalsSummary(character), [character]);
   const ac = characterArmorClassBreakdown(character);
@@ -91,16 +93,33 @@ export function VitalsBar({ character, onOpenHp, onOpenActions }: VitalsBarProps
             <span className={styles.concName}>Concentrating: {summary.concentrationName}</span>
           </span>
         )}
+        {character.heroicInspiration === true && onChange && (
+          // PHB 2024 "Heroic Inspiration" (Docs/PlayersHandbook.md L498-501): spend it to reroll a die. Shown only
+          // while held; a tap turns it off through the same edit OverviewInspiration makes (manual only).
+          <button
+            type="button"
+            className={styles.inspirationChip}
+            aria-pressed
+            aria-label="Heroic Inspiration: held. Tap to spend it"
+            data-testid="vitals-inspiration"
+            onClick={() => onChange({ ...character, heroicInspiration: false })}
+          >
+            <Sparkles size={16} aria-hidden="true" />
+            <span className={styles.inspirationText} aria-hidden="true">
+              Inspired
+            </span>
+          </button>
+        )}
         <button
           type="button"
           className={styles.actionsButton}
           aria-haspopup="dialog"
-          aria-label="Actions"
+          aria-label="Menu"
           onClick={onOpenActions}
         >
           <Dices size={20} aria-hidden="true" />
           <span className={styles.actionsText} aria-hidden="true">
-            Actions
+            Menu
           </span>
         </button>
       </div>

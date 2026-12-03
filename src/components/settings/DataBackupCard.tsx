@@ -29,6 +29,12 @@ export interface DataBackupCardProps {
   onAdopt: (next: Character) => Promise<Character>;
   /** Called after a successful bulk restore so the shell can refresh its roster. */
   onRestored: () => void;
+  /**
+   * Which part of the card to show. Settings splits the card between its two groups: 'character' shows
+   * only this character's export and import, 'device' shows the full backup, restore and auto-backup
+   * controls. Omitted, the whole card shows.
+   */
+  scope?: 'character' | 'device';
 }
 
 /** Transient status shown under the controls. */
@@ -72,7 +78,9 @@ function summarize(summary: RestoreSummary): string {
  *
  * B2/B3 durability infra, no game mechanics — no rulebook citation applies.
  */
-export function DataBackupCard({ character, onAdopt, onRestored }: DataBackupCardProps) {
+export function DataBackupCard({ character, onAdopt, onRestored, scope }: DataBackupCardProps) {
+  const showCharacter = scope !== 'device';
+  const showDevice = scope !== 'character';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [autoBackupEnabled, setAutoBackupEnabledState] = useState<boolean>(() =>
     isAutoBackupEnabled(),
@@ -256,7 +264,7 @@ export function DataBackupCard({ character, onAdopt, onRestored }: DataBackupCar
 
   return (
     <Card>
-      <SectionHeader icon={Database} title="Data & Backup" />
+      <SectionHeader icon={Database} title={scope === 'character' ? 'Export & Import' : scope === 'device' ? 'Backups' : 'Data & Backup'} />
       <p className={styles.hint}>
         Your characters live in this browser. Export or download a file to keep a copy off this
         device, and restore it here whenever you need it. Importing or restoring always{' '}
@@ -272,9 +280,10 @@ export function DataBackupCard({ character, onAdopt, onRestored }: DataBackupCar
         aria-label="Choose a character JSON file to import"
       />
 
+      {showCharacter && (
       <section className={styles.group} aria-labelledby="data-backup-this-character">
         <h3 id="data-backup-this-character" className={styles.groupTitle}>
-          This character
+          {scope === 'character' ? 'Export or import a file' : 'This character'}
         </h3>
         <p className={styles.hint}>
           Export <strong>{character.name || 'the current character'}</strong> to a{' '}
@@ -302,7 +311,10 @@ export function DataBackupCard({ character, onAdopt, onRestored }: DataBackupCar
           </button>
         </div>
       </section>
+      )}
 
+      {showDevice && (
+      <>
       <section className={styles.group} aria-labelledby="data-backup-all-characters">
         <h3 id="data-backup-all-characters" className={styles.groupTitle}>
           All characters
@@ -406,6 +418,8 @@ export function DataBackupCard({ character, onAdopt, onRestored }: DataBackupCar
           </div>
         )}
       </section>
+      </>
+      )}
 
       {status.kind !== 'idle' && (
         <p

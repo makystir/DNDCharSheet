@@ -716,6 +716,7 @@ function App() {
                   character={character}
                   onOpenHp={() => setHpSheetOpen(true)}
                   onOpenActions={() => setActionSheet({ startOnHistory: false })}
+                  onChange={undoableChange}
                 />
               ) : undefined
             }

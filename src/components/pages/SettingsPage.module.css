@@ -66,3 +66,16 @@
   outline: 2px solid var(--accent-gold);
   outline-offset: 1px;
 }
+
+/* A labelled group of cards: This character / This device (player UX report O11). */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.groupHint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}

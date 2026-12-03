@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { QUICK_RULE_GROUPS, quickRules, searchQuickRules } from '../../../logic/quick-rules';
 import { QuickRulesCard } from '../QuickRulesCard';
@@ -62,7 +62,7 @@ describe('QuickRulesCard', () => {
     fireEvent.change(screen.getByLabelText('Search quick rules'), { target: { value: 'cover' } });
     expect(screen.getByRole('status')).toHaveTextContent(/\d+ of \d+ rules match/);
     const attacks = screen.getByRole('region', { name: 'Attacks rules' });
-    const summary = within(attacks).getByText('Cover');
+    const summary = within(attacks).getByText('Cover', { selector: 'summary' });
     fireEvent.click(summary);
     expect(within(attacks).getAllByText(/Three-Quarters|Half/).length).toBeGreaterThan(0);
   });

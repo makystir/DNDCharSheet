@@ -22,7 +22,8 @@
   min-width: 0;
 }
 .hpButton,
-.actionsButton {
+.actionsButton,
+.inspirationChip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -37,12 +38,14 @@
   cursor: pointer;
 }
 .hpButton:hover,
-.actionsButton:hover {
+.actionsButton:hover,
+.inspirationChip:hover {
   background: var(--bg-tertiary);
   border-color: var(--border);
 }
 .hpButton:focus-visible,
-.actionsButton:focus-visible {
+.actionsButton:focus-visible,
+.inspirationChip:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: 1px;
 }
@@ -50,6 +53,10 @@
   margin-left: auto;
   flex: 0 0 auto;
 }
+.inspirationChip {
+  flex: 0 0 auto;
+}
+.inspirationText,
 .actionsText {
   display: none;
   font-size: 0.9rem;
@@ -142,6 +149,7 @@
   opacity: 0.55;
 }
 @media (min-width: 480px) {
+  .inspirationText,
   .actionsText {
     display: inline;
   }

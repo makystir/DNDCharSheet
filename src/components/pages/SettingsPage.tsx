@@ -1,4 +1,5 @@
-import { Crown, Dices, Download, Printer, Settings as SettingsIcon, SlidersHorizontal } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Crown, Dices, Download, Printer, Settings as SettingsIcon, SlidersHorizontal, Smartphone, UserRound, type LucideIcon } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { useDiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { useRollingHouseRules } from '../../hooks/useRollingHouseRules';
@@ -92,99 +93,7 @@ export function SettingsPage({
   const loyalty = loyaltyEnabled(character);
   return (
     <div className={styles.page}>
-      <Card>
-        <SectionHeader icon={SettingsIcon} title="Appearance" />
-        <div className={styles.settingRow}>
-          <span className={styles.settingLabel}>
-            <span className={styles.settingName}>Theme</span>
-            <span className={styles.settingHint}>
-              Currently {theme === 'dark' ? 'Dark' : 'Light'}
-            </span>
-          </span>
-          <button
-            type="button"
-            className={styles.themeToggle}
-            onClick={onThemeToggle}
-            aria-label={`Switch to ${nextTheme} theme`}
-          >
-            Switch to {nextTheme === 'dark' ? 'Dark' : 'Light'}
-          </button>
-        </div>
-      </Card>
-
-      {onDmModeChange && (
-        <Card>
-          <SectionHeader icon={Crown} title="Dungeon Master mode" />
-          <div className={styles.settingRow}>
-            <span className={styles.settingLabel}>
-              <span className={styles.settingName}>Run the app as a Dungeon Master</span>
-              <span className={styles.settingHint}>
-                Opens the DM workspace (campaigns, party, encounters, library, journal, generators, treasure and party XP) instead of the player sheet. A preference for this
-                device. Your characters stay saved, and you can reach them from the DM navigation.
-              </span>
-            </span>
-            <label className={styles.toggleControl}>
-              <input
-                type="checkbox"
-                checked={dmMode}
-                aria-label="Dungeon Master mode"
-                onChange={(e) => onDmModeChange(e.target.checked)}
-              />
-              <span>{dmMode ? 'On' : 'Off'}</span>
-            </label>
-          </div>
-        </Card>
-      )}
-      <Card>
-        <SectionHeader icon={Dices} title="Dice Rolling" />
-        <div className={styles.settingRow}>
-          <span className={styles.settingLabel}>
-            <span className={styles.settingName}>Enter dice results manually</span>
-            <span className={styles.settingHint}>
-              A preference for this device, not a house rule. Turn it on if you roll
-              physical dice: roll prompts then ask you to type the d20 result
-              instead of rolling for you. Applies to every character.
-            </span>
-          </span>
-          <label className={styles.toggleControl}>
-            <input
-              type="checkbox"
-              checked={diceMode === 'manual'}
-              aria-label="Enter dice results manually"
-              onChange={(e) => setDiceMode(e.target.checked ? 'manual' : 'auto')}
-            />
-            <span>{diceMode === 'manual' ? 'Manual entry' : 'Auto-roll'}</span>
-          </label>
-        </div>
-      </Card>
-
-      <Card>
-        <SectionHeader icon={Dices} title="Ability Score Rolling (House Rules)" />
-        {ROLLING_HOUSE_RULE_IDS.map((id) => {
-          const rule = ROLLING_HOUSE_RULES[id];
-          const on = rollingRules.includes(id);
-          return (
-            <div key={id} className={styles.settingRow}>
-              <span className={styles.settingLabel}>
-                <span className={styles.settingName}>{rule.name}</span>
-                <span className={styles.settingHint}>
-                  {rule.description} {rule.range} NOT a 2024 rule: an opt-in house rule for this device, off by
-                  default. When on, it is offered as a rolling method in the character creation wizard.
-                </span>
-              </span>
-              <label className={styles.toggleControl}>
-                <input
-                  type="checkbox"
-                  checked={on}
-                  aria-label={`Enable ${rule.name} (house rule)`}
-                  onChange={(e) => setRollingRule(id, e.target.checked)}
-                />
-                <span>{on ? 'On' : 'Off'}</span>
-              </label>
-            </div>
-          );
-        })}
-      </Card>
+      <SettingsGroup id="settings-this-character" icon={UserRound} title="This character" hint={`Rules and data that belong to ${character.name || 'the current character'}.`}>
       <Card>
         <SectionHeader icon={SlidersHorizontal} title="House Rules" />
         <div className={styles.settingRow}>
@@ -297,24 +206,38 @@ export function SettingsPage({
             <span>{loyalty ? 'On' : 'Off'}</span>
           </label>
         </div>
+        {/* New optional player rules (retraining, bastions) add their toggles here, in the same list as the other house rules. */}
       </Card>
 
-      {canInstall && (
-        <Card>
-          <SectionHeader icon={Download} title="Install App" />
-          <div className={styles.settingRow}>
-            <span className={styles.settingLabel}>
-              <span className={styles.settingName}>Install on this device</span>
-              <span className={styles.settingHint}>
-                Add the app to your device for quick, offline access. Shown only
-                when your browser supports installation and the app is not
-                already installed.
+      <Card>
+        <SectionHeader icon={Dices} title="Ability Score Rolling (House Rules)" />
+        {ROLLING_HOUSE_RULE_IDS.map((id) => {
+          const rule = ROLLING_HOUSE_RULES[id];
+          const on = rollingRules.includes(id);
+          return (
+            <div key={id} className={styles.settingRow}>
+              <span className={styles.settingLabel}>
+                <span className={styles.settingName}>{rule.name}</span>
+                <span className={styles.settingHint}>
+                  {rule.description} {rule.range} NOT a 2024 rule: an opt-in house rule for this device, off by
+                  default. When on, it is offered as a rolling method in the character creation wizard.
+                </span>
               </span>
-            </span>
-            <InstallPromptControl canInstall={canInstall} promptInstall={promptInstall} />
-          </div>
-        </Card>
-      )}
+              <label className={styles.toggleControl}>
+                <input
+                  type="checkbox"
+                  checked={on}
+                  aria-label={`Enable ${rule.name} (house rule)`}
+                  onChange={(e) => setRollingRule(id, e.target.checked)}
+                />
+                <span>{on ? 'On' : 'Off'}</span>
+              </label>
+            </div>
+          );
+        })}
+      </Card>
+
+      <ShareLinkCard character={character} />
 
       <Card>
         <SectionHeader icon={Printer} title="Print" />
@@ -338,9 +261,118 @@ export function SettingsPage({
         </div>
       </Card>
 
-      <DataBackupCard character={character} onAdopt={onAdopt} onRestored={onRestored} />
+      <DataBackupCard character={character} onAdopt={onAdopt} onRestored={onRestored} scope="character" />
+      </SettingsGroup>
 
-      <ShareLinkCard character={character} />
+      <SettingsGroup id="settings-this-device" icon={Smartphone} title="This device" hint="Preferences and backups that apply to this browser, whichever character is open.">
+      <Card>
+        <SectionHeader icon={SettingsIcon} title="Appearance" />
+        <div className={styles.settingRow}>
+          <span className={styles.settingLabel}>
+            <span className={styles.settingName}>Theme</span>
+            <span className={styles.settingHint}>
+              Currently {theme === 'dark' ? 'Dark' : 'Light'}
+            </span>
+          </span>
+          <button
+            type="button"
+            className={styles.themeToggle}
+            onClick={onThemeToggle}
+            aria-label={`Switch to ${nextTheme} theme`}
+          >
+            Switch to {nextTheme === 'dark' ? 'Dark' : 'Light'}
+          </button>
+        </div>
+      </Card>
+
+      {onDmModeChange && (
+        <Card>
+          <SectionHeader icon={Crown} title="Dungeon Master mode" />
+          <div className={styles.settingRow}>
+            <span className={styles.settingLabel}>
+              <span className={styles.settingName}>Run the app as a Dungeon Master</span>
+              <span className={styles.settingHint}>
+                Opens the DM workspace (campaigns, party, encounters, library, journal, generators, treasure and party XP) instead of the player sheet. A preference for this
+                device. Your characters stay saved, and you can reach them from the DM navigation.
+              </span>
+            </span>
+            <label className={styles.toggleControl}>
+              <input
+                type="checkbox"
+                checked={dmMode}
+                aria-label="Dungeon Master mode"
+                onChange={(e) => onDmModeChange(e.target.checked)}
+              />
+              <span>{dmMode ? 'On' : 'Off'}</span>
+            </label>
+          </div>
+        </Card>
+      )}
+      <Card>
+        <SectionHeader icon={Dices} title="Dice Rolling" />
+        <div className={styles.settingRow}>
+          <span className={styles.settingLabel}>
+            <span className={styles.settingName}>Enter dice results manually</span>
+            <span className={styles.settingHint}>
+              A preference for this device, not a house rule. Turn it on if you roll
+              physical dice: roll prompts then ask you to type the d20 result
+              instead of rolling for you. Applies to every character.
+            </span>
+          </span>
+          <label className={styles.toggleControl}>
+            <input
+              type="checkbox"
+              checked={diceMode === 'manual'}
+              aria-label="Enter dice results manually"
+              onChange={(e) => setDiceMode(e.target.checked ? 'manual' : 'auto')}
+            />
+            <span>{diceMode === 'manual' ? 'Manual entry' : 'Auto-roll'}</span>
+          </label>
+        </div>
+      </Card>
+
+      {canInstall && (
+        <Card>
+          <SectionHeader icon={Download} title="Install App" />
+          <div className={styles.settingRow}>
+            <span className={styles.settingLabel}>
+              <span className={styles.settingName}>Install on this device</span>
+              <span className={styles.settingHint}>
+                Add the app to your device for quick, offline access. Shown only
+                when your browser supports installation and the app is not
+                already installed.
+              </span>
+            </span>
+            <InstallPromptControl canInstall={canInstall} promptInstall={promptInstall} />
+          </div>
+        </Card>
+      )}
+
+      <DataBackupCard character={character} onAdopt={onAdopt} onRestored={onRestored} scope="device" />
+      </SettingsGroup>
     </div>
+  );
+}
+
+/** One labelled group of Settings cards (player UX report O11): what belongs to the character vs this device. */
+function SettingsGroup({
+  id,
+  icon,
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  icon: LucideIcon;
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={styles.group} aria-labelledby={id}>
+      <SectionHeader icon={icon} title={title} titleId={id} />
+      <p className={styles.groupHint}>{hint}</p>
+      {children}
+    </section>
   );
 }

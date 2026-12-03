@@ -1,0 +1,110 @@
+/* Pips layout (Combat). */
+.pipRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.pipLabel {
+  min-width: 10rem;
+  color: var(--text-primary);
+}
+
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pipOn,
+.pipOff {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid var(--accent-gold);
+  background-clip: content-box;
+  padding: 10px;
+}
+
+.pipOn {
+  background-color: var(--accent-gold);
+}
+
+.pipOff {
+  background-color: transparent;
+}
+
+/* Stepper layout (Spells). */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.label {
+  flex: 0 0 90px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.max {
+  font-variant-numeric: tabular-nums;
+}
+
+.maxCaption {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.button {
+  width: 32px;
+  height: 32px;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+
+.count {
+  min-width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  flex: 1 1 100%;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+@media (hover: none) {
+  .button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

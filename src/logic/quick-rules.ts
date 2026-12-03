@@ -22,6 +22,7 @@ import {
   resolveWeaponPropertyTooltip,
 } from './tooltip-content';
 import { CONDITIONS } from '../data/conditions';
+import { SITUATIONAL_RULES, type SituationalRule } from '../data/situational-rules';
 import type { MasteryProperty, WeaponProperty } from '../data/weapons';
 import { WEAPON_MASTERY_TEXT, WEAPON_PROPERTY_TEXT } from '../data/weapons';
 
@@ -204,6 +205,26 @@ const EXTRA: QuickRule[] = [
   },
 ];
 
+/** Quick rule group for each situational rule (O07). */
+const SITUATIONAL_GROUP: Record<SituationalRule['id'], QuickRuleGroup> = {
+  mounted: 'Combat',
+  underwater: 'Combat',
+  cover: 'Attacks',
+};
+
+/**
+ * Cover, mounted and underwater combat for the player Quick rules (player UX report O07). The wording comes
+ * from data/situational-rules.ts, the same data the DM's Encounter drawer shows, so nothing is copied here.
+ */
+function situationalQuickRule(rule: SituationalRule): QuickRule {
+  const sections = rule.parts.map((p) => ({ label: p.heading, text: p.text }));
+  // The Cover rule (degrees and bonuses) already has its own entry above (attack:cover), so this one adds the
+  // grid method and says so in its title.
+  const title = rule.id === 'cover' ? 'Cover: finding the degree on a grid' : rule.title;
+  sections.push({ label: 'Source', text: rule.source });
+  return { id: `situational:${rule.id}`, group: SITUATIONAL_GROUP[rule.id], content: { title, sections } };
+}
+
 function collect(): QuickRule[] {
   const out: QuickRule[] = [];
   const push = (id: string, group: QuickRuleGroup, content: TooltipContent | null) => {
@@ -221,6 +242,7 @@ function collect(): QuickRule[] {
     push(`mastery:${m}`, 'Weapons', resolveWeaponMasteryTooltip(m));
   }
   out.push(...EXTRA);
+  out.push(...SITUATIONAL_RULES.map(situationalQuickRule));
   const seen = new Set<string>();
   return out.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
 }
