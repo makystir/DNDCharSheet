@@ -60,6 +60,7 @@ import type { D20Mode } from '../logic/dice';
 import type { CreatureSize as CatalogCreatureSize } from '../data/creatures';
 import type { SidekickClassId } from '../data/sidekicks';
 import type { HirelingKind } from '../logic/companions';
+import type { DmBastionFacility, DmBastionTurnEntry } from './dm';
 
 /** The six abilities, in the canonical PHB order. PHB 2024 "Ability Scores". */
 export const ABILITIES = [
@@ -330,6 +331,11 @@ export interface HouseRules {
    * optional, DM approval required; off by default. Absent = off, so no retraining control shows.
    */
   retraining?: boolean;
+  /**
+   * When true, Inventory shows a Properties card for the character's own Bastion (DMG 2024 chapter 8, optional
+   * rule; the Bastion records the DM side uses). Off by default. Absent = off.
+   */
+  bastions?: boolean;
   /**
    * When true, a multiclass that FAILS the ability-score prerequisite (PHB 2024
    * "Multiclassing: Prerequisites" — a score of at least 13 in the primary
@@ -875,6 +881,19 @@ export interface AdvancementState {
   formerSubclasses?: SubclassId[];
 }
 
+/** A character's own Bastion (DMG 2024 chapter 8). The owner's level is the character's level, so none is stored. */
+export interface PlayerBastion {
+  name: string;
+  /** Bastion Defenders on the roster. */
+  defenders: number;
+  /** Hirelings, as the player's notes. */
+  hirelings: string;
+  facilities: DmBastionFacility[];
+  /** Bastion turns taken (the turn counter); the log keeps only the latest entries. */
+  turns: number;
+  log: DmBastionTurnEntry[];
+}
+
 // ── Stage B7: Unified event log + roll payload ───────────────────────────────
 //
 // The event log (`Character.eventLog`) is a per-character, append-only stream of
@@ -1073,6 +1092,11 @@ export interface Character {
   rolledHpTotal?: number;
   /** Opt-in house rules; absent = rules-as-written. */
   houseRules?: HouseRules;
+  /**
+   * The character's own Bastion (DMG 2024 chapter 8), shown on Inventory only while houseRules.bastions is on. Shares
+   * its facility and turn-log shapes with the DM's Bastion records. Additive-optional: older saves load unchanged.
+   */
+  bastion?: PlayerBastion;
 
   /**
    * Carried items (Stage A1). Absent = empty inventory, a valid state.

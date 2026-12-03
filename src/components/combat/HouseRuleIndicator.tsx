@@ -58,6 +58,12 @@ const RULES: readonly RuleInfo[] = [
     byDefault: true,
   },
   {
+    key: 'bastions',
+    label: 'Bastions',
+    detail: 'Your own Bastion is tracked in Properties on the Inventory tab (DMG 2024 chapter 8)',
+    byDefault: true,
+  },
+  {
     key: 'sidekicks',
     label: 'Sidekicks',
     detail: "Tasha's Cauldron of Everything (2020, 5e 2014 rules) sidekicks are enabled",

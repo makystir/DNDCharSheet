@@ -30,6 +30,7 @@ import { sanitizeEffects } from '../logic/combat-effects';
 import { sanitizeCombat } from '../logic/combat-round';
 import { MAX_PINNED_SPELLS, MAX_PINNED_WEAPONS, sanitizePinnedIds } from '../logic/pins';
 import { sanitizePlayerNotes } from '../logic/player-notes';
+import { sanitizePlayerBastion } from '../logic/bastion-sanitize';
 import { sanitizeAttuned } from '../logic/attunement';
 import { getPortraitStore } from './portrait-store';
 import { blobToBase64, isValidPortraitDataUrl } from './portrait-codec';
@@ -257,6 +258,10 @@ export function importFromJSON(json: string): ImportResult {
   if (playerNotes) migrated.character.playerNotes = playerNotes;
   else delete migrated.character.playerNotes;
   sanitizeAttuned(migrated.character.inventory);
+  // The player's own Bastion (O29) is additive-optional and untrusted: bounded shapes, dropped when not an object.
+  const bastion = sanitizePlayerBastion(migrated.character.bastion);
+  if (bastion) migrated.character.bastion = bastion;
+  else delete migrated.character.bastion;
 
   // Reset identity so the manager adopts this as a NEW character (never clobber
   // the active one). The store/manager assigns a fresh id + timestamps.

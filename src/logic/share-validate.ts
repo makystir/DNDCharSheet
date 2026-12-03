@@ -26,6 +26,7 @@ import { importFromJSON } from '../storage/export-import';
 import { sanitizeClassChoices } from './class-choices';
 import { sanitizeResourcesSpent } from './resources';
 import { sanitizeCompanionsState } from './companions-sanitize';
+import { sanitizePlayerBastion } from './bastion-sanitize';
 
 /**
  * Array-valued `Character` fields the viewer may iterate. Each is re-normalised
@@ -135,6 +136,11 @@ export function validateSharedPayload(json: string): ValidateResult {
   // Companions page fields: bounded shapes only (idempotent after the importer's
   // own pass; unknown creature ids dropped, lengths capped, empties removed).
   sanitizeCompanionsState(c);
+
+  // The player's own Bastion (O29): bounded shapes only; the field is dropped when it is not an object.
+  const bastion = sanitizePlayerBastion(c.bastion);
+  if (bastion) c.bastion = bastion;
+  else delete c.bastion;
 
   return { ok: true, character: c as unknown as Character, ...(sharedAt ? { sharedAt } : {}), ...(transfer ? { transfer } : {}) };
 }

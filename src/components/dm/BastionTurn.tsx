@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import type { DmBastion, DmBastionOrderEntry } from '../../types/dm';
-import type { DmApi } from './dmApi';
 import type { BastionEvent } from '../../data/dmg-bastions/events';
 import {
   bastionEventEntry,
-  recordBastionTurn,
   resolveRequestForAid,
   rollBastionEvent,
   rollEventDetails,
-  turnText,
 } from '../../logic/dm-bastion';
-import { appendToLatestSession } from '../../logic/dm-journal';
+import type { BastionTurnInput } from '../../logic/dm-bastion';
 import { clockNow } from '../../logic/dm-mode';
 import { createDefaultRng } from '../../logic/random';
 import { orderById } from '../../data/dmg-bastions/orders';
@@ -29,9 +26,12 @@ interface Pending {
   choice?: 'aid' | 'opportunity';
 }
 interface BastionTurnProps {
-  dm: DmApi;
-  campaignId: string;
-  bastion: DmBastion;
+  /** The Bastion the turn is for: the DM's record or a player's own (only these fields are read). */
+  bastion: Pick<DmBastion, 'name' | 'defenders' | 'facilities' | 'log'>;
+  /** Called with the finished turn; the caller stores it (DM campaign data or the character). */
+  onRecord: (input: BastionTurnInput) => void;
+  /** Offered as a button when given (the DM's session note). */
+  onSaveToJournal?: () => void;
   onNotify: (text: string) => void;
   /** Orders chosen for the turn (empty when the Maintain order is issued). */
   orders: DmBastionOrderEntry[];
@@ -44,7 +44,7 @@ interface BastionTurnProps {
  * The turn panel of one Bastion (DMG 2024 ch. 8, "Bastion Turns", "Orders", "Bastion Events"): rolls the 1d100 event
  * when the Maintain order is issued, shows the printed event text and the dice it calls for, then records the turn.
  */
-export function BastionTurn({ dm, campaignId, bastion, onNotify, orders, maintain, onRecorded }: BastionTurnProps) {
+export function BastionTurn({ bastion, onRecord, onSaveToJournal, onNotify, orders, maintain, onRecorded }: BastionTurnProps) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [armoryStocked, setArmoryStocked] = useState(false);
   const [walled, setWalled] = useState(false);
@@ -111,28 +111,20 @@ export function BastionTurn({ dm, campaignId, bastion, onNotify, orders, maintai
           )
         : undefined;
     if (event && pending && pending.steps.length > 1) event.name = pending.steps.map((s) => s.event.name).join(', then ');
-    dm.update((d) =>
-      recordBastionTurn(d, campaignId, bastion.id, {
-        id,
-        now,
-        maintain,
-        orders,
-        event,
-        defendersLost: pending?.defendersLost,
-        defendersGained: pending?.defendersGained,
-      }),
-    );
+    onRecord({
+      id,
+      now,
+      maintain,
+      orders,
+      event,
+      defendersLost: pending?.defendersLost,
+      defendersGained: pending?.defendersGained,
+    });
     setPending(null);
     onRecorded?.();
     onNotify(`Bastion turn recorded for ${bastion.name}.`);
   };
   const lastEntry = bastion.log.at(-1);
-  const saveToJournal = () => {
-    if (!lastEntry) return;
-    const result = appendToLatestSession(dm.data, campaignId, turnText(bastion, lastEntry), crypto.randomUUID(), clockNow());
-    dm.replace(result.data);
-    onNotify(`Added to ${result.created ? 'the new session note' : 'session note'} "${result.title}".`);
-  };
   const open = pending?.choice !== undefined;
   const canRecord = maintain ? pending !== null && !open : orders.length > 0;
   return (
@@ -216,8 +208,8 @@ export function BastionTurn({ dm, campaignId, bastion, onNotify, orders, maintai
         <button type="button" className={styles.btnPrimary} onClick={record} disabled={!canRecord}>
           Record this turn
         </button>
-        {lastEntry && (
-          <button type="button" className={styles.btn} onClick={saveToJournal}>
+        {lastEntry && onSaveToJournal && (
+          <button type="button" className={styles.btn} onClick={onSaveToJournal}>
             Add last turn to session note
           </button>
         )}

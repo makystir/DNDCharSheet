@@ -7,11 +7,14 @@ import {
   MAX_BASTION_FACILITIES,
   addBastionFacility,
   removeBastion,
+  recordBastionTurn,
   removeBastionFacility,
   restoreBastionFacility,
   setFacilityNote,
+  turnText,
   updateBastion,
 } from '../../logic/dm-bastion';
+import { appendToLatestSession } from '../../logic/dm-journal';
 import { clockOf } from '../../logic/dm-clock';
 import { clockNow } from '../../logic/dm-mode';
 import { useUndoToast } from '../../hooks/useUndoToast';
@@ -386,9 +389,15 @@ export function BastionCard({ dm, campaign, bastion, onNotify, onRemoved }: Bast
           </div>
         )}
         <BastionTurn
-          dm={dm}
-          campaignId={campaign.id}
           bastion={bastion}
+          onRecord={(input) => dm.update((d) => recordBastionTurn(d, campaign.id, bastion.id, input))}
+          onSaveToJournal={() => {
+            const lastEntry = bastion.log.at(-1);
+            if (!lastEntry) return;
+            const result = appendToLatestSession(dm.data, campaign.id, turnText(bastion, lastEntry), crypto.randomUUID(), clockNow());
+            dm.replace(result.data);
+            onNotify(`Added to ${result.created ? 'the new session note' : 'session note'} "${result.title}".`);
+          }}
           onNotify={onNotify}
           orders={orders}
           maintain={mode === 'maintain'}

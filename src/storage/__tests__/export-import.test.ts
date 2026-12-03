@@ -414,3 +414,20 @@ describe('player notes and attunement (UX report P27, P22)', () => {
     expect(result.character?.inventory?.[0]).not.toHaveProperty('attuned');
   });
 });
+describe('player Bastion (O29)', () => {
+  it('an older export without a Bastion imports unchanged', () => {
+    const result = importFromJSON(exportToJSON(makeChar()));
+    expect(result.success).toBe(true);
+    expect(result.character).not.toHaveProperty('bastion');
+  });
+
+  it('keeps a Bastion through an export and import, and drops a malformed one', () => {
+    const bastion = { name: 'Keep', defenders: 2, hirelings: '', facilities: [], turns: 1, log: [] };
+    expect(importFromJSON(exportToJSON(makeChar({ bastion }))).character?.bastion).toEqual(bastion);
+    const bad = JSON.parse(exportToJSON(makeChar())) as Record<string, unknown>;
+    ((bad.character ?? bad) as Record<string, unknown>).bastion = 'oops';
+    const result = importFromJSON(JSON.stringify(bad));
+    expect(result.success).toBe(true);
+    expect(result.character).not.toHaveProperty('bastion');
+  });
+});

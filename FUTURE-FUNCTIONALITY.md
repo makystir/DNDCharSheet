@@ -17,7 +17,7 @@ Source: opportunity O04 in `.agents/tasks/dm-gap-analysis/report.md`. The user d
 
 ## Player-side Bastions
 
-Players tracking the properties they own. The DM side tracks Bastions behind the **Bastions** optional rule (Dungeon Master's Guide 2024, chapter 8). A player-side version would let a player keep a Bastion on their own character: its special facilities, Bastion turns taken, orders given and the events rolled. It should mirror the DM Bastion data model where that makes sense, so a Bastion can be handed between the DM's record and the player's sheet (for example through a share code, since there is no server). It must stay opt-in and follow the same book sections as the DM side.
+The player-side Bastion is built (the **Bastions** house rule in Settings adds a Properties card to Inventory). Still open: handing a Bastion between the DM's record and the player's sheet. The player's Bastion already travels inside the character's share code and backup, but the DM's Bastion record (id, owner, campaign clock day) is a different shape, so a DM-to-player or player-to-DM transfer needs its own small code and import step, and the facility catalog ids are the part to reuse. Stay opt-in and follow the same book sections as the DM side.
 
 ## Smaller items the program defers
 

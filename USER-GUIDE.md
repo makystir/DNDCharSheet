@@ -519,8 +519,9 @@ House rules are **optional** changes that your table agrees to. They are **off b
 - **Sidekicks:** enables the Sidekicks sub-tab.
 - **Loyalty:** an optional followers' loyalty meter.
 - **Retraining (Tasha's 2020):** adds a Retraining card to the Level Up tab, for swapping a class skill or a subclass.
+- **Bastions (Dungeon Master's Guide 2024, chapter 8):** adds a **Properties** card at the bottom of the Inventory tab for your own Bastion. Name it, set its Bastion Defenders and hirelings, and add facilities: special facilities from the book's list (ones above your character level cannot be picked) and basic facilities. The card shows how many special facilities your level allows; hover over or tap the number for the steps. For a Bastion turn, issue the Maintain order and roll the Bastion Events table (1d100), or give orders to special facilities, then **Record this turn**. The card counts the turns taken and keeps a log of the latest ones. The rules are the same as the DM's Bastions page; the facility descriptions are in the book. Turning the rule off hides the card and keeps what you entered. A Bastion travels with your character in a share code or backup, but it is not sent to the DM's Bastion record.
 
-Active house rules are shown as an indicator where they matter so you don't forget they're on: the Combat and Level Up pages (rolled HP, multiclassing, retraining), the Inventory page (variant encumbrance) and the Companions page (Sidekicks and Loyalty).
+Active house rules are shown as an indicator where they matter so you don't forget they're on: the Combat and Level Up pages (rolled HP, multiclassing, retraining), the Inventory page (variant encumbrance, Bastions) and the Companions page (Sidekicks and Loyalty).
 
 ### Data & Backup
 

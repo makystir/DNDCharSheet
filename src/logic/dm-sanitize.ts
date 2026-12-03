@@ -7,10 +7,6 @@ import type {
   DmAward,
   DmAwardSource,
   DmBastion,
-  DmBastionEventEntry,
-  DmBastionFacility,
-  DmBastionOrderEntry,
-  DmBastionTurnEntry,
   DmCalendar,
   DmCampaign,
   DmCampaignExt,
@@ -54,15 +50,10 @@ import { MAX_TABLE_NAME, MAX_TABLE_ROWS, MAX_TABLE_ROW_TEXT, MAX_TABLE_SIDES, MA
 import {
   MAX_BASTIONS,
   MAX_BASTION_DEFENDERS,
-  MAX_BASTION_FACILITIES,
   MAX_BASTION_HIRELINGS,
-  MAX_BASTION_LOG,
   MAX_BASTION_NAME,
-  MAX_BASTION_NOTE,
-  MAX_BASTION_ORDERS,
-  MAX_EVENT_LINE,
-  MAX_EVENT_LINES,
 } from './dm-bastion';
+import { sanitizeBastionFacilities, sanitizeBastionLog } from './bastion-sanitize';
 import { MAX_ITEM_NAME, MAX_LEDGER, MAX_WISH_LIST } from './dm-magic-economy';
 import { MAX_CUSTOM_ITEMS, normalizeCustomItem } from './dm-custom-codes';
 import { MAX_HANDOUTS, normalizeHandout } from './dm-handouts';
@@ -580,64 +571,12 @@ function sanitizeSessionZero(raw: unknown): DmSessionZero | undefined {
   return Object.keys(fields).length > 0 ? { fields } : undefined;
 }
 
-function sanitizeBastionFacility(raw: unknown): DmBastionFacility | undefined {
-  if (!isRecord(raw)) return undefined;
-  const id = str(raw.id);
-  if (id === '') return undefined;
-  const space = raw.space === 'cramped' || raw.space === 'roomy' || raw.space === 'vast' ? raw.space : undefined;
-  const catalogId = str(raw.catalogId).slice(0, 60);
-  return {
-    id: id.slice(0, 100),
-    name: str(raw.name, 'Facility').slice(0, MAX_BASTION_NAME) || 'Facility',
-    kind: raw.kind === 'basic' ? 'basic' : 'special',
-    ...(catalogId !== '' ? { catalogId } : {}),
-    ...(space ? { space } : {}),
-    note: str(raw.note).slice(0, MAX_BASTION_NOTE),
-  };
-}
-function sanitizeBastionOrder(raw: unknown): DmBastionOrderEntry | undefined {
-  if (!isRecord(raw)) return undefined;
-  const order = str(raw.order).slice(0, 20);
-  if (order === '') return undefined;
-  const note = str(raw.note).slice(0, MAX_BASTION_NOTE);
-  return { facilityName: str(raw.facilityName).slice(0, MAX_BASTION_NAME), order, ...(note !== '' ? { note } : {}) };
-}
-function sanitizeBastionEvent(raw: unknown): DmBastionEventEntry | undefined {
-  if (!isRecord(raw)) return undefined;
-  return {
-    roll: int(raw.roll, 1, 1, 100),
-    name: str(raw.name).slice(0, 80),
-    lines: strList(raw.lines).slice(0, MAX_EVENT_LINES).map((l) => l.slice(0, MAX_EVENT_LINE)),
-  };
-}
-function sanitizeBastionTurn(raw: unknown): DmBastionTurnEntry | undefined {
-  if (!isRecord(raw)) return undefined;
-  const id = str(raw.id);
-  if (id === '') return undefined;
-  const event = sanitizeBastionEvent(raw.event);
-  const lost = int(raw.defendersLost, 0, 0, MAX_BASTION_DEFENDERS);
-  return {
-    id: id.slice(0, 100),
-    at: num(raw.at, 0),
-    day: typeof raw.day === 'number' ? int(raw.day, 0, 0, MAX_CLOCK_DAY) : null,
-    maintain: raw.maintain === true,
-    orders: (Array.isArray(raw.orders) ? raw.orders : [])
-      .slice(0, MAX_BASTION_ORDERS)
-      .map(sanitizeBastionOrder)
-      .filter((o): o is DmBastionOrderEntry => o !== undefined),
-    ...(event ? { event } : {}),
-    ...(lost > 0 ? { defendersLost: lost } : {}),
-  };
-}
 function sanitizeBastion(raw: unknown): DmBastion | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);
   if (id === '') return undefined;
-  const seen = new Set<string>();
-  const facilities = (Array.isArray(raw.facilities) ? raw.facilities : [])
-    .slice(0, MAX_BASTION_FACILITIES)
-    .map(sanitizeBastionFacility)
-    .filter((f): f is DmBastionFacility => f !== undefined && !seen.has(f.id) && (seen.add(f.id), true));
+  const facilities = sanitizeBastionFacilities(raw.facilities);
+
   const memberId = str(raw.memberId).slice(0, 100);
   return {
     id: id.slice(0, 100),
@@ -649,10 +588,8 @@ function sanitizeBastion(raw: unknown): DmBastion | undefined {
     hirelings: str(raw.hirelings).slice(0, MAX_BASTION_HIRELINGS),
     facilities,
     lastTurnDay: typeof raw.lastTurnDay === 'number' ? int(raw.lastTurnDay, 0, 0, MAX_CLOCK_DAY) : null,
-    log: (Array.isArray(raw.log) ? raw.log : [])
-      .map(sanitizeBastionTurn)
-      .filter((e): e is DmBastionTurnEntry => e !== undefined)
-      .slice(-MAX_BASTION_LOG),
+    log: sanitizeBastionLog(raw.log),
+
     createdAt: num(raw.createdAt, 0),
     updatedAt: num(raw.updatedAt, 0),
   };

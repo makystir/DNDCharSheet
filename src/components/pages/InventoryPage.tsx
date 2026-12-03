@@ -31,6 +31,7 @@ import { ProgressBar } from '../shared/ProgressBar';
 import { ViewModeToggle } from '../shared/ViewModeToggle';
 import { useViewMode } from '../../hooks/useViewMode';
 import { useUndoToast } from '../../hooks/useUndoToast';
+import { PropertiesCard } from './PropertiesCard';
 import { Toast } from '../shared/Toast';
 import { Picker } from '../shared/Picker';
 import { BuyGearDialog } from './BuyGearDialog';
@@ -700,6 +701,9 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
           </div>
         </div>
       </Card>
+
+      {/* Properties (O29): the character's own Bastion; renders nothing unless the optional Bastions rule is on. */}
+      <PropertiesCard character={character} onChange={onChange} />
 
       {/* ── Pickers ── */}
       {showWeaponPicker && (

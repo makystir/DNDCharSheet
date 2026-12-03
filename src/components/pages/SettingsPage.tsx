@@ -100,6 +100,12 @@ export function SettingsPage({
       ...character,
       houseRules: { ...character.houseRules, retraining: on },
     });
+  const bastions = character.houseRules?.bastions ?? false;
+  const setBastions = (on: boolean) =>
+    onChange({
+      ...character,
+      houseRules: { ...character.houseRules, bastions: on },
+    });
   const sidekicks = sidekicksEnabled(character);
   const loyalty = loyaltyEnabled(character);
   return (
@@ -237,7 +243,25 @@ export function SettingsPage({
             <span>{retraining ? 'On' : 'Off'}</span>
           </label>
         </div>
-        {/* New optional player rules (bastions) add their toggles here, in the same list as the other house rules. */}
+        <div className={styles.settingRow}>
+          <span className={styles.settingLabel}>
+            <span className={styles.settingName}>Bastions (DMG 2024 chapter 8)</span>
+            <span className={styles.settingHint}>
+              Adds a Properties card to the Inventory tab for your own Bastion: facilities, Bastion Defenders, orders, the
+              Bastion turn counter and the events log. An optional rule from the Dungeon Master's Guide; the same rules
+              the DM's Bastions page uses. Off by default.
+            </span>
+          </span>
+          <label className={styles.toggleControl}>
+            <input
+              type="checkbox"
+              checked={bastions}
+              aria-label="Bastions (house rule)"
+              onChange={(e) => setBastions(e.target.checked)}
+            />
+            <span>{bastions ? 'On' : 'Off'}</span>
+          </label>
+        </div>
       </Card>
 
       <Card>
