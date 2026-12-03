@@ -9,6 +9,7 @@ import {
   STANDARD_ACTIONS_SOURCE,
   type FeatureTurnOptionEntry,
 } from '../../logic/turn-options';
+import { TURN_CHIPS, toggleTurnChip, turnChipUsed } from '../../logic/combat-round';
 import { resolveClassFeatureTooltip } from '../../logic/tooltip-content';
 import { resolveSpellTooltip } from '../../logic/tooltip-content';
 import { SPELL_CATALOG } from '../../data/spells';
@@ -20,6 +21,7 @@ import styles from './TurnOptionsCard.module.css';
 
 export interface TurnOptionsCardProps {
   character: Character;
+  onChange: (next: Character) => void;
 }
 
 const REASON_TEXT: Record<ReactionUnavailable, string> = {
@@ -35,7 +37,7 @@ const REASON_TEXT: Record<ReactionUnavailable, string> = {
  * unavailable). A reference only; nothing here is tracked. Each name opens a
  * tooltip with the details.
  */
-export function TurnOptionsCard({ character }: TurnOptionsCardProps) {
+export function TurnOptionsCard({ character, onChange }: TurnOptionsCardProps) {
   const bonus = bonusActionSpells(character);
   const features = featureTurnOptionsFor(character);
   const actionFeatures = features.filter((f) => f.activation === 'action');
@@ -59,6 +61,24 @@ export function TurnOptionsCard({ character }: TurnOptionsCardProps) {
       <p className={styles.hint}>
         On your turn you can move up to your Speed and take one action. You get a Bonus Action
         only when a feature or spell gives you one, and one Reaction a round.
+      </p>
+
+      <div className={styles.used} role="group" aria-label="Used this turn">
+        {TURN_CHIPS.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={styles.usedChip}
+            aria-pressed={turnChipUsed(character, c.key)}
+            onClick={() => onChange(toggleTurnChip(character, c.key))}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <p className={styles.hint}>
+        Tap what you have used this turn. It is only a reminder: nothing is blocked, and Next round clears it.
+        A Reaction you mark as used shows in the Reactions list.
       </p>
 
       <section aria-labelledby="turn-actions">

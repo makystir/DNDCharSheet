@@ -83,16 +83,7 @@ function buildCharacter(s: ReactionScenario): Character {
     character.combat = {
       inCombat: true,
       round: 1,
-      combatants: [],
-      activeIndex: 0,
-      turn: {
-        actionUsed: false,
-        bonusUsed: false,
-        reactionUsed: true,
-        objectInteractionUsed: false,
-        movementUsed: 0,
-        dashes: 0,
-      },
+      turn: { reactionUsed: true },
     };
   }
   return character;

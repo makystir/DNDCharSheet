@@ -1,0 +1,24 @@
+/* Condition advice above the one-tap check rolls. 44px tick row. */
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.text {
+  margin: 0;
+  color: var(--accent-red, #e57373);
+}

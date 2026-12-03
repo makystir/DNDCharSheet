@@ -639,6 +639,13 @@ export interface ActiveCondition {
   note?: string;
   ends?: string;
   duration?: ConditionDuration;
+  /**
+   * "Save ends" helper (player-entered, optional): the saving throw the source of this
+   * condition calls for at the end of the character's turns, and its DC. The app invents no
+   * rule; the spell or feature text says whether and when a save ends it.
+   */
+  saveAbility?: Ability;
+  saveDc?: number;
 }
 
 /**
@@ -676,29 +683,21 @@ export interface DeathSaveState {
 }
 
 /**
- * One entry in the ad-hoc Initiative roster (Stage A5c, decision D13): a flat
- * name plus Initiative count. No stat blocks and no HP for other combatants.
- * `isCharacter` marks the sheet owner's own entry.
- */
-export interface Combatant {
-  id: string;
-  name: string;
-  initiative: number;
-  isCharacter?: boolean;
-}
-
-/**
- * The character's own turn economy (Stage A5c). `movementUsed` is in feet and
- * `dashes` counts Dash actions taken this turn. The tracker is advisory, so
- * these flags never block anything. PHB 2024 "Your Turn" (L880-909).
+ * The five "On your turn" chips on the Combat page (UX report O19). Advisory
+ * bookkeeping only: the player ticks what they have used this turn, and no button
+ * or list is ever disabled by it. "Next round" clears every flag. A Reaction used
+ * is also read by the Reactions list (logic/reactions.ts). PHB 2024 "Your Turn"
+ * (L880-909) and "Reactions" (L620-623). Every flag is optional so older saves,
+ * which may carry the retired fields (movementUsed, dashes), load unchanged.
  */
 export interface TurnState {
-  actionUsed: boolean;
-  bonusUsed: boolean;
-  reactionUsed: boolean;
-  objectInteractionUsed: boolean;
-  movementUsed: number;
-  dashes: number;
+  actionUsed?: boolean;
+  bonusUsed?: boolean;
+  reactionUsed?: boolean;
+  /** Moved this turn (up to your Speed). */
+  moveUsed?: boolean;
+  /** The one free object interaction (PHB "Interacting with Things", L880-909). */
+  objectInteractionUsed?: boolean;
 }
 
 /**
@@ -735,13 +734,7 @@ export interface CombatState {
   tickedThroughRound?: number;
   /** The character's own Initiative result for this fight (shown on the Combat page). */
   initiative?: number;
-  /**
-   * LEGACY (the retired initiative tracker): the roster, the active index and the
-   * turn economy. Older saves may still carry them; nothing reads them now except
-   * `turn.reactionUsed` (logic/reactions.ts, optional).
-   */
-  combatants?: Combatant[];
-  activeIndex?: number;
+  /** This turn's advisory chips (Action, Bonus Action, Reaction, Move, Free Object Interaction). */
   turn?: TurnState;
 }
 

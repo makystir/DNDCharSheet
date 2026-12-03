@@ -27,6 +27,7 @@ import { sanitizeResourcesSpent } from '../logic/resources';
 import { sanitizeCompanionsState } from '../logic/companions-sanitize';
 import { isConcentrating, sanitizeConditionDurations } from '../logic/condition-duration';
 import { sanitizeEffects } from '../logic/combat-effects';
+import { sanitizeCombat } from '../logic/combat-round';
 import { MAX_PINNED_SPELLS, MAX_PINNED_WEAPONS, sanitizePinnedIds } from '../logic/pins';
 import { sanitizePlayerNotes } from '../logic/player-notes';
 import { sanitizeAttuned } from '../logic/attunement';
@@ -237,6 +238,11 @@ export function importFromJSON(json: string): ImportResult {
   const sanitizedEffects = sanitizeEffects(migrated.character.effects);
   if (sanitizedEffects) migrated.character.effects = sanitizedEffects;
   else delete migrated.character.effects;
+  // The fight state (round, Initiative, turn chips) is additive-optional and untrusted: the retired roster
+  // fields of older saves are dropped, the chips are booleans only, and the field goes when nothing usable is left.
+  const sanitizedCombat = sanitizeCombat(migrated.character.combat);
+  if (sanitizedCombat) migrated.character.combat = sanitizedCombat;
+  else delete migrated.character.combat;
   // Pinned spells and weapons (UX report P18) are additive-optional and untrusted: short unique strings, capped.
   const pinnedSpells = sanitizePinnedIds(migrated.character.pinnedSpells, MAX_PINNED_SPELLS);
   if (pinnedSpells) migrated.character.pinnedSpells = pinnedSpells;

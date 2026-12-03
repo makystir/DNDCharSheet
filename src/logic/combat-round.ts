@@ -7,7 +7,8 @@
  * "Next round" is the one thing that moves time: it adds 1 to the round and takes
  * one round off every timed condition (logic/condition-duration.ts) and every
  * timed effect (logic/combat-effects.ts). It never restores time, so the tick
- * cannot be undone by going back. Starting a fight sets round 1.
+ * cannot be undone by going back. Starting a fight sets round 1. It also clears the
+ * turn chips (Action, Bonus Action, Reaction, Move, Free Object Interaction) below.
  */
 
 import type { Character, CombatState } from '../types/character';
@@ -44,6 +45,64 @@ export function recordInitiative(character: Character, total: number): Character
   return { ...started, combat: { ...combat, initiative: Math.trunc(total) } };
 }
 
+/** The five advisory turn chips, in display order (PHB 2024 "Your Turn" L880-909, "Reactions" L620-623). */
+export const TURN_CHIPS = [
+  { key: 'actionUsed', label: 'Action' },
+  { key: 'bonusUsed', label: 'Bonus Action' },
+  { key: 'reactionUsed', label: 'Reaction' },
+  { key: 'moveUsed', label: 'Move' },
+  { key: 'objectInteractionUsed', label: 'Free Object Interaction' },
+] as const;
+
+export type TurnChipKey = (typeof TURN_CHIPS)[number]['key'];
+
+/** Whether a turn chip is ticked. Chips are advisory and never disable anything. */
+export function turnChipUsed(character: Character, key: TurnChipKey): boolean {
+  return character.combat?.turn?.[key] === true;
+}
+
+/**
+ * Tick or untick one turn chip. Ticking one with no fight on starts the fight at round 1
+ * (the chips and the round counter share the same fight state). An unticked chip is
+ * removed rather than stored as false, and an empty `turn` is dropped.
+ */
+export function toggleTurnChip(character: Character, key: TurnChipKey): Character {
+  const started = beginFight(character);
+  const combat = started.combat as CombatState;
+  const turn = { ...combat.turn };
+  if (turn[key] === true) delete turn[key];
+  else turn[key] = true;
+  const next: CombatState = { ...combat };
+  if (Object.keys(turn).length > 0) next.turn = turn;
+  else delete next.turn;
+  return { ...started, combat: next };
+}
+
+/**
+ * Clean a stored `combat` value from an older save or share code. Keeps the round,
+ * Initiative and the turn chips; drops the retired roster fields (`combatants`,
+ * `activeIndex`) and the retired `turn.movementUsed` and `turn.dashes`. Returns
+ * undefined when nothing usable remains.
+ */
+export function sanitizeCombat(value: unknown): CombatState | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.inCombat !== 'boolean') return undefined;
+  const round = typeof raw.round === 'number' && Number.isInteger(raw.round) && raw.round >= 1 ? Math.min(raw.round, 9999) : 1;
+  const out: CombatState = { inCombat: raw.inCombat, round };
+  if (typeof raw.tickedThroughRound === 'number' && Number.isInteger(raw.tickedThroughRound) && raw.tickedThroughRound >= 0) {
+    out.tickedThroughRound = Math.min(raw.tickedThroughRound, 9999);
+  }
+  if (typeof raw.initiative === 'number' && Number.isFinite(raw.initiative)) out.initiative = Math.trunc(raw.initiative);
+  if (raw.turn !== null && typeof raw.turn === 'object' && !Array.isArray(raw.turn)) {
+    const t = raw.turn as Record<string, unknown>;
+    const turn: NonNullable<CombatState['turn']> = {};
+    for (const { key } of TURN_CHIPS) if (t[key] === true) turn[key] = true;
+    if (Object.keys(turn).length > 0) out.turn = turn;
+  }
+  return out;
+}
+
 export interface NextRoundResult {
   character: Character;
   round: number;
@@ -59,10 +118,10 @@ export function nextRound(character: Character): NextRoundResult {
   const combat = started.combat as CombatState;
   const round = combat.round + 1;
   const before = (started.conditions ?? []).map((c) => c.id);
-  let next: Character = {
-    ...started,
-    combat: { ...combat, round, tickedThroughRound: Math.max(round, combat.tickedThroughRound ?? 0) },
-  };
+  // A new round clears the turn chips (O19).
+  const nextCombat: CombatState = { ...combat, round, tickedThroughRound: Math.max(round, combat.tickedThroughRound ?? 0) };
+  delete nextCombat.turn;
+  let next: Character = { ...started, combat: nextCombat };
   next = advanceRounds(next, 1);
   const goneConditions = before
     .filter((id) => !(next.conditions ?? []).some((c) => c.id === id))

@@ -77,3 +77,28 @@
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
+.used {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.usedChip {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.usedChip[aria-pressed='true'] {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  border-color: var(--accent-gold);
+}
+.usedChip:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}

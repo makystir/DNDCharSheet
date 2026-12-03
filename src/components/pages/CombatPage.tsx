@@ -136,7 +136,7 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
               {isCaster ? 'Spells and turn options' : 'Turn options'}
             </h2>
             <SpellcastingQuickCard character={character} onChange={onChange} onNotify={onNotify} />
-            <TurnOptionsCard character={character} />
+            <TurnOptionsCard character={character} onChange={onChange} />
           </section>
 
           {/* The whole group hides (heading included) when the character has no

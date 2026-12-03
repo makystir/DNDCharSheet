@@ -10,7 +10,9 @@ import { effectiveAbilityScores } from '../../logic/feats';
 import { describeRoll } from '../../logic/one-tap-roll';
 import { allSavingThrowBreakdowns } from '../../logic/saving-throws';
 import { allSkillBreakdowns } from '../../logic/skills';
+import { checkAdvice } from '../../logic/check-conditions';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { CheckConditionNote } from '../shared/CheckConditionNote';
 import { RollResultBar } from '../shared/RollResultBar';
 import { useD20Roller } from '../shared/useD20Roller';
 import styles from './CheckRollList.module.css';
@@ -22,6 +24,8 @@ interface CheckRow {
   /** Shown bonus with its breakdown (includes Exhaustion for saves and skills, as on the Overview). */
   shown: Breakdown;
   modifiers: BreakdownComponent[];
+  /** Saving throws are not ability checks, so check advice does not apply to them. */
+  save?: boolean;
 }
 
 /**
@@ -32,6 +36,7 @@ interface CheckRow {
 export function CheckRollList({ character }: { character: Character }) {
   const [filter, setFilter] = useState('');
   const [resultText, setResultText] = useState('');
+  const [sourceInSight, setSourceInSight] = useState(false);
   const roller = useD20Roller((roll, info) => setResultText(`${info.key}: ${describeRoll(roll)}`));
 
   const scores = effectiveAbilityScores(character);
@@ -55,6 +60,7 @@ export function CheckRollList({ character }: { character: Character }) {
         name: `${ABILITY_NAMES[a]} save`,
         shown: savesShown[a],
         modifiers: saves[a].components,
+        save: true,
       })),
     },
     {
@@ -71,8 +77,16 @@ export function CheckRollList({ character }: { character: Character }) {
     },
   ];
   const needle = filter.trim().toLowerCase();
+  // Poisoned and Frightened suggest Disadvantage on ability and skill checks (PHB 2024; logic/check-conditions.ts).
+  const advice = checkAdvice(character, sourceInSight);
   const roll = (row: CheckRow) =>
-    roller.start({ title: row.title, exhaustionLevel: exhaustionLevelOf(character), modifiers: row.modifiers, confirmLabel: 'Done' });
+    roller.start({
+      title: row.title,
+      exhaustionLevel: exhaustionLevelOf(character),
+      modifiers: row.modifiers,
+      confirmLabel: 'Done',
+      ...(row.save ? {} : { initialMode: advice.mode, hint: advice.hint }),
+    });
 
   return (
     <div className={styles.list}>
@@ -86,6 +100,7 @@ export function CheckRollList({ character }: { character: Character }) {
           }}
         />
       )}
+      <CheckConditionNote character={character} sourceInSight={sourceInSight} onSourceInSightChange={setSourceInSight} />
       <input
         type="search"
         className={styles.filter}

@@ -45,6 +45,7 @@ import type { ActiveCondition, Character, ConditionDuration, ConditionDurationKi
 import { getCondition } from '../data/conditions';
 import type { Breakdown, BreakdownComponent } from './breakdown';
 import { appendEvent } from './event-log';
+import { sanitizeConditionSave } from './save-ends';
 
 /** PHB L863: a round is about 6 seconds, so 60 / 6 rounds in a minute. */
 export const ROUNDS_PER_MINUTE = 10;
@@ -324,15 +325,16 @@ export function isConcentrating(value: unknown): boolean {
  * `duration` of each object entry is validated (bad shapes, unknown kinds,
  * non-integer / <= 0 / over-bound round counts, and a Concentration link on a
  * character that is not concentrating are dropped). Everything else on an entry
- * is left exactly as it was, so legacy saves load unchanged. Non-array input
+ * is left exactly as it was, so legacy saves load unchanged. The optional saveAbility and
+ * saveDc (logic/save-ends.ts) are also checked and dropped when invalid. Non-array input
  * becomes [].
  */
 export function sanitizeConditionDurations(value: unknown, concentrating: boolean): unknown[] {
   if (!Array.isArray(value)) return [];
   return value.map((entry) => {
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return entry;
-    const source = entry as Record<string, unknown>;
-    if (!('duration' in source)) return entry;
+    const source = sanitizeConditionSave(entry as Record<string, unknown>);
+    if (!('duration' in source)) return source;
     const { duration, ...rest } = source;
     const clean = sanitizeDuration(duration, concentrating);
     return clean ? { ...rest, duration: clean } : rest;

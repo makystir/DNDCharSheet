@@ -17,6 +17,8 @@ import { CalculatedValue } from '../../shared/CalculatedValue';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { MaybeContentTooltip } from '../../shared/ContentTooltip';
 import { RollResultBar } from '../../shared/RollResultBar';
+import { CheckConditionNote } from '../../shared/CheckConditionNote';
+import { checkAdvice } from '../../../logic/check-conditions';
 import { useD20Roller } from '../../shared/useD20Roller';
 import styles from './OverviewAbilities.module.css';
 
@@ -45,6 +47,7 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
   const [editing, setEditing] = useState(false);
   const titleId = useId();
   const [resultText, setResultText] = useState('');
+  const [sourceInSight, setSourceInSight] = useState(false);
   const roller = useD20Roller((roll, info) => setResultText(`${info.key}: ${describeRoll(roll)}`));
   const effective = effectiveAbilityScores(character);
   const skillBreakdowns = allSkillBreakdowns(character);
@@ -52,9 +55,17 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
   // Roll modifiers exclude Exhaustion: the roll adds it once (the displayed totals above include it).
   const saveRollMods = allSavingThrowBreakdowns(character, { exhaustion: false });
   const skillRollMods = allSkillBreakdowns(character, { exhaustion: false });
-  // One tap rolls (UX report P7); manual dice open the dialog. No condition advice is computed for checks.
-  const rollCheck = (title: string, modifiers: BreakdownComponent[]) =>
-    roller.start({ title, exhaustionLevel: exhaustionLevelOf(character), modifiers, confirmLabel: 'Done' });
+  // One tap rolls (UX report P7); manual dice open the dialog. Ability and skill checks (not saves) start in
+  // the mode the conditions suggest (Poisoned, Frightened; logic/check-conditions.ts).
+  const advice = checkAdvice(character, sourceInSight);
+  const rollCheck = (title: string, modifiers: BreakdownComponent[], save = false) =>
+    roller.start({
+      title,
+      exhaustionLevel: exhaustionLevelOf(character),
+      modifiers,
+      confirmLabel: 'Done',
+      ...(save ? {} : { initialMode: advice.mode, hint: advice.hint }),
+    });
   // Alphabetical, as printed on the sheet.
   const skills = [...SKILLS].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -106,6 +117,8 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
         {resultText && roller.last && (
           <RollResultBar text={resultText} chips={roller.chips} onDismiss={() => { setResultText(''); roller.dismiss(); }} />
         )}
+
+        <CheckConditionNote character={character} sourceInSight={sourceInSight} onSourceInSightChange={setSourceInSight} />
 
         <ul className={styles.abilities} aria-label="Ability scores" data-testid="overview-abilities-grid">
           {ABILITIES.map((ability) => {
@@ -205,7 +218,7 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
                   type="button"
                   className={styles.rollBtn}
                   aria-label={`Roll ${ABILITY_NAMES[ability]} saving throw`}
-                  onClick={() => rollCheck(`${ABILITY_NAMES[ability]} saving throw`, saveRollMods[ability].components)}
+                  onClick={() => rollCheck(`${ABILITY_NAMES[ability]} saving throw`, saveRollMods[ability].components, true)}
                 >
                   <Dices size={16} aria-hidden="true" /> Roll
                 </button>
