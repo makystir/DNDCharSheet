@@ -47,6 +47,8 @@ export interface NewEffect {
   spellId?: string;
   /** True when the spell needs Concentration (ending it removes this effect). */
   concentration?: boolean;
+  /** The class feature the effect tracks (set when started from a feature chip). */
+  featureId?: string;
 }
 
 /**
@@ -65,6 +67,7 @@ export function addEffect(character: Character, input: NewEffect, id: string): C
   if (note) effect.note = note;
   if (input.spellId) effect.spellId = input.spellId;
   if (input.concentration === true) effect.concentration = true;
+  if (input.featureId) effect.featureId = input.featureId;
   return withEffects(character, [...list, effect]);
 }
 
@@ -188,6 +191,7 @@ export function sanitizeEffects(value: unknown): TrackedEffect[] | undefined {
     }
     if (typeof r.spellId === 'string' && r.spellId !== '' && r.spellId.length <= 80) effect.spellId = r.spellId;
     if (r.concentration === true) effect.concentration = true;
+    if (typeof r.featureId === 'string' && r.featureId !== '' && r.featureId.length <= 80) effect.featureId = r.featureId;
     seen.add(r.id);
     out.push(effect);
   }

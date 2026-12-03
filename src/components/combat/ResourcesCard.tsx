@@ -14,6 +14,7 @@ import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
+import { FeatureActiveChips } from './FeatureActiveChips';
 import styles from './ResourcesCard.module.css';
 
 export interface ResourcesCardProps {
@@ -52,6 +53,7 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
       <div className={styles.stack}>
         <SectionHeader icon={Hourglass} title="Resources" />
         <p className={styles.hint}>Limited-use features. Short and Long Rests restore them as the rules say.</p>
+        <FeatureActiveChips character={character} onChange={onChange} />
         {groups.map((group) => (
           <section key={group.label} className={styles.group} aria-label={`${group.label} resources`}>
             <h3 className={styles.groupTitle}>{group.label}</h3>

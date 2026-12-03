@@ -362,6 +362,8 @@ A weapon that uses ammunition, like a bow, shows how much you have left right on
 
 Class resources (such as Rage, Second Wind or Channel Divinity) with their counters, to spend during a fight. Hit Dice and the rest buttons are on the Character page's Overview.
 
+Above the counters, **Start a feature** lists the features whose duration the book prints (Rage, Wild Shape, Sacred Weapon, Peerless Athlete, Dragon Wings and a few others). **Start Rage** spends one use and adds a timed effect to your effects list with that duration, which counts down each round. Hover or tap the feature name for what the book says. The button is greyed out, with the reason shown, when no uses are left or the effect is already running. Removing the effect early does not give the use back.
+
 ### Quick rules
 
 At the bottom of the page, **Quick rules** opens a searchable list of the rules you look up during a fight: actions, cover (and how to find the degree of cover on a grid), mounted combat, underwater combat, critical hits, opportunity attacks, grappling and shoving, hiding, ranged attacks, difficult terrain, falling, death saves, concentration, every condition, and the weapon properties and masteries. Type a word like prone or grapple to filter, then tap a rule to read it.

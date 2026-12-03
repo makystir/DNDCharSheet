@@ -719,6 +719,8 @@ export interface TrackedEffect {
    * the effect does not end Concentration. Optional; absent means false.
    */
   concentration?: boolean;
+  /** The class feature this effect tracks (data/feature-active.ts featureId). Optional; old saves have none. */
+  featureId?: string;
 }
 
 /** The combat tracker (Stage A5c). `combat` is absent when not in combat. */
