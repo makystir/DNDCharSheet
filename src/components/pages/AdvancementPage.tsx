@@ -45,6 +45,7 @@ import { FeatSlotsSection } from './advancement/FeatSlotsSection';
 import { FightingStyleSection } from './advancement/FightingStyleSection';
 import { ProgressionAdvisor } from './advancement/ProgressionAdvisor';
 import { BringToLevel } from './advancement/BringToLevel';
+import { RetrainingCard } from './advancement/RetrainingCard';
 import { RedeemCodeBox } from '../shared/RedeemCodeBox';
 import { ExpertisePending, ExpertiseOverNote } from './advancement/ExpertisePending';
 import { FeatureLanguagesSection, LanguagePicksPending, LanguagePicksOverNote } from './advancement/LanguagePicksPending';
@@ -686,6 +687,8 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
           )}
         </div>
       </Card>
+
+      <RetrainingCard character={character} onChange={onChange} now={now} onNotify={onNotify} />
 
       {/* ── DM award code (Stage 8): paste, preview, apply ─────────────────── */}
       <Card>

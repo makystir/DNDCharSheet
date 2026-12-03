@@ -433,6 +433,10 @@ Once you've chosen a subclass, it's listed in this card with a **Change on Class
 
 Starting a character above level 1, or catching up after missed sessions? Under **Next Level**, pick **Bring me to level** and choose a level (up to 20, or up to the level your XP allows in XP mode). The list shows what each level will ask of you, such as a subclass at level 3 or a feat at level 4. Choose **Fixed HP each level** or **Roll HP each level** (a multiclass character uses the fixed value), then press **Bring me to level N**. Every level is gained one after another exactly as if you had pressed **Level up** each time, and the choices it lists wait for you under **Choices Pending**. **Undo last change** in the Menu takes back the whole jump in one step; **Undo last level-up** takes back one level at a time.
 
+### Retraining (optional rule)
+
+Turn on **Retraining (Tasha's 2020, 5e / 2014 rules)** under **Settings > This character > House Rules** and the Level Up tab gets a **Retraining** card. It comes from Tasha's Cauldron of Everything ("Changing a Skill" and "Changing Your Subclass"), a 2014-edition book, so it is off by default, and both changes need your DM's approval. **Change a skill** lists each skill your class gave you. Pick a replacement from the skills that class offered at 1st level (one you do not already have) and press **Swap skill**. The book suggests doing this at a level that grants an Ability Score Improvement; the app does not enforce that. **Change a subclass** appears once a class has a subclass. Pick another subclass and the card shows the **training time** (2 days for each level in that class) and the **cost** (typically 100 gp for each level; your DM sets what is really required). Hover over or tap either number to see how it was worked out. If you return to a subclass you used to have, there is no gold and the time is halved. **Swap subclass** replaces the old subclass features with the new ones and writes a line in the log. It never takes coins by itself: press **Pay N gp from purse** before swapping if your DM asks for the gold (it takes gold only and never converts other coins), or use **Spend** on the Loot card afterwards.
+
 ### Changing your mind: Undo last level-up
 
 Made a mistake, or want to rebuild a level? Press **Undo last level-up** under your level. Before anything changes, a box tells you exactly what will be removed, for example:
@@ -514,8 +518,9 @@ House rules are **optional** changes that your table agrees to. They are **off b
 - **Bonus Feats at Level 20:** extra feats beyond level 20.
 - **Sidekicks:** enables the Sidekicks sub-tab.
 - **Loyalty:** an optional followers' loyalty meter.
+- **Retraining (Tasha's 2020):** adds a Retraining card to the Level Up tab, for swapping a class skill or a subclass.
 
-Active house rules are shown as an indicator where they matter so you don't forget they're on: the Combat and Level Up pages (rolled HP, multiclassing), the Inventory page (variant encumbrance) and the Companions page (Sidekicks and Loyalty).
+Active house rules are shown as an indicator where they matter so you don't forget they're on: the Combat and Level Up pages (rolled HP, multiclassing, retraining), the Inventory page (variant encumbrance) and the Companions page (Sidekicks and Loyalty).
 
 ### Data & Backup
 

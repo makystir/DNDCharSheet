@@ -94,6 +94,12 @@ export function SettingsPage({
       ...character,
       houseRules: { ...character.houseRules, bonusFeatsAfter20: on },
     });
+  const retraining = character.houseRules?.retraining ?? false;
+  const setRetraining = (on: boolean) =>
+    onChange({
+      ...character,
+      houseRules: { ...character.houseRules, retraining: on },
+    });
   const sidekicks = sidekicksEnabled(character);
   const loyalty = loyaltyEnabled(character);
   return (
@@ -211,7 +217,27 @@ export function SettingsPage({
             <span>{loyalty ? 'On' : 'Off'}</span>
           </label>
         </div>
-        {/* New optional player rules (retraining, bastions) add their toggles here, in the same list as the other house rules. */}
+        <div className={styles.settingRow}>
+          <span className={styles.settingLabel}>
+            <span className={styles.settingName}>Retraining (Tasha's 2020, 5e / 2014 rules)</span>
+            <span className={styles.settingHint}>
+              Adds a Retraining card to the Level Up tab: swap a class skill, or swap a subclass with its training
+              days and gold cost. Optional rules from Tasha's Cauldron of Everything ("Changing a Skill" and
+              "Changing Your Subclass"), a 2014-edition book, not part of the 2024 rules; both changes need your
+              DM's approval. Off by default.
+            </span>
+          </span>
+          <label className={styles.toggleControl}>
+            <input
+              type="checkbox"
+              checked={retraining}
+              aria-label="Retraining (house rule)"
+              onChange={(e) => setRetraining(e.target.checked)}
+            />
+            <span>{retraining ? 'On' : 'Off'}</span>
+          </label>
+        </div>
+        {/* New optional player rules (bastions) add their toggles here, in the same list as the other house rules. */}
       </Card>
 
       <Card>

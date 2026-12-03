@@ -52,6 +52,12 @@ const RULES: readonly RuleInfo[] = [
     byDefault: true,
   },
   {
+    key: 'retraining',
+    label: 'Retraining',
+    detail: "Skill and subclass swaps are offered on Level Up (Tasha's 2020, 5e 2014 rules)",
+    byDefault: true,
+  },
+  {
     key: 'sidekicks',
     label: 'Sidekicks',
     detail: "Tasha's Cauldron of Everything (2020, 5e 2014 rules) sidekicks are enabled",

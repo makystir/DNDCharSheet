@@ -325,6 +325,12 @@ export interface HouseRules {
    */
   variantEncumbrance?: boolean;
   /**
+   * When true, the Level Up page offers Tasha's "Changing a Skill" and "Changing Your Subclass" retraining
+   * (logic/retraining.ts). Tasha's Cauldron of Everything (2020, 5e / 2014 rules), Chapter 1 "Character Options":
+   * optional, DM approval required; off by default. Absent = off, so no retraining control shows.
+   */
+  retraining?: boolean;
+  /**
    * When true, a multiclass that FAILS the ability-score prerequisite (PHB 2024
    * "Multiclassing: Prerequisites" — a score of at least 13 in the primary
    * ability of each class) is PERMITTED with a warning instead of being blocked.
@@ -862,6 +868,11 @@ export interface AdvancementState {
    * trimmed (dropping an old ID would let that award apply twice). Lets the app refuse a repeat paste. Additive-optional; no version bump.
    */
   appliedAwards?: string[];
+  /**
+   * Subclasses the character swapped away from with the retraining house rule, so returning to one costs no gold
+   * and half the time (Tasha's 2020 "Training Time"). Absent = none. Additive-optional; no version bump.
+   */
+  formerSubclasses?: SubclassId[];
 }
 
 // ── Stage B7: Unified event log + roll payload ───────────────────────────────
