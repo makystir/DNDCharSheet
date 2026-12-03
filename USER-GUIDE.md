@@ -429,6 +429,10 @@ The top card shows your level and, in XP mode, your progress toward the next lev
 
 Once you've chosen a subclass, it's listed in this card with a **Change on Class & Features** link, where you can pick a different one or clear it.
 
+### Bring me to level N
+
+Starting a character above level 1, or catching up after missed sessions? Under **Next Level**, pick **Bring me to level** and choose a level (up to 20, or up to the level your XP allows in XP mode). The list shows what each level will ask of you, such as a subclass at level 3 or a feat at level 4. Choose **Fixed HP each level** or **Roll HP each level** (a multiclass character uses the fixed value), then press **Bring me to level N**. Every level is gained one after another exactly as if you had pressed **Level up** each time, and the choices it lists wait for you under **Choices Pending**. **Undo last change** in the Menu takes back the whole jump in one step; **Undo last level-up** takes back one level at a time.
+
 ### Changing your mind: Undo last level-up
 
 Made a mistake, or want to rebuild a level? Press **Undo last level-up** under your level. Before anything changes, a box tells you exactly what will be removed, for example:

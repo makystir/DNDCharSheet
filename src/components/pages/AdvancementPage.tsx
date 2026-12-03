@@ -44,6 +44,7 @@ import { LevelUndoDialog } from './advancement/LevelUndoDialog';
 import { FeatSlotsSection } from './advancement/FeatSlotsSection';
 import { FightingStyleSection } from './advancement/FightingStyleSection';
 import { ProgressionAdvisor } from './advancement/ProgressionAdvisor';
+import { BringToLevel } from './advancement/BringToLevel';
 import { RedeemCodeBox } from '../shared/RedeemCodeBox';
 import { ExpertisePending, ExpertiseOverNote } from './advancement/ExpertisePending';
 import { FeatureLanguagesSection, LanguagePicksPending, LanguagePicksOverNote } from './advancement/LanguagePicksPending';
@@ -672,6 +673,15 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                   )}
                 </div>
               </div>
+              <BringToLevel
+                character={character}
+                onChange={onChange}
+                now={now}
+                classId={levelUpClass}
+                onApplied={() => {
+                  leveledUpRef.current = true;
+                }}
+              />
             </>
           )}
         </div>

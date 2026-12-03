@@ -76,3 +76,4 @@ Later groups of the DM program append anything else they defer here.
 - **DOM order of the Combat columns on phones (P12).** Only the visual order changes (Attacks, Spells, Resources, then Status); the DOM keeps Status first so keyboard and screen-reader order are unchanged on computers.
 - **Hit Die rolls in the roll log (P25).** Only d20 rolls are logged.
 - **Open the full phone hand-check list** in .agents/tasks/player-ux-evaluation/resolution.md once a device is available; any failure there becomes a new item here.
+- **Starting level in the creation wizard:** a "Starting level" step with the PHB "Starting at Higher Levels" equipment and gold. Deferred because the wizard sets level 1 in several places and a higher-level path would duplicate the Level Up engine; use Level Up > Bring me to level for now.
