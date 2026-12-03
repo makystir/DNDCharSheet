@@ -713,6 +713,13 @@ export interface TrackedEffect {
   /** Remaining rounds (integer >= 1); absent = no timer. */
   rounds?: number;
   note?: string;
+  /** The spell this effect tracks (set when added from a cast). Optional; old saves have none. */
+  spellId?: string;
+  /**
+   * True when the spell needs Concentration. Ending that Concentration removes this effect; removing
+   * the effect does not end Concentration. Optional; absent means false.
+   */
+  concentration?: boolean;
 }
 
 /** The combat tracker (Stage A5c). `combat` is absent when not in combat. */

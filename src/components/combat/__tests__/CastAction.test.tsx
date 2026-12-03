@@ -93,6 +93,7 @@ describe('Cast action', () => {
     expect(latest.spellcasting?.slotsExpended?.[1]).toBe(1);
     expect(notify).toHaveBeenCalledWith(
       'Cast Fog Cloud with a level 1 slot. Now concentrating on Fog Cloud. Concentration on Bless ended.',
+      expect.objectContaining({ label: 'Track 600 rounds' }), // Fog Cloud: Concentration, up to 1 hour
     );
   });
 

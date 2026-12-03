@@ -10,12 +10,80 @@
  */
 import { getSpell, type SpellId } from '../data/spells';
 import type { Character } from '../types/character';
+import { addEffect } from './combat-effects';
 import { setConcentrating } from './concentration';
+import { appendEvent } from './event-log';
+import { knownSpellsByClass } from './known-spells';
+import { parseSpellDuration } from './spell-duration';
 import { planCast, spendForCast, type CastPlan, type SlotCastPlan } from './spell-slot-spend';
 
 export interface CastOutcome {
   character: Character;
   message: string;
+  /** Set when the spell has a duration the Effects tracker can count (see trackOfferFor). */
+  track?: TrackOffer;
+}
+
+/** What the "Track N rounds" toast action adds to the Effects list. */
+export interface TrackOffer {
+  spellId: string;
+  name: string;
+  rounds: number;
+  concentration: boolean;
+}
+
+/** The Track offer for a spell: only a duration that parses to a round count (spell-duration.ts). */
+export function trackOfferFor(spellId: string): TrackOffer | undefined {
+  const spell = getSpell(spellId);
+  if (!spell) return undefined;
+  const parsed = parseSpellDuration(spell.duration);
+  if (parsed.kind !== 'rounds' || parsed.rounds === undefined) return undefined;
+  return { spellId, name: spell.name, rounds: parsed.rounds, concentration: spell.concentration };
+}
+
+/** Add the effect a Track offer describes (Bless: 10 rounds, linked to its Concentration). */
+export function trackSpellEffect(character: Character, offer: TrackOffer, id: string): Character {
+  return addEffect(
+    character,
+    { name: offer.name, rounds: offer.rounds, spellId: offer.spellId, concentration: offer.concentration },
+    id,
+  );
+}
+
+/**
+ * PHB 2024 Glossary "Ritual": with the spell prepared you can cast it as a Ritual, which takes 10 minutes
+ * longer, expends no slot and so can't be cast at a higher level. Wizard "Ritual Adept" (level 1): a
+ * Ritual-tagged spell in the spellbook can be cast as a Ritual without being prepared.
+ * (The Ritual Caster feat's always-prepared level 1 spells are not modelled by the app.)
+ */
+export function canCastAsRitual(character: Character, spellId: string): boolean {
+  const spell = getSpell(spellId);
+  if (!spell || !spell.ritual) return false;
+  if (knownSpellsByClass(character).some((c) => c.prepared.includes(spellId as SpellId))) return true;
+  return (character.spellcasting?.byClass?.wizard?.spellbook ?? []).some((id) => id === spellId);
+}
+
+/**
+ * Cast a spell as a Ritual: no slot, no upcast, 10 minutes longer. A spell that needs Concentration still
+ * starts it, and the cast is written to the combat log. Returns null when the spell is not castable so.
+ */
+export function castSpellAsRitual(character: Character, spellId: string): CastOutcome | null {
+  const spell = getSpell(spellId);
+  if (!spell || !canCastAsRitual(character, spellId)) return null;
+  let next = character;
+  let message = `Cast ${spell.name} as a Ritual (+10 minutes, no spell slot).`;
+  if (spell.concentration) {
+    const out = setConcentrating(next, spellId as SpellId, true);
+    next = out.character;
+    message = `${message} ${out.message}`;
+  }
+  next = appendEvent(next, {
+    category: 'combat',
+    type: 'spell-ritual',
+    summary: `Cast ${spell.name} as a Ritual (+10 minutes, no spell slot).`,
+    payload: { spellId },
+  });
+  return { character: next, message, track: trackOfferFor(spellId) };
 }
 
 /** PHB 2024 "One Spell with a Spell Slot per Turn": shown after a Bonus Action spell uses a slot. */
@@ -46,5 +114,5 @@ export function castSpell(character: Character, spellId: string, chosen?: SlotCa
   if (plan.kind === 'slot' && isBonusActionSpell(spell.castingTime)) {
     message = `${message} ${ONE_SLOT_PER_TURN_REMINDER}`;
   }
-  return { character: next, message };
+  return { character: next, message, track: trackOfferFor(spellId) };
 }

@@ -43,6 +43,10 @@ export interface NewEffect {
   /** Remaining rounds (>= 1), or undefined for an effect with no timer. */
   rounds?: number;
   note?: string;
+  /** The spell the effect tracks (set when added from a cast). */
+  spellId?: string;
+  /** True when the spell needs Concentration (ending it removes this effect). */
+  concentration?: boolean;
 }
 
 /**
@@ -59,7 +63,22 @@ export function addEffect(character: Character, input: NewEffect, id: string): C
   if (input.rounds !== undefined) effect.rounds = input.rounds;
   const note = input.note?.trim().slice(0, MAX_EFFECT_NOTE);
   if (note) effect.note = note;
+  if (input.spellId) effect.spellId = input.spellId;
+  if (input.concentration === true) effect.concentration = true;
   return withEffects(character, [...list, effect]);
+}
+
+/**
+ * Remove the effect tracking a Concentration spell (concentration:true and the same spellId). Called when
+ * that Concentration ends; the reverse (removing an effect) never ends Concentration.
+ */
+export function removeConcentrationEffects(character: Character, spellId: string): Character {
+  const list = trackedEffects(character);
+  if (!list.some((e) => e.concentration === true && e.spellId === spellId)) return character;
+  return withEffects(
+    character,
+    list.filter((e) => !(e.concentration === true && e.spellId === spellId)),
+  );
 }
 
 /** Remove an effect by id. */
@@ -146,8 +165,8 @@ export function extendEffect(character: Character, id: string): Character {
 
 /**
  * A clean copy of an untrusted `effects` value: at most MAX_EFFECTS entries, each
- * with a string id and name (trimmed, bounded), a valid optional `rounds`, and a
- * bounded optional `note`. Anything else is dropped. Returns undefined when
+ * with a string id and name (trimmed, bounded), a valid optional `rounds`, a
+ * bounded optional `note`, and the optional `spellId` / `concentration` link to a cast. Anything else is dropped. Returns undefined when
  * nothing valid is left (the caller deletes the field).
  */
 export function sanitizeEffects(value: unknown): TrackedEffect[] | undefined {
@@ -167,6 +186,8 @@ export function sanitizeEffects(value: unknown): TrackedEffect[] | undefined {
     if (typeof r.note === 'string' && r.note.trim() !== '') {
       effect.note = r.note.trim().slice(0, MAX_EFFECT_NOTE);
     }
+    if (typeof r.spellId === 'string' && r.spellId !== '' && r.spellId.length <= 80) effect.spellId = r.spellId;
+    if (r.concentration === true) effect.concentration = true;
     seen.add(r.id);
     out.push(effect);
   }

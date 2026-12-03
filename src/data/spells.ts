@@ -2633,7 +2633,7 @@ export const SPELL_CATALOG = [
     castingTime: '10 minutes',
     range: '1 mile',
     components: { verbal: true, somatic: true, material: 'a focus worth 100+ GP, either a jeweled horn for hearing or a glass eye for seeing' },
-    duration: 'Concentration, up to 10 ninutes',
+    duration: 'Concentration, up to 10 minutes',
     concentration: true,
     ritual: false,
     classes: ['bard', 'cleric', 'sorcerer', 'wizard'],

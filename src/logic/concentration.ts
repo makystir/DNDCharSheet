@@ -39,6 +39,7 @@ import type { Character } from '../types/character';
 import { effectiveConditionIds, lifeStatus } from './hit-points-state';
 import { exhaustionLevelOf, impliedConditions } from './conditions';
 import { expireOnConcentrationEnd } from './condition-duration';
+import { removeConcentrationEffects } from './combat-effects';
 import { d20TestBreakdown } from './dice';
 import { allSavingThrowBreakdowns } from './saving-throws';
 
@@ -172,8 +173,10 @@ export function shouldEndConcentration(character: Character): ConcentrationEndRe
 /** Drop the Concentration field (the creator ends it, or it is broken). */
 export function endConcentration(character: Character): Character {
   if (!character.concentration) return character;
-  const { concentration: _removed, ...rest } = character;
+  const { concentration: _removed, ...unlinked } = character;
   void _removed;
+  // The tracked effect for this spell (added from its cast) ends with the Concentration.
+  const rest = removeConcentrationEffects(unlinked, character.concentration.spellId);
   // Stage E: conditions whose structured duration is "while concentrating" end
   // with the Concentration (PHB "Concentration", L20767-20777).
   return expireOnConcentrationEnd(rest);
@@ -205,9 +208,9 @@ export function startConcentration(
   if (!requiresConcentration) return { character };
   const previous = character.concentration?.spellId;
   const next: Character = { ...character, concentration: { spellId } };
-  // Stage E: the previous effect ended, so its Concentration-linked conditions end.
+  // Stage E: the previous effect ended, so its Concentration-linked conditions and tracked effect end.
   return previous !== undefined && previous !== spellId
-    ? { character: expireOnConcentrationEnd(next), endedPrevious: previous }
+    ? { character: expireOnConcentrationEnd(removeConcentrationEffects(next, previous)), endedPrevious: previous }
     : { character: next };
 }
 
