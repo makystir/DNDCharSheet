@@ -78,3 +78,17 @@ Later groups of the DM program append anything else they defer here.
 - **Open the full phone hand-check list** in .agents/tasks/player-ux-evaluation/resolution.md once a device is available; any failure there becomes a new item here.
 - **Starting level in the creation wizard:** a "Starting level" step with the PHB "Starting at Higher Levels" equipment and gold. Deferred because the wizard sets level 1 in several places and a higher-level path would duplicate the Level Up engine; use Level Up > Bring me to level for now.
 - **More damage riders:** Divine Smite as a rider on a weapon hit (it is a spell with a slot cost, so today it is cast and rolled from the spell), Frenzy (the die size is not readable in the checked-in PHB text), Warlock Lifedrinker and Sear Undead (need invocation or Turn Undead state). The chosen option for Blessed Strikes, Elemental Fury and Hunter's Prey is not stored, so those riders show with a "only if you chose" note and the player ticks them.
+
+## Player improvements program: deferred items (final log)
+Full status for every id is in .agents/tasks/player-gap-analysis/resolution.md.
+- **Travel pace in player Quick rules (O07).** No pace data exists in data/situational-rules.ts; add it with the PHB travel pace table.
+- **Inline dice chip on HpRollDialog and Combat tap-time rows (O02).** They follow the setting but have no chip of their own.
+- **Feature active chips beyond the Combat Resources card (O04).** Also on Class & Features rows and the Turn options card; per-turn Rage extension; features with no printed duration or that need untracked Focus Points.
+- **Save ends on tracked effects (O36).** Conditions only for now.
+- **Palette quick-rule entries (O14).** There is no separate quick-rule index.
+- **Ritual Caster feat spells and Quick Ritual (O06).**
+- **Spell damage for the 33 unparsed spells and healing spells (O32).** Spells where the caster picks the type, with non-plain upcast wording, with scan-damaged text, or with projectile count or conditional damage (Magic Missile, Scorching Ray, Eldritch Blast, Meld Into Stone) show text only. The lists and reasons are in src/data/spell-damage.ts.
+- **Table card in the DM Party paste and update flow (O17).** The card link is refused there; a full link is needed.
+- **Extract the Loot card Spend UI (O15).** The Buy dialog reuses its logic but not the component.
+- **Text size at Larger (O24).** Non-font px layouts were not browser-checked; fixed-width layouts may be tight.
+- **Hit Die rolls in the roll log** (listed under the final step of the earlier UX program) is now done: level-up, Short Rest and weapon and spell damage rolls are logged.
