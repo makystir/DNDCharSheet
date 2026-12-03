@@ -9,6 +9,10 @@ import { exhaustionLevelOf } from '../../logic/conditions';
 import { formatSigned } from '../../logic/breakdown';
 import { createDefaultRng } from '../../logic/random';
 import { getDiceEntryMode } from '../../hooks/useDiceEntryMode';
+import { riderOptions, riderRollText, rollWeaponDamageWithRiders } from '../../logic/damage-riders';
+import type { Breakdown } from '../../logic/breakdown';
+import { CalculatedValue } from '../shared/CalculatedValue';
+import { ContentTooltip } from '../shared/ContentTooltip';
 import { useD20Roller, type D20RollHandler } from '../shared/useD20Roller';
 import { useRollLog } from '../shared/rollLogContext';
 import styles from './AttackRollControls.module.css';
@@ -47,6 +51,11 @@ export function AttackRollControls({
   const [crit, setCrit] = useState(false);
   const [attackLine, setAttackLine] = useState('');
   const [damageLine, setDamageLine] = useState('');
+  // Riders (O34): ids the player ticked; a result with riders keeps its breakdown for the tooltip.
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [riderResult, setRiderResult] = useState<{ total: number; text: string; breakdown: Breakdown } | null>(null);
+  const available = riderOptions(character);
+  const chosen = available.filter((o) => !o.disabledReason && ticked.includes(o.rider.id));
   const advice = attackModeAdvice(character);
   const manual = getDiceEntryMode() === 'manual';
   const dice = crit ? doubleDice(damage.dice) : damage.dice;
@@ -58,6 +67,7 @@ export function AttackRollControls({
     const note = attackNaturalNote(roll.natural);
     setCrit(roll.natural === 20);
     setDamageLine('');
+    setRiderResult(null);
     setAttackLine(`Attack: ${roll.total} (rolled ${roll.natural})${note ? `. ${note}` : ''}`);
   };
 
@@ -78,8 +88,26 @@ export function AttackRollControls({
       name,
     );
   const handleDamage = () => {
+    setRiderResult(null);
     if (manual) {
-      setDamageLine(`Roll ${damageText(dice, damage.flat)} ${damage.damageType}${crit ? ' (Critical Hit)' : ''}.`);
+      const base = `${damageText(dice, damage.flat)} ${damage.damageType}`;
+      setDamageLine(`Roll ${chosen.length > 0 ? riderRollText(base, chosen, crit) : base}${crit ? ' (Critical Hit)' : ''}.`);
+      return;
+    }
+    if (chosen.length > 0) {
+      const r = rollWeaponDamageWithRiders(name, damage, crit, chosen, createDefaultRng());
+      setDamageLine('');
+      setRiderResult({ total: r.total, text: ` ${damage.damageType} (${r.detail})${crit ? ', Critical Hit' : ''}`, breakdown: r.breakdown });
+      logRoll({
+        name: `${name} damage`,
+        total: r.total,
+        natural: r.diceTotal,
+        mode: 'normal',
+        isCrit: crit,
+        isFumble: false,
+        kind: 'damage',
+        detail: `${r.detail} ${damage.damageType}`,
+      });
       return;
     }
     const r = rollWeaponDamage(damage, crit, createDefaultRng());
@@ -131,11 +159,64 @@ export function AttackRollControls({
           </label>
         )}
       </div>
+      {available.length > 0 && (
+        <ul className={styles.riders} aria-label={`Extra damage for ${name}`}>
+          {available.map((o) => {
+            const reasonId = `rider-reason-${name}-${o.rider.id}`.replace(/[^A-Za-z0-9_-]/g, '-');
+            return (
+              <li key={o.rider.id} className={styles.rider}>
+                <label className={styles.riderLabel}>
+                  <input
+                    type="checkbox"
+                    checked={!o.disabledReason && ticked.includes(o.rider.id)}
+                    disabled={Boolean(o.disabledReason)}
+                    aria-describedby={o.disabledReason ? reasonId : undefined}
+                    aria-label={`Add ${o.text} to ${name} damage`}
+                    onChange={(e) =>
+                      setTicked((prev) => (e.target.checked ? [...prev, o.rider.id] : prev.filter((id) => id !== o.rider.id)))
+                    }
+                  />
+                  {o.text}
+                </label>
+                <ContentTooltip
+                  ariaLabel={`About ${o.rider.label}`}
+                  content={{
+                    title: o.rider.label,
+                    sections: [
+                      { label: 'Amount', text: `${o.amount} at ${o.levelNote}, ${o.rider.damageType}` },
+                      { label: 'When', text: o.rider.condition },
+                      ...(o.rider.oncePerTurn ? [{ label: 'Limit', text: 'Once on each of your turns.' }] : []),
+                      { label: 'Source', text: o.rider.cite },
+                    ],
+                  }}
+                >
+                  Details
+                </ContentTooltip>
+                {o.rider.oncePerTurn && <span className={styles.riderNote}>once per turn</span>}
+                {o.disabledReason && (
+                  <span id={reasonId} className={styles.riderNote}>
+                    {o.disabledReason}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {blockedReason && <p className={styles.blocked}>{blockedReason}</p>}
       <p className={styles.result} role="status" aria-live="polite" data-testid={`attack-result-${name}`}>
         {attackLine}
-        {attackLine && damageLine ? ' · ' : ''}
+        {attackLine && (damageLine || riderResult) ? ' · ' : ''}
         {damageLine}
+        {riderResult && (
+          <>
+            Damage:{' '}
+            <CalculatedValue label={`${name} damage`} breakdown={riderResult.breakdown}>
+              {riderResult.total}
+            </CalculatedValue>
+            {riderResult.text}
+          </>
+        )}
       </p>
       {roller.activeKey === name && roller.chips}
       {advice.notes.length > 0 && <p className={styles.advice}>{advice.notes.join(' ')}</p>}
