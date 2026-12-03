@@ -14,7 +14,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "gen:spells": "node scripts/generate-spells.ts",
-    "gen:spells:check": "node scripts/generate-spells.ts --check"
+    "gen:spells:check": "node scripts/generate-spells.ts --check",
+    "gen:spell-damage": "node scripts/extract-spell-damage.ts",
+    "gen:spell-damage:check": "node scripts/extract-spell-damage.ts --check"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.2.8",
