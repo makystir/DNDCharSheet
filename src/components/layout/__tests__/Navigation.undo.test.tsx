@@ -32,4 +32,10 @@ describe('Navigation Undo control', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo last change' }));
     expect(onUndo).toHaveBeenCalledTimes(1);
   });
+  it('uses the shared nav item class (sizing, spacing, focus ring)', () => {
+    renderNav({ canUndo: true, onUndo: vi.fn() });
+    const undo = screen.getByRole('button', { name: 'Undo last change' });
+    expect(undo.className.trim()).not.toBe('');
+    expect(undo.className).toContain('navItem');
+  });
 });

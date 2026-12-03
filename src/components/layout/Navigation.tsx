@@ -396,7 +396,7 @@ export function Navigation({
       {!isMobile && canUndo && onUndo && (
         <button
           type="button"
-          className={` `}
+          className={`${styles.navItem} ${collapsed ? styles.navItemCollapsed : ''}`}
           onClick={onUndo}
           aria-label="Undo last change"
           title={collapsed ? 'Undo last change' : undefined}
