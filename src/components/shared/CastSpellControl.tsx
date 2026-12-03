@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { Character } from '../../types/character';
 import { getSpell } from '../../data/spells';
 import { castSpell, castSpellAsRitual, canCastAsRitual, trackSpellEffect, type CastOutcome } from '../../logic/cast-spell';
-import { castSlotOptions, planCast, type SlotCastPlan } from '../../logic/spell-slot-spend';
+import { castSlotOptions, planCast, type CastPlan, type SlotCastPlan } from '../../logic/spell-slot-spend';
 import { generateUUID } from '../../logic/uuid';
 import { SpellName } from './SpellName';
+import { SpellDamageRoll } from './SpellDamageRoll';
+import { hasSpellDamage } from '../../logic/spell-damage-roll';
 import styles from './CastSpellControl.module.css';
 
 export interface CastSpellControlProps {
@@ -28,6 +30,8 @@ const slotLabel = (o: SlotCastPlan) => (o.source === 'pact' ? `Pact Magic, level
  */
 export function CastSpellControl({ character, spellId, onChange, onNotify }: CastSpellControlProps) {
   const [picking, setPicking] = useState(false);
+  // The slot level of the latest cast, so Roll damage uses it (O32). Null until this control casts the spell.
+  const [castLevel, setCastLevel] = useState<number | null>(null);
   // The toast action runs after the render that follows the cast, so it adds the effect to the newest character.
   const latest = useRef(character);
   useEffect(() => {
@@ -56,7 +60,11 @@ export function CastSpellControl({ character, spellId, onChange, onNotify }: Cas
   const cast = (chosen?: SlotCastPlan) => {
     setPicking(false);
     const out = castSpell(character, spellId, chosen);
-    if (out) finish(out);
+    if (out) {
+      const used: CastPlan = chosen ?? plan;
+      setCastLevel(used.kind === 'slot' ? used.level : spell.level);
+      finish(out);
+    }
   };
 
   const castRitual = () => {
@@ -94,6 +102,9 @@ export function CastSpellControl({ character, spellId, onChange, onNotify }: Cas
         <span className={styles.note} role="note">
           {blocked}
         </span>
+      )}
+      {castLevel !== null && hasSpellDamage(spellId) && (
+        <SpellDamageRoll character={character} spellId={spellId} slotLevel={castLevel} />
       )}
       {picking && options.length > 1 && (
         <span className={styles.picker} role="group" aria-label={`Slot for ${spell.name}`}>

@@ -22,7 +22,8 @@ export interface SpellDamageHit {
 export interface SpellDamageData {
   hits: SpellDamageHit[];
   /** Extra dice per spell slot level above the spell's level (fromLevel is the first slot level that gains it). */
-  upcast?: { perSlotLevel: string; fromLevel: number };
+  /** With several damage hits, type names the one hit the extra dice are added to. */
+  upcast?: { perSlotLevel: string; fromLevel: number; type?: DamageType };
   /** Cantrip tiers: dicePerStep is added at each of atLevels (character levels). */
   cantripScaling?: { atLevels: number[]; dicePerStep: string };
   cite: string;
@@ -259,12 +260,12 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
   },
   'ice-knife': {
     hits: [{ dice: '1d10', type: 'Piercing' }, { dice: '2d6', type: 'Cold' }],
-    upcast: { perSlotLevel: '1d6', fromLevel: 2 },
+    upcast: { perSlotLevel: '1d6', fromLevel: 2, type: 'Cold' },
     cite: 'PHB 2024 "Spell Descriptions": Ice Knife',
   },
   'ice-storm': {
     hits: [{ dice: '2d10', type: 'Bludgeoning' }, { dice: '4d6', type: 'Cold' }],
-    upcast: { perSlotLevel: '1d10', fromLevel: 5 },
+    upcast: { perSlotLevel: '1d10', fromLevel: 5, type: 'Bludgeoning' },
     cite: 'PHB 2024 "Spell Descriptions": Ice Storm',
   },
   'incendiary-cloud': {

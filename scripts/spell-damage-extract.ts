@@ -20,7 +20,7 @@ export interface SpellDamageHit {
 
 export interface SpellDamageEntry {
   hits: SpellDamageHit[];
-  upcast?: { perSlotLevel: string; fromLevel: number };
+  upcast?: { perSlotLevel: string; fromLevel: number; type?: string };
   cantripScaling?: { atLevels: number[]; dicePerStep: string };
   cite: string;
 }
@@ -149,6 +149,7 @@ export function extractSpellDamage(spells: readonly SpellInput[]): ExtractionRes
           continue;
         }
         entry.upcast = { perSlotLevel: dice, fromLevel: Number(above) + 1 };
+          if (hits.length > 1) entry.upcast.type = type;
       } else {
         fail('higher-level damage text is not a plain "increases by NdM for each slot level above N"');
         continue;
@@ -219,7 +220,8 @@ export interface SpellDamageHit {
 export interface SpellDamageData {
   hits: SpellDamageHit[];
   /** Extra dice per spell slot level above the spell's level (fromLevel is the first slot level that gains it). */
-  upcast?: { perSlotLevel: string; fromLevel: number };
+  /** With several damage hits, type names the one hit the extra dice are added to. */
+  upcast?: { perSlotLevel: string; fromLevel: number; type?: DamageType };
   /** Cantrip tiers: dicePerStep is added at each of atLevels (character levels). */
   cantripScaling?: { atLevels: number[]; dicePerStep: string };
   cite: string;
@@ -236,8 +238,9 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {`);
     const hits = e.hits.map((h) => `{ dice: ${q(h.dice)}, type: ${q(h.type)} }`).join(', ');
     const parts = [`hits: [${hits}]`];
     if (e.upcast) {
+        const typePart = e.upcast.type ? `, type: ${q(e.upcast.type)}` : '';
       parts.push(
-        `upcast: { perSlotLevel: ${q(e.upcast.perSlotLevel)}, fromLevel: ${e.upcast.fromLevel} }`,
+        `upcast: { perSlotLevel: ${q(e.upcast.perSlotLevel)}, fromLevel: ${e.upcast.fromLevel}${typePart} }`,
       );
     }
     if (e.cantripScaling) {
