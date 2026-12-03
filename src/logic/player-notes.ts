@@ -45,19 +45,34 @@ export function editPlayerNote(character: Character, id: string, text: string): 
   return withNotes(character, notes.map((n) => (n.id === id ? { ...n, text: clean } : n)));
 }
 
+/** Pin or unpin a note (pinned notes are listed first). An unknown id returns the character unchanged. */
+export function setPlayerNotePinned(character: Character, id: string, pinned: boolean): Character {
+  const notes = playerNotesOf(character);
+  if (!notes.some((n) => n.id === id)) return character;
+  return withNotes(
+    character,
+    notes.map((n) => {
+      if (n.id !== id) return n;
+      const { pinned: _old, ...rest } = n;
+      void _old;
+      return pinned ? { ...rest, pinned: true } : rest;
+    }),
+  );
+}
+
 export function removePlayerNote(character: Character, id: string): Character {
   return withNotes(character, playerNotesOf(character).filter((n) => n.id !== id));
 }
 
-/** Newest first, optionally narrowed to notes containing every word of `query` (case-insensitive). */
+/** Pinned notes first, then newest first; optionally narrowed to notes containing every word of `query` (case-insensitive). */
 export function visiblePlayerNotes(notes: readonly PlayerNote[], query: string): PlayerNote[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return [...notes]
-    .reverse()
-    .filter((n) => {
-      const hay = n.text.toLowerCase();
-      return words.every((w) => hay.includes(w));
-    });
+  const matching = [...notes].reverse().filter((n) => {
+    const hay = n.text.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+  // Each group keeps its newest-first order.
+  return [...matching.filter((n) => n.pinned === true), ...matching.filter((n) => n.pinned !== true)];
 }
 
 /** Total characters of note text, for the share-size message. */
@@ -84,7 +99,7 @@ export function sanitizePlayerNotes(value: unknown): PlayerNote[] | undefined {
     if (text === '') continue;
     const at = typeof r.at === 'number' && Number.isFinite(r.at) && r.at >= 0 ? r.at : 0;
     seen.add(r.id);
-    out.push({ id: r.id, text, at });
+    out.push(r.pinned === true ? { id: r.id, text, at, pinned: true } : { id: r.id, text, at });
   }
   return out.length > 0 ? out : undefined;
 }

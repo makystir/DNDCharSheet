@@ -11,6 +11,7 @@ import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { DM_ACTION_PREFIX } from '../../logic/dm-actions';
 import { DM_OPEN_EVENT, useDmSearchSource, type DmOpenDetail } from '../../logic/dm-search-source';
 import { buildDmEntities } from './dmIndex';
+import { buildCharacterEntities } from './characterIndex';
 import styles from './CommandPalette.module.css';
 
 // FRAMEWORK ported from PWACharSheet's command-palette/CommandPalette.tsx (the
@@ -107,7 +108,15 @@ export function CommandPalette() {
   const isDm = dmNavigate !== undefined;
   // The journal, tables and creatures are indexed only while the palette is open in the DM workspace.
   const dmEntities = useMemo(() => (isOpen && isDm && dmData ? buildDmEntities(dmData) : []), [isOpen, isDm, dmData]);
-  const searchIndex = useMemo(() => buildSearchIndex(character, isDm, dmEntities), [character, isDm, dmEntities]);
+  // The open character's spells, features, feats, items and notes are indexed only while the palette is open.
+  const characterEntities = useMemo(
+    () => (isOpen && !isDm && character ? buildCharacterEntities(character) : []),
+    [isOpen, isDm, character],
+  );
+  const searchIndex = useMemo(
+    () => buildSearchIndex(character, isDm, dmEntities, characterEntities),
+    [character, isDm, dmEntities, characterEntities],
+  );
 
   // Compute results from query
   const results: GroupedResults = useMemo(() => {
@@ -369,7 +378,7 @@ export function CommandPalette() {
                 <div className={styles.emptyState}>
                   {isDm
                     ? 'Type to search pages, actions, conditions, your journal, tables and creatures'
-                    : 'Type to search pages, actions, and conditions'}
+                    : 'Type to search pages, actions, conditions, and your spells, features, feats, items and notes'}
                 </div>
               )}
               {state.query.trim() !== '' && results.totalCount === 0 && (

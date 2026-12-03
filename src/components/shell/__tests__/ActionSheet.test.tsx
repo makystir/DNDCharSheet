@@ -115,3 +115,29 @@ describe('ActionSheet', () => {
     expect(screen.queryByRole('button', { name: /^Share a read-only link/ })).toBeNull();
   });
 });
+describe('ActionSheet quick note (FEAT-007)', () => {
+  it('saves a note in two taps from the Menu and closes the sheet', () => {
+    const onAddNote = vi.fn(() => true);
+    const h = renderSheet({ onAddNote });
+    fireEvent.click(screen.getByRole('button', { name: /^Add a note/ }));
+    const field = screen.getByRole('textbox', { name: 'Note text' });
+    expect(field).toHaveFocus();
+    fireEvent.change(field, { target: { value: 'Hilda hides a key' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(onAddNote).toHaveBeenCalledWith('Hilda hides a key');
+    expect(h.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the sheet open when the note is refused, and disables Save for blank text', () => {
+    const h = renderSheet({ onAddNote: () => false, startOnNote: true });
+    expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note text' }), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(h.onClose).not.toHaveBeenCalled();
+  });
+
+  it('hides the row when no note handler is given', () => {
+    renderSheet();
+    expect(screen.queryByRole('button', { name: /^Add a note/ })).toBeNull();
+  });
+});

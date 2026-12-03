@@ -80,6 +80,14 @@ export function DetailView({ entity, onBack }: DetailViewProps) {
         return <ActionDetail data={displayData} />;
       case 'condition':
         return <ConditionDetail data={displayData} />;
+      case 'character-entity':
+        return (
+          <dl className={styles.fieldList}>
+            {displayData.sections.map((s) => (
+              <Field key={s.label} label={s.label} value={s.text} />
+            ))}
+          </dl>
+        );
       case 'dm-entity':
         return (
           <dl className={styles.fieldList}>

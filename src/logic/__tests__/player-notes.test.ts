@@ -10,6 +10,7 @@ import {
   playerNotesChars,
   removePlayerNote,
   sanitizePlayerNotes,
+  setPlayerNotePinned,
   visiblePlayerNotes,
   withoutPlayerNotes,
 } from '../player-notes';
@@ -74,5 +75,39 @@ describe('player notes', () => {
     ]);
     const many = Array.from({ length: MAX_PLAYER_NOTES + 20 }, (_, i) => ({ id: `n${i}`, text: 't', at: i }));
     expect(sanitizePlayerNotes(many)).toHaveLength(MAX_PLAYER_NOTES);
+  });
+});
+describe('pinned notes (FEAT-007)', () => {
+  it('pins and unpins a note, keeping the field only while pinned', () => {
+    let c = addPlayerNote(base(), 'one', 'a', 1);
+    c = setPlayerNotePinned(c, 'a', true);
+    expect(c.playerNotes).toEqual([{ id: 'a', text: 'one', at: 1, pinned: true }]);
+    c = setPlayerNotePinned(c, 'a', false);
+    expect(c.playerNotes).toEqual([{ id: 'a', text: 'one', at: 1 }]);
+    expect(setPlayerNotePinned(c, 'missing', true)).toBe(c);
+  });
+
+  it('lists pinned notes first, each group newest first, and keeps the pin when a note is edited', () => {
+    let c = addPlayerNote(addPlayerNote(addPlayerNote(base(), 'a', 'a', 1), 'b', 'b', 2), 'c', 'c', 3);
+    c = setPlayerNotePinned(c, 'a', true);
+    expect(visiblePlayerNotes(c.playerNotes ?? [], '').map((n) => n.id)).toEqual(['a', 'c', 'b']);
+    c = editPlayerNote(c, 'a', 'a2');
+    expect(c.playerNotes?.find((n) => n.id === 'a')?.pinned).toBe(true);
+  });
+
+  it('loads old notes without a pin unchanged and sanitizes the pin flag', () => {
+    const old = [{ id: 'a', text: 'ok', at: 3 }];
+    expect(sanitizePlayerNotes(old)).toEqual(old);
+    expect(
+      sanitizePlayerNotes([
+        { id: 'a', text: 'x', at: 1, pinned: true },
+        { id: 'b', text: 'y', at: 2, pinned: 'yes' },
+        { id: 'c', text: 'z', at: 3, pinned: false },
+      ]),
+    ).toEqual([
+      { id: 'a', text: 'x', at: 1, pinned: true },
+      { id: 'b', text: 'y', at: 2 },
+      { id: 'c', text: 'z', at: 3 },
+    ]);
   });
 });

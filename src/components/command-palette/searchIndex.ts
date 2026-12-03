@@ -21,13 +21,31 @@ import { DM_ACTION_PREFIX, DM_COMMANDS } from '../../logic/dm-actions';
 
 // ─── Entity Types ────────────────────────────────────────────────────────────
 
-export type EntityType = 'page' | 'action' | 'condition' | 'journal' | 'creature' | 'table';
+export type EntityType =
+  | 'page'
+  | 'action'
+  | 'condition'
+  | 'journal'
+  | 'creature'
+  | 'table'
+  | 'spell'
+  | 'feature'
+  | 'feat'
+  | 'item'
+  | 'note';
+
+/** The entity types built from the open character's own sheet (FEAT-007): spells, features, feats, items, notes. */
+export const CHARACTER_ENTITY_TYPES: readonly EntityType[] = ['spell', 'feature', 'feat', 'item', 'note'];
+
 
 /** The entity types built from the Dungeon Master's own data (journal, tables, Library creatures). */
 export const DM_ENTITY_TYPES: readonly EntityType[] = ['journal', 'table', 'creature'];
 
-/** At most this many results of each Dungeon Master type, so one type cannot fill the list. */
+/** At most this many results of each journal, table, creature or character type, so one type cannot fill the list. */
 export const MAX_DM_RESULTS_PER_TYPE = 8;
+
+/** Types matched by whole words (substrings) in their full text rather than by scattered letters. */
+const TEXT_ENTITY_TYPES: readonly EntityType[] = [...DM_ENTITY_TYPES, ...CHARACTER_ENTITY_TYPES];
 
 // ─── Display Data Interfaces ─────────────────────────────────────────────────
 
@@ -71,12 +89,23 @@ export interface DmEntityDisplayData {
   detail: string;
 }
 
+/** A spell, feature, feat, item or note of the open character; selecting it opens its full text in the detail view. */
+export interface CharacterEntityDisplayData {
+  type: 'character-entity';
+  entityType: 'spell' | 'feature' | 'feat' | 'item' | 'note';
+  /** One line shown under the name. */
+  summary: string;
+  /** The full labelled text, the same as the content tooltip shows. */
+  sections: { label: string; text: string }[];
+}
+
 export type EntityDisplayData =
   | PageDisplayData
   | DmPageDisplayData
   | ActionDisplayData
   | ConditionDisplayData
-  | DmEntityDisplayData;
+  | DmEntityDisplayData
+  | CharacterEntityDisplayData;
 
 // ─── Searchable Entity ───────────────────────────────────────────────────────
 
@@ -175,6 +204,11 @@ const CHARACTER_ACTION_DEFS: ActionDef[] = [
     action: 'roll-check',
     name: 'Roll a check',
     description: 'Open the d20 roller with Advantage, Disadvantage and an optional DC.',
+  },
+  {
+    action: 'add-note',
+    name: 'Add a note',
+    description: 'Jot down an NPC name, clue or loot. It is saved with this character.',
   },
   {
     action: 'roll-history',
@@ -284,7 +318,12 @@ export interface ResultGroup {
  * character (Spells is gated on isSpellcaster), so the character is threaded in;
  * actions and conditions are character-independent.
  */
-export function buildSearchIndex(character?: Character, dmMode = false, dmEntities: SearchableEntity[] = []): SearchableEntity[] {
+export function buildSearchIndex(
+  character?: Character,
+  dmMode = false,
+  dmEntities: SearchableEntity[] = [],
+  characterEntities: SearchableEntity[] = [],
+): SearchableEntity[] {
   return [
     ...(dmMode ? buildDmPageEntries() : buildPageEntries(character)),
     ...(dmMode ? buildDmCommandEntries() : []),
@@ -292,6 +331,8 @@ export function buildSearchIndex(character?: Character, dmMode = false, dmEntiti
     ...buildConditionEntries(),
     // Dungeon Master entries (journal, tables, creatures) only exist in the DM workspace.
     ...(dmMode ? dmEntities : []),
+    // The open character's own spells, features, feats, items and notes (player workspace only).
+    ...(dmMode ? [] : characterEntities),
   ];
 }
 
@@ -300,6 +341,11 @@ export function buildSearchIndex(character?: Character, dmMode = false, dmEntiti
 const GROUP_ORDER: { type: EntityType; label: string }[] = [
   { type: 'page', label: 'Pages' },
   { type: 'action', label: 'Actions' },
+  { type: 'spell', label: 'Your spells' },
+  { type: 'feature', label: 'Your features' },
+  { type: 'feat', label: 'Your feats' },
+  { type: 'item', label: 'Your items' },
+  { type: 'note', label: 'Your notes' },
   { type: 'journal', label: 'Journal' },
   { type: 'table', label: 'My tables' },
   { type: 'creature', label: 'Creatures' },
@@ -341,7 +387,7 @@ export function searchEntities(
   const scored: SearchResultEntry[] = [];
 
   for (const entity of index) {
-    if (DM_ENTITY_TYPES.includes(entity.type)) {
+    if (TEXT_ENTITY_TYPES.includes(entity.type)) {
       const hit = dmEntityMatch(normalizedQuery, entity);
       if (hit) scored.push({ entity, score: hit.score, nameMatchRanges: hit.ranges });
       continue;
@@ -387,7 +433,7 @@ export function searchEntities(
   for (const entry of scored) {
     if (capped.length >= maxResults) break;
     const t = entry.entity.type;
-    if (DM_ENTITY_TYPES.includes(t)) {
+    if (TEXT_ENTITY_TYPES.includes(t)) {
       const n = perType.get(t) ?? 0;
       if (n >= MAX_DM_RESULTS_PER_TYPE) continue;
       perType.set(t, n + 1);

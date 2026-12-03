@@ -8,6 +8,7 @@ import {
   editPlayerNote,
   playerNotesOf,
   removePlayerNote,
+  setPlayerNotePinned,
   visiblePlayerNotes,
 } from '../../../logic/player-notes';
 import { newCharacterId } from '../../../storage/character-store';
@@ -115,10 +116,13 @@ export function PlayerNotesCard({ character, onChange, now = Date.now, makeId = 
           ) : shown.length === 0 ? (
             <p className={styles.hint}>No note matches that search.</p>
           ) : (
-            <ul className={styles.list} aria-label="Your notes, newest first">
+            <ul className={styles.list} aria-label="Your notes, pinned first, then newest first">
               {shown.map((n) => (
                 <li key={n.id} className={styles.item}>
-                  <span className={styles.date}>{noteDate(n.at)}</span>
+                  <span className={styles.date}>
+                    {n.pinned ? 'Pinned · ' : ''}
+                    {noteDate(n.at)}
+                  </span>
                   {editingId === n.id ? (
                     <>
                       <textarea
@@ -142,6 +146,14 @@ export function PlayerNotesCard({ character, onChange, now = Date.now, makeId = 
                     <>
                       <p className={styles.text}>{n.text}</p>
                       <div className={styles.row}>
+                        <button
+                          type="button"
+                          className={styles.secondary}
+                          aria-pressed={n.pinned === true}
+                          onClick={() => onChange(setPlayerNotePinned(character, n.id, n.pinned !== true))}
+                        >
+                          {n.pinned ? 'Unpin' : 'Pin'}
+                        </button>
                         <button
                           type="button"
                           className={styles.secondary}

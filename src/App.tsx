@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Character } from './types/character';
-import { saveCharacter } from './storage/character-store';
+import { newCharacterId, saveCharacter } from './storage/character-store';
+import { addPlayerNote, canAddPlayerNote } from './logic/player-notes';
 import { requestPersistentStorage } from './storage/persist-storage';
 import { notifyCharacterDataChange } from './storage/character-manager';
 import { getSnapshotStore } from './storage/snapshot-store';
@@ -364,6 +365,23 @@ function App() {
     [readyCharacter, undoStack, handleChange, notify, performUndo],
   );
 
+  // FEAT-007 (O27): quick note capture from the Menu. Same caps and storage as the Notes card (logic/player-notes.ts).
+  const addQuickNote = useCallback(
+    (text: string): boolean => {
+      if (!readyCharacter) return false;
+      if (!canAddPlayerNote(readyCharacter)) {
+        notify('You have the most notes this sheet keeps. Delete one to add another.');
+        return false;
+      }
+      const next = addPlayerNote(readyCharacter, text, newCharacterId(), Date.now());
+      if (next === readyCharacter) return false;
+      undoableChange(next);
+      notify('Note saved.');
+      return true;
+    },
+    [readyCharacter, undoableChange, notify],
+  );
+
   // Clear the undo stack whenever the active character changes, so an undo never
   // reverts one character with another's snapshot (mirrors the WFRP App).
   const activeIdRef = useRef(activeId);
@@ -381,7 +399,7 @@ function App() {
   // form; the action sheet holds Roll a check, Roll history, rests, Undo and Redeem. A rest request (from the sheet or
   // the command palette) mounts the same rest dialogs the Overview Rest card uses.
   const [hpSheetOpen, setHpSheetOpen] = useState(false);
-  const [actionSheet, setActionSheet] = useState<{ startOnHistory: boolean; startOnChecks?: boolean } | null>(null);
+  const [actionSheet, setActionSheet] = useState<{ startOnHistory: boolean; startOnChecks?: boolean; startOnNote?: boolean } | null>(null);
   const [restRequest, setRestRequest] = useState<{ kind: RestRequest; id: number } | null>(null);
 
   // Append a resolved roll to the active character's event log via the single
@@ -621,6 +639,9 @@ function App() {
           break;
         case 'roll-check':
           if (readyCharacter) setActionSheet({ startOnHistory: false, startOnChecks: true });
+          break;
+        case 'add-note':
+          if (readyCharacter) setActionSheet({ startOnHistory: false, startOnNote: true });
           break;
         case 'roll-history':
           if (readyCharacter) setActionSheet({ startOnHistory: true });
@@ -888,8 +909,10 @@ function App() {
                   onRollCheck={() => setRollDialogOpen(true)}
                   onRest={(kind) => setRestRequest({ kind, id: Date.now() })}
                   onRedeem={openRedeemCode}
+                  onAddNote={addQuickNote}
                   startOnHistory={actionSheet.startOnHistory}
                   startOnChecks={actionSheet.startOnChecks}
+                  startOnNote={actionSheet.startOnNote}
                   onClose={() => setActionSheet(null)}
                 />
               )}

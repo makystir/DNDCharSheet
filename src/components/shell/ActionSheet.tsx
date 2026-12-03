@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { BedDouble, Dices, History, Moon, Share2, Ticket, Undo2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BedDouble, Dices, History, Moon, NotebookPen, Share2, Ticket, Undo2 } from 'lucide-react';
 import type { Character } from '../../types/character';
+import { MAX_PLAYER_NOTE_CHARS } from '../../logic/player-notes';
 import { DiceModeChip } from '../shared/DiceModeChip';
 import { RollHistoryPanel } from '../shared/RollHistoryPanel';
 import { ShareLinkPanel } from '../shared/ShareLinkPanel';
@@ -21,6 +22,10 @@ export interface ActionSheetProps {
   onRollCheck: () => void;
   onRest: (kind: RestRequest) => void;
   onRedeem: () => void;
+  /** Save a quick note on the active character; returns true when it was saved (Notes card limits apply). */
+  onAddNote?: (text: string) => boolean;
+  /** Open with the Add a note field expanded. */
+  startOnNote?: boolean;
   /** Open on the roll log instead of the action list. */
   startOnHistory?: boolean;
   /** Open with the Roll a check list expanded. */
@@ -42,6 +47,8 @@ export function ActionSheet({
   onRollCheck,
   onRest,
   onRedeem,
+  onAddNote,
+  startOnNote = false,
   startOnHistory = false,
   startOnChecks = false,
   onClose,
@@ -49,6 +56,18 @@ export function ActionSheet({
   const [showHistory, setShowHistory] = useState(startOnHistory);
   const [showChecks, setShowChecks] = useState(startOnChecks && character !== undefined);
   const [showShare, setShowShare] = useState(false);
+  const [showNote, setShowNote] = useState(startOnNote && onAddNote !== undefined);
+  const [noteDraft, setNoteDraft] = useState('');
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (showNote) noteRef.current?.focus();
+  }, [showNote]);
+  const saveNote = () => {
+    if (onAddNote?.(noteDraft)) {
+      setNoteDraft('');
+      onClose();
+    }
+  };
   // Run an action and close the sheet, so the dialog it opens (a roll, a rest) is the only thing on screen.
   const run = (fn: () => void) => () => {
     onClose();
@@ -116,6 +135,40 @@ export function ActionSheet({
             </div>
           )}
         </li>
+        {character && onAddNote && (
+          <li>
+            <button
+              type="button"
+              className={styles.action}
+              aria-expanded={showNote}
+              aria-controls="action-sheet-note"
+              onClick={() => setShowNote((v) => !v)}
+            >
+              <NotebookPen size={20} aria-hidden="true" className={styles.actionIcon} />
+              <span className={styles.actionText}>
+                Add a note
+                <span className={styles.actionHint}>NPC name, clue or loot, saved with this character</span>
+              </span>
+            </button>
+            {showNote && (
+              <div id="action-sheet-note" className={styles.noteBox}>
+                <textarea
+                  ref={noteRef}
+                  className={styles.noteInput}
+                  rows={3}
+                  maxLength={MAX_PLAYER_NOTE_CHARS}
+                  value={noteDraft}
+                  aria-label="Note text"
+                  placeholder="NPC name, clue, loot..."
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                />
+                <button type="button" className={styles.btn} disabled={noteDraft.trim() === ''} onClick={saveNote}>
+                  Save note
+                </button>
+              </div>
+            )}
+          </li>
+        )}
         <li>
           <button type="button" className={styles.action} onClick={run(() => onRest('short'))}>
             <Moon size={20} aria-hidden="true" className={styles.actionIcon} />

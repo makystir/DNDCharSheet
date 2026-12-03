@@ -27,6 +27,16 @@ function getTypeBadgeLabel(type: string): string {
       return 'Table';
     case 'creature':
       return 'Creature';
+    case 'spell':
+      return 'Spell';
+    case 'feature':
+      return 'Feature';
+    case 'feat':
+      return 'Feat';
+    case 'item':
+      return 'Item';
+    case 'note':
+      return 'Note';
     default:
       return type;
   }
@@ -42,6 +52,7 @@ function getTypeSummary(entry: SearchResultEntry): string {
     case 'dm-page':
       return data.hint;
     case 'dm-entity':
+    case 'character-entity':
       return data.summary;
     case 'action': {
       const action = data as ActionDisplayData;

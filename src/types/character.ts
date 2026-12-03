@@ -624,6 +624,8 @@ export interface PlayerNote {
   text: string;
   /** Epoch milliseconds when the note was written (from an injected clock). */
   at: number;
+  /** Pinned notes are listed first. Only `true` is stored; absent = not pinned. Additive-optional; no `_v` bump. */
+  pinned?: boolean;
 }
 
 /**

@@ -217,3 +217,27 @@
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
+/* Quick note capture in the action sheet (FEAT-007, O27). 16px text so iOS does not zoom. */
+.noteBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 4px 0;
+}
+.noteInput {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  resize: vertical;
+}
+.noteInput:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { buildSearchIndex, searchEntities } from '../searchIndex';
+import { buildSearchIndex, searchEntities, MAX_DM_RESULTS_PER_TYPE } from '../searchIndex';
+import { buildCharacterEntities } from '../characterIndex';
+import { getSpell } from '../../../data/spells';
 import { createCharacter } from '../../../storage/character-store';
 import type { Character } from '../../../types/character';
 
@@ -125,5 +127,61 @@ describe('searchEntities', () => {
         (e) => e.entity.displayData.type === 'page' && e.entity.displayData.page === 'spells',
       );
     expect(found).toBe(false);
+  });
+});
+describe('character-bound entries (FEAT-007)', () => {
+  function sheet(): Character {
+    return {
+      ...createCharacter('Tester'),
+      level: 5,
+      classes: [{ id: 'rogue', level: 5 }],
+      spellcasting: { byClass: { wizard: { cantrips: [], prepared: ['counterspell'], spellbook: ['counterspell'] } } },
+      advancement: { feats: [{ featId: 'lucky', level: 4 }] },
+      inventory: [{ id: 'i1', kind: 'equipment', catalogId: 'rope', quantity: 1 }],
+      playerNotes: [{ id: 'n1', text: 'Hilda the innkeeper hides a silver key', at: 5 }],
+    };
+  }
+  const find = (query: string) => {
+    const character = sheet();
+    return searchEntities(buildSearchIndex(character, false, [], buildCharacterEntities(character)), query);
+  };
+
+  it('finds a known spell and opens its full effect text', () => {
+    const hit = find('counterspell').groups.find((g) => g.type === 'spell')?.entries[0].entity;
+    expect(hit?.name).toBe('Counterspell');
+    const data = hit?.displayData;
+    expect(data?.type).toBe('character-entity');
+    if (data?.type === 'character-entity') {
+      const effect = data.sections.find((s) => s.label === 'Effect')?.text ?? '';
+      expect(effect).toBe(getSpell('counterspell')?.effect);
+      expect(effect.endsWith('…')).toBe(false);
+    }
+  });
+
+  it('finds a class feature, a feat, an item and a note by text', () => {
+    expect(find('sneak attack').groups.some((g) => g.type === 'feature')).toBe(true);
+    expect(find('lucky').groups.some((g) => g.type === 'feat')).toBe(true);
+    expect(find('rope').groups.some((g) => g.type === 'item')).toBe(true);
+    const note = find('silver key').groups.find((g) => g.type === 'note');
+    expect(note?.entries[0].entity.id).toBe('character-note-n1');
+  });
+
+  it('does not index spells the character does not know (Spells > Browse covers the catalog)', () => {
+    expect(find('fireball').groups.some((g) => g.type === 'spell')).toBe(false);
+  });
+
+  it('caps each character type and leaves the entries out in the Dungeon Master workspace', () => {
+    const many: Character = {
+      ...sheet(),
+      playerNotes: Array.from({ length: 20 }, (_, i) => ({ id: 'n' + i, text: 'dragon clue ' + i, at: i })),
+    };
+    const index = buildSearchIndex(many, false, [], buildCharacterEntities(many));
+    expect(searchEntities(index, 'dragon').groups.find((g) => g.type === 'note')?.entries).toHaveLength(MAX_DM_RESULTS_PER_TYPE);
+    const dm = buildSearchIndex(many, true, [], buildCharacterEntities(many));
+    expect(dm.some((e) => e.type === 'note')).toBe(false);
+  });
+
+  it('offers an Add a note action for a character', () => {
+    expect(buildSearchIndex(sheet()).some((e) => e.id === 'action-add-note')).toBe(true);
   });
 });
