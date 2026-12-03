@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTooltipTrigger } from '../../hooks/useTooltipTrigger';
 import type { ReactNode } from 'react';
 import { Tooltip } from './Tooltip';
 import { formatBreakdown, formatEquation } from '../../logic/breakdown';
@@ -31,12 +32,9 @@ export function CalculatedValue({
   // Track the trigger element in state (not just a ref) so it can be used as a
   // reactive anchor for the Tooltip without reading a ref during render.
   const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
-  const [open, setOpen] = useState(false);
   const tooltipId = useId();
-
-  const show = () => setOpen(true);
-  const hide = () => setOpen(false);
-  const toggle = () => setOpen((v) => !v);
+  // Tap-safe open/close logic shared by every tooltip trigger (UX report P1).
+  const { open, close: hide, triggerProps } = useTooltipTrigger(tooltipId);
 
   const rows = breakdown.components.map((c, i) => (
     <div key={i} className={styles.row}>
@@ -53,11 +51,7 @@ export function CalculatedValue({
         className={`${styles.trigger}${className ? ` ${className}` : ''}`}
         aria-describedby={open ? tooltipId : undefined}
         aria-label={`${label}: ${formatBreakdown(breakdown)}`}
-        onMouseEnter={show}
-        onMouseLeave={hide}
-        onFocus={show}
-        onBlur={hide}
-        onClick={toggle}
+        {...triggerProps}
       >
         {children ?? breakdown.total}
       </button>

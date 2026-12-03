@@ -69,16 +69,19 @@ When you open the app with no characters saved, you'll see three ways to begin:
 - **Guided Wizard:** a step-by-step flow that explains each choice. **Start here if you're new.**
 - **Roll a Random Character:** one click builds a complete character: ability increases placed for its class, skills, languages, tools, starting gear, a trinket, spells for a caster, and a character description, ideal, flaw and goals that fit its class, species and alignment. It's good for trying the app out, for an NPC (a character the DM plays), or for inspiration. Everything can be edited afterward.
 - **Skip the Wizard:** give the character a name and get a blank sheet to fill in yourself. Best if you already know the rules.
+- **Restore from backup file:** on a new phone, or after your browser cleared its data, choose the backup or character file you saved earlier. If the app has automatic backups in this browser, the most recent ones are listed here too. The app shows what it found and asks you to confirm before it adds anything.
 
-You can also import a character you exported earlier (see [Settings, backups and sharing](#11-settings-backups-and-sharing)).
+You can also import a character you exported earlier from Settings (see [Settings, backups and sharing](#11-settings-backups-and-sharing)).
 
 ### Having more than one character
 
-Open the character switcher near your character's name (the sidebar on a computer, the page header on a phone). From there you can switch characters or open the management sheet to create a **New Character**, rename, duplicate, or delete one. Deleting asks you to confirm first.
+Open the character switcher near your character's name (the sidebar on a computer, the page header on a phone). From there you can switch characters or open the management sheet to create a **New Character**, rename, duplicate, or delete one. Deleting asks you to confirm first and tells you what is lost: the character and its portraits are removed from this device and the delete cannot be undone from the app. Restore a backup file from Settings, Data & Backup if you have one. An automatic backup may still hold a recent copy for a short while, but newer backups replace older ones.
 
 ### Installing it like an app
 
 In Settings, the **Install App** section offers **Install on this device** when your browser supports it. You can also use your browser's own "Install" or "Add to Home Screen" option. Once installed, the app opens quickly and works without an internet connection.
+
+**On an iPhone or iPad:** the browser does not offer an install button, so the app shows a short hint: tap the **Share** button in Safari, then **Add to Home Screen**. You can dismiss the hint. Installing is worth doing on iOS because Safari can clear the saved data of websites you have not opened for a while. After your first save the app also asks the browser to keep its storage; whether iOS agrees cannot be known from inside the app, so keep a backup file as well.
 
 ---
 
@@ -241,6 +244,15 @@ The **Shortcuts** button shows the full list. The short version:
 
 - **1 to 7:** go to a page.
 - **Ctrl / ⌘ + K:** open search.
+- **Ctrl / ⌘ + Z:** undo your last change (see [Saving and undo](#saving-and-undo)).
+- **Sub-tabs** (such as Overview and Class & Features on the Character page): Tab to the row, then use the **Left** and **Right** arrow keys to move between tabs, and **Home** or **End** to jump to the first or last.
+
+### Saving and undo
+
+- **Saving:** the app saves every change to this device on its own. A small **Saved** tick appears at the top right of the screen after each save.
+- **If a save fails:** a banner at the top says changes are not being saved (for example the device storage is full, or the browser is in private mode) and offers **Export now**, which downloads your character so you do not lose the session.
+- **Undo:** after a change to hit points, spell slots, resources, Hit Dice, conditions, or a rest, a message appears with an **Undo** button for a few seconds. While there is something to undo, an **Undo** item also shows in the navigation. The app remembers your last 10 changes. On a keyboard, Ctrl / ⌘ + Z does the same when you are not typing in a field.
+- **Screen readers:** changes to spell slots, resources and Hit Dice are announced.
 
 ### Character Assistant
 
@@ -252,7 +264,7 @@ The **Assistant** button next to Search opens the **Character Assistant**. It lo
 - **Named things** (skills, saving throws, spells, feats, class features, languages, backgrounds) show a short explanation in the same way.
 - Some pages have a small **?** help bubble that explains the page.
 
-On a touch screen, tap to open a tooltip and tap elsewhere to close it.
+On a touch screen, tap to open a tooltip, then tap the number again or tap elsewhere to close it. With a keyboard, Tab to the number to open it and press Escape to close it.
 
 ---
 
@@ -518,11 +530,12 @@ To add a player, press **Add member**. Ask them to open **Settings**, then **Sha
 
 ## 12. Tips and tricks
 
-- **Not sure where a number comes from?** Hover over or tap it.
+- **Not sure where a number comes from?** Hover over or tap it. Tap it again, or tap anywhere else, to close the explanation.
 - **Not sure what a word means?** Press Ctrl / ⌘ + K and search for it, or check the [Glossary](#13-glossary).
 - **Stuck on a choice?** The wizard's class guide and the **Compare all backgrounds** list are there for you. You can also ask your DM, since your DM knows the game you're playing.
 - **Playing at the table?** The **Overview** and **Combat** pages cover most of what you need. Learn the 1 and 2 keys to flip between them.
 - **Back up before big changes** like leveling up or importing. It takes two clicks.
+- **Picking a weapon, armor or feat on a phone?** The search box is not focused for you on a touch screen, so the keyboard does not cover the list. Tap the box when you want to search.
 - **Rolling a random character** is a fast way to see what a finished sheet looks like. Delete it afterwards.
 - **Your DM has the final say.** The app follows the official 2024 rules. If your table plays differently, use the house rules or just note it with your DM.
 

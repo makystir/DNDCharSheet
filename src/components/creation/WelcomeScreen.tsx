@@ -4,6 +4,7 @@ import { createCharacter } from '../../storage/character-store';
 import { generateRandomCharacter } from '../../logic/personal-details-generation';
 import { createDefaultRng } from '../../logic/random';
 import { CreationWizard } from './CreationWizard';
+import { WelcomeRestore } from './WelcomeRestore';
 import styles from './WelcomeScreen.module.css';
 
 export interface WelcomeScreenProps {
@@ -20,6 +21,12 @@ export interface WelcomeScreenProps {
    * NewCharacterChoice stayed dismissible with an explicit Cancel.
    */
   onCancel?: () => void;
+  /**
+   * First-run restore (UX report P3). Supplied together; when present the chooser
+   * offers "Restore from backup file" (and any automatic backups).
+   */
+  onAdopt?: (next: Character) => Promise<Character>;
+  onRestored?: () => void;
 }
 
 type Mode = 'initial' | 'wizard' | 'skip';
@@ -35,7 +42,13 @@ type Mode = 'initial' | 'wizard' | 'skip';
  * Accessible: the primary action is focused on mount, and the skip-mode name
  * input is focused when it opens.
  */
-export function WelcomeScreen({ onCharacterReady, onCancel, onDungeonMaster }: WelcomeScreenProps) {
+export function WelcomeScreen({
+  onCharacterReady,
+  onCancel,
+  onDungeonMaster,
+  onAdopt,
+  onRestored,
+}: WelcomeScreenProps) {
   const [mode, setMode] = useState<Mode>('initial');
   const [name, setName] = useState('');
   const wizardBtnRef = useRef<HTMLButtonElement>(null);
@@ -137,6 +150,7 @@ export function WelcomeScreen({ onCharacterReady, onCancel, onDungeonMaster }: W
         <p id="welcome-skip-desc" className={styles.modeDesc}>
           For experienced players: start from a blank sheet and fill it in yourself.
         </p>
+        {onAdopt && onRestored && <WelcomeRestore onAdopt={onAdopt} onRestored={onRestored} />}
         {onDungeonMaster && (
           <>
             <button

@@ -171,3 +171,32 @@ describe('SubTabBar — edit mode', () => {
     expect(onMoveRight).not.toHaveBeenCalled();
   });
 });
+
+describe('SubTabBar keyboard behaviour (UX report P19)', () => {
+  it('uses a roving tabindex so only the selected tab is in the tab order', () => {
+    render(<SubTabBar tabs={TABS} activeTab="skills" onTabChange={vi.fn()} />);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((t) => t.getAttribute('tabindex'))).toEqual(['-1', '0', '-1', '-1']);
+  });
+
+  it('moves and selects with the arrow keys, wrapping, and Home / End', () => {
+    const onTabChange = vi.fn();
+    render(<SubTabBar tabs={TABS} activeTab="skills" onTabChange={onTabChange} />);
+    const active = screen.getByRole('tab', { name: 'Skills & Saves' });
+    fireEvent.keyDown(active, { key: 'ArrowRight' });
+    expect(onTabChange).toHaveBeenLastCalledWith('species');
+    fireEvent.keyDown(active, { key: 'ArrowLeft' });
+    expect(onTabChange).toHaveBeenLastCalledWith('overview');
+    fireEvent.keyDown(active, { key: 'Home' });
+    expect(onTabChange).toHaveBeenLastCalledWith('overview');
+    fireEvent.keyDown(active, { key: 'End' });
+    expect(onTabChange).toHaveBeenLastCalledWith('class');
+  });
+
+  it('wraps from the first tab to the last on ArrowLeft', () => {
+    const onTabChange = vi.fn();
+    render(<SubTabBar tabs={TABS} activeTab="overview" onTabChange={onTabChange} />);
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Overview' }), { key: 'ArrowLeft' });
+    expect(onTabChange).toHaveBeenLastCalledWith('class');
+  });
+});

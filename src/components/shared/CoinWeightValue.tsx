@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTooltipTrigger } from '../../hooks/useTooltipTrigger';
 import type { ReactNode } from 'react';
 import { Tooltip } from './Tooltip';
 import { CoinWeightBreakdownContent } from './CoinWeightBreakdownContent';
@@ -25,12 +26,9 @@ export interface CoinWeightValueProps {
  */
 export function CoinWeightValue({ coins, children, className }: CoinWeightValueProps) {
   const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
-  const [open, setOpen] = useState(false);
   const tooltipId = useId();
-
-  const show = () => setOpen(true);
-  const hide = () => setOpen(false);
-  const toggle = () => setOpen((v) => !v);
+  // Tap-safe open/close logic shared by every tooltip trigger (UX report P1).
+  const { open, close: hide, triggerProps } = useTooltipTrigger(tooltipId);
 
   return (
     <>
@@ -39,11 +37,7 @@ export function CoinWeightValue({ coins, children, className }: CoinWeightValueP
         type="button"
         className={`${styles.trigger}${className ? ` ${className}` : ''}`}
         aria-describedby={open ? tooltipId : undefined}
-        onMouseEnter={show}
-        onMouseLeave={hide}
-        onFocus={show}
-        onBlur={hide}
-        onClick={toggle}
+        {...triggerProps}
       >
         {children}
       </button>

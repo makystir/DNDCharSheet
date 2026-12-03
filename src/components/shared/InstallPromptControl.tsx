@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Download, X } from 'lucide-react';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
+import { readIosEnvironment, shouldShowIosInstallHint } from '../../logic/ios-install';
 import styles from './InstallPromptControl.module.css';
 
 // `InstallHintBanner` (below) still owns its own `useInstallPrompt` instance —
@@ -19,18 +20,20 @@ import styles from './InstallPromptControl.module.css';
  */
 
 const HINT_DISMISSED_KEY = 'dnd-install-hint-dismissed';
+/** Separate key: the iOS steps are a different hint from the Chromium install prompt. */
+const IOS_HINT_DISMISSED_KEY = 'dnd-ios-install-hint-dismissed';
 
-function isHintDismissed(): boolean {
+function isHintDismissed(key: string = HINT_DISMISSED_KEY): boolean {
   try {
-    return localStorage.getItem(HINT_DISMISSED_KEY) === 'true';
+    return localStorage.getItem(key) === 'true';
   } catch {
     return false;
   }
 }
 
-function persistHintDismissal(): void {
+function persistHintDismissal(key: string = HINT_DISMISSED_KEY): void {
   try {
-    localStorage.setItem(HINT_DISMISSED_KEY, 'true');
+    localStorage.setItem(key, 'true');
   } catch {
     // Graceful fallback — localStorage unavailable or quota exceeded.
   }
@@ -76,6 +79,10 @@ export function InstallPromptControl({ canInstall, promptInstall }: InstallPromp
 export function InstallHintBanner() {
   const { canInstall, promptInstall } = useInstallPrompt();
   const [dismissed, setDismissed] = useState(() => isHintDismissed());
+  // UX report P4: iOS/iPadOS never fires beforeinstallprompt, so explain the
+  // manual route there (not shown when already running from the Home Screen).
+  const [iosDismissed, setIosDismissed] = useState(() => isHintDismissed(IOS_HINT_DISMISSED_KEY));
+  const [showIos] = useState(() => shouldShowIosInstallHint(readIosEnvironment()));
 
   const dismiss = useCallback(() => {
     persistHintDismissal();
@@ -88,6 +95,31 @@ export function InstallHintBanner() {
     persistHintDismissal();
     setDismissed(true);
   }, [promptInstall]);
+
+  if (showIos && !iosDismissed) {
+    return (
+      <div className={styles.hint} role="status" aria-live="polite">
+        <span className={styles.hintMessage}>
+          Install this app: tap the Share button in your browser, then Add to Home Screen. An
+          installed app keeps your characters safer than a browser tab.
+        </span>
+        <div className={styles.hintActions}>
+          <button
+            type="button"
+            className={styles.hintDismissBtn}
+            onClick={() => {
+              persistHintDismissal(IOS_HINT_DISMISSED_KEY);
+              setIosDismissed(true);
+            }}
+            aria-label="Dismiss install hint"
+            title="Dismiss"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // Only ever shown when installable and not previously dismissed.
   if (!canInstall || dismissed) return null;

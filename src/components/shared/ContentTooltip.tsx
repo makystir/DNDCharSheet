@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTooltipTrigger } from '../../hooks/useTooltipTrigger';
 import type { ReactNode } from 'react';
 import { Tooltip } from './Tooltip';
 import type { TooltipContent } from '../../logic/tooltip-content';
@@ -31,12 +32,9 @@ export interface ContentTooltipProps {
  */
 export function ContentTooltip({ content, children, className, ariaLabel }: ContentTooltipProps) {
   const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
-  const [open, setOpen] = useState(false);
   const tooltipId = useId();
-
-  const show = () => setOpen(true);
-  const hide = () => setOpen(false);
-  const toggle = () => setOpen((v) => !v);
+  // Tap-safe open/close logic shared by every tooltip trigger (UX report P1).
+  const { open, close: hide, triggerProps } = useTooltipTrigger(tooltipId);
 
   return (
     <>
@@ -46,11 +44,7 @@ export function ContentTooltip({ content, children, className, ariaLabel }: Cont
         className={`${styles.trigger}${className ? ` ${className}` : ''}`}
         aria-describedby={open ? tooltipId : undefined}
         aria-label={ariaLabel}
-        onMouseEnter={show}
-        onMouseLeave={hide}
-        onFocus={show}
-        onBlur={hide}
-        onClick={toggle}
+        {...triggerProps}
       >
         {children}
       </button>

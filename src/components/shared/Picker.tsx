@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import styles from './Picker.module.css';
 import { groupItems } from './pickerUtils';
 
@@ -32,6 +33,9 @@ export function Picker<T>({
   status,
 }: PickerProps<T>) {
   const [search, setSearch] = useState('');
+  // UX report P24: on a touch phone, focusing the search box at once opens the keyboard over
+  // half the list. Autofocus only when the primary pointer is not coarse.
+  const coarsePointer = useMediaQuery('(pointer: coarse)');
   const searchLower = search.toLowerCase();
 
   const filtered = useMemo(
@@ -102,7 +106,7 @@ export function Picker<T>({
           onChange={(e) => setSearch(e.target.value)}
           className={styles.search}
           aria-label="Search items"
-          autoFocus
+          autoFocus={!coarsePointer}
         />
         <div className={styles.list}>{renderList()}</div>
         {status && (

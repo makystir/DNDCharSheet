@@ -8,6 +8,7 @@ import {
   Search,
   Keyboard,
   Crown,
+  Undo2,
 } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { HelpPopover } from '../shared/HelpPopover';
@@ -49,6 +50,12 @@ interface NavigationProps {
    * Omitted when DM mode is off.
    */
   onOpenDungeonMaster?: () => void;
+  /**
+   * UX report P9: a visible Undo control (phones have no Ctrl+Z). Shown only
+   * while the undo stack has an entry; reverts the last recorded edit.
+   */
+  canUndo?: boolean;
+  onUndo?: () => void;
 }
 
 /** Accessible name for a nav item, announcing its badge count when it has one. */
@@ -90,6 +97,8 @@ export function Navigation({
   characterManagerTriggerRef,
   assistantCount = 0,
   onOpenDungeonMaster,
+  canUndo = false,
+  onUndo,
 }: NavigationProps) {
   const [collapsed, setCollapsed] = useState(getInitialCollapsed);
   const isMobile = useMediaQuery('(max-width: 767px)');
@@ -211,6 +220,20 @@ export function Navigation({
         );
       })}
 
+      {canUndo && onUndo && (
+        <button
+          type="button"
+          className={styles.navItem}
+          onClick={onUndo}
+          aria-label="Undo last change"
+          data-section="undo"
+        >
+          <span className={styles.iconWrapper}>
+            <Undo2 size={18} />
+          </span>
+          <span className={styles.mobileLabelRow}>Undo</span>
+        </button>
+      )}
       {/* Stage B6: command-palette open affordance (mobile scroll row). */}
       <button
         type="button"
@@ -370,6 +393,21 @@ export function Navigation({
 
       {isMobile ? renderMobileNav() : renderDesktopNav()}
 
+      {!isMobile && canUndo && onUndo && (
+        <button
+          type="button"
+          className={` `}
+          onClick={onUndo}
+          aria-label="Undo last change"
+          title={collapsed ? 'Undo last change' : undefined}
+          data-section="undo"
+        >
+          <span className={styles.iconWrapper}>
+            <Undo2 size={18} />
+          </span>
+          {!collapsed && <span>Undo last change</span>}
+        </button>
+      )}
       {/* Stage B6: keyboard-shortcuts overlay affordance (desktop sidebar). */}
       {!isMobile && (
         <button

@@ -338,3 +338,11 @@
     min-height: 44px;
   }
 }
+
+/* P38: visible focus ring on the inline inputs that hide the default outline. */
+.inlineInput:focus-visible,
+.inlineDosesInput:focus-visible,
+.formInput:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}

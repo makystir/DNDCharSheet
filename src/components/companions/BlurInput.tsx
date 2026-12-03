@@ -73,7 +73,9 @@ export function BlurInput({
     <input
       key={shown}
       type={kind === 'number' ? 'number' : 'text'}
-      inputMode={kind === 'number' ? 'numeric' : undefined}
+      // The iOS numeric pad has no minus sign, so a field that accepts negatives asks for the
+      // full keyboard (UX report P33).
+      inputMode={kind === 'number' ? (min !== undefined && min < 0 ? 'text' : 'numeric') : undefined}
       className={className}
       defaultValue={shown}
       min={min}

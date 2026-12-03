@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Character } from './types/character';
 import { saveCharacter } from './storage/character-store';
+import { requestPersistentStorage } from './storage/persist-storage';
 import { notifyCharacterDataChange } from './storage/character-manager';
 import { getSnapshotStore } from './storage/snapshot-store';
 import { startSnapshotController } from './storage/snapshot-service';
@@ -77,6 +78,11 @@ const SettingsPage = lazy(() =>
 );
 import { anySpellcaster } from './logic/spellcasting';
 import { Toast } from './components/shared/Toast';
+import type { ToastProps } from './components/shared/Toast';
+import { SaveStatusBanner } from './components/shared/SaveStatusBanner';
+import type { SaveState } from './components/shared/SaveStatusBanner';
+import { describeUndoableChange } from './logic/undo-summary';
+import { describeCounterChange } from './logic/counter-announcements';
 import { useConcentrationAutoEnd } from './hooks/useConcentrationAutoEnd';
 import { AssistantProvider } from './components/assistant/AssistantContext';
 import { AssistantPanel } from './components/assistant/AssistantPanel';
@@ -242,8 +248,17 @@ function App() {
     navigate,
   );
 
+  // UX report P2: the outcome of the latest save. A failed IndexedDB write
+  // (storage full, private mode, locked DB) raises a persistent banner with a
+  // one-tap export; a successful one shows a quiet Saved tick. The newest
+  // save wins because each write stores the whole character.
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [savedTick, setSavedTick] = useState(0);
+  const saveSeqRef = useRef(0);
+
   const handleChange = useCallback(
     (next: Character) => {
+      const seq = ++saveSeqRef.current;
       // Reflect the edit in the manager's in-memory active character + list
       // (name/level/updatedAt) immediately, then persist via the store. The
       // store is the single persistence layer; the manager tracks the index.
@@ -254,13 +269,44 @@ function App() {
           // it can schedule a throttled rolling backup. Fire only after the
           // store write resolves so a snapshot never captures an unsaved edit.
           notifyCharacterDataChange();
+          if (seq === saveSeqRef.current) {
+            setSaveState('saved');
+            setSavedTick((n) => n + 1);
+          }
+          // UX report P4: ask the browser to keep this storage (once per load).
+          void requestPersistentStorage();
         })
         .catch((err) => {
           console.error('Failed to save character:', err);
+          if (seq === saveSeqRef.current) setSaveState('failed');
         });
     },
     [updateActiveCharacter],
   );
+
+  // Stage A5b: Concentration and rest results surface as a Toast. A fresh `id`
+  // remounts the Toast so an identical message still shows again. UX report P9:
+  // a toast can carry an Undo action (stable object held in state so the Toast's
+  // effect does not restart on every render).
+  const [toast, setToast] = useState<{
+    id: number;
+    text: string;
+    action?: ToastProps['action'];
+  } | null>(null);
+  // Pages call `onChange` and then `onNotify` in one handler (a cast, a rest).
+  // When a plain message arrives in the same event as an Undo toast, keep the Undo
+  // action and show the page's more descriptive text instead.
+  const undoToastAtRef = useRef<{ at: number; action: ToastProps['action'] } | null>(null);
+  const notify = useCallback((text: string, action?: ToastProps['action']) => {
+    const now = Date.now();
+    let kept = action;
+    if (action) {
+      undoToastAtRef.current = { at: now, action };
+    } else if (undoToastAtRef.current && now - undoToastAtRef.current.at < 250) {
+      kept = undoToastAtRef.current.action;
+    }
+    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, text, action: kept }));
+  }, []);
 
   // Stage B7: the bounded undo stack of whole-character snapshots (cap 10) and
   // the edit wrapper that records the PRE-edit character before applying a
@@ -270,14 +316,41 @@ function App() {
   // the snapshot, never by replaying the log.
   const undoStack = useUndoStack(10);
   const readyCharacter = status === 'ready' ? activeCharacter : null;
+  // Revert the most recent recorded edit (keyboard Ctrl/Cmd+Z, the shell Undo
+  // button and the Undo toast action all land here). Goes through `handleChange`
+  // so the revert itself is not pushed onto the stack.
+  const performUndo = useCallback(() => {
+    const snapshot = undoStack.undo();
+    if (snapshot) {
+      handleChange(snapshot);
+      notify('Undone');
+    }
+  }, [undoStack, handleChange, notify]);
+
+  // UX report P35: slot / resource / Hit Dice changes are announced through one shared
+  // polite live region (their buttons only swap a label, which screen readers skip).
+  const [counterAnnouncement, setCounterAnnouncement] = useState('');
+
   const undoableChange = useCallback(
     (next: Character) => {
       if (readyCharacter) {
         undoStack.push(readyCharacter);
+        const counterText = describeCounterChange(readyCharacter, next);
+        if (counterText) setCounterAnnouncement(counterText);
+        // UX report P9: offer a one-tap Undo toast after Hit Point, spell slot,
+        // resource, condition and rest changes (the easy phone mis-taps). Any
+        // other edit dismisses a pending Undo toast, so its action can never
+        // revert a newer, unrelated change.
+        const summary = describeUndoableChange(readyCharacter, next);
+        if (summary) {
+          notify(summary, { label: 'Undo', onAction: performUndo });
+        } else {
+          setToast((prev) => (prev?.action ? null : prev));
+        }
       }
       handleChange(next);
     },
-    [readyCharacter, undoStack, handleChange],
+    [readyCharacter, undoStack, handleChange, notify, performUndo],
   );
 
   // Clear the undo stack whenever the active character changes, so an undo never
@@ -424,13 +497,6 @@ function App() {
     [adoptCharacter, navigate],
   );
 
-  // Stage A5b: Concentration and rest results surface as a Toast. A fresh `id`
-  // remounts the Toast so an identical message still shows again.
-  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
-  const notify = useCallback(
-    (text: string) => setToast((prev) => ({ id: (prev?.id ?? 0) + 1, text })),
-    [],
-  );
   useConcentrationAutoEnd(
     status === 'ready' ? (activeCharacter ?? undefined) : undefined,
     handleChange,
@@ -458,15 +524,11 @@ function App() {
         return;
       }
       e.preventDefault();
-      const snapshot = undoStack.undo();
-      if (snapshot) {
-        handleChange(snapshot);
-        notify('Undo');
-      }
+      performUndo();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [undoStack, handleChange, notify]);
+  }, [performUndo]);
 
   const toggleTheme = useCallback(
     () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
@@ -586,6 +648,8 @@ function App() {
             onOpenCharacterManager={() => openManager(desktopTriggerRef)}
             characterManagerTriggerRef={desktopTriggerRef}
             assistantCount={visibleAssistantSuggestions.length}
+            canUndo={undoStack.canUndo}
+            onUndo={performUndo}
             onOpenDungeonMaster={dmMode ? () => { window.location.hash = formatDmHash(DEFAULT_DM_PAGE); } : undefined}
           />
 
@@ -616,6 +680,9 @@ function App() {
                 // restoring the status:'ready' view of the active character.
                 onCancel={creating ? () => setCreating(false) : undefined}
                 onDungeonMaster={creating ? undefined : () => changeDmMode(true)}
+                // UX report P3: restore from a backup on first launch only.
+                onAdopt={creating ? undefined : adoptCharacter}
+                onRestored={creating ? undefined : () => void reload()}
               />
             )}
             {status === 'ready' && !showWelcome && character && (
@@ -754,10 +821,17 @@ function App() {
             </>
           )}
 
-          <Toast key={toast?.id ?? 0} message={toast?.text ?? null} duration={5000} />
+          <Toast
+            key={toast?.id ?? 0}
+            message={toast?.text ?? null}
+            duration={toast?.action ? 6000 : 5000}
+            action={toast?.action}
+          />
+          <SaveStatusBanner state={saveState} character={readyCharacter} savedTick={savedTick} />
 
           {/* Announces the active page label to assistive tech on route change. */}
           <AriaLiveAnnouncer message={activeLabel} />
+          <AriaLiveAnnouncer message={counterAnnouncement} />
 
           {/* Stage B4: PWA update + install affordances. The UpdateBanner reflects
               the single SWUpdateProvider handle (shown only when an update is

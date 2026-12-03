@@ -122,7 +122,7 @@ export function Tooltip({ anchorEl, title, children, onClose, id }: TooltipProps
 
   // Auto-focus on mount
   useEffect(() => {
-    tooltipRef.current?.focus();
+    tooltipRef.current?.focus({ preventScroll: true });
   }, []);
 
   // Dismiss on Escape
@@ -135,24 +135,45 @@ export function Tooltip({ anchorEl, title, children, onClose, id }: TooltipProps
     [onClose],
   );
 
-  // Dismiss on mousedown outside
-  const handleMouseDown = useCallback(
-    (e: MouseEvent) => {
-      if (tooltipRef.current && !tooltipRef.current.contains(e.target as Node)) {
+  // Dismiss on a press outside. `pointerdown` is listened to as well as
+  // `mousedown` because iOS does not emit mouse events for taps on
+  // non-interactive elements. A press on the anchor itself is left to the
+  // trigger (its click toggles); otherwise tapping the trigger of an open tooltip
+  // would close it here and reopen it on click (UX report P1).
+  const handleOutsidePress = useCallback(
+    (e: Event) => {
+      const target = e.target as Node;
+      if (anchorEl.contains(target)) return;
+      if (tooltipRef.current && !tooltipRef.current.contains(target)) {
         onClose();
       }
     },
-    [onClose],
+    [onClose, anchorEl],
   );
 
   useEffect(() => {
     document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('mousedown', handleOutsidePress);
+    document.addEventListener('pointerdown', handleOutsidePress);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('mousedown', handleOutsidePress);
+      document.removeEventListener('pointerdown', handleOutsidePress);
     };
-  }, [handleKeyDown, handleMouseDown]);
+  }, [handleKeyDown, handleOutsidePress]);
+
+  // Keyboard focus that moves on to another control closes the tooltip. A null
+  // relatedTarget (a tap on a non-focusable area, or Safari not focusing
+  // buttons) is ignored: the outside-press handler covers it.
+  const handleBlur = useCallback(
+    (e: React.FocusEvent) => {
+      const next = e.relatedTarget as Node | null;
+      if (!next) return;
+      if (tooltipRef.current?.contains(next) || anchorEl.contains(next)) return;
+      onClose();
+    },
+    [onClose, anchorEl],
+  );
 
   return createPortal(
     <div
@@ -160,6 +181,7 @@ export function Tooltip({ anchorEl, title, children, onClose, id }: TooltipProps
       id={id}
       role="tooltip"
       tabIndex={-1}
+      onBlur={handleBlur}
       className={styles.tooltip}
     >
       <div className={styles.title}>{title}</div>

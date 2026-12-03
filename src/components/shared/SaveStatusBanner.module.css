@@ -1,0 +1,65 @@
+/* Save feedback (UX report P2). Fixed to the top so it never hides the bottom nav. */
+.banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  padding-top: max(10px, env(safe-area-inset-top));
+  background: var(--bg-secondary);
+  border-bottom: 2px solid var(--danger);
+  box-shadow: 0 2px 12px var(--shadow);
+}
+
+.message {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.exportBtn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  background: var(--accent-gold);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--bg-primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exportBtn:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.exportBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.savedWrap {
+  position: fixed;
+  top: max(4px, env(safe-area-inset-top));
+  right: 8px;
+  z-index: 900;
+  pointer-events: none;
+}
+
+.saved {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}

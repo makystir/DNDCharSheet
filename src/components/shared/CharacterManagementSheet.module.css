@@ -256,3 +256,9 @@
     box-shadow: 0 8px 32px var(--shadow);
   }
 }
+
+/* P38: visible focus ring (the soft box-shadow alone was low contrast). */
+.renameInput:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}

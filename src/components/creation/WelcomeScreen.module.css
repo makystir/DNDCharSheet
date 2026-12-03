@@ -86,3 +86,18 @@
   color: var(--text-secondary);
   text-align: center;
 }
+
+/* Welcome restore (UX report P3) */
+.hiddenInput {
+  display: none;
+}
+.restoreList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.restoreError {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+}

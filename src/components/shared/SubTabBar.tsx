@@ -1,4 +1,5 @@
-import { useRef, useEffect, useCallback, useState } from 'react';
+import { useRef, useEffect, useCallback, useState, useId } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Pencil, Check, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './SubTabBar.module.css';
 
@@ -33,6 +34,10 @@ interface FocusTarget {
  */
 export function SubTabBar({ tabs, activeTab, onTabChange, editMode }: SubTabBarProps) {
   const tablistRef = useRef<HTMLDivElement>(null);
+  // Plain tablist (UX report P19): WAI-ARIA roving tabindex with Left/Right/Up/Down/Home/End
+  // (same behaviour as AccessibleTabs). Tab ids carry this prefix so they are unique per bar.
+  const plainListRef = useRef<HTMLDivElement>(null);
+  const idBase = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<FocusTarget | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -204,16 +209,52 @@ export function SubTabBar({ tabs, activeTab, onTabChange, editMode }: SubTabBarP
       );
     }
 
+    const go = (index: number) => {
+      const next = tabs[(index + tabs.length) % tabs.length];
+      if (!next) return;
+      onTabChange(next.id);
+      // Focus works on tabindex=-1 buttons, so it need not wait for the re-render.
+      plainListRef.current?.querySelector<HTMLButtonElement>(`[data-tab-id="${next.id}"]`)?.focus();
+    };
+    const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+      const current = Math.max(0, tabs.findIndex((t) => t.id === activeTab));
+      switch (event.key) {
+        case 'ArrowRight':
+        case 'ArrowDown':
+          event.preventDefault();
+          go(current + 1);
+          break;
+        case 'ArrowLeft':
+        case 'ArrowUp':
+          event.preventDefault();
+          go(current - 1);
+          break;
+        case 'Home':
+          event.preventDefault();
+          go(0);
+          break;
+        case 'End':
+          event.preventDefault();
+          go(tabs.length - 1);
+          break;
+        default:
+          break;
+      }
+    };
     return (
-      <div className={subTabBarClass} role="tablist">
+      <div className={subTabBarClass} role="tablist" ref={plainListRef}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             role="tab"
+            id={`${idBase}-tab-${tab.id}`}
+            data-tab-id={tab.id}
             aria-selected={tab.id === activeTab}
+            tabIndex={tab.id === activeTab ? 0 : -1}
             className={tab.id === activeTab ? styles.tabActive : styles.tab}
             onClick={() => onTabChange(tab.id)}
+            onKeyDown={onTabKeyDown}
           >
             {tab.label}
           </button>

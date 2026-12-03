@@ -31,3 +31,11 @@ Players tracking the properties they own. The DM side tracks Bastions behind the
 - **Targets in Area of Effect table** of the mob helper (the scan of that table is damaged and it was not requested).
 Opportunity O24 (save to a file through the File System Access API) is built as an optional extra for browsers that support it; it has not been tried in a real browser.
 Later groups of the DM program append anything else they defer here.
+
+## Player UX program: items deferred by Group 1
+
+- **Undo for a deleted character.** The delete confirmation now says what is lost, but there is no Undo toast. Deleting removes the portrait files at once, so a safe undo needs deferred deletion (keep the record and portraits for a few seconds, then purge).
+- **Sub-tab `aria-controls` and panel wrappers** on the Character, Spells and Companions pages. The tab bars are keyboard-operable now, but the tab content is not wrapped in `role="tabpanel"` elements the tabs could point to.
+- **Reorder pencil on the sub-tab bars.** It is shown permanently by an earlier decision (discoverability). The UX report suggests hiding it behind a long-press or a setting; that reverses the earlier choice, so it needs the user's decision.
+- **Tie the backup reminder to "not installed".** The reminder thresholds live in the Assistant engine; no new threshold was invented. Only worth doing if a number is agreed.
+- **Number steppers for small counters** (Hit Dice spent, quantities). Part of the single-counter pattern in the consistency work (P30).

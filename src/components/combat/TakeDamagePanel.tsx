@@ -219,7 +219,8 @@ export function TakeDamagePanel({ character, onChange, onNotify }: TakeDamagePan
             id="damage-flat"
             className={styles.numberInput}
             type="number"
-            inputMode="numeric"
+            // Signed: the iOS numeric pad has no minus sign, so ask for the full keyboard (UX report P33).
+            inputMode="text"
             value={flatRaw}
             placeholder="0"
             disabled={disabled}
@@ -291,11 +292,16 @@ export function TakeDamagePanel({ character, onChange, onNotify }: TakeDamagePan
           type="button"
           className={styles.ghostBtn}
           disabled={knockOut(character) === null}
-          title="A melee attack that would reduce a creature to 0 HP can leave it at 1 HP and Unconscious instead"
+          aria-describedby="knock-out-help"
           onClick={() => setConfirmKnockOut(true)}
         >
           Knock out
         </button>
+        {/* UX report P37: the rule sentence was a title attribute only, which touch users never see. */}
+        <p id="knock-out-help" className={styles.hint}>
+          A melee attack that would reduce a creature to 0 HP can leave it at 1 HP and Unconscious
+          instead.
+        </p>
       </details>
 
       {showPreview && result && (

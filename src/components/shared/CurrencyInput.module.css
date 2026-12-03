@@ -68,3 +68,9 @@
   margin: 0;
   padding: 2px 0;
 }
+
+/* P38: visible focus ring. */
+.input:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}

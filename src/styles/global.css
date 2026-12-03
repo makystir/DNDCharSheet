@@ -19,6 +19,9 @@
   --border-strong: #5a5143;
   --accent-gold: #c8a96e;
   --accent-red: #8c2f2f;
+  /* Contrast-checked on --bg-secondary (UX report P36): blue 6.6:1, danger 5.7:1. */
+  --accent-blue: #6aa0ff;
+  --danger: #e57373;
   --shadow: rgba(0, 0, 0, 0.5);
 
   /* Overlay scrim for modal dialogs. */
@@ -50,8 +53,11 @@
   --text-secondary: #6a5f4d;
   --border: #d8cdb6;
   --border-strong: #b7a988;
-  --accent-gold: #9a7b3a;
+  /* Darkened from #9a7b3a (3.8:1 on --bg-secondary) so small gold text meets 4.5:1 (UX report P36). */
+  --accent-gold: #7a5f1c;
   --accent-red: #8c2f2f;
+  --accent-blue: #1f5fbf;
+  --danger: #a8321f;
   --shadow: rgba(0, 0, 0, 0.15);
   --overlay: rgba(0, 0, 0, 0.35);
   --success: #4f7a3c;

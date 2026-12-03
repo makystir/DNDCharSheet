@@ -381,7 +381,21 @@ export function CharacterManagementSheet({
             onConfirm={handleDeleteConfirm}
             onCancel={() => setDeletingCharacter(null)}
             confirmLabel="Delete"
-          />
+            title="Delete character"
+          >
+            {/* UX report P20: say what is lost and where a copy might still be.
+                Automatic backups are a rolling ring of {SNAPSHOT_RING_SIZE} (SNAPSHOT_RING_SIZE),
+                so an older one may still hold this character, but we never promise it. */}
+            <p>
+              This removes the character, its portrait and its companion portraits from this
+              device. It cannot be undone here.
+            </p>
+            <p>
+              If you saved a backup file, restore it from Settings, Data &amp; Backup. An automatic
+              backup may still hold a recent copy for a short while, but newer backups replace the
+              older ones.
+            </p>
+          </ConfirmDialog>
         )}
 
         <div className={styles.liveRegion} aria-live="polite" aria-atomic="true" role="status">

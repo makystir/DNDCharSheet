@@ -142,3 +142,8 @@
   color: var(--text-primary);
   background: var(--bg-secondary);
 }
+
+/* P38: the search input hides its own outline, so show the focus on the whole header row. */
+.header:focus-within {
+  box-shadow: inset 0 -2px 0 var(--accent-gold);
+}

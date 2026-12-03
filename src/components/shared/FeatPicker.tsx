@@ -3,6 +3,7 @@ import type { Character } from '../../types/character';
 import { allFeats, type FeatData, type FeatCategory } from '../../data/feats';
 import { canTakeFeat, type FeatBlockReason } from '../../logic/feats';
 import { resolveFeatTooltip } from '../../logic/tooltip-content';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import styles from './FeatPicker.module.css';
 
 export interface FeatPickerProps {
@@ -86,6 +87,9 @@ export function FeatPicker({
   onClose,
 }: FeatPickerProps) {
   const [search, setSearch] = useState('');
+  // UX report P24: on a touch phone, focusing the search box at once opens the keyboard over
+  // half the list. Autofocus only when the primary pointer is not coarse.
+  const coarsePointer = useMediaQuery('(pointer: coarse)');
   const [expanded, setExpanded] = useState<string | null>(null);
   const searchLower = search.toLowerCase();
 
@@ -173,7 +177,7 @@ export function FeatPicker({
           onChange={(e) => setSearch(e.target.value)}
           className={styles.search}
           aria-label="Search feats"
-          autoFocus
+          autoFocus={!coarsePointer}
         />
         <div className={styles.list}>
           {groups.length === 0 ? (

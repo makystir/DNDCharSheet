@@ -81,15 +81,18 @@ export function ConditionDurationControl({ character, condition, onChange }: Con
           <span className={styles.none}>No timer (use the note below)</span>
         )}
         {isTimed(duration) && (
-          <button
-            type="button"
-            className={styles.btn}
-            title="Take one round off this timer. It ends the condition when it reaches 0."
-            aria-label={`Take one round off ${name}`}
-            onClick={() => onChange(tickConditionManually(character, condition.id))}
-          >
-            {'\u22121 round'}
-          </button>
+          <>
+            <button
+              type="button"
+              className={styles.btn}
+              aria-label={`Take one round off ${name}`}
+              onClick={() => onChange(tickConditionManually(character, condition.id))}
+            >
+              {'\u22121 round'}
+            </button>
+            {/* UX report P37: this was a title attribute, which touch users never see. */}
+            <span className={styles.none}>Ends the condition at 0.</span>
+          </>
         )}
         {duration && (
           <button
