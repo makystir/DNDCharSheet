@@ -24,15 +24,17 @@ function renderInventory() {
     );
   }
   render(<Harness />);
+  // The box is one compact entry at the top of Inventory until it is opened.
+  fireEvent.click(screen.getByRole('button', { name: 'Redeem code' }));
   return { get: () => latest };
 }
 
-describe('ItemRedeemCard', () => {
+describe('Redeeming item and handout codes from Inventory', () => {
   it('adds a checked item to the inventory', async () => {
     const enc = await encodeItemCode(resolveMagicItem('Handy Haversack'));
     if (!enc.ok) throw new Error(enc.error);
     const sheet = renderInventory();
-    fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: enc.code } });
+    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     await screen.findByTestId('item-preview');
     fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }));
@@ -56,7 +58,7 @@ describe('ItemRedeemCard', () => {
     if (!enc.ok) throw new Error(enc.error);
     const sheet = renderInventory();
     const paste = () => {
-      fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: enc.code } });
+      fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
       fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     };
     paste();
@@ -79,7 +81,7 @@ describe('ItemRedeemCard', () => {
     const enc = await encodeHandoutCode({ title: 'Torn letter', text: 'Beware the mill.' });
     if (!enc.ok) throw new Error(enc.error);
     const sheet = renderInventory();
-    fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: enc.code } });
+    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(await screen.findByTestId('item-preview')).toHaveTextContent('Beware the mill.');
     fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }));
@@ -87,11 +89,11 @@ describe('ItemRedeemCard', () => {
     expect(sheet.get().inventory![1].notes).toContain('Beware the mill.');
   });
 
-  it('names all three prefixes when the text is not a DM code', async () => {
+  it('names all four prefixes when the text is not a DM code', async () => {
     renderInventory();
-    fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: 'hello' } });
+    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: 'hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('ITEM-, CITEM- or HAND-');
+    expect(await screen.findByRole('alert')).toHaveTextContent('ITEM-, CITEM-, HAND- or AWARD-');
   });
 
   it('still reads an old ITEM- code after the custom codes were added (unchanged path)', async () => {
@@ -99,14 +101,14 @@ describe('ItemRedeemCard', () => {
     if (!enc.ok) throw new Error(enc.error);
     expect(enc.code.startsWith('ITEM-')).toBe(true);
     renderInventory();
-    fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: enc.code } });
+    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(await screen.findByTestId('item-preview')).toHaveTextContent('Handy Haversack');
   });
 
   it('shows an error for a corrupt code and leaves the inventory unchanged', async () => {
     const sheet = renderInventory();
-    fireEvent.change(screen.getByLabelText('Paste an item code'), { target: { value: 'ITEM-@@@@' } });
+    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: 'ITEM-@@@@' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
     expect(screen.queryByTestId('item-preview')).toBeNull();

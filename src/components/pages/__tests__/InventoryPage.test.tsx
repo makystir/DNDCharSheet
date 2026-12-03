@@ -50,7 +50,8 @@ describe('InventoryPage', () => {
     // with GearTab's direct <ConsumablesPanel/>, finding #5); assert the panel
     // via its add affordance rather than a heading.
     expect(screen.getByRole('button', { name: '+ Add Consumable' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Coin Purse' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Loot' })).toBeInTheDocument();
+    expect(screen.getByText('Coin Purse')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Encumbrance progress' })).toBeInTheDocument();
   });
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { AwardRedeemCard } from '../advancement/AwardRedeemCard';
+import { RedeemCodeBox } from '../RedeemCodeBox';
 import { encodeAward, type AwardPayload } from '../../../logic/dm-awards';
 import { characterXp } from '../../../logic/advancement';
 import { generateRandomCharacter } from '../../../logic/personal-details-generation';
@@ -32,7 +32,7 @@ async function code(award: Partial<AwardPayload>): Promise<string> {
 function Harness({ initial, onChange }: { initial: Character; onChange: (c: Character) => void }) {
   const [c, setC] = useState(initial);
   return (
-    <AwardRedeemCard
+    <RedeemCodeBox
       character={c}
       onChange={(next) => {
         onChange(next);
@@ -44,17 +44,17 @@ function Harness({ initial, onChange }: { initial: Character; onChange: (c: Char
 }
 
 async function paste(value: string) {
-  fireEvent.change(screen.getByLabelText('Paste an award code'), { target: { value } });
+  fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value } });
   fireEvent.click(screen.getByRole('button', { name: 'Check' }));
 }
 
-describe('AwardRedeemCard', () => {
+describe('RedeemCodeBox: award codes', () => {
   it('explains bad codes', async () => {
     render(<Harness initial={sheet(3, 'xp')} onChange={() => {}} />);
     await paste('');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Paste an award code.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Paste a code from your DM.');
     await paste('hello');
-    expect(await screen.findByText(/not an award code/)).toBeInTheDocument();
+    expect(await screen.findByText(/not a DM code.*ITEM-, CITEM-, HAND- or AWARD-/)).toBeInTheDocument();
     await paste('https://x.test/#view/abc');
     expect(await screen.findByText(/character share link/)).toBeInTheDocument();
     await paste('AWARD-@@@');
@@ -156,7 +156,7 @@ describe('AwardRedeemCard', () => {
     render(<Harness initial={sheet(3, 'xp', 0)} onChange={onChange} />);
     await paste(await code({ id: 'aaaaaaaa1111' }));
     expect(await screen.findByRole('button', { name: 'Apply' })).toBeEnabled();
-    fireEvent.change(screen.getByLabelText('Paste an award code'), { target: { value: await code({ id: 'bbbbbbbb2222', amount: 999 }) } });
+    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: await code({ id: 'bbbbbbbb2222', amount: 999 }) } });
     expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
   });

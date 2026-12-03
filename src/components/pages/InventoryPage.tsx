@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Coins, Scale, Shield as ShieldIcon, Sword, Package } from 'lucide-react';
+import { Scale, Shield as ShieldIcon, Sword, Package } from 'lucide-react';
 import type { Character, InventoryItem } from '../../types/character';
-import type { CurrencyAmount, CurrencyDelta } from '../../logic/currency';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
-import { applyCurrencyDelta, ZERO_CURRENCY } from '../../logic/currency';
+import { isUsableItem } from '../../logic/usable-items';
 import {
   carriedWeightBreakdown,
   carryingCapacityBreakdown,
@@ -26,7 +25,6 @@ import { newCharacterId } from '../../storage/character-store';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { EmptyState } from '../shared/EmptyState';
-import { EditableField } from '../shared/EditableField';
 import { AddButton } from '../shared/AddButton';
 import { ProgressBar } from '../shared/ProgressBar';
 import { ViewModeToggle } from '../shared/ViewModeToggle';
@@ -37,24 +35,17 @@ import { Picker } from '../shared/Picker';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { ConsumablesPanel } from '../shared/ConsumablesPanel';
-import { CurrencyInput } from '../shared/CurrencyInput';
 import { CoinWeightValue } from '../shared/CoinWeightValue';
-import { ItemRedeemCard } from './ItemRedeemCard';
+import { LootCard } from './LootCard';
 import styles from './InventoryPage.module.css';
-
 export interface InventoryPageProps {
   character: Character;
   onChange: (next: Character) => void;
+  /** Changes each time the shell asks to open the redeem-code box (UX report P10). */
+  redeemRequest?: number | null;
+  /** Called once the request was taken, so a later visit does not open the box again. */
+  onRedeemHandled?: () => void;
 }
-
-const COIN_FIELDS: { key: keyof CurrencyAmount; label: string }[] = [
-  { key: 'pp', label: 'Platinum (PP)' },
-  { key: 'gp', label: 'Gold (GP)' },
-  { key: 'ep', label: 'Electrum (EP)' },
-  { key: 'sp', label: 'Silver (SP)' },
-  { key: 'cp', label: 'Copper (CP)' },
-];
-
 /** Display name for an inventory item (instance override, else catalog, else fallback). */
 function itemName(item: InventoryItem): string {
   if (item.name) return item.name;
@@ -89,7 +80,7 @@ function weaponDamage(w: WeaponData): string {
  * AddButton, ConsumablesPanel, and Picker ARE shipped. Weapon cards show STATIC
  * stats only (attack/damage rolling is A5).
  */
-export function InventoryPage({ character, onChange }: InventoryPageProps) {
+export function InventoryPage({ character, onChange, redeemRequest, onRedeemHandled }: InventoryPageProps) {
   const { mode: gearView, setMode: setGearView } = useViewMode('viewmode-inventory-gear', 'cards');
   const undoToast = useUndoToast();
   const [showWeaponPicker, setShowWeaponPicker] = useState(false);
@@ -133,7 +124,7 @@ export function InventoryPage({ character, onChange }: InventoryPageProps) {
     latest.current = { character, onChange };
   });
 
-  const removeItem = (id: string) => {
+  const removeItem = (id: string, message?: string) => {
     const index = inventory.findIndex((i) => i.id === id);
     if (index === -1) return;
     const removed = inventory[index];
@@ -151,7 +142,7 @@ export function InventoryPage({ character, onChange }: InventoryPageProps) {
       inventory: inventory.filter((i) => i.id !== id),
       equipped: nextEquipped,
     });
-    undoToast.show(`${itemName(removed)} removed`, removed, index, (item, at) => {
+    undoToast.show(message ?? `${itemName(removed)} removed`, removed, index, (item, at) => {
       const { character: current, onChange: emit } = latest.current;
       const list = current.inventory ?? [];
       if (list.some((i) => i.id === id)) return;
@@ -190,13 +181,15 @@ export function InventoryPage({ character, onChange }: InventoryPageProps) {
       equipped: { ...equipped, shieldItemId: equipped.shieldItemId === id ? undefined : id },
     });
 
-  // ── Coin editing ──
-  const setCoin = (key: keyof CurrencyAmount, value: number) =>
-    onChange({ ...character, coins: { ...(character.coins ?? ZERO_CURRENCY), [key]: Math.max(0, value) } });
-
-  const applyCoinDelta = (delta: CurrencyDelta) =>
-    onChange({ ...character, coins: applyCurrencyDelta(character.coins ?? ZERO_CURRENCY, delta) });
-
+  // -- Use an item (UX report P17): takes one from the stack; the item's effect is read in its text and applied by hand.
+  // The last one leaves the list with the same Undo toast as Remove; a larger stack goes down by one (the shell's Undo toast covers it).
+  const consumeItem = (item: InventoryItem) => {
+    if (item.quantity > 1) {
+      setInventory(inventory.map((i) => (i.id === item.id ? { ...i, quantity: i.quantity - 1 } : i)));
+    } else {
+      removeItem(item.id, `${itemName(item)} used`);
+    }
+  };
   // ── Catalog add handlers ──
   // The pickers stay open after a pick and show "Added: X" (with "x2" on repeats).
   const noteAdded = (id: string, name: string) =>
@@ -333,6 +326,14 @@ export function InventoryPage({ character, onChange }: InventoryPageProps) {
         </div>
       </div>
 
+      {/* Loot (UX report P16, P10): coins, recent changes and the one "Redeem code" entry sit at the top, where loot is found. */}
+      <LootCard
+        character={character}
+        onChange={onChange}
+        onSearchGear={() => setShowGearPicker(true)}
+        redeemRequest={redeemRequest}
+        onRedeemHandled={onRedeemHandled}
+      />
       {/* ── Weapons (two-line cards, static stats) ── */}
       <Card>
         <SectionHeader
@@ -575,6 +576,16 @@ export function InventoryPage({ character, onChange }: InventoryPageProps) {
                     <span className={styles.gearName}>{itemName(item)}</span>
                   )}
                   <div className={styles.gearControls}>
+                    {isUsableItem(item) && (
+                      <button
+                        type="button"
+                        className={styles.useBtn}
+                        onClick={() => consumeItem(item)}
+                        aria-label={`Use ${itemName(item)}`}
+                      >
+                        Use
+                      </button>
+                    )}
                     <input
                       type="number"
                       className={styles.qtyInput}
@@ -615,30 +626,9 @@ export function InventoryPage({ character, onChange }: InventoryPageProps) {
           NOT nested inside a second Card (finding #5: no card-in-card). */}
       <ConsumablesPanel character={character} onChange={onChange} />
 
-      <ItemRedeemCard inventory={inventory} onAdd={(item) => onChange({ ...character, inventory: [...(character.inventory ?? []), item] })} />
-
-      {/* ── Coin Purse + Encumbrance breakdown (two-column) ── */}
+      {/* Weight by Category (the coins moved up into the Loot card). */}
       <Card>
         <div className={styles.wealthGrid}>
-          <div>
-            <SectionHeader icon={Coins} title="Coin Purse" />
-            <div className={styles.coinGroup}>
-              {COIN_FIELDS.map((c) => (
-                <EditableField
-                  key={c.key}
-                  label={c.label}
-                  value={coins[c.key]}
-                  type="number"
-                  mode="always-editable"
-                  onSave={(v) => setCoin(c.key, Number(v) || 0)}
-                />
-              ))}
-            </div>
-            <div className={styles.coinGroup}>
-              <div className={styles.coinGroupLabel}>Quick Adjust</div>
-              <CurrencyInput onSubmit={applyCoinDelta} />
-            </div>
-          </div>
           <div>
             <SectionHeader icon={Scale} title="Weight by Category" />
             <div className={styles.encBreakdown}>

@@ -53,7 +53,6 @@ import { HpSheet } from './components/shell/HpSheet';
 import { ActionSheet } from './components/shell/ActionSheet';
 import { ShellRestHost } from './components/shell/ShellRestHost';
 import type { RestRequest } from './components/shell/ShellRestHost';
-import { focusWhenPresent } from './components/shell/focusWhenPresent';
 import { useUndoStack } from './hooks/useUndoStack';
 import { useRollHistory } from './hooks/useRollHistory';
 import { mirrorRoll } from './logic/event-log-mirrors';
@@ -586,11 +585,13 @@ function App() {
     };
   }, []);
 
-  // Go to the DM-code box on Inventory (the one place item, handout and award codes are pasted today) and focus it.
+  // Open the one smart DM-code box (UX report P10): it sits at the top of Inventory, and Inventory opens it when it sees this request.
+  const [redeemRequest, setRedeemRequest] = useState<number | null>(null);
   const openRedeemCode = useCallback(() => {
     navigate('inventory');
-    focusWhenPresent('item-code-input');
+    setRedeemRequest(Date.now());
   }, [navigate]);
+  const clearRedeemRequest = useCallback(() => setRedeemRequest(null), []);
 
   // Stage B6: dispatch target for the command palette's "action" entries. Each
   // key maps to an existing shell handler/navigation path (no new behaviour).
@@ -771,7 +772,12 @@ function App() {
                 )}
                 {page === 'inventory' && (
                   <PageLoader skeleton={<InventorySkeleton />}>
-                    <InventoryPage character={character} onChange={undoableChange} />
+                    <InventoryPage
+                      character={character}
+                      onChange={undoableChange}
+                      redeemRequest={redeemRequest}
+                      onRedeemHandled={clearRedeemRequest}
+                    />
                   </PageLoader>
                 )}
                 {/* Belt-and-braces with the route guard: only render Spells for a

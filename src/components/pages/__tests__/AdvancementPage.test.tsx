@@ -584,7 +584,7 @@ describe('AdvancementPage - multi-level award log', () => {
     const { get } = renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }], advancement: { leveling: { mode: 'xp', xp: 0 } } } as Partial<Character>);
     const enc = await encodeAward({ kind: 'level', amount: 4, id: 'abcdef123456', label: '' });
     if (!enc.ok) throw new Error(enc.error);
-    fireEvent.change(screen.getByLabelText('Paste an award code'), { target: { value: enc.code } });
+    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
     expect(get().level).toBe(4);

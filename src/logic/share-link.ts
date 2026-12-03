@@ -1,0 +1,159 @@
+/**
+ * Building and sending a read-only share link (UX report P21).
+ *
+ * Browsers differ on how a page may copy or share after an `await`. Safari on iPhone and iPad is the
+ * strict one: it only lets the clipboard or the share sheet open while the tap that asked for it is
+ * still "active", and compressing a character is asynchronous. Nothing here assumes which browser it
+ * runs in. Every capability is feature-detected, every call is wrapped, and each helper reports an
+ * outcome instead of throwing, so the screen can always fall back to showing the link to copy by hand.
+ * No game rules are involved.
+ */
+import type { Character } from '../types/character';
+import { exportCharacter } from '../storage/export-import';
+import { encodeSharePayload } from './share-codec';
+import { trimForLink } from './share-portrait';
+import { formatViewHref } from './view-route';
+
+/** The link plus when its snapshot was taken (ISO 8601). */
+export interface BuiltShareLink {
+  href: string;
+  sharedAt: string;
+}
+
+/**
+ * Build the `#view/...` link for a character: the export with the portraits left out (to keep the link
+ * short) and a `sharedAt` timestamp so the viewer can say how old the snapshot is. Links made before
+ * this field existed still decode: the viewer treats a missing `sharedAt` as "date not recorded".
+ */
+export async function buildShareLink(
+  character: Character,
+  where: { origin: string; pathname: string } = location,
+  now: () => Date = () => new Date(),
+): Promise<BuiltShareLink> {
+  const envelope = await exportCharacter(character, character.id);
+  const trimmed = trimForLink(envelope);
+  const sharedAt = now().toISOString();
+  const parsed: unknown = JSON.parse(trimmed);
+  const withDate = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? { ...(parsed as Record<string, unknown>), sharedAt } : parsed;
+  const encoded = await encodeSharePayload(JSON.stringify(withDate));
+  return { href: formatViewHref(where.origin, where.pathname, encoded), sharedAt };
+}
+
+/** The parts of `navigator` this module reads, so tests can pass a stand-in. */
+export interface ShareNavigator {
+  share?: (data: ShareData) => Promise<void>;
+  canShare?: (data: ShareData) => boolean;
+  clipboard?: {
+    writeText?: (text: string) => Promise<void>;
+    write?: (items: ClipboardItem[]) => Promise<void>;
+  };
+}
+
+/** What to hand to the share sheet for a link. */
+export function shareDataFor(name: string, href: string): ShareData {
+  const who = name.trim() === '' ? 'My character' : name.trim();
+  return { title: `${who} (read-only character sheet)`, url: href };
+}
+
+/** True when this browser has a share sheet that accepts this data. Feature-detected; never assumed. */
+export function canWebShare(nav: ShareNavigator | undefined, data: ShareData): boolean {
+  if (!nav || typeof nav.share !== 'function') return false;
+  if (typeof nav.canShare === 'function') {
+    try {
+      return nav.canShare(data);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export type ShareOutcome = 'shared' | 'cancelled' | 'blocked' | 'failed' | 'unsupported';
+
+/**
+ * Open the share sheet. `cancelled` is the person closing the sheet (not an error). `blocked` means the
+ * browser refused because the tap was no longer active: the caller should keep the link and ask for one
+ * more tap, which calls this again with no `await` in front of it.
+ */
+export async function shareViaSheet(nav: ShareNavigator | undefined, data: ShareData): Promise<ShareOutcome> {
+  if (!canWebShare(nav, data)) return 'unsupported';
+  try {
+    await nav!.share!(data);
+    return 'shared';
+  } catch (err) {
+    const name = err instanceof Error ? err.name : '';
+    if (name === 'AbortError') return 'cancelled';
+    if (name === 'NotAllowedError' || name === 'SecurityError') return 'blocked';
+    return 'failed';
+  }
+}
+
+export type CopyOutcome = 'copied' | 'failed';
+
+/** Copy through a hidden, selected text field: the old route that older Safari and some webviews still honour. */
+function copyWithSelection(text: string, doc: Document | undefined): boolean {
+  if (!doc || typeof doc.execCommand !== 'function') return false;
+  const field = doc.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly', '');
+  field.setAttribute('aria-hidden', 'true');
+  // Off-screen, not display:none (a hidden field cannot be selected), and 16px so iOS does not zoom.
+  field.style.position = 'fixed';
+  field.style.top = '0';
+  field.style.left = '0';
+  field.style.opacity = '0';
+  field.style.fontSize = '16px';
+  doc.body.appendChild(field);
+  try {
+    field.focus();
+    field.select();
+    field.setSelectionRange(0, text.length);
+    return doc.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    doc.body.removeChild(field);
+  }
+}
+
+/**
+ * Copy text to the clipboard, trying in order: the async Clipboard API with a promise inside a
+ * `ClipboardItem` (Safari keeps the tap active while the promise settles), the plain `writeText`, then
+ * the selection fallback. `source` may be a promise so the first route can start inside the tap while
+ * the link is still being built. If `source` rejects, so does this; a failed copy resolves to `failed`.
+ */
+export async function copyText(
+  source: string | Promise<string>,
+  nav: ShareNavigator | undefined = typeof navigator === 'undefined' ? undefined : navigator,
+  doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+): Promise<{ outcome: CopyOutcome; text: string }> {
+  const ClipboardItemCtor = typeof ClipboardItem === 'undefined' ? undefined : ClipboardItem;
+  if (typeof source !== 'string' && nav?.clipboard?.write && ClipboardItemCtor) {
+    try {
+      const blob = source.then((s) => new Blob([s], { type: 'text/plain' }));
+      await nav.clipboard.write([new ClipboardItemCtor({ 'text/plain': blob })]);
+      return { outcome: 'copied', text: await source };
+    } catch {
+      // Fall through to the other routes (the source itself may still resolve).
+    }
+  }
+  // A plain string is used as is: awaiting it would add a step before the clipboard call for no reason.
+  const text = typeof source === 'string' ? source : await source;
+  if (nav?.clipboard?.writeText) {
+    try {
+      await nav.clipboard.writeText(text);
+      return { outcome: 'copied', text };
+    } catch {
+      // Fall through to the selection route.
+    }
+  }
+  return { outcome: copyWithSelection(text, doc) ? 'copied' : 'failed', text };
+}
+
+/** A friendly date and time for a snapshot, or null when the stored value is not a real date. */
+export function formatSnapshotDate(iso: string | undefined, locale?: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+}

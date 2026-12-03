@@ -73,7 +73,7 @@ export function HandoutsCard({ dm, campaign, onNotify }: Props) {
       <SectionHeader icon={ScrollText} title="Handouts" />
       <p className={styles.muted}>
         Letters, rumours and other text for the players. <strong>Create code</strong> makes a code starting with HAND- that a player
-        pastes into the DM item code card on their Inventory page; <strong>Copy as text</strong> copies it to paste anywhere. Text only.
+        pastes into the Redeem code box on their Inventory page; <strong>Copy as text</strong> copies it to paste anywhere. Text only.
       </p>
       <div className={styles.row}>
         <button

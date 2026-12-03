@@ -1,0 +1,90 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { ShareLinkPanel } from '../ShareLinkPanel';
+import { createCharacter } from '../../../storage/character-store';
+
+const character = { ...createCharacter('Aric'), level: 3 };
+
+function stubNavigator(parts: Record<string, unknown>) {
+  for (const key of ['share', 'canShare', 'clipboard']) {
+    Object.defineProperty(navigator, key, { value: parts[key], configurable: true, writable: true });
+  }
+}
+
+afterEach(() => {
+  stubNavigator({});
+  vi.unstubAllGlobals();
+});
+
+function domError(name: string): Error {
+  const e = new Error(name);
+  e.name = name;
+  return e;
+}
+
+describe('ShareLinkPanel (UX report P21)', () => {
+  it('has no Share button when the browser has no share sheet, only Copy', () => {
+    stubNavigator({ clipboard: { writeText: vi.fn() } });
+    render(<ShareLinkPanel character={character} />);
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy read-only link' })).toBeInTheDocument();
+  });
+
+  it('copies a link that carries the snapshot date, and says so', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ clipboard: { writeText } });
+    vi.stubGlobal('ClipboardItem', undefined);
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Read-only link copied.'));
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(String(writeText.mock.calls[0][0])).toContain('#view/');
+    expect(screen.getByText(/Snapshot taken/)).toBeInTheDocument();
+  });
+
+  it('shows the link to copy by hand when every copy route is refused', async () => {
+    stubNavigator({ clipboard: { writeText: vi.fn().mockRejectedValue(domError('NotAllowedError')) } });
+    vi.stubGlobal('ClipboardItem', undefined);
+    document.execCommand = vi.fn().mockReturnValue(false);
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
+    const field = await screen.findByLabelText('Read-only share link');
+    expect((field as HTMLInputElement).value).toContain('#view/');
+    expect(screen.getByRole('alert')).toHaveTextContent(/would not copy the link automatically/);
+  });
+
+  it('opens the share sheet with the link when Web Share is available', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ share, clipboard: {} });
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share.mock.calls[0][0].url).toContain('#view/');
+    expect(share.mock.calls[0][0].title).toContain('Aric');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Shared.'));
+  });
+
+  it('keeps the built link and asks for one more tap when the browser says the tap is no longer active (Safari), then shares at once', async () => {
+    const share = vi.fn().mockRejectedValueOnce(domError('NotAllowedError')).mockResolvedValue(undefined);
+    stubNavigator({ share, clipboard: {} });
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Tap Share once more'));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Shared.'));
+    expect(share).toHaveBeenCalledTimes(2);
+    // Same link both times: the second tap did not rebuild it.
+    expect(share.mock.calls[1][0].url).toBe(share.mock.calls[0][0].url);
+  });
+
+  it('says nothing when the person closes the share sheet', async () => {
+    const share = vi.fn().mockRejectedValue(domError('AbortError'));
+    stubNavigator({ share, clipboard: {} });
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeEnabled());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});

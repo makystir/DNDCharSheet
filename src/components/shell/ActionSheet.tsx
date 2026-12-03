@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { BedDouble, Dices, History, Moon, Ticket, Undo2 } from 'lucide-react';
+import { BedDouble, Dices, History, Moon, Share2, Ticket, Undo2 } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { RollHistoryPanel } from '../shared/RollHistoryPanel';
+import { ShareLinkPanel } from '../shared/ShareLinkPanel';
 import type { RollHistoryEntry } from '../shared/rollHistoryAdapter';
 import { CheckRollList } from './CheckRollList';
 import { SheetDialog } from './SheetDialog';
@@ -46,6 +47,7 @@ export function ActionSheet({
 }: ActionSheetProps) {
   const [showHistory, setShowHistory] = useState(startOnHistory);
   const [showChecks, setShowChecks] = useState(startOnChecks && character !== undefined);
+  const [showShare, setShowShare] = useState(false);
   // Run an action and close the sheet, so the dialog it opens (a roll, a rest) is the only thing on screen.
   const run = (fn: () => void) => () => {
     onClose();
@@ -139,6 +141,28 @@ export function ActionSheet({
             </span>
           </button>
         </li>
+        {character && (
+          <li>
+            <button
+              type="button"
+              className={styles.action}
+              aria-expanded={showShare}
+              aria-controls="action-sheet-share"
+              onClick={() => setShowShare((v) => !v)}
+            >
+              <Share2 size={20} aria-hidden="true" className={styles.actionIcon} />
+              <span className={styles.actionText}>
+                Share a read-only link
+                <span className={styles.actionHint}>For your DM or a friend: a snapshot of this sheet</span>
+              </span>
+            </button>
+            {showShare && (
+              <div id="action-sheet-share">
+                <ShareLinkPanel character={character} />
+              </div>
+            )}
+          </li>
+        )}
       </ul>
       <div className={styles.footer}>
         <span />

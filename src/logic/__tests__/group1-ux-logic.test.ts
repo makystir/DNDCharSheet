@@ -67,3 +67,18 @@ describe('iOS install hint (UX report P4)', () => {
     expect(shouldShowIosInstallHint({ ...iphone, standalone: true })).toBe(false);
   });
 });
+
+describe('describeUndoableChange: coins and items (UX report P16, P17)', () => {
+  const item = (id: string, quantity = 1) => ({ id, kind: 'equipment' as const, name: id, quantity });
+  it('names a coin change', () => {
+    expect(describeUndoableChange(base(), base({ coins: { pp: 0, gp: 5, ep: 0, sp: 0, cp: 0 } }))).toBe('Coins changed');
+  });
+  it('names an item added and an item used', () => {
+    expect(describeUndoableChange(base(), base({ inventory: [item('a')] }))).toBe('Inventory changed');
+    expect(describeUndoableChange(base({ inventory: [item('a', 3)] }), base({ inventory: [item('a', 2)] }))).toBe('Inventory changed');
+  });
+  it('stays quiet for a removal (the Inventory page has its own Undo) and for a bigger stack', () => {
+    expect(describeUndoableChange(base({ inventory: [item('a')] }), base({ inventory: [] }))).toBeNull();
+    expect(describeUndoableChange(base({ inventory: [item('a', 1)] }), base({ inventory: [item('a', 2)] }))).toBeNull();
+  });
+});

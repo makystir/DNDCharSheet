@@ -131,3 +131,10 @@
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
+
+/* How old the shared snapshot is (UX report P21). */
+.snapshotNote {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}

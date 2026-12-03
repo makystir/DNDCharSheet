@@ -51,3 +51,11 @@ Later groups of the DM program append anything else they defer here.
 - **Recently cast spells.** Group 3 pins spells (the star) but does not keep a "recently cast" list. Pinning covers the same need for the turn-after-turn spells; a recents list could be added on the same pattern as the recent conditions if pins turn out not to be enough.
 - **Ritual casting.** The Ritual tag is already on a spell's row. A cast-as-ritual path (no slot, extra time) depends on which classes and features allow ritual casting, which has not been mapped, so Cast still always spends a slot.
 - **Sidekick death saves** (Companions page) still use the roll dialog.
+
+## Player UX program: items deferred by Group 4
+- **One combined item search in the Loot card.** The card has a **Search gear** button that opens the Other Gear catalog. Weapons and armor are still searched from their own cards, because each has its own picker and its own equip rules. A single picker over all three catalogs is a larger change.
+- **Plus and minus steppers on each coin.** The Loot card uses a coin type, an amount and Gain or Spend, plus one-tap Recent buttons. A one-coin step per denomination was left out to keep the card short on a phone.
+- **Use on every piece of gear.** Use appears only on consumables: catalog gear marked Consumable, and a Potion or Scroll from a DM code. Ordinary gear that is spent (rations, torches, oil) still goes down by editing its quantity. Use never applies an item's effect, so healing is entered by hand.
+- **Undo toast for an applied award code.** An XP or level award is undone from the Advancement page (level undo), not from the shell Undo toast.
+- **Share button on the character management sheet.** Share is in the Actions sheet and in Settings. The management sheet lists every saved character and Share works on the active one, so it was not added there.
+- **A share link that is built before the tap.** The panel builds the link when you tap, keeps it for the same character, and asks for a second tap if Safari refuses the first. Building it ahead of time (while the panel is open) would make a single tap work on every browser, at the cost of compressing the character each time it changes. Revisit if the hand-check shows iPhone players hit the second tap often.

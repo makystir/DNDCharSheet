@@ -35,7 +35,7 @@ import { sanitizeCompanionsState } from './companions-sanitize';
 const ARRAY_FIELDS = ['inventory', 'conditions'] as const;
 
 export type ValidateResult =
-  | { ok: true; character: Character }
+  | { ok: true; character: Character; sharedAt?: string }
   | { ok: false; error: string };
 
 function isFiniteNumber(v: unknown): v is number {
@@ -70,6 +70,10 @@ export function validateSharedPayload(json: string): ValidateResult {
     return { ok: false, error: 'Invalid data: expected a JSON object.' };
   }
   const rawObj = raw as Record<string, unknown>;
+  // sharedAt is the moment the link was made (UX report P21). It is not part of the character: read it here
+  // and keep it out of the import. Older links do not have it. A value that is not a real date is dropped.
+  const sharedAt = typeof rawObj.sharedAt === 'string' && rawObj.sharedAt.length <= 40 && !Number.isNaN(Date.parse(rawObj.sharedAt)) ? rawObj.sharedAt : undefined;
+  delete rawObj.sharedAt;
 
   // Coerce the array fields so a present-but-wrong-typed value is an empty array
   // before the merge (the viewer iterates these).
@@ -129,5 +133,5 @@ export function validateSharedPayload(json: string): ValidateResult {
   // own pass; unknown creature ids dropped, lengths capped, empties removed).
   sanitizeCompanionsState(c);
 
-  return { ok: true, character: c as unknown as Character };
+  return { ok: true, character: c as unknown as Character, ...(sharedAt ? { sharedAt } : {}) };
 }

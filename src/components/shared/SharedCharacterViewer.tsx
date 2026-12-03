@@ -23,6 +23,7 @@ import {
 } from '../../logic/spellcasting';
 import { primaryClass, resolveClass } from '../../logic/classes';
 import { resolveSpecies } from '../../logic/species';
+import { formatSnapshotDate } from '../../logic/share-link';
 import { CalculatedValue } from './CalculatedValue';
 import styles from './SharedCharacterViewer.module.css';
 
@@ -55,7 +56,7 @@ interface SharedCharacterViewerProps {
 type LoadState =
   | { phase: 'loading' }
   | { phase: 'error'; message: string }
-  | { phase: 'sheet'; character: Character };
+  | { phase: 'sheet'; character: Character; sharedAt?: string };
 
 /** Map a decode error code to a friendly, non-technical message. */
 function decodeErrorMessage(code: string): string {
@@ -81,7 +82,7 @@ function loadFromJson(json: string): LoadState {
   if (!validated.ok) {
     return { phase: 'error', message: validated.error };
   }
-  return { phase: 'sheet', character: validated.character };
+  return { phase: 'sheet', character: validated.character, sharedAt: validated.sharedAt };
 }
 
 /** Navigate back to the user's own characters: clear the view hash + notify listeners. */
@@ -140,6 +141,7 @@ export function SharedCharacterViewer({ encoded }: SharedCharacterViewerProps) {
   }
 
   const { character } = state;
+  const snapshotDate = formatSnapshotDate(state.sharedAt);
   const effScores = effectiveAbilityScores(character);
   const cls = resolveClass(character);
   const species = resolveSpecies(character);
@@ -164,6 +166,11 @@ export function SharedCharacterViewer({ encoded }: SharedCharacterViewerProps) {
     <div className={styles.viewer}>
       <div className={styles.banner}>
         Read-only shared view. Nothing here is saved to your characters.
+        <div className={styles.snapshotNote} data-testid="snapshot-note">
+          {snapshotDate
+            ? `Snapshot of ${snapshotDate}. It does not update if the player keeps playing; ask for a new link.`
+            : 'Snapshot from when the link was made (this older link did not record the date). It does not update; ask for a new link.'}
+        </div>
         <button type="button" className={styles.backButton} onClick={goBackToMyCharacters}>
           Back to my characters
         </button>

@@ -103,4 +103,14 @@ describe('ActionSheet', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(h.onClose).toHaveBeenCalledTimes(2);
   });
+  it('has a Share row that opens the read-only share controls (UX report P21)', () => {
+    renderSheet();
+    expect(screen.queryByRole('button', { name: 'Copy read-only link' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Share a read-only link/ }));
+    expect(screen.getByRole('button', { name: 'Copy read-only link' })).toBeInTheDocument();
+  });
+  it('has no Share row without a character', () => {
+    renderSheet({ character: undefined });
+    expect(screen.queryByRole('button', { name: /^Share a read-only link/ })).toBeNull();
+  });
 });

@@ -91,3 +91,17 @@ describe('SharedCharacterViewer — read-only guarantee', () => {
     expect(setItemSpy).not.toHaveBeenCalled();
   });
 });
+
+describe('SharedCharacterViewer: snapshot date (UX report P21)', () => {
+  it('says when the snapshot was taken', async () => {
+    const encoded = await encodeSharePayload(JSON.stringify({ ...makeCharacter(), sharedAt: '2026-03-04T05:06:07.000Z' }));
+    render(<SharedCharacterViewer encoded={encoded} />);
+    const note = await screen.findByTestId('snapshot-note');
+    expect(note).toHaveTextContent(/Snapshot of .*2026/);
+    expect(note).toHaveTextContent('does not update');
+  });
+  it('says the date was not recorded for a link made before the date existed', async () => {
+    render(<SharedCharacterViewer encoded={await encode(makeCharacter())} />);
+    expect(await screen.findByTestId('snapshot-note')).toHaveTextContent('did not record the date');
+  });
+});
