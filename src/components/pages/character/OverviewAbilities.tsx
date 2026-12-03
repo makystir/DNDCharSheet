@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ListChecks, Pencil, Check } from 'lucide-react';
+import { ListChecks, Pencil, Check, Dices } from 'lucide-react';
 import type { Ability, Character, SkillId, SkillTraining } from '../../../types/character';
 import { ABILITIES, ABILITY_ABBR, ABILITY_NAMES, SKILLS } from '../../../types/character';
 import { abilityModifierBreakdown, clampAbilityScore } from '../../../logic/abilities';
@@ -8,11 +8,16 @@ import { abilityScoreBreakdown, effectiveAbilityScores } from '../../../logic/fe
 import { allSkillBreakdowns, effectiveSkillTraining, getSkillTraining } from '../../../logic/skills';
 import { allSavingThrowBreakdowns, savingThrowProficiency } from '../../../logic/saving-throws';
 import { resolveAbilityTooltip, resolveSaveTooltip, resolveSkillTooltip } from '../../../logic/tooltip-content';
+import { exhaustionLevelOf } from '../../../logic/conditions';
+import { describeRoll } from '../../../logic/one-tap-roll';
+import type { BreakdownComponent } from '../../../logic/breakdown';
 import { usePersistedExpanded } from '../../../hooks/usePersistedExpanded';
 import { Card } from '../../shared/Card';
 import { CalculatedValue } from '../../shared/CalculatedValue';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { MaybeContentTooltip } from '../../shared/ContentTooltip';
+import { RollResultBar } from '../../shared/RollResultBar';
+import { useD20Roller } from '../../shared/useD20Roller';
 import styles from './OverviewAbilities.module.css';
 
 export interface OverviewAbilitiesProps {
@@ -39,9 +44,17 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
   const [expanded, toggle] = usePersistedExpanded('dnd-collapse-overview-skills');
   const [editing, setEditing] = useState(false);
   const titleId = useId();
+  const [resultText, setResultText] = useState('');
+  const roller = useD20Roller((roll, info) => setResultText(`${info.key}: ${describeRoll(roll)}`));
   const effective = effectiveAbilityScores(character);
   const skillBreakdowns = allSkillBreakdowns(character);
   const saveBreakdowns = allSavingThrowBreakdowns(character);
+  // Roll modifiers exclude Exhaustion: the roll adds it once (the displayed totals above include it).
+  const saveRollMods = allSavingThrowBreakdowns(character, { exhaustion: false });
+  const skillRollMods = allSkillBreakdowns(character, { exhaustion: false });
+  // One tap rolls (UX report P7); manual dice open the dialog. No condition advice is computed for checks.
+  const rollCheck = (title: string, modifiers: BreakdownComponent[]) =>
+    roller.start({ title, exhaustionLevel: exhaustionLevelOf(character), modifiers, confirmLabel: 'Done' });
   // Alphabetical, as printed on the sheet.
   const skills = [...SKILLS].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -90,6 +103,10 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
           </p>
         )}
 
+        {resultText && roller.last && (
+          <RollResultBar text={resultText} chips={roller.chips} onDismiss={() => { setResultText(''); roller.dismiss(); }} />
+        )}
+
         <ul className={styles.abilities} aria-label="Ability scores" data-testid="overview-abilities-grid">
           {ABILITIES.map((ability) => {
             const baseScore = character.abilities[ability];
@@ -112,6 +129,14 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
                     {effectiveScore}
                   </CalculatedValue>
                 </span>
+                <button
+                  type="button"
+                  className={styles.rollBtn}
+                  aria-label={`Roll ${ABILITY_NAMES[ability]} check`}
+                  onClick={() => rollCheck(`${ABILITY_NAMES[ability]} check`, modBreakdown.components)}
+                >
+                  <Dices size={16} aria-hidden="true" /> Roll
+                </button>
                 {editing && (
                   <label className={styles.baseField}>
                     <span className={styles.baseLabel}>{effectiveScore !== baseScore ? 'Base' : 'Score'}</span>
@@ -176,6 +201,14 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
                     )}
                   </span>
                 )}
+                <button
+                  type="button"
+                  className={styles.rollBtn}
+                  aria-label={`Roll ${ABILITY_NAMES[ability]} saving throw`}
+                  onClick={() => rollCheck(`${ABILITY_NAMES[ability]} saving throw`, saveRollMods[ability].components)}
+                >
+                  <Dices size={16} aria-hidden="true" /> Roll
+                </button>
               </li>
             );
           })}
@@ -241,11 +274,20 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
                     {formatSigned(breakdown.total)}
                   </CalculatedValue>
                 </span>
+                <button
+                  type="button"
+                  className={styles.rollIconBtn}
+                  aria-label={`Roll ${skill.name} check`}
+                  onClick={() => rollCheck(`${skill.name} check`, skillRollMods[skill.id].components)}
+                >
+                  <Dices size={16} aria-hidden="true" />
+                </button>
               </li>
             );
           })}
         </ul>
         <p className={styles.legend}>P = proficient, E = expertise. Use Edit to change them.</p>
+        {roller.prompt}
       </div>
     </Card>
   );

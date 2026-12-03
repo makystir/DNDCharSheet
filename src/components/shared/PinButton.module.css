@@ -1,0 +1,25 @@
+.pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.pin[aria-pressed='true'] {
+  color: var(--accent-gold);
+}
+.pin:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+@media (hover: none), (max-width: 767px) {
+  .pin {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

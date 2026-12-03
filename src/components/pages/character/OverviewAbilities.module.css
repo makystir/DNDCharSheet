@@ -258,3 +258,41 @@
     height: 24px;
   }
 }
+
+/* One-tap roll buttons (UX report P7). 32px on a pointer device, 44px on touch. */
+.rollBtn,
+.rollIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.rollBtn:focus-visible,
+.rollIconBtn:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+/* A save chip wraps so its Roll button takes its own full-width line in a narrow card. */
+.chip {
+  flex-wrap: wrap;
+}
+.chip .rollBtn {
+  flex: 1 0 100%;
+}
+@media (hover: none), (max-width: 767px) {
+  .rollBtn,
+  .rollIconBtn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

@@ -29,6 +29,8 @@ export interface ActiveConditionsProps {
   /** The condition picker is open (its button lives in the "Affecting you" card header). */
   pickerOpen: boolean;
   onClosePicker: () => void;
+  /** Told which condition the picker added, so the card can keep a short recents list (UX report P28). */
+  onConditionApplied?: (id: ConditionId) => void;
 }
 
 /**
@@ -48,7 +50,7 @@ export interface ActiveConditionsProps {
  * Combat declutter: this is the conditions part of the "Affecting you" card. It
  * renders nothing but the picker when there is nothing to list.
  */
-export function ActiveConditions({ character, onChange, pickerOpen, onClosePicker }: ActiveConditionsProps) {
+export function ActiveConditions({ character, onChange, pickerOpen, onClosePicker, onConditionApplied }: ActiveConditionsProps) {
   // De-duplicate by id so hand-edited/imported data cannot yield duplicate keys.
   const active = (character.conditions ?? []).filter((c, i, arr) => arr.findIndex((o) => o.id === c.id) === i);
   const exhaustion = exhaustionLevelOf(character);
@@ -219,7 +221,10 @@ export function ActiveConditions({ character, onChange, pickerOpen, onClosePicke
         <ConditionPicker
           conditions={active}
           exhaustionLevel={exhaustion}
-          onApply={(id) => onChange(addCondition(character, id))}
+          onApply={(id) => {
+            onChange(addCondition(character, id));
+            onConditionApplied?.(id);
+          }}
           onRemove={(id) => onChange(dropCondition(character, id))}
           onClose={onClosePicker}
         />

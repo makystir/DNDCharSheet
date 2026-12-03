@@ -359,3 +359,29 @@ describe('personalDetailsCollapsed round trip', () => {
     expect(legacy.character?.personalDetailsCollapsed).toBeFalsy();
   });
 });
+
+describe('pinned spells and weapons (UX report P18)', () => {
+  it('an older export without pins imports unchanged', () => {
+    const result = importFromJSON(exportToJSON(makeChar()));
+    expect(result.success).toBe(true);
+    expect(result.character).not.toHaveProperty('pinnedSpells');
+    expect(result.character).not.toHaveProperty('pinnedWeapons');
+  });
+
+  it('keeps valid pins through an export and import', () => {
+    const result = importFromJSON(exportToJSON(makeChar({ pinnedSpells: ['fireball', 'shield'], pinnedWeapons: ['w1'] })));
+    expect(result.character?.pinnedSpells).toEqual(['fireball', 'shield']);
+    expect(result.character?.pinnedWeapons).toEqual(['w1']);
+  });
+
+  it('drops malformed pins from an untrusted file', () => {
+    const bad = JSON.parse(exportToJSON(makeChar())) as Record<string, unknown>;
+    const data = (bad.character ?? bad) as Record<string, unknown>;
+    data.pinnedSpells = 'fireball';
+    data.pinnedWeapons = [1, null, {}];
+    const result = importFromJSON(JSON.stringify(bad));
+    expect(result.success).toBe(true);
+    expect(result.character).not.toHaveProperty('pinnedSpells');
+    expect(result.character).not.toHaveProperty('pinnedWeapons');
+  });
+});

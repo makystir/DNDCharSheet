@@ -423,21 +423,29 @@ describe('Death Saves widget', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5); // d20 face 11
     renderPage({ currentHp: 0 });
     click('Roll death save');
-    fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    expect(screen.getByTestId('roll-dice')).toHaveTextContent('11');
-    fireEvent.click(screen.getByRole('button', { name: 'Apply result' }));
+    // One tap rolls and applies (UX report P6): no dialog.
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(latest.deathSaves).toEqual({ successes: 1, failures: 0 });
     expect(screen.getByRole('img', { name: 'Successes: 1 of 3' })).toBeInTheDocument();
   });
 
-  it('cancelling the roll leaves the character unchanged', () => {
+  it('cancelling the manual-dice roll leaves the character unchanged', () => {
+    localStorage.setItem(DICE_ENTRY_MODE_KEY, 'manual');
     renderPage({ currentHp: 0 });
-    click('Roll death save');
+    click('Enter death save result');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(changes).toBe(0);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('the Adv chip before a death save changes how the one-tap roll is made', () => {
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.05).mockReturnValueOnce(0.95); // faces 2 and 20
+    renderPage({ currentHp: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Advantage' }));
+    click('Roll death save');
+    // Advantage keeps the higher die: a natural 20 regains 1 Hit Point.
+    expect(latest.currentHp).toBe(1);
+  });
   it('Stabilize asks first, then marks the character Stable at 0 HP', () => {
     renderPage({ currentHp: 0, deathSaves: { successes: 1, failures: 2 } });
     click('Stabilize');

@@ -11,7 +11,8 @@ import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
-import { RollPrompt, type RollPromptResult } from '../shared/RollPrompt';
+import { useD20Roller } from '../shared/useD20Roller';
+import type { OneTapRoll } from '../../logic/one-tap-roll';
 import styles from './SavesPanel.module.css';
 
 export interface SavesPanelProps {
@@ -22,7 +23,7 @@ interface LastResult {
   ability: Ability;
   natural: number;
   total: number;
-  mode: RollPromptResult['mode'];
+  mode: OneTapRoll['mode'];
 }
 
 /**
@@ -37,20 +38,37 @@ interface LastResult {
  * to a DC; the DM tells the player whether it succeeded.
  */
 export function SavesPanel({ character }: SavesPanelProps) {
-  const [rolling, setRolling] = useState<Ability | null>(null);
   const [last, setLast] = useState<LastResult | null>(null);
 
   const withExhaustion = allSavingThrowBreakdowns(character);
   const withoutExhaustion = allSavingThrowBreakdowns(character, { exhaustion: false });
   const concentrating = character.concentration !== undefined;
 
-  const resolve = (ability: Ability, result: RollPromptResult) => {
-    setRolling(null);
-    setLast({ ability, natural: result.natural, total: result.total, mode: result.mode });
+  const roller = useD20Roller((r, info) => {
+    setLast({ ability: info.key as Ability, natural: r.natural, total: r.total, mode: r.mode });
+  });
+
+  // One tap rolls in the condition-suggested mode; manual dice open the dialog (UX report P6).
+  const roll = (ability: Ability) => {
+    const fx = saveConditionEffects(character, ability);
+    const name = ABILITY_NAMES[ability];
+    roller.start(
+      {
+        title: `${name} saving throw`,
+        exhaustionLevel: exhaustionLevelOf(character),
+        modifiers: withoutExhaustion[ability].components,
+        initialMode: fx.autoFailFrom.length === 0 && fx.disadvantageFrom.length > 0 ? 'disadvantage' : 'normal',
+        hint:
+          fx.autoFailFrom.length > 0
+            ? `${fx.autoFailFrom.join(', ')}: you automatically fail ${name} saving throws.`
+            : fx.disadvantageFrom.length > 0
+              ? `${fx.disadvantageFrom.join(', ')}: Disadvantage on ${name} saving throws.`
+              : undefined,
+        confirmLabel: 'Done',
+      },
+      ability,
+    );
   };
-
-  const rollingEffects = rolling ? saveConditionEffects(character, rolling) : null;
-
   return (
     <Card>
       <SectionHeader icon={Dices} title="Saving Throws" />
@@ -95,7 +113,7 @@ export function SavesPanel({ character }: SavesPanelProps) {
                 type="button"
                 className={styles.rollBtn}
                 aria-label={`Roll ${name} saving throw`}
-                onClick={() => setRolling(ability)}
+                onClick={() => roll(ability)}
               >
                 <Dices size={16} aria-hidden="true" />
               </button>
@@ -113,28 +131,8 @@ export function SavesPanel({ character }: SavesPanelProps) {
           : ''}
       </p>
 
-      {rolling && rollingEffects && (
-        <RollPrompt
-          title={`${ABILITY_NAMES[rolling]} saving throw`}
-          exhaustionLevel={exhaustionLevelOf(character)}
-          modifiers={withoutExhaustion[rolling].components}
-          initialMode={
-            rollingEffects.autoFailFrom.length === 0 && rollingEffects.disadvantageFrom.length > 0
-              ? 'disadvantage'
-              : 'normal'
-          }
-          hint={
-            rollingEffects.autoFailFrom.length > 0
-              ? `${rollingEffects.autoFailFrom.join(', ')}: you automatically fail ${ABILITY_NAMES[rolling]} saving throws.`
-              : rollingEffects.disadvantageFrom.length > 0
-                ? `${rollingEffects.disadvantageFrom.join(', ')}: Disadvantage on ${ABILITY_NAMES[rolling]} saving throws.`
-                : undefined
-          }
-          confirmLabel="Done"
-          onResolve={(r) => resolve(rolling, r)}
-          onClose={() => setRolling(null)}
-        />
-      )}
+      {roller.chips}
+      {roller.prompt}
     </Card>
   );
 }

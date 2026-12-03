@@ -9,10 +9,13 @@ import {
 } from '../../logic/spellcasting';
 import { setConcentrating } from '../../logic/concentration';
 import { knownSpellsByClass } from '../../logic/known-spells';
-import { pactSlots, planCast, setPactExpended, setSlotsExpended, slotLevels, spendForCast } from '../../logic/spell-slot-spend';
+import { pactSlots, setPactExpended, setSlotsExpended, slotLevels } from '../../logic/spell-slot-spend';
+import { isPinned, togglePinnedSpell } from '../../logic/pins';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { CastSpellControl } from '../shared/CastSpellControl';
+import { PinButton } from '../shared/PinButton';
 import { SpellName } from '../shared/SpellName';
 import styles from './SpellcastingQuickCard.module.css';
 
@@ -74,6 +77,10 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
   const levels = slotLevels(character);
   const pact = pactSlots(character);
   const known = knownSpellsByClass(character);
+  // Pinned spells that are on the sheet are listed first and left out of their class lists (UX report P18).
+  const everyKnown = new Set(known.flatMap((k) => [...k.cantrips, ...k.prepared]));
+  const pinnedIds = (character.pinnedSpells ?? []).filter((id) => everyKnown.has(id as SpellId));
+  const notPinned = (ids: readonly string[]) => ids.filter((id) => !pinnedIds.includes(id));
 
   // Same Concentration logic as the Spells > Prepared toggle (logic/concentration.ts).
   const toggleConcentration = (id: string, on: boolean) => {
@@ -82,28 +89,11 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
     onNotify?.(out.message);
   };
 
-  // Cast: spends the lowest valid slot via the same setters as the pips (PHB 2024 "Spell Slots"), then the shared Concentration logic.
-  const cast = (id: string) => {
-    const spell = getSpell(id);
-    if (!spell) return;
-    const plan = planCast(character, spell.level);
-    if (plan.kind === 'none') return;
-    let next = spendForCast(character, plan);
-    let message = plan.kind === 'slot' ? `Cast ${spell.name} with a level ${plan.level} slot.` : `Cast ${spell.name}.`;
-    if (spell.concentration) {
-      const out = setConcentrating(next, id as SpellId, true);
-      next = out.character;
-      message = `${message} ${out.message}`;
-    }
-    onChange(next);
-    onNotify?.(message);
-  };
   const spellRow = (id: string) => {
     const spell = getSpell(id);
     if (!spell) return null;
     const concentratingHere = character.concentration?.spellId === id;
-    const plan = planCast(character, spell.level);
-    const blocked = plan.kind === 'none' ? plan.reason : undefined;
+    const pinned = isPinned(character.pinnedSpells, id);
     return (
       <li key={id} className={styles.spell}>
         <span className={styles.spellName}>
@@ -113,29 +103,17 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
           {spell.castingTime.split(',')[0]}
           {spell.concentration && <span className={styles.tag}>Conc.</span>}
           {spell.ritual && <span className={styles.tag}>Ritual</span>}
-          <button
-            type="button"
-            className={styles.concBtn}
-            aria-label={`Cast ${spell.name}`}
-            disabled={blocked !== undefined}
-            onClick={() => cast(id)}
-          >
-            Cast
-          </button>
-          {blocked && (
-            <span className={styles.note} role="note">
-              {blocked}
-            </span>
-          )}
+          <CastSpellControl character={character} spellId={id} onChange={onChange} onNotify={onNotify} />
+          <PinButton name={spell.name} pinned={pinned} onToggle={() => onChange(togglePinnedSpell(character, id))} />
           {spell.concentration && (
             <button
               type="button"
               className={styles.concBtn}
               aria-pressed={concentratingHere}
-              aria-label={concentratingHere ? `Stop concentrating on ${spell.name}` : `Start concentrating on ${spell.name}`}
+              aria-label={concentratingHere ? `Stop tracking concentration on ${spell.name}` : `Track concentration on ${spell.name} (cast another way)`}
               onClick={() => toggleConcentration(id, !concentratingHere)}
             >
-              {concentratingHere ? 'Stop concentrating' : 'Start concentrating'}
+              {concentratingHere ? 'Stop tracking' : 'Track concentration'}
             </button>
           )}
         </span>
@@ -191,23 +169,32 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
         </div>
       )}
 
-      {known.map((k) => (
+      {pinnedIds.length > 0 && (
+        <section className={styles.lists} aria-label="Pinned spells">
+          <h5 className={styles.listHeading}>Pinned</h5>
+          <ul className={styles.spellList}>{pinnedIds.map(spellRow)}</ul>
+        </section>
+      )}
+      {known.map((k) => {
+        const cantrips = notPinned(k.cantrips);
+        const prepared = notPinned(k.prepared);
+        return (
         <section key={k.classId} className={styles.lists} aria-label={`${k.className} spells to cast`}>
           {known.length > 1 && <h4 className={styles.className}>{k.className}</h4>}
-          {k.cantrips.length > 0 && (
+          {cantrips.length > 0 && (
             <>
               <h5 className={styles.listHeading}>Cantrips</h5>
-              <ul className={styles.spellList}>{k.cantrips.map(spellRow)}</ul>
+              <ul className={styles.spellList}>{cantrips.map(spellRow)}</ul>
             </>
           )}
-          {k.prepared.length > 0 && (
+          {prepared.length > 0 && (
             <>
               <h5 className={styles.listHeading}>Prepared</h5>
-              {[...new Set(k.prepared.map((id) => getSpell(id)?.level ?? 0))].map((level) => (
+              {[...new Set(prepared.map((id) => getSpell(id)?.level ?? 0))].map((level) => (
                 <div key={level} className={styles.levelGroup}>
                   <span className={styles.levelBadge}>Level {level}</span>
                   <ul className={styles.spellList} aria-label={`${k.className} level ${level} spells`}>
-                    {k.prepared.filter((id) => (getSpell(id)?.level ?? 0) === level).map(spellRow)}
+                    {prepared.filter((id) => (getSpell(id)?.level ?? 0) === level).map(spellRow)}
                   </ul>
                 </div>
               ))}
@@ -219,7 +206,11 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
             </p>
           )}
         </section>
-      ))}
+        );
+      })}
+      <p className={styles.note}>
+        Cast spends a slot and starts Concentration for you. Use Track concentration only for a spell you cast another way.
+      </p>
       <p className={styles.note}>
         <a href="#spells">Open the Spells page</a> to change your spells.
       </p>

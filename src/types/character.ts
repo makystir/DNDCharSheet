@@ -1099,6 +1099,14 @@ export interface Character {
    */
   concentration?: { spellId: SpellId };
   /**
+   * Spells the player pinned to the top of the Combat Spellcasting list and the Spells summary (UX report
+   * P18). Presentation only. Additive-optional; absent = nothing pinned; no `_v` bump. Unknown ids are
+   * ignored when shown and dropped on import (logic/pins.ts).
+   */
+  pinnedSpells?: string[];
+  /** InventoryItem ids of equipped weapons pinned to the top of the Combat Attacks list. Additive-optional (see `pinnedSpells`). */
+  pinnedWeapons?: string[];
+  /**
    * When the character last finished a Long Rest, epoch milliseconds from an
    * injected clock (Stage A5b, decision D5). Used only for the advisory
    * 16-hour wait; it never blocks a rest. Additive-optional; no `_v` bump.

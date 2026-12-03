@@ -177,9 +177,8 @@ describe('Weapons panel', () => {
     renderPage(withSword());
     const card = screen.getByTestId('weapon-list-row-w1');
     fireEvent.click(within(card).getByRole('button', { name: 'Roll attack with Longsword' }));
-    expect(screen.getByRole('dialog', { name: 'Longsword attack' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    // One tap rolls: no dialog, the result is on the line at once (UX report P6).
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('attack-result-Longsword').textContent).toMatch(/^Attack: \d+ \(rolled \d+\)/);
     // A random natural 20 ticks Critical Hit for you; start the damage check from unticked.
     const critBox = within(card).getByRole('checkbox', { name: /Longsword Critical Hit/ }) as HTMLInputElement;
@@ -201,8 +200,9 @@ describe('Weapons panel', () => {
   it('starts the attack roll with Disadvantage while Poisoned', () => {
     renderPage(withSword({ conditions: [{ id: 'poisoned' }] }));
     fireEvent.click(screen.getByRole('button', { name: 'Roll attack with Longsword' }));
-    expect(screen.getByRole('radio', { name: 'Disadvantage' })).toBeChecked();
-    expect(screen.getByText(/Poisoned: Disadvantage/)).toBeTruthy();
+    // The suggested mode is used for the one-tap roll and shown as the selected chip.
+    expect(screen.getByRole('button', { name: 'Disadvantage', pressed: true })).toBeTruthy();
+    expect(screen.getAllByText(/Poisoned: Disadvantage/).length).toBeGreaterThan(0);
   });
 
   it('switches between card and list view and keeps the full name and Attack button', () => {
@@ -318,8 +318,6 @@ describe('Ammunition tracker', () => {
     renderPage(archer(20));
     expect(screen.getByTestId('weapon-ammo-w1').textContent).toContain('20 Arrows');
     fireEvent.click(screen.getByRole('button', { name: 'Roll attack with Longbow' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(latest.inventory?.find((i) => i.id === 'a1')?.quantity).toBe(19);
     expect(screen.getByTestId('weapon-ammo-w1').textContent).toContain('19 Arrows');
     expect(screen.getByTestId('ammo-used-a1').textContent).toBe('1');
@@ -421,5 +419,38 @@ describe('Weapon Mastery chooser placement', () => {
     render(<CharacterPage character={fighter({ classes: [{ id: 'wizard' as ClassId, level: 5 }] })} onChange={() => {}} subTab="build" />);
     expect(screen.queryByTestId('mastery-locked-note')).toBeNull();
     expect(screen.queryByLabelText('Add a weapon')).toBeNull();
+  });
+});
+
+describe('One-tap attack and pinned weapons (UX report P6, P18)', () => {
+  const withSword = () => fighter({ inventory: [weapon('w1', 'longsword')], equipped: { weaponItemIds: ['w1'] } });
+  const archer = (quantity: number) =>
+    fighter({ inventory: [weapon('w1', 'longbow'), ammo('a1', 'arrows', quantity)], equipped: { weaponItemIds: ['w1'] } });
+  it('rerolling with the Adv chip does not use a second arrow', () => {
+    renderPage(archer(20));
+    fireEvent.click(screen.getByRole('button', { name: 'Roll attack with Longbow' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Advantage' }));
+    expect(latest.inventory?.find((i) => i.id === 'a1')?.quantity).toBe(19);
+    expect(screen.getByRole('button', { name: 'Advantage', pressed: true })).toBeInTheDocument();
+    expect(screen.getByTestId('attack-result-Longbow').textContent).toMatch(/^Attack: \d+ \(rolled \d+\)/);
+  });
+
+  it('manual dice still open the dialog', () => {
+    localStorage.setItem('dnd-dice-entry-mode', 'manual');
+    renderPage(withSword());
+    fireEvent.click(screen.getByRole('button', { name: 'Roll attack with Longsword' }));
+    expect(screen.getByRole('dialog', { name: 'Longsword attack' })).toBeTruthy();
+    localStorage.clear();
+  });
+
+  it('pins a weapon to the top of the Attacks list and saves the pin', () => {
+    renderPage(fighter({ inventory: [weapon('w1', 'longsword'), weapon('w2', 'battleaxe')], equipped: { weaponItemIds: ['w1', 'w2'] } }));
+    const names = () => screen.getAllByTestId(/^weapon-list-row-/).map((r) => r.getAttribute('data-testid'));
+    expect(names()).toEqual(['weapon-list-row-w1', 'weapon-list-row-w2']);
+    fireEvent.click(screen.getByRole('button', { name: 'Pin Battleaxe to the top' }));
+    expect(latest.pinnedWeapons).toEqual(['w2']);
+    expect(names()).toEqual(['weapon-list-row-w2', 'weapon-list-row-w1']);
+    fireEvent.click(screen.getByRole('button', { name: 'Unpin Battleaxe' }));
+    expect(latest.pinnedWeapons).toBeUndefined();
   });
 });

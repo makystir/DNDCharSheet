@@ -382,7 +382,7 @@ function App() {
   // form; the action sheet holds Roll a check, Roll history, rests, Undo and Redeem. A rest request (from the sheet or
   // the command palette) mounts the same rest dialogs the Overview Rest card uses.
   const [hpSheetOpen, setHpSheetOpen] = useState(false);
-  const [actionSheet, setActionSheet] = useState<{ startOnHistory: boolean } | null>(null);
+  const [actionSheet, setActionSheet] = useState<{ startOnHistory: boolean; startOnChecks?: boolean } | null>(null);
   const [restRequest, setRestRequest] = useState<{ kind: RestRequest; id: number } | null>(null);
 
   // Append a resolved roll to the active character's event log via the single
@@ -619,7 +619,7 @@ function App() {
           openRedeemCode();
           break;
         case 'roll-check':
-          if (readyCharacter) setRollDialogOpen(true);
+          if (readyCharacter) setActionSheet({ startOnHistory: false, startOnChecks: true });
           break;
         case 'roll-history':
           if (readyCharacter) setActionSheet({ startOnHistory: true });
@@ -873,6 +873,7 @@ function App() {
               )}
               {actionSheet && (
                 <ActionSheet
+                  character={character}
                   history={rollHistory}
                   onClearHistory={clearRollHistory}
                   canUndo={undoStack.canUndo}
@@ -881,6 +882,7 @@ function App() {
                   onRest={(kind) => setRestRequest({ kind, id: Date.now() })}
                   onRedeem={openRedeemCode}
                   startOnHistory={actionSheet.startOnHistory}
+                  startOnChecks={actionSheet.startOnChecks}
                   onClose={() => setActionSheet(null)}
                 />
               )}

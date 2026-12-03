@@ -68,21 +68,21 @@ describe('Combat status strip: conditions and resources (UX audit E2.3, E2.7)', 
   });
 });
 
-describe('Combat spell list: start concentrating (UX audit Summary-1)', () => {
+describe('Combat spell list: track concentration (UX audit Summary-1, renamed in UX report P18)', () => {
   it('starts, swaps and stops Concentration with the shared logic and Toast text', () => {
     const { latest, onNotify } = renderCombat(wizard);
-    expect(screen.queryByRole('button', { name: /Start concentrating on Magic Missile/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Track concentration on Magic Missile/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start concentrating on Hold Person' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Track concentration on Hold Person (cast another way)' }));
     expect(latest.current.concentration?.spellId).toBe('hold-person');
     expect(onNotify).toHaveBeenLastCalledWith('Now concentrating on Hold Person.');
     expect(screen.getByTestId('strip-concentration')).toHaveTextContent('Concentrating: Hold Person');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start concentrating on Web' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Track concentration on Web (cast another way)' }));
     expect(latest.current.concentration?.spellId).toBe('web');
     expect(onNotify).toHaveBeenLastCalledWith('Now concentrating on Web. Concentration on Hold Person ended.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop concentrating on Web' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop tracking concentration on Web' }));
     expect(latest.current.concentration).toBeUndefined();
     expect(onNotify).toHaveBeenLastCalledWith('Concentration on Web ended.');
   });

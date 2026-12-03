@@ -29,6 +29,8 @@ import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { ViewModeToggle } from '../shared/ViewModeToggle';
+import { PinButton } from '../shared/PinButton';
+import { isPinned, pinnedFirst, togglePinnedWeapon } from '../../logic/pins';
 import { AttackRollControls } from './AttackRollControls';
 import styles from './WeaponCards.module.css';
 
@@ -66,7 +68,8 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
   const { mode: viewMode, setMode: setViewMode } = useViewMode('viewmode-weapons', 'list');
   // Per-item "wielded two-handed" choice for Versatile weapons (UI state only).
   const [twoHanded, setTwoHanded] = useState<Record<string, boolean>>({});
-  const weapons = equippedWeapons(character);
+  // Pinned weapons are listed first (UX report P18).
+  const weapons = pinnedFirst(equippedWeapons(character), (e) => e.item.id, character.pinnedWeapons);
   const pb = proficiencyBonus(character.level);
   const unresolved = (character.equipped?.weaponItemIds ?? []).length - weapons.length;
   // Advantage / Disadvantage your own conditions suggest (PHB 2024 "Conditions"):
@@ -142,6 +145,13 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
     // Static attack bonus is a D20 Test total: show the Exhaustion penalty (PHB 2024 L21024).
     const attackBreakdown = withExhaustion(profile.attack.breakdown, exhaustionLevelOf(character));
     const chips = resolveWeaponPropertyChips(weapon);
+    const pin = onChange && (
+      <PinButton
+        name={weapon.name}
+        pinned={isPinned(character.pinnedWeapons, item.id)}
+        onToggle={() => onChange(togglePinnedWeapon(character, item.id))}
+      />
+    );
 
     // Ammunition weapons use one piece per attack (PHB 2024 "Ammunition", L9304).
     const usesAmmo = weapon.properties.includes('ammunition');
@@ -234,7 +244,10 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
     if (viewMode === 'list') {
       return (
         <li key={item.id} className={styles.listRow} data-testid={`weapon-list-row-${item.id}`}>
-          <span className={styles.name}>{weapon.name}</span>
+          <span className={styles.name}>
+            {weapon.name}
+            {pin}
+          </span>
           <div className={styles.statsLine}>
             {stats}
             {chipList}
@@ -249,7 +262,10 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
     return (
       <li key={item.id} className={styles.weaponCard} data-testid={`weapon-card-${item.id}`}>
         {/* Line 1: the full weapon name, never truncated. */}
-        <div className={styles.name}>{weapon.name}</div>
+        <div className={styles.name}>
+          {weapon.name}
+          {pin}
+        </div>
         {/* Line 2: stats and the Attack button. */}
         <div className={styles.statsLine}>
           {stats}
@@ -322,7 +338,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
       </p>
       {conditionLines.length > 0 && (
         <p className={styles.conditionHint} role="note" data-testid="attack-condition-hint">
-          Your conditions: {conditionLines.join('; ')}. Toggle Advantage or Disadvantage when you roll.
+          Your conditions: {conditionLines.join('; ')}. Rolls use the suggested mode; tap Adv or Dis after rolling to reroll.
         </p>
       )}
       <ul

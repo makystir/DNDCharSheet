@@ -206,8 +206,6 @@ describe('CombatPage - fight tracker', () => {
   it('records an initiative roll, starting the fight, and clears it when the fight ends', () => {
     const { onChange } = renderStatefulPage();
     fireEvent.click(screen.getByRole('button', { name: 'Roll initiative' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Keep result' }));
     const rolled = onChange.mock.calls.at(-1)![0] as Character;
     expect(rolled.combat?.inCombat).toBe(true);
     expect(typeof rolled.combat?.initiative).toBe('number');
@@ -245,16 +243,14 @@ describe('CombatPage - saving throws', () => {
   it('rolls a save and shows the result', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Roll Wisdom saving throw' }));
-    expect(screen.getByRole('dialog', { name: 'Wisdom saving throw' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('save-result')).toHaveTextContent(/Wisdom save: -?\d+ \(rolled \d+/);
   });
 
   it('starts a Dexterity save with Disadvantage while Restrained', () => {
     renderPage({ conditions: [{ id: 'restrained' }] });
     fireEvent.click(screen.getByRole('button', { name: 'Roll Dexterity saving throw' }));
-    expect(screen.getByRole('radio', { name: 'Disadvantage' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Disadvantage', pressed: true })).toBeInTheDocument();
   });
 });
 

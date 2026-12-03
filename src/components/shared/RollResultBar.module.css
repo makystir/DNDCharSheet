@@ -1,0 +1,38 @@
+/* Sticky last-roll line for a card with a long list of rollable rows. */
+.bar {
+  position: sticky;
+  top: var(--vitals-bar-height, 0px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--radius-md);
+}
+.text {
+  flex: 1 1 12rem;
+  margin: 0;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.dismiss:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}

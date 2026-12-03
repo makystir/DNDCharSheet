@@ -64,3 +64,8 @@
   color: var(--text-primary);
   font-size: 0.9rem;
 }
+.advice {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}

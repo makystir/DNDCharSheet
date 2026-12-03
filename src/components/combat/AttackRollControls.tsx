@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Swords, Dices } from 'lucide-react';
 import type { Character } from '../../types/character';
 import type { BreakdownComponent } from '../../logic/breakdown';
@@ -9,7 +9,7 @@ import { exhaustionLevelOf } from '../../logic/conditions';
 import { formatSigned } from '../../logic/breakdown';
 import { createDefaultRng } from '../../logic/random';
 import { getDiceEntryMode } from '../../hooks/useDiceEntryMode';
-import { RollPrompt, type RollPromptResult } from '../shared/RollPrompt';
+import { useD20Roller, type D20RollHandler } from '../shared/useD20Roller';
 import styles from './AttackRollControls.module.css';
 
 export interface AttackRollControlsProps {
@@ -42,7 +42,6 @@ export function AttackRollControls({
   blockedReason,
   onAttackRolled,
 }: AttackRollControlsProps) {
-  const [rolling, setRolling] = useState(false);
   const [crit, setCrit] = useState(false);
   const [attackLine, setAttackLine] = useState('');
   const [damageLine, setDamageLine] = useState('');
@@ -51,15 +50,31 @@ export function AttackRollControls({
   const dice = crit ? doubleDice(damage.dice) : damage.dice;
   const fixed = /^\d+$/.test(damage.dice);
 
-  const handleAttack = (result: RollPromptResult) => {
-    setRolling(false);
-    onAttackRolled?.();
-    const note = attackNaturalNote(result.natural);
-    setCrit(result.natural === 20);
+  const handleAttack: D20RollHandler = (roll, info) => {
+    // A reroll (Adv or Dis chip) changes the mode of the same attack, so only the first roll uses ammunition.
+    if (!info.reroll) onAttackRolled?.();
+    const note = attackNaturalNote(roll.natural);
+    setCrit(roll.natural === 20);
     setDamageLine('');
-    setAttackLine(`Attack: ${result.total} (rolled ${result.natural})${note ? `. ${note}` : ''}`);
+    setAttackLine(`Attack: ${roll.total} (rolled ${roll.natural})${note ? `. ${note}` : ''}`);
   };
 
+  const roller = useD20Roller(handleAttack);
+
+  // One tap rolls in the suggested mode; manual dice open the dialog (UX report P6).
+  const startAttack = () =>
+    roller.start(
+      {
+        title: `${name} attack`,
+        exhaustionLevel: exhaustionLevelOf(character),
+        modifiers: attackModifiers,
+        initialMode: advice.mode,
+        hint: 'Tell your DM the total. A natural 20 is a Critical Hit; a natural 1 misses.',
+        notice: advice.notes.length > 0 ? advice.notes.join(' ') : undefined,
+        confirmLabel: 'Done',
+      },
+      name,
+    );
   const handleDamage = () => {
     if (manual) {
       setDamageLine(`Roll ${damageText(dice, damage.flat)} ${damage.damageType}${crit ? ' (Critical Hit)' : ''}.`);
@@ -79,7 +94,7 @@ export function AttackRollControls({
           className={styles.attackBtn}
           disabled={Boolean(blockedReason)}
           aria-label={`Roll attack with ${name}`}
-          onClick={() => setRolling(true)}
+          onClick={startAttack}
         >
           <Swords size={16} aria-hidden="true" /> Attack
         </button>
@@ -109,19 +124,9 @@ export function AttackRollControls({
         {attackLine && damageLine ? ' · ' : ''}
         {damageLine}
       </p>
-      {rolling && (
-        <RollPrompt
-          title={`${name} attack`}
-          exhaustionLevel={exhaustionLevelOf(character)}
-          modifiers={attackModifiers}
-          initialMode={advice.mode}
-          hint="Tell your DM the total. A natural 20 is a Critical Hit; a natural 1 misses."
-          notice={advice.notes.length > 0 ? advice.notes.join(' ') : undefined}
-          confirmLabel="Done"
-          onResolve={handleAttack}
-          onClose={() => setRolling(false)}
-        />
-      )}
+      {roller.activeKey === name && roller.chips}
+      {advice.notes.length > 0 && <p className={styles.advice}>{advice.notes.join(' ')}</p>}
+      {roller.prompt}
     </div>
   );
 }

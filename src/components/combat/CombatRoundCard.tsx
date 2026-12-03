@@ -19,7 +19,8 @@ import {
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
-import { RollPrompt, type RollPromptResult } from '../shared/RollPrompt';
+import { useD20Roller } from '../shared/useD20Roller';
+import type { OneTapRoll } from '../../logic/one-tap-roll';
 import styles from './CombatRoundCard.module.css';
 
 export interface CombatRoundCardProps {
@@ -42,7 +43,6 @@ const SOURCE_LABEL = {
  * supported) and keeps the result. It never runs turns or an initiative order.
  */
 export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
-  const [rolling, setRolling] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [status, setStatus] = useState('');
 
@@ -67,16 +67,28 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
     );
   };
 
-  const handleInitiative = (result: RollPromptResult) => {
-    setRolling(false);
+  const handleInitiative = (result: OneTapRoll) => {
     onChange(recordInitiative(character, result.total));
     setStatus(`Initiative ${result.total}.`);
   };
 
+  const roller = useD20Roller(handleInitiative);
   const sources = [
     ...modeInfo.advantageFrom.map((s) => `Advantage: ${SOURCE_LABEL[s]}`),
     ...modeInfo.disadvantageFrom.map((s) => `Disadvantage: ${SOURCE_LABEL[s]}`),
   ];
+
+  // One tap rolls in the suggested mode and keeps the result; Normal, Adv and Dis chips reroll it (UX report P6).
+  const rollInitiative = () =>
+    roller.start({
+      title: 'Initiative',
+      exhaustionLevel: exhaustionLevelOf(character),
+      modifiers: initMod.components,
+      initialMode: modeInfo.mode,
+      hint: 'Dexterity check to decide the order of the fight.',
+      notice: sources.length > 0 ? sources.join('; ') : undefined,
+      confirmLabel: 'Keep result',
+    });
 
   return (
     <Card>
@@ -120,7 +132,7 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
               Next round
             </button>
           )}
-          <button type="button" className={styles.secondary} onClick={() => setRolling(true)}>
+          <button type="button" className={styles.secondary} onClick={rollInitiative}>
             Roll initiative
           </button>
           {inFight && (
@@ -139,19 +151,8 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
         {status}
       </p>
 
-      {rolling && (
-        <RollPrompt
-          title="Initiative"
-          exhaustionLevel={exhaustionLevelOf(character)}
-          modifiers={initMod.components}
-          initialMode={modeInfo.mode}
-          hint="Dexterity check to decide the order of the fight."
-          notice={sources.length > 0 ? sources.join('; ') : undefined}
-          confirmLabel="Keep result"
-          onResolve={handleInitiative}
-          onClose={() => setRolling(false)}
-        />
-      )}
+      {roller.chips}
+      {roller.prompt}
       {confirmEnd && (
         <ConfirmDialog
           message="End the fight? The round counter and your initiative result are cleared. Timers on conditions and effects keep their values."

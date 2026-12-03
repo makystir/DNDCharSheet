@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { BedDouble, Dices, History, Moon, Ticket, Undo2 } from 'lucide-react';
+import type { Character } from '../../types/character';
 import { RollHistoryPanel } from '../shared/RollHistoryPanel';
 import type { RollHistoryEntry } from '../shared/rollHistoryAdapter';
+import { CheckRollList } from './CheckRollList';
 import { SheetDialog } from './SheetDialog';
 import type { RestRequest } from './ShellRestHost';
 import styles from './ShellSheet.module.css';
 
 export interface ActionSheetProps {
+  /** The active character; its checks, saves and skills fill the Roll a check list. */
+  character?: Character;
   /** Newest-first roll log for the active character. */
   history: RollHistoryEntry[];
   onClearHistory: () => void;
@@ -17,6 +21,8 @@ export interface ActionSheetProps {
   onRedeem: () => void;
   /** Open on the roll log instead of the action list. */
   startOnHistory?: boolean;
+  /** Open with the Roll a check list expanded. */
+  startOnChecks?: boolean;
   onClose: () => void;
 }
 
@@ -26,6 +32,7 @@ export interface ActionSheetProps {
  * floating Roll History dock, so the screen keeps only the bottom navigation and the slim vitals bar.
  */
 export function ActionSheet({
+  character,
   history,
   onClearHistory,
   canUndo,
@@ -34,9 +41,11 @@ export function ActionSheet({
   onRest,
   onRedeem,
   startOnHistory = false,
+  startOnChecks = false,
   onClose,
 }: ActionSheetProps) {
   const [showHistory, setShowHistory] = useState(startOnHistory);
+  const [showChecks, setShowChecks] = useState(startOnChecks && character !== undefined);
   // Run an action and close the sheet, so the dialog it opens (a roll, a rest) is the only thing on screen.
   const run = (fn: () => void) => () => {
     onClose();
@@ -46,11 +55,31 @@ export function ActionSheet({
     <SheetDialog title="Actions" onClose={onClose}>
       <ul className={styles.actions}>
         <li>
+          {character ? (
+            <button
+              type="button"
+              className={styles.action}
+              aria-expanded={showChecks}
+              aria-controls="action-sheet-checks"
+              onClick={() => setShowChecks((v) => !v)}
+            >
+              <Dices size={20} aria-hidden="true" className={styles.actionIcon} />
+              <span className={styles.actionText}>
+                Roll a check
+                <span className={styles.actionHint}>One tap for any ability check, save or skill</span>
+              </span>
+            </button>
+          ) : null}
+          {character && showChecks && (
+            <div id="action-sheet-checks">
+              <CheckRollList character={character} />
+            </div>
+          )}
           <button type="button" className={styles.action} onClick={run(onRollCheck)}>
             <Dices size={20} aria-hidden="true" className={styles.actionIcon} />
             <span className={styles.actionText}>
-              Roll a check
-              <span className={styles.actionHint}>d20 with Advantage, Disadvantage and an optional DC</span>
+              Custom d20 roll
+              <span className={styles.actionHint}>Advantage, Disadvantage and an optional DC</span>
             </span>
           </button>
         </li>

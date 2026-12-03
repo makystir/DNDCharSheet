@@ -27,6 +27,7 @@ import { sanitizeResourcesSpent } from '../logic/resources';
 import { sanitizeCompanionsState } from '../logic/companions-sanitize';
 import { isConcentrating, sanitizeConditionDurations } from '../logic/condition-duration';
 import { sanitizeEffects } from '../logic/combat-effects';
+import { MAX_PINNED_SPELLS, MAX_PINNED_WEAPONS, sanitizePinnedIds } from '../logic/pins';
 import { getPortraitStore } from './portrait-store';
 import { blobToBase64, isValidPortraitDataUrl } from './portrait-codec';
 import { collectCompanionPortraits, sanitizeCompanionPortraitMap } from './companion-portraits';
@@ -234,6 +235,14 @@ export function importFromJSON(json: string): ImportResult {
   const sanitizedEffects = sanitizeEffects(migrated.character.effects);
   if (sanitizedEffects) migrated.character.effects = sanitizedEffects;
   else delete migrated.character.effects;
+  // Pinned spells and weapons (UX report P18) are additive-optional and untrusted: short unique strings, capped.
+  const pinnedSpells = sanitizePinnedIds(migrated.character.pinnedSpells, MAX_PINNED_SPELLS);
+  if (pinnedSpells) migrated.character.pinnedSpells = pinnedSpells;
+  else delete migrated.character.pinnedSpells;
+  const pinnedWeapons = sanitizePinnedIds(migrated.character.pinnedWeapons, MAX_PINNED_WEAPONS);
+  if (pinnedWeapons) migrated.character.pinnedWeapons = pinnedWeapons;
+  else delete migrated.character.pinnedWeapons;
+
   // Reset identity so the manager adopts this as a NEW character (never clobber
   // the active one). The store/manager assigns a fresh id + timestamps.
   const character: Character = {

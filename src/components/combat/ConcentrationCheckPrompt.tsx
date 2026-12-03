@@ -10,7 +10,10 @@ import {
 } from '../../logic/concentration';
 import { useDiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { CalculatedValue } from '../shared/CalculatedValue';
-import { RollPrompt, type RollPromptResult } from '../shared/RollPrompt';
+import { RollModeChips } from '../shared/RollModeChips';
+import { useD20Roller } from '../shared/useD20Roller';
+import type { D20Mode } from '../../logic/dice';
+import type { OneTapRoll } from '../../logic/one-tap-roll';
 import { SpellName } from '../shared/SpellName';
 import styles from './Concentration.module.css';
 
@@ -48,7 +51,7 @@ export function ConcentrationCheckPrompt({
   onDone,
 }: ConcentrationCheckPromptProps) {
   const { mode } = useDiceEntryMode();
-  const [rolling, setRolling] = useState(false);
+  const [rollMode, setRollMode] = useState<D20Mode>('normal');
   const rollRef = useRef<HTMLButtonElement>(null);
   // The prompt mounts after damage: move focus to its primary action.
   useEffect(() => {
@@ -56,14 +59,11 @@ export function ConcentrationCheckPrompt({
   }, []);
   const check = concentrationCheck(damage);
   const spellId = character.concentration?.spellId;
-  if (!check.required || check.dc === undefined || !check.breakdown || !spellId) return null;
-
-  const dc = check.dc;
-  const name = getSpell(spellId)?.name ?? spellId;
+  const dc = check.dc ?? 0;
+  const name = spellId ? (getSpell(spellId)?.name ?? spellId) : '';
   const saveMods = constitutionSaveBreakdown(character).components;
 
-  const handleResolve = (result: RollPromptResult) => {
-    setRolling(false);
+  const handleResolve = (result: OneTapRoll) => {
     const save = resolveConcentrationSave(character, result.natural, dc);
     if (save.success) {
       onDone(`Concentration on ${name} kept: Constitution save ${save.total} against DC ${dc}.`);
@@ -75,6 +75,24 @@ export function ConcentrationCheckPrompt({
     onDone(message);
   };
 
+  const roller = useD20Roller(handleResolve);
+
+  if (!check.required || check.dc === undefined || !check.breakdown || !spellId) return null;
+
+
+  // One tap rolls and applies the result (Undo on the toast covers a mis-tap); manual dice open the dialog (P6).
+  const rollSave = () =>
+    roller.start(
+      {
+        title: 'Concentration Constitution Save',
+        hint: `DC ${dc}. Meet or beat it to keep Concentration.`,
+        exhaustionLevel: exhaustionLevelOf(character),
+        modifiers: saveMods,
+        initialMode: rollMode,
+        confirmLabel: 'Apply result',
+      },
+    );
+
   return (
     <div className={styles.prompt} role="group" aria-label="Concentration check" data-testid="concentration-prompt">
       <p className={styles.promptTitle}>
@@ -85,9 +103,10 @@ export function ConcentrationCheckPrompt({
         Concentrating on <SpellName id={spellId} />. Damage taken: {damage}. A success keeps the spell; a failure ends it.
       </p>
       <div className={styles.promptActions}>
-        <button ref={rollRef} type="button" className={styles.actionBtn} onClick={() => setRolling(true)}>
+        <button ref={rollRef} type="button" className={styles.actionBtn} onClick={rollSave}>
           {mode === 'manual' ? 'Enter Constitution save' : 'Roll Constitution save'}
         </button>
+        {mode !== 'manual' && <RollModeChips value={rollMode} onPick={setRollMode} label="Concentration save roll type" />}
         <button
           type="button"
           className={styles.ghostBtn}
@@ -96,17 +115,7 @@ export function ConcentrationCheckPrompt({
           Dismiss
         </button>
       </div>
-      {rolling && (
-        <RollPrompt
-          title="Concentration Constitution Save"
-          hint={`DC ${dc}. Meet or beat it to keep Concentration.`}
-          exhaustionLevel={exhaustionLevelOf(character)}
-          modifiers={saveMods}
-          confirmLabel="Apply result"
-          onResolve={handleResolve}
-          onClose={() => setRolling(false)}
-        />
-      )}
+      {roller.prompt}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { SpellcastingQuickCard } from '../SpellcastingQuickCard';
 import { createCharacter } from '../../../storage/character-store';
 import type { Character } from '../../../types/character';
-import { planCast } from '../../../logic/spell-slot-spend';
+import { castSlotOptions, planCast } from '../../../logic/spell-slot-spend';
 
 let latest: Character;
 const notify = vi.fn();
@@ -46,6 +46,13 @@ function setup(overrides: Partial<Character> = {}) {
   render(<Harness initial={initial} />);
 }
 
+/** Tap Cast; when a higher slot exists the slot picker opens, so choose the spell's own level (the lowest). */
+function castLowest(spell: string, level: number) {
+  fireEvent.click(screen.getByRole('button', { name: `Cast ${spell}` }));
+  const pick = screen.queryByRole('button', { name: `Cast ${spell} with a level ${level} slot` });
+  if (pick) fireEvent.click(pick);
+}
+
 describe('Cast action', () => {
   it('casting a cantrip spends no slot', () => {
     setup();
@@ -57,7 +64,7 @@ describe('Cast action', () => {
 
   it('spends a slot of the spell\'s own level first', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    castLowest('Magic Missile', 1);
     expect(latest.spellcasting?.slotsExpended?.[1]).toBe(1);
     expect(latest.spellcasting?.slotsExpended?.[2] ?? 0).toBe(0);
     expect(notify).toHaveBeenCalledWith('Cast Magic Missile with a level 1 slot.');
@@ -81,7 +88,7 @@ describe('Cast action', () => {
 
   it('a concentration spell ends the previous Concentration through the shared logic', () => {
     setup({ concentration: { spellId: 'bless' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Fog Cloud' }));
+    castLowest('Fog Cloud', 1);
     expect(latest.concentration?.spellId).toBe('fog-cloud');
     expect(latest.spellcasting?.slotsExpended?.[1]).toBe(1);
     expect(notify).toHaveBeenCalledWith(
@@ -91,13 +98,13 @@ describe('Cast action', () => {
 
   it('a non-concentration spell leaves current Concentration alone', () => {
     setup({ concentration: { spellId: 'bless' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    castLowest('Magic Missile', 1);
     expect(latest.concentration?.spellId).toBe('bless');
   });
 
   it('leaves the same state as tapping the matching pip by hand', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    castLowest('Magic Missile', 1);
     const viaCast = latest;
     const castPips = screen.getByTestId('slots-Level 1').textContent;
 
@@ -109,7 +116,48 @@ describe('Cast action', () => {
   });
 });
 
+describe('Slot picker (UX report P8)', () => {
+  it('offers the slot choice, lowest first, when a higher slot is also available', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    const picker = within(screen.getByRole('group', { name: 'Slot for Magic Missile' }));
+    expect(picker.getAllByRole('button').map((b) => b.textContent).slice(1)).toEqual(['Level 1', 'Level 2', 'Cancel']);
+    expect(latest.spellcasting?.slotsExpended).toBeUndefined();
+  });
+
+  it('spends the chosen higher slot and nothing else', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile with a level 2 slot' }));
+    expect(latest.spellcasting?.slotsExpended?.[2]).toBe(1);
+    expect(latest.spellcasting?.slotsExpended?.[1] ?? 0).toBe(0);
+    expect(notify).toHaveBeenCalledWith('Cast Magic Missile with a level 2 slot.');
+    expect(screen.queryByRole('group', { name: 'Slot for Magic Missile' })).toBeNull();
+  });
+
+  it('Cancel closes the picker without spending a slot', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Slot for Magic Missile' })).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('group', { name: 'Slot for Magic Missile' })).toBeNull();
+    expect(latest.spellcasting?.slotsExpended).toBeUndefined();
+  });
+
+  it('casts at once when no higher slot is available', () => {
+    setup({ spellcasting: { ...wizard().spellcasting, slotsExpended: { 2: 2 } } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    expect(screen.queryByRole('group', { name: 'Slot for Magic Missile' })).toBeNull();
+    expect(latest.spellcasting?.slotsExpended?.[1]).toBe(1);
+  });
+});
+
 describe('planCast', () => {
+  it('lists every slot that can cast a spell, lowest first', () => {
+    expect(castSlotOptions(wizard(), 1).map((o) => o.level)).toEqual([1, 2]);
+    expect(castSlotOptions(wizard(), 2).map((o) => o.level)).toEqual([2]);
+    expect(castSlotOptions(wizard(), 0)).toEqual([]);
+  });
+
   it('treats level 0 as a cantrip', () => {
     expect(planCast(wizard(), 0)).toEqual({ kind: 'cantrip' });
   });

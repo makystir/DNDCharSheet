@@ -958,7 +958,12 @@ export function SpellsPage({
 
       {/* Everything the character has: known cantrips and prepared spells. */}
       {activeSubTab === 'summary' && (
-        <KnownSpellsCard character={character} onEdit={() => setActiveSubTab('prepared')} />
+        <KnownSpellsCard
+                character={character}
+                onEdit={() => setActiveSubTab('prepared')}
+                onChange={onChange}
+                onNotify={onNotify}
+              />
       )}
 
       {/* Multiclass (Stage M5): one Prepared / Cantrips / Spellbook section per

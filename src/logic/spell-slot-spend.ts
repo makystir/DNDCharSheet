@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Spending and recovering spell slots from the Combat page (the same storage the
  * Spells page uses: `spellcasting.slotsExpended[level]` for the Spellcasting pool,
  * `spellcasting.pactSlotsExpended` for Pact Magic). Counts are clamped to the
@@ -79,22 +79,37 @@ function ordinal(n: number): string {
  */
 export function planCast(character: Character, spellLevel: number): CastPlan {
   if (spellLevel <= 0) return { kind: 'cantrip' };
-  const candidates: { source: 'spellcasting' | 'pact'; level: number }[] = [];
+  const options = castSlotOptions(character, spellLevel);
+  if (options.length === 0) {
+    return { kind: 'none', reason: `No ${ordinal(spellLevel)}-level+ slots remaining` };
+  }
+  return options[0]!;
+}
+
+export type SlotCastPlan = Extract<CastPlan, { kind: 'slot' }>;
+
+/**
+ * Every slot that can cast a spell of `spellLevel`, lowest first: each Spellcasting level that is the
+ * spell's level or higher and still has a slot, plus the Pact Magic slot when it qualifies (PHB 2024
+ * "Spell Slots": a slot of the spell's level or higher). The first entry is what planCast spends; a
+ * longer list is what the upcast picker offers (UX report P8). The app does not compute what a higher
+ * slot does to the spell; the player reads the spell's own text.
+ */
+export function castSlotOptions(character: Character, spellLevel: number): SlotCastPlan[] {
+  if (spellLevel <= 0) return [];
+  const candidates: SlotCastPlan[] = [];
   for (const s of slotLevels(character)) {
-    if (s.level >= spellLevel && s.max - s.expended > 0) candidates.push({ source: 'spellcasting', level: s.level });
+    if (s.level >= spellLevel && s.max - s.expended > 0) {
+      candidates.push({ kind: 'slot', source: 'spellcasting', level: s.level });
+    }
   }
   const pact = pactSlots(character);
   if (pact && pact.slotLevel >= spellLevel && pact.max - pact.expended > 0) {
-    candidates.push({ source: 'pact', level: pact.slotLevel });
-  }
-  if (candidates.length === 0) {
-    return { kind: 'none', reason: `No ${ordinal(spellLevel)}-level+ slots remaining` };
+    candidates.push({ kind: 'slot', source: 'pact', level: pact.slotLevel });
   }
   // Array.sort is stable, so a Spellcasting slot stays ahead of a same-level Pact slot.
-  candidates.sort((a, b) => a.level - b.level);
-  return { kind: 'slot', ...candidates[0]! };
+  return candidates.sort((a, b) => a.level - b.level);
 }
-
 /** Apply a plan with the same setters the slot pips use (one more slot expended). */
 export function spendForCast(character: Character, plan: CastPlan): Character {
   if (plan.kind !== 'slot') return character;

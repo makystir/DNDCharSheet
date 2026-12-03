@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ActionSheet } from '../ActionSheet';
+import { createCharacter } from '../../../storage/character-store';
 import type { RollHistoryEntry } from '../../shared/rollHistoryAdapter';
 
 const entry: RollHistoryEntry = {
@@ -23,7 +24,7 @@ function renderSheet(props: Partial<Parameters<typeof ActionSheet>[0]> = {}) {
     onRedeem: vi.fn(),
     onClose: vi.fn(),
   };
-  render(<ActionSheet history={[entry]} canUndo {...handlers} {...props} />);
+  render(<ActionSheet character={createCharacter('Tester')} history={[entry]} canUndo {...handlers} {...props} />);
   return handlers;
 }
 
@@ -31,16 +32,35 @@ describe('ActionSheet', () => {
   it('lists Roll a check, Roll history, both rests, Undo and Redeem', () => {
     renderSheet();
     const sheet = within(screen.getByRole('dialog', { name: 'Actions' }));
-    for (const name of [/^Roll a check/, /^Roll history \(1\)/, /^Short rest/, /^Long rest/, /^Undo last change/, /^Redeem a code/]) {
+    for (const name of [/^Roll a check/, /^Custom d20 roll/, /^Roll history \(1\)/, /^Short rest/, /^Long rest/, /^Undo last change/, /^Redeem a code/]) {
       expect(sheet.getByRole('button', { name })).toBeInTheDocument();
     }
   });
 
-  it('runs an action and closes the sheet', () => {
+  it('runs the custom d20 roll and closes the sheet', () => {
     const h = renderSheet();
-    fireEvent.click(screen.getByRole('button', { name: /^Roll a check/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Custom d20 roll/ }));
     expect(h.onClose).toHaveBeenCalledTimes(1);
     expect(h.onRollCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it('Roll a check lists abilities, saves and skills, and one tap rolls with the bonus (UX report P7)', () => {
+    const h = renderSheet();
+    expect(screen.queryByRole('button', { name: 'Roll Perception check' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Roll a check/ }));
+    expect(screen.getByRole('button', { name: 'Roll Strength check' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Roll Dexterity saving throw' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Perception check' }));
+    expect(screen.getByTestId('roll-result-bar')).toHaveTextContent(/^Perception check: -?\d+ \(rolled \d+\)/);
+    expect(screen.getByRole('button', { name: 'Normal', pressed: true })).toBeInTheDocument();
+    expect(h.onClose).not.toHaveBeenCalled();
+  });
+
+  it('filters the check list and can open already expanded', () => {
+    renderSheet({ startOnChecks: true });
+    fireEvent.change(screen.getByLabelText('Filter checks'), { target: { value: 'stealth' } });
+    expect(screen.getByRole('button', { name: 'Roll Stealth check' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Roll Arcana check' })).toBeNull();
   });
 
   it('asks for the right rest', () => {

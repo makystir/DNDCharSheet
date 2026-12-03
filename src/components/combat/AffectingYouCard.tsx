@@ -5,7 +5,9 @@ import { trackedEffects } from '../../logic/combat-effects';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { AddButton } from '../shared/AddButton';
-import { exhaustionLevelOf } from '../../logic/conditions';
+import { addCondition, exhaustionLevelOf } from '../../logic/conditions';
+import { getCondition, type ConditionId } from '../../data/conditions';
+import { useRecentConditions } from '../../hooks/useRecentConditions';
 import { derivedConditionIds } from '../../logic/hit-points-state';
 import { ActiveConditions } from './ActiveConditions';
 import { EffectsCard } from './EffectsCard';
@@ -25,6 +27,11 @@ export interface AffectingYouCardProps {
 export function AffectingYouCard({ character, onChange }: AffectingYouCardProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [effectFormOpen, setEffectFormOpen] = useState(false);
+  const { recent, remember } = useRecentConditions();
+  // One-tap chips for conditions added recently on this device, skipping the ones already on the sheet.
+  // Exhaustion stays offered because tapping it adds a level (PHB 2024 "Exhaustion").
+  const activeIds = new Set<string>((character.conditions ?? []).map((c) => c.id));
+  const chips = recent.filter((id) => id === 'exhaustion' || !activeIds.has(id)) as ConditionId[];
   // Nothing stored, no Exhaustion, nothing from 0 HP, and no tracked effect.
   const empty =
     (character.conditions ?? []).length === 0 &&
@@ -49,11 +56,28 @@ export function AffectingYouCard({ character, onChange }: AffectingYouCardProps)
           No conditions or tracked effects.
         </p>
       )}
+      {chips.length > 0 && (
+        <div className={styles.recents} role="group" aria-label="Recent conditions">
+          <span className={styles.recentsLabel}>Recent</span>
+          {chips.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={styles.recentChip}
+              aria-label={`Add ${getCondition(id)?.name ?? id}`}
+              onClick={() => onChange(addCondition(character, id))}
+            >
+              + {getCondition(id)?.name ?? id}
+            </button>
+          ))}
+        </div>
+      )}
       <ActiveConditions
         character={character}
         onChange={onChange}
         pickerOpen={pickerOpen}
         onClosePicker={() => setPickerOpen(false)}
+        onConditionApplied={remember}
       />
       <EffectsCard
         character={character}

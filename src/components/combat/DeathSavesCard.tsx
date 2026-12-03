@@ -14,20 +14,19 @@ import { useDiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
-import { RollPrompt, type RollPromptResult } from '../shared/RollPrompt';
+import { RollModeChips } from '../shared/RollModeChips';
+import { useD20Roller } from '../shared/useD20Roller';
+import type { D20Mode } from '../../logic/dice';
+import type { OneTapRoll } from '../../logic/one-tap-roll';
 import styles from './HitPoints.module.css';
 
 export interface DeathSavesCardProps {
   character: Character;
   onChange: (next: Character) => void;
-  /**
-   * Each time this number changes the roll prompt opens (if the character is
-   * making Death Saving Throws). Lets the A5c turn banner start the SAME flow.
-   */
-  rollRequest?: number;
 }
 
 const PIPS = [0, 1, 2];
+const DEATH_SAVE_HINT = '10 or higher succeeds. A natural 1 is two failures; a natural 20 regains 1 Hit Point.';
 
 function Pips({ kind, filled }: { kind: 'success' | 'failure'; filled: number }) {
   const label = kind === 'success' ? 'Successes' : 'Failures';
@@ -75,22 +74,14 @@ function announce(roll: DeathSaveRoll, advance: DeathSaveAdvance): string {
  * follows the HP card's structure. Every rule lives in
  * logic/hit-points-state.ts (resolveDeathSave, stabilize).
  */
-export function DeathSavesCard({ character, onChange, rollRequest = 0 }: DeathSavesCardProps) {
+export function DeathSavesCard({ character, onChange }: DeathSavesCardProps) {
   const { mode } = useDiceEntryMode();
-  const [rolling, setRolling] = useState(false);
+  const [rollMode, setRollMode] = useState<D20Mode>('normal');
   const [confirmStable, setConfirmStable] = useState(false);
   const [status, setStatus] = useState('');
-  const [seenRequest, setSeenRequest] = useState(rollRequest);
 
   const life = lifeStatus(character);
   const relevant = life === 'making-death-saves' || life === 'stable' || life === 'dead';
-
-  // A new external request opens the existing roll prompt (state adjusted
-  // during render, the React-endorsed pattern for reacting to a prop change).
-  if (rollRequest !== seenRequest) {
-    setSeenRequest(rollRequest);
-    if (life === 'making-death-saves') setRolling(true);
-  }
 
   const saves = effectiveDeathSaves(character);
   const exhaustionLevel = exhaustionLevelOf(character);
@@ -98,13 +89,26 @@ export function DeathSavesCard({ character, onChange, rollRequest = 0 }: DeathSa
   const stableTip = resolveHitPointRuleTooltip('stable');
   const deathTip = resolveHitPointRuleTooltip('death-saves');
 
-  const handleResolve = (result: RollPromptResult) => {
-    setRolling(false);
+  const handleResolve = (result: OneTapRoll) => {
     const out = resolveDeathSave(character, result.natural);
     if (!out) return;
     onChange(out.character);
     setStatus(announce(out.roll, out.advance));
   };
+
+  const roller = useD20Roller(handleResolve);
+
+  // One tap rolls and applies; Undo on the toast covers a mis-tap (UX report P6). Manual dice open the dialog.
+  const rollDeathSave = () =>
+    roller.start(
+      {
+        title: 'Death Saving Throw',
+        hint: DEATH_SAVE_HINT,
+        exhaustionLevel,
+        initialMode: rollMode,
+        confirmLabel: 'Apply result',
+      },
+    );
 
   const handleStabilize = () => {
     setConfirmStable(false);
@@ -147,6 +151,7 @@ export function DeathSavesCard({ character, onChange, rollRequest = 0 }: DeathSa
 
           {life === 'making-death-saves' && (
             <>
+              <p className={styles.hint}>{DEATH_SAVE_HINT}</p>
               {exhaustionLevel > 0 && (
                 <p className={styles.hint}>
                   Exhaustion on the roll:{' '}
@@ -155,9 +160,10 @@ export function DeathSavesCard({ character, onChange, rollRequest = 0 }: DeathSa
                 </p>
               )}
               <div className={styles.controls}>
-                <button type="button" className={styles.actionBtn} onClick={() => setRolling(true)}>
+                <button type="button" className={styles.actionBtn} onClick={rollDeathSave}>
                   {mode === 'manual' ? 'Enter death save result' : 'Roll death save'}
                 </button>
+                {mode !== 'manual' && <RollModeChips value={rollMode} onPick={setRollMode} label="Death save roll type" />}
                 <button type="button" className={styles.ghostBtn} onClick={() => setConfirmStable(true)}>
                   Stabilize
                 </button>
@@ -171,16 +177,7 @@ export function DeathSavesCard({ character, onChange, rollRequest = 0 }: DeathSa
             </p>
           )}
 
-          {rolling && (
-            <RollPrompt
-              title="Death Saving Throw"
-              hint="10 or higher succeeds. A natural 1 is two failures; a natural 20 regains 1 Hit Point."
-              exhaustionLevel={exhaustionLevel}
-              confirmLabel="Apply result"
-              onResolve={handleResolve}
-              onClose={() => setRolling(false)}
-            />
-          )}
+          {roller.prompt}
 
           {confirmStable && (
             <ConfirmDialog
