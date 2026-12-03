@@ -9,6 +9,7 @@ import {
   duplicateCharacter as cmDuplicate,
   renameCharacter as cmRename,
   deleteCharacter as cmDelete,
+  setCharacterRetired as cmSetRetired,
   toSummary,
 } from '../storage/character-manager';
 
@@ -35,6 +36,10 @@ export interface UseCharacterManagerResult {
   duplicateCharacter: (id: string) => Promise<void>;
   renameCharacter: (id: string, name: string) => Promise<void>;
   deleteCharacter: (id: string) => Promise<void>;
+  /** Hide a character from the switcher without deleting it (O23). The last active character cannot be retired. */
+  retireCharacter: (id: string) => Promise<void>;
+  /** Bring a retired character back into the switcher (O23). */
+  restoreCharacter: (id: string) => Promise<void>;
   /**
    * Re-run the initial resolve (active character + summary list) and re-settle
    * the status machine. Used after a bulk restore (B3), which adopts new
@@ -180,6 +185,29 @@ export function useCharacterManager(): UseCharacterManagerResult {
     }
   }, []);
 
+  const retireCharacter = useCallback(
+    async (id: string) => {
+      // Something must stay active: refuse when no other, non-retired character would be left to open.
+      const next = characters.find((c) => c.id !== id && !c.retired);
+      if (!next) return;
+      await cmSetRetired(id, true);
+      if (id === activeId) {
+        const loaded = await cmSwitch(next.id);
+        if (loaded) {
+          setActiveCharacter(loaded);
+          setActiveId(loaded.id);
+        }
+      }
+      setCharacters(await listSummaries());
+    },
+    [characters, activeId],
+  );
+
+  const restoreCharacter = useCallback(async (id: string) => {
+    await cmSetRetired(id, false);
+    setCharacters(await listSummaries());
+  }, []);
+
   return {
     status,
     errorMessage,
@@ -192,6 +220,8 @@ export function useCharacterManager(): UseCharacterManagerResult {
     duplicateCharacter,
     renameCharacter,
     deleteCharacter,
+    retireCharacter,
+    restoreCharacter,
     reload,
   };
 }

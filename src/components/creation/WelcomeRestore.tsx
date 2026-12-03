@@ -6,6 +6,7 @@ import { base64ToBlob } from '../../storage/portrait-codec';
 import { getPortraitStore } from '../../storage/portrait-store';
 import { restoreCompanionPortraits } from '../../storage/companion-portraits';
 import { detectImportKind, buildRestorePlan, type RestorePlan } from '../../storage/restore-plan';
+import { parseTransferLink } from '../../logic/share-link';
 import { getSnapshotStore } from '../../storage/snapshot-store';
 import type { SnapshotMeta } from '../../storage/snapshot-store';
 import { restoreFromSnapshot, commitSnapshotRestore } from '../../storage/snapshot-service';
@@ -40,6 +41,8 @@ export function WelcomeRestore({ onAdopt, onRestored }: WelcomeRestoreProps) {
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<RestorePlan | null>(null);
   const [snapshots, setSnapshots] = useState<SnapshotMeta[]>([]);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkText, setLinkText] = useState('');
 
   // Offer automatic backups only when some exist (degraded store => none).
   useEffect(() => {
@@ -98,6 +101,25 @@ export function WelcomeRestore({ onAdopt, onRestored }: WelcomeRestoreProps) {
     }
   };
 
+  // A transfer link (FEAT-009, O25) from Settings, Move to another device, added as a new character.
+  const addFromLink = async () => {
+    if (busy || linkText.trim() === '') return;
+    setBusy(true);
+    setError(null);
+    try {
+      const parsed = await parseTransferLink(linkText);
+      if (!parsed.ok) {
+        setError(parsed.error);
+        return;
+      }
+      await onAdopt(parsed.character);
+    } catch {
+      setError('Could not add that character.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const chooseSnapshot = async (seq: number) => {
     if (busy) return;
     setBusy(true);
@@ -149,6 +171,35 @@ export function WelcomeRestore({ onAdopt, onRestored }: WelcomeRestoreProps) {
         Moving to a new phone, or lost your characters? Choose the backup or character file you
         saved earlier.
       </p>
+      <button
+        type="button"
+        className={styles.secondaryBtn}
+        aria-expanded={linkOpen}
+        aria-controls="welcome-transfer-link"
+        onClick={() => setLinkOpen((v) => !v)}
+        disabled={busy}
+      >
+        Add a character from a transfer link
+      </button>
+      {linkOpen && (
+        <div id="welcome-transfer-link" className={styles.restoreList}>
+          <p className={styles.modeDesc}>
+            On your old device, open Settings, Move to another device, and copy the transfer link. Paste it here.
+          </p>
+          <input
+            type="text"
+            className={styles.nameInput}
+            value={linkText}
+            onChange={(e) => setLinkText(e.target.value)}
+            aria-label="Transfer link"
+            placeholder="Paste the transfer link"
+            autoComplete="off"
+          />
+          <button type="button" className={styles.primaryBtn} onClick={() => void addFromLink()} disabled={busy || linkText.trim() === ''}>
+            Add character
+          </button>
+        </div>
+      )}
       {snapshots.length > 0 && (
         <div className={styles.restoreList}>
           <p className={styles.modeDesc}>Or restore an automatic backup from this browser:</p>

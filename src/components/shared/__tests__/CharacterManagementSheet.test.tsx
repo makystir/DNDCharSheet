@@ -187,3 +187,53 @@ describe('CharacterManagementSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('CharacterManagementSheet: Retired section (O23)', () => {
+  const MIXED: CharacterSummary[] = [
+    { id: 'a', name: 'Alpha', className: 'Fighter', level: 3, updatedAt: 200 },
+    { id: 'b', name: 'Beta', className: '', level: 1, updatedAt: 300 },
+    { id: 'c', name: 'Gamma', className: 'Wizard', level: 5, updatedAt: 100, retired: true },
+  ];
+
+  it('lists retired characters in a collapsed Retired section, not in the switcher list', () => {
+    renderSheet({ characters: MIXED, onRetireCharacter: vi.fn(), onRestoreCharacter: vi.fn() });
+    const summary = screen.getByText('Retired (1)');
+    const details = summary.closest('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Switch to Gamma' })).toBeNull();
+    expect(within(details).getByText('Gamma')).toBeInTheDocument();
+  });
+
+  it('retires an active character and restores a retired one', () => {
+    const onRetireCharacter = vi.fn();
+    const onRestoreCharacter = vi.fn();
+    renderSheet({ characters: MIXED, onRetireCharacter, onRestoreCharacter });
+    fireEvent.click(screen.getByRole('button', { name: 'Retire Alpha' }));
+    expect(onRetireCharacter).toHaveBeenCalledWith('a');
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Gamma' }));
+    expect(onRestoreCharacter).toHaveBeenCalledWith('c');
+  });
+
+  it('a retired character can still be deleted', () => {
+    const onDeleteCharacter = vi.fn();
+    renderSheet({ characters: MIXED, onRetireCharacter: vi.fn(), onRestoreCharacter: vi.fn(), onDeleteCharacter });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Gamma' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDeleteCharacter).toHaveBeenCalledWith('c');
+  });
+
+  it('does not offer Retire for the last character left in the switcher', () => {
+    renderSheet({
+      characters: [MIXED[0], { ...MIXED[2] }],
+      onRetireCharacter: vi.fn(),
+      onRestoreCharacter: vi.fn(),
+    });
+    expect(screen.queryByRole('button', { name: 'Retire Alpha' })).toBeNull();
+  });
+
+  it('shows no Retired section and no Retire buttons when the handlers are not supplied (older callers)', () => {
+    renderSheet({ characters: MIXED });
+    expect(screen.queryByRole('button', { name: 'Retire Alpha' })).toBeNull();
+    expect(screen.queryByText(/Retired \(/)).toBeNull();
+  });
+});

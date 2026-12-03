@@ -262,3 +262,20 @@
   outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
 }
+
+/* Retired characters (O23): a collapsed list under the active ones. */
+.retiredSection {
+  margin-top: 0.75rem;
+}
+.retiredSummary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.retiredSummary:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}

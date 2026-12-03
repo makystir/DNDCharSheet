@@ -12,6 +12,7 @@ import {
   getActiveCharacterId,
   setActiveCharacterId,
   toSummary,
+  setCharacterRetired,
 } from '../character-manager';
 import {
   createCharacter as storeCreateCharacter,
@@ -261,5 +262,34 @@ describe('character-manager: toSummary', () => {
     // PHB 2024 "Multiclassing": the display name lists each class with its level.
     expect(summary.className).toBe('Fighter 3 / Wizard 2');
     expect(summary.level).toBe(5);
+  });
+});
+
+describe('character-manager: retire and restore (O23)', () => {
+  it('an old record without the flag is active; retiring marks the summary and restoring removes the flag', async () => {
+    const a = await createCharacter('Alpha');
+    expect((await listSummaries())[0].retired).toBeUndefined();
+    const retired = await setCharacterRetired(a.id, true);
+    expect(retired?.retired).toBe(true);
+    expect((await listSummaries()).find((s) => s.id === a.id)?.retired).toBe(true);
+    const restored = await setCharacterRetired(a.id, false);
+    expect('retired' in (restored as Character)).toBe(false);
+    expect((await listSummaries()).find((s) => s.id === a.id)?.retired).toBeUndefined();
+  });
+  it('keeps every other field when retiring, and returns null for a missing id', async () => {
+    const a = await createCharacter('Keeper');
+    const saved = await setCharacterRetired(a.id, true);
+    expect(saved?.name).toBe('Keeper');
+    expect(await setCharacterRetired('nope', true)).toBeNull();
+  });
+  it('only a stored value of true counts as retired', () => {
+    const c = { ...storeCreateCharacter('Odd'), retired: 'yes' as unknown as boolean };
+    expect(toSummary(c).retired).toBeUndefined();
+  });
+  it('a duplicate of a retired character is active', async () => {
+    const a = await createCharacter('Old Hero');
+    await setCharacterRetired(a.id, true);
+    const copy = await duplicateCharacter(a.id);
+    expect(copy?.retired).toBeUndefined();
   });
 });

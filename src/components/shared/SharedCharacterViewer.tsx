@@ -52,12 +52,14 @@ import styles from './SharedCharacterViewer.module.css';
 interface SharedCharacterViewerProps {
   /** The opaque encoded payload after `#view/` (empty string for the bare route). */
   encoded: string;
+  /** Adds a character to this device as a new one (App's manager). Used only for a transfer link. */
+  onAdopt?: (next: Character) => Promise<Character>;
 }
 
 type LoadState =
   | { phase: 'loading' }
   | { phase: 'error'; message: string }
-  | { phase: 'sheet'; character: Character; sharedAt?: string };
+  | { phase: 'sheet'; character: Character; sharedAt?: string; transfer?: boolean };
 
 /** Map a decode error code to a friendly, non-technical message. */
 function decodeErrorMessage(code: string): string {
@@ -83,7 +85,7 @@ function loadFromJson(json: string): LoadState {
   if (!validated.ok) {
     return { phase: 'error', message: validated.error };
   }
-  return { phase: 'sheet', character: validated.character, sharedAt: validated.sharedAt };
+  return { phase: 'sheet', character: validated.character, sharedAt: validated.sharedAt, transfer: validated.transfer };
 }
 
 /** Navigate back to the user's own characters: clear the view hash + notify listeners. */
@@ -92,8 +94,9 @@ function goBackToMyCharacters(): void {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
-export function SharedCharacterViewer({ encoded }: SharedCharacterViewerProps) {
+export function SharedCharacterViewer({ encoded, onAdopt }: SharedCharacterViewerProps) {
   const [state, setState] = useState<LoadState>({ phase: 'loading' });
+  const [adoptError, setAdoptError] = useState<string | null>(null);
 
   // Decode + validate the UNTRUSTED link payload asynchronously (gunzip is
   // async). Guarded against a race if `encoded` changes mid-flight. This is the
@@ -142,6 +145,18 @@ export function SharedCharacterViewer({ encoded }: SharedCharacterViewerProps) {
   }
 
   const { character } = state;
+  // A transfer link (FEAT-009, O25) offers one write: add the character to this device as a NEW one.
+  // Ordinary share links stay strictly read-only.
+  const addToDevice = async () => {
+    if (!onAdopt) return;
+    setAdoptError(null);
+    try {
+      await onAdopt(character);
+      goBackToMyCharacters();
+    } catch {
+      setAdoptError('Could not add this character to the device.');
+    }
+  };
   const snapshotDate = formatSnapshotDate(state.sharedAt);
   const effScores = effectiveAbilityScores(character);
   const cls = resolveClass(character);
@@ -172,6 +187,14 @@ export function SharedCharacterViewer({ encoded }: SharedCharacterViewerProps) {
             ? `Snapshot of ${snapshotDate}. It does not update if the player keeps playing; ask for a new link.`
             : 'Snapshot from when the link was made (this older link did not record the date). It does not update; ask for a new link.'}
         </div>
+        {state.transfer && onAdopt && (
+          <>
+            <button type="button" className={styles.backButton} onClick={() => void addToDevice()}>
+              Add this character to this device
+            </button>
+            {adoptError && <div role="alert">{adoptError}</div>}
+          </>
+        )}
         <button type="button" className={styles.backButton} onClick={goBackToMyCharacters}>
           Back to my characters
         </button>

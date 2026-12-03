@@ -159,3 +159,33 @@
   outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
 }
+
+/* A row with a pick button and a second action beside it (for example Buy). */
+.row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.row .item {
+  flex: 1;
+  min-width: 0;
+}
+.rowAction {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--accent-gold);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.rowAction:hover {
+  background: var(--bg-tertiary);
+}
+.rowAction:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}

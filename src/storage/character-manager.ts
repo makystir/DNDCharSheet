@@ -82,6 +82,8 @@ export interface CharacterSummary {
   level: number;
   /** updatedAt epoch ms (newest first ordering). */
   updatedAt: number;
+  /** True when the character was retired from the switcher (O23). Present only when true. */
+  retired?: boolean;
 }
 
 /** Builds the display summary for a single character. */
@@ -104,6 +106,7 @@ export function toSummary(character: Character): CharacterSummary {
     className,
     level: character.level,
     updatedAt: character.updatedAt,
+    ...(character.retired === true ? { retired: true } : {}),
   };
 }
 
@@ -204,6 +207,8 @@ export async function duplicateCharacter(id: string): Promise<Character | null> 
     updatedAt: copy.updatedAt,
     name: `${original.name} (Copy)`,
   };
+  // The copy becomes the active character, so it is never retired (O23).
+  delete cloned.retired;
   const saved = await storeSaveCharacter(cloned);
 
   // Copy the portrait association (WFRP character-manager portrait parity): the
@@ -230,6 +235,19 @@ export async function renameCharacter(id: string, name: string): Promise<Charact
   const loaded = await storeGetCharacter(id);
   if (!loaded) return null;
   return storeSaveCharacter({ ...loaded, name });
+}
+
+/**
+ * Retires (or restores) the character with id (O23). A retired character stays in the store with all its
+ * data; the switcher lists it under "Retired". Returns the saved record, or null if missing. The flag is
+ * removed rather than set to false on restore, so an old record and a restored one look the same.
+ */
+export async function setCharacterRetired(id: string, retired: boolean): Promise<Character | null> {
+  const loaded = await storeGetCharacter(id);
+  if (!loaded) return null;
+  const { retired: _previous, ...rest } = loaded;
+  void _previous;
+  return storeSaveCharacter(retired ? { ...rest, retired: true } : rest);
 }
 
 /**

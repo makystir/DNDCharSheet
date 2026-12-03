@@ -13,6 +13,13 @@ interface PickerProps<T> {
   title?: string;
   /** Confirmation line (e.g. "Added: Dagger") shown under the list when the picker stays open after a pick. */
   status?: string;
+  /** An extra button beside each row that qualifies (for example Buy on priced gear). */
+  rowAction?: {
+    label: string;
+    isVisible?: (item: T) => boolean;
+    ariaLabel?: (item: T) => string;
+    onAction: (item: T) => void;
+  };
 }
 
 /**
@@ -31,6 +38,7 @@ export function Picker<T>({
   onClose,
   title,
   status,
+  rowAction,
 }: PickerProps<T>) {
   const [search, setSearch] = useState('');
   // UX report P24: on a touch phone, focusing the search box at once opens the keyboard over
@@ -45,14 +53,34 @@ export function Picker<T>({
 
   const renderItem = (item: T, key: number) => {
     const disabled = isDisabled?.(item) ?? false;
-    return disabled ? (
-      <div key={key} className={styles.itemDisabled} aria-disabled="true">
-        {getLabel(item)}
+    if (disabled) {
+      return (
+        <div key={key} className={styles.itemDisabled} aria-disabled="true">
+          {getLabel(item)}
+        </div>
+      );
+    }
+    if (!rowAction || (rowAction.isVisible && !rowAction.isVisible(item))) {
+      return (
+        <button key={key} type="button" className={styles.item} onClick={() => onSelect(item)}>
+          {getLabel(item)}
+        </button>
+      );
+    }
+    return (
+      <div key={key} className={styles.row}>
+        <button type="button" className={styles.item} onClick={() => onSelect(item)}>
+          {getLabel(item)}
+        </button>
+        <button
+          type="button"
+          className={styles.rowAction}
+          aria-label={rowAction.ariaLabel?.(item) ?? ` ${getLabel(item)}`}
+          onClick={() => rowAction.onAction(item)}
+        >
+          {rowAction.label}
+        </button>
       </div>
-    ) : (
-      <button key={key} type="button" className={styles.item} onClick={() => onSelect(item)}>
-        {getLabel(item)}
-      </button>
     );
   };
 

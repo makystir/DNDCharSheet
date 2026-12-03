@@ -6,6 +6,7 @@ import { CombatPage } from '../CombatPage';
 import type { Character } from '../../../types/character';
 import { createCharacter } from '../../../storage/character-store';
 import { EQUIPMENT_LIST } from '../../../data/equipment';
+import { priceInCoins } from '../../../logic/gear-purchase';
 
 /**
  * The CombatPage renders the Armor Class exactly once, in the sticky summary
@@ -289,5 +290,43 @@ describe('InventoryPage: Armor Class, custom armor and pickers', () => {
     const rows = (get().inventory ?? []).filter((i) => i.catalogId === first.id);
     expect(rows).toHaveLength(1);
     expect(rows[0].quantity).toBe(2);
+  });
+});
+
+describe('InventoryPage: Buy gear with coins (O15)', () => {
+  const silverItem = () =>
+    EQUIPMENT_LIST.find((e) => priceInCoins(e.costGp)?.coin === 'sp' && e.packageSize === undefined && EQUIPMENT_LIST.filter((o) => o.name === e.name).length === 1)!;
+
+  it('opens the pay dialog pre-filled in the printed coin, and pays only the coins chosen (no conversion)', () => {
+    const item = silverItem();
+    const price = priceInCoins(item.costGp)!;
+    const { get } = renderStateful({ coins: { pp: 0, gp: 5, ep: 0, sp: 0, cp: 0 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Gear' }));
+    fireEvent.click(screen.getByRole('button', { name: `Buy ${item.name}` }));
+    const dialog = screen.getByRole('dialog', { name: `Buy ${item.name}` });
+    expect(within(dialog).getByLabelText('Pay with Silver (SP)')).toHaveValue(price.amount);
+    // Only gold on the sheet: paying the silver price is refused, nothing is converted or added.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Pay and add' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('You only have 0 SP.');
+    expect(get().coins?.gp).toBe(5);
+    expect(get().inventory ?? []).toHaveLength(0);
+    // The player picks gold instead.
+    fireEvent.change(within(dialog).getByLabelText('Pay with Silver (SP)'), { target: { value: '' } });
+    fireEvent.change(within(dialog).getByLabelText('Pay with Gold (GP)'), { target: { value: '1' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Pay and add' }));
+    expect(screen.queryByRole('dialog', { name: `Buy ${item.name}` })).toBeNull();
+    expect(get().coins).toEqual({ pp: 0, gp: 4, ep: 0, sp: 0, cp: 0 });
+    expect((get().inventory ?? []).filter((i) => i.catalogId === item.id)).toHaveLength(1);
+    // One Undo gives back the coins and the item.
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(get().coins?.gp).toBe(5);
+    expect(get().inventory ?? []).toHaveLength(0);
+  });
+
+  it('offers no Buy on an entry the book lists without a price', () => {
+    renderStateful();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Gear' }));
+    const unpriced = EQUIPMENT_LIST.find((e) => e.unpriced);
+    if (unpriced) expect(screen.queryByRole('button', { name: `Buy ${unpriced.name}` })).toBeNull();
   });
 });

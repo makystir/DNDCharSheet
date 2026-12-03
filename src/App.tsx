@@ -143,6 +143,8 @@ function App() {
     duplicateCharacter,
     renameCharacter,
     deleteCharacter,
+    retireCharacter,
+    restoreCharacter,
     reload,
   } = useCharacterManager();
 
@@ -672,7 +674,7 @@ function App() {
   // read-only viewer, independent of the manager status — it works with an
   // empty DB and shows no Navigation/WelcomeScreen/management sheet.
   if (viewPayload !== null) {
-    return <SharedCharacterViewer encoded={viewPayload} />;
+    return <SharedCharacterViewer encoded={viewPayload} onAdopt={adoptCharacter} />;
   }
 
   // Dungeon Master workspace: replaces the whole player shell (it needs no
@@ -872,6 +874,8 @@ function App() {
             onRenameCharacter={(id, name) => void renameCharacter(id, name)}
             onDuplicateCharacter={(id) => void duplicateCharacter(id)}
             onDeleteCharacter={(id) => void deleteCharacter(id)}
+            onRetireCharacter={(id) => void retireCharacter(id)}
+            onRestoreCharacter={(id) => void restoreCharacter(id)}
             triggerRef={activeTriggerRef}
           />
 

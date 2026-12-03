@@ -123,3 +123,22 @@ describe('SharedCharacterViewer player notes (UX report P27)', () => {
     expect(screen.queryByTestId('viewer-notes')).toBeNull();
   });
 });
+
+describe('SharedCharacterViewer: transfer link (O25)', () => {
+  it('offers Add to this device only for a transfer link, and adopts the shown character', async () => {
+    const onAdopt = vi.fn(async (c: Character) => c);
+    const encoded = await encodeSharePayload(JSON.stringify({ ...makeCharacter(), transfer: true }));
+    render(<SharedCharacterViewer encoded={encoded} onAdopt={onAdopt} />);
+    const button = await screen.findByRole('button', { name: 'Add this character to this device' });
+    button.click();
+    await vi.waitFor(() => expect(onAdopt).toHaveBeenCalledTimes(1));
+    expect(onAdopt.mock.calls[0][0].name).toBe('Aric the Bold');
+    expect('transfer' in onAdopt.mock.calls[0][0]).toBe(false);
+  });
+  it('stays strictly read-only for an ordinary share link', async () => {
+    const onAdopt = vi.fn(async (c: Character) => c);
+    render(<SharedCharacterViewer encoded={await encode(makeCharacter())} onAdopt={onAdopt} />);
+    await screen.findByText('Aric the Bold');
+    expect(screen.queryByRole('button', { name: 'Add this character to this device' })).toBeNull();
+  });
+});

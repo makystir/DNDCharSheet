@@ -1,7 +1,10 @@
-﻿import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { WelcomeScreen } from '../WelcomeScreen';
+import { buildTransferLink, buildShareLink } from '../../../logic/share-link';
+import { createCharacter } from '../../../storage/character-store';
+import type { Character } from '../../../types/character';
 
 vi.mock('../../../storage/snapshot-store', () => ({
   getSnapshotStore: () => ({
@@ -38,5 +41,29 @@ describe('WelcomeScreen restore (UX report P3)', () => {
     const file = new File(['{"hello":"world"}'], 'x.json', { type: 'application/json' });
     fireEvent.change(input, { target: { files: [file] } });
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+});
+
+describe('WelcomeScreen transfer link (O25)', () => {
+  const where = { origin: 'https://x.test', pathname: '/app/' };
+  async function pasteAndAdd(link: string, onAdopt: (next: Character) => Promise<Character>) {
+    render(<WelcomeScreen onCharacterReady={vi.fn()} onAdopt={onAdopt} onRestored={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a character from a transfer link' }));
+    fireEvent.change(screen.getByLabelText('Transfer link'), { target: { value: link } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add character' }));
+  }
+  it('adds the character from a pasted transfer link as a new character', async () => {
+    const onAdopt = vi.fn(async (c: Character) => c);
+    const built = await buildTransferLink({ ...createCharacter('Mover'), level: 3 }, where);
+    await pasteAndAdd(built.href, onAdopt);
+    await vi.waitFor(() => expect(onAdopt).toHaveBeenCalledTimes(1));
+    expect(onAdopt.mock.calls[0][0].name).toBe('Mover');
+  });
+  it('refuses an ordinary read-only link and adds nothing', async () => {
+    const onAdopt = vi.fn(async (c: Character) => c);
+    const built = await buildShareLink(createCharacter('Viewer'), where);
+    await pasteAndAdd(built.href, onAdopt);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/read-only share link/);
+    expect(onAdopt).not.toHaveBeenCalled();
   });
 });

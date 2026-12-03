@@ -1303,6 +1303,14 @@ export interface Character {
    */
   eventLog?: LogEvent[];
 
+  /**
+   * Retired from the character switcher (player gap analysis O23). A retired character keeps all its data
+   * and is listed under "Retired" in Manage Characters, where it can be restored or deleted. Absent or any
+   * value other than 	rue means active. Additive-optional; no version bump. Cleared on import (an imported
+   * character is added as a new, active one).
+   */
+  retired?: boolean;
+
   /** Creation timestamp (epoch ms). */
   createdAt: number;
   /** Last-modified timestamp (epoch ms). */

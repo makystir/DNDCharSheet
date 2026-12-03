@@ -10,10 +10,11 @@
  */
 import type { Character } from '../types/character';
 import { exportCharacter } from '../storage/export-import';
-import { encodeSharePayload } from './share-codec';
+import { decodeSharePayload, encodeSharePayload } from './share-codec';
 import { SHARE_HARD_LIMIT, SHARE_SOFT_LIMIT, classifyLinkLength, trimForLink } from './share-portrait';
 import { withoutPlayerNotes } from './player-notes';
-import { formatViewHref } from './view-route';
+import { validateSharedPayload } from './share-validate';
+import { formatViewHref, parseViewRoute } from './view-route';
 
 /** The link plus when its snapshot was taken (ISO 8601). */
 export interface BuiltShareLink {
@@ -30,7 +31,7 @@ export async function buildShareLink(
   character: Character,
   where: { origin: string; pathname: string } = location,
   now: () => Date = () => new Date(),
-  options: { includeNotes?: boolean } = {},
+  options: { includeNotes?: boolean; transfer?: boolean } = {},
 ): Promise<BuiltShareLink> {
   // Notes are included unless the player chose to leave them out (UX report P27); never dropped silently.
   const source = options.includeNotes === false ? withoutPlayerNotes(character) : character;
@@ -38,9 +39,44 @@ export async function buildShareLink(
   const trimmed = trimForLink(envelope);
   const sharedAt = now().toISOString();
   const parsed: unknown = JSON.parse(trimmed);
-  const withDate = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? { ...(parsed as Record<string, unknown>), sharedAt } : parsed;
+  const withDate = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? { ...(parsed as Record<string, unknown>), sharedAt, ...(options.transfer ? { transfer: true } : {}) } : parsed;
   const encoded = await encodeSharePayload(JSON.stringify(withDate));
   return { href: formatViewHref(where.origin, where.pathname, encoded), sharedAt };
+}
+
+/**
+ * Build a transfer link (FEAT-009, O25): a share link whose payload is marked `transfer`, so the app that
+ * opens it offers to add the character to that device as a new one. Same codec, size limits and portrait
+ * trimming as a share link; notes always travel (the point is to move the whole character). No game rules.
+ */
+export function buildTransferLink(
+  character: Character,
+  where: { origin: string; pathname: string } = location,
+  now: () => Date = () => new Date(),
+): Promise<BuiltShareLink> {
+  return buildShareLink(character, where, now, { includeNotes: true, transfer: true });
+}
+
+export type ParsedTransfer = { ok: true; character: Character } | { ok: false; error: string };
+
+/**
+ * Read a pasted transfer link (or just its `#view/...` part) into a character ready to adopt as new. The
+ * text is untrusted: it goes through the same decode and validate path as a share link. Only a link made
+ * with "Move to another device" is accepted; an ordinary read-only link is refused with a message.
+ */
+export async function parseTransferLink(text: string): Promise<ParsedTransfer> {
+  const trimmed = text.trim();
+  const at = trimmed.indexOf('#');
+  const payload = parseViewRoute(at >= 0 ? trimmed.slice(at) : trimmed);
+  if (!payload) return { ok: false, error: 'That does not look like a transfer link.' };
+  const decoded = await decodeSharePayload(payload);
+  if (!decoded.ok) return { ok: false, error: 'The link looks incomplete or corrupted. Copy it again in full.' };
+  const validated = validateSharedPayload(decoded.json);
+  if (!validated.ok) return { ok: false, error: validated.error };
+  if (!validated.transfer) {
+    return { ok: false, error: 'That is a read-only share link. On the old phone, use Move to another device to make a transfer link.' };
+  }
+  return { ok: true, character: validated.character };
 }
 
 /**

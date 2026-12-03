@@ -1,0 +1,47 @@
+/* Buy dialog (O15): one number field per coin, pre-filled with the printed price. */
+.coins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.coin {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+}
+.coinLabel {
+  font-weight: 600;
+}
+.have {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  font: inherit;
+  /* 16px stops iOS from zooming the page when the field takes focus. */
+  font-size: 1rem;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.input:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+.hint {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+.error {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--accent-red);
+}

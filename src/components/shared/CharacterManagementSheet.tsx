@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pencil, Copy, Trash2 } from 'lucide-react';
+import { Pencil, Copy, Trash2, Archive, ArchiveRestore } from 'lucide-react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -27,6 +27,10 @@ interface CharacterCardProps {
   onRenameCancel: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** Retire (hide from the switcher). Absent when retiring is not offered for this card. */
+  onRetire?: () => void;
+  /** Restore a retired character. Present only on retired cards. */
+  onRestore?: () => void;
   announce: (message: string) => void;
 }
 
@@ -42,6 +46,8 @@ function CharacterCard({
   onRenameCancel,
   onDuplicate,
   onDelete,
+  onRetire,
+  onRestore,
   announce,
 }: CharacterCardProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -108,6 +114,14 @@ function CharacterCard({
             aria-label="Rename character"
           />
         </div>
+      ) : onRestore ? (
+        // A retired character is not opened from here; Restore brings it back into the list.
+        <div className={styles.characterNameButton}>
+          <span className={styles.characterName}>
+            {character.name.trim() === '' ? 'Unnamed Character' : character.name}
+          </span>
+          <span className={styles.characterMeta}>{describeCharacter(character)}</span>
+        </div>
       ) : (
         <button
           className={styles.characterNameButton}
@@ -122,22 +136,45 @@ function CharacterCard({
         </button>
       )}
       <div className={styles.actionButtons}>
-        <button
-          className={styles.actionButton}
-          onClick={onRenameStart}
-          type="button"
-          aria-label={`Rename ${character.name}`}
-        >
-          <Pencil size={18} aria-hidden="true" />
-        </button>
-        <button
-          className={styles.actionButton}
-          onClick={onDuplicate}
-          type="button"
-          aria-label={`Duplicate ${character.name}`}
-        >
-          <Copy size={18} aria-hidden="true" />
-        </button>
+        {onRestore ? (
+          <button
+            className={styles.actionButton}
+            onClick={onRestore}
+            type="button"
+            aria-label={`Restore ${character.name}`}
+          >
+            <ArchiveRestore size={18} aria-hidden="true" />
+          </button>
+        ) : (
+          <>
+            <button
+              className={styles.actionButton}
+              onClick={onRenameStart}
+              type="button"
+              aria-label={`Rename ${character.name}`}
+            >
+              <Pencil size={18} aria-hidden="true" />
+            </button>
+            <button
+              className={styles.actionButton}
+              onClick={onDuplicate}
+              type="button"
+              aria-label={`Duplicate ${character.name}`}
+            >
+              <Copy size={18} aria-hidden="true" />
+            </button>
+            {onRetire && (
+              <button
+                className={styles.actionButton}
+                onClick={onRetire}
+                type="button"
+                aria-label={`Retire ${character.name}`}
+              >
+                <Archive size={18} aria-hidden="true" />
+              </button>
+            )}
+          </>
+        )}
         <button
           className={`${styles.actionButton} ${styles.actionButtonDanger}`}
           onClick={onDelete}
@@ -161,6 +198,10 @@ export interface CharacterManagementSheetProps {
   onRenameCharacter: (id: string, name: string) => void;
   onDuplicateCharacter: (id: string) => void;
   onDeleteCharacter: (id: string) => void;
+  /** Retire a character from the switcher (O23). When absent, the sheet offers no Retire. */
+  onRetireCharacter?: (id: string) => void;
+  /** Bring a retired character back (O23). */
+  onRestoreCharacter?: (id: string) => void;
   /** The control that opened the sheet; focus returns to it on close. */
   triggerRef: React.RefObject<HTMLButtonElement | null>;
 }
@@ -186,6 +227,8 @@ export function CharacterManagementSheet({
   onRenameCharacter,
   onDuplicateCharacter,
   onDeleteCharacter,
+  onRetireCharacter,
+  onRestoreCharacter,
   triggerRef,
 }: CharacterManagementSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -321,6 +364,10 @@ export function CharacterManagementSheet({
   if (!isOpen) return null;
 
   const sorted = [...characters].sort((a, b) => b.updatedAt - a.updatedAt);
+  const activeList = sorted.filter((c) => !c.retired);
+  const retiredList = sorted.filter((c) => c.retired);
+  // Something must stay in the switcher, so the last character left in it cannot be retired.
+  const canRetire = !!onRetireCharacter && activeList.length > 1;
 
   return createPortal(
     <div className={styles.backdrop} onClick={handleBackdropClick}>
@@ -336,7 +383,7 @@ export function CharacterManagementSheet({
           <h2 id="char-management-title" className={styles.title}>
             Manage Characters
           </h2>
-          <p className={styles.subtitle}>Create, rename, duplicate, or delete characters</p>
+          <p className={styles.subtitle}>Create, rename, duplicate, retire, or delete characters</p>
         </div>
 
         <div className={styles.content}>
@@ -345,11 +392,11 @@ export function CharacterManagementSheet({
               {errorMessage}
             </div>
           )}
-          {sorted.length === 0 ? (
+          {activeList.length === 0 ? (
             <p className={styles.emptyMessage}>No characters saved</p>
           ) : (
             <div role="list" className={styles.characterList}>
-              {sorted.map((character) => (
+              {activeList.map((character) => (
                 <CharacterCard
                   key={character.id}
                   character={character}
@@ -363,10 +410,46 @@ export function CharacterManagementSheet({
                   onRenameCancel={handleRenameCancel}
                   onDuplicate={() => handleDuplicate(character.id, character.name)}
                   onDelete={() => setDeletingCharacter(character)}
+                  onRetire={
+                    canRetire
+                      ? () => {
+                          onRetireCharacter?.(character.id);
+                          announce(`Retired ${character.name}`);
+                        }
+                      : undefined
+                  }
                   announce={announce}
                 />
               ))}
             </div>
+          )}
+          {onRestoreCharacter && retiredList.length > 0 && (
+            <details className={styles.retiredSection}>
+              <summary className={styles.retiredSummary}>Retired ({retiredList.length})</summary>
+              <div role="list" className={styles.characterList}>
+                {retiredList.map((character) => (
+                  <CharacterCard
+                    key={character.id}
+                    character={character}
+                    isActive={false}
+                    isRenaming={false}
+                    renameValue=""
+                    onSwitch={() => {}}
+                    onRename={() => {}}
+                    onRenameStart={() => {}}
+                    onRenameChange={() => {}}
+                    onRenameCancel={() => {}}
+                    onDuplicate={() => {}}
+                    onDelete={() => setDeletingCharacter(character)}
+                    onRestore={() => {
+                      onRestoreCharacter(character.id);
+                      announce(`Restored ${character.name}`);
+                    }}
+                    announce={announce}
+                  />
+                ))}
+              </div>
+            </details>
           )}
           <button type="button" className={styles.newCharacterButton} onClick={onCreateCharacter}>
             New Character

@@ -225,6 +225,8 @@ export function importFromJSON(json: string): ImportResult {
   // unknown creature ids dropped, array lengths capped.
   sanitizeCompanionsState(migrated.character);
 
+  // An imported character is added as a new, active one: the retired flag never travels (O23).
+  delete migrated.character.retired;
   // Condition durations (Stage E) are additive-optional and untrusted: only the
   // `duration` of each entry is validated; legacy free-text entries are untouched.
   if (Array.isArray(migrated.character.conditions)) {

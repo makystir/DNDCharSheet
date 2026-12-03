@@ -13,6 +13,7 @@ import { SectionHeader } from '../shared/SectionHeader';
 import { InstallPromptControl } from '../shared/InstallPromptControl';
 import { DataBackupCard } from '../settings/DataBackupCard';
 import { ShareLinkCard } from '../settings/ShareLinkCard';
+import { TransferLinkCard } from '../settings/TransferLinkCard';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
 import { resolveCompanionHouseRuleTooltip } from '../../logic/tooltip-content';
 import { loyaltyEnabled, setCompanionHouseRule, sidekicksEnabled } from '../../logic/companions-actions';
@@ -242,6 +243,7 @@ export function SettingsPage({
       </Card>
 
       <ShareLinkCard character={character} />
+      <TransferLinkCard character={character} />
 
       <Card>
         <SectionHeader icon={Printer} title="Print" />

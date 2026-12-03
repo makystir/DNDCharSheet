@@ -119,3 +119,33 @@ describe('useCharacterManager', () => {
     expect(result.current.characters).toHaveLength(0);
   });
 });
+
+describe('useCharacterManager: retire and restore (O23)', () => {
+  it('retiring the active character opens another one; restoring brings the retired one back to the list', async () => {
+    const first = await saveCharacter(storeCreateCharacter('First'));
+    await new Promise((r) => setTimeout(r, 3));
+    const second = await saveCharacter(storeCreateCharacter('Second'));
+    const { result } = renderHook(() => useCharacterManager());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.activeId).toBe(second.id);
+    await act(async () => {
+      await result.current.retireCharacter(second.id);
+    });
+    expect(result.current.activeId).toBe(first.id);
+    expect(result.current.characters.find((c) => c.id === second.id)?.retired).toBe(true);
+    await act(async () => {
+      await result.current.restoreCharacter(second.id);
+    });
+    expect(result.current.characters.find((c) => c.id === second.id)?.retired).toBeUndefined();
+  });
+  it('does not retire the only character left in the switcher', async () => {
+    const only = await saveCharacter(storeCreateCharacter('Only'));
+    const { result } = renderHook(() => useCharacterManager());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await result.current.retireCharacter(only.id);
+    });
+    expect(result.current.activeCharacter?.id).toBe(only.id);
+    expect(result.current.characters[0].retired).toBeUndefined();
+  });
+});

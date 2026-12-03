@@ -33,6 +33,9 @@ import { useViewMode } from '../../hooks/useViewMode';
 import { useUndoToast } from '../../hooks/useUndoToast';
 import { Toast } from '../shared/Toast';
 import { Picker } from '../shared/Picker';
+import { BuyGearDialog } from './BuyGearDialog';
+import { isBuyable, purchaseGear, undoPurchase, COIN_LABELS, type PurchaseReceipt } from '../../logic/gear-purchase';
+import type { CurrencyAmount } from '../../logic/currency';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { ConsumablesPanel } from '../shared/ConsumablesPanel';
@@ -91,6 +94,8 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
   const [showWeaponPicker, setShowWeaponPicker] = useState(false);
   const [showArmorPicker, setShowArmorPicker] = useState(false);
   const [showGearPicker, setShowGearPicker] = useState(false);
+  // The catalog gear being bought with coins (O15), or null.
+  const [buying, setBuying] = useState<EquipmentData | null>(null);
   // What the open picker last added, so it can stay open and confirm each pick (name and how many this visit).
   const [pickerAdded, setPickerAdded] = useState<{ id: string; name: string; count: number } | null>(null);
   // The id of the custom (catalog-less) item currently open for editing, so its
@@ -236,6 +241,27 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
     if (existing) setQuantity(existing.id, existing.quantity + 1);
     else addItem({ id: newCharacterId(), kind: 'equipment', catalogId: e.id, quantity: 1 });
     noteAdded(e.id, e.name);
+  };
+
+  // Buy (O15): pay the coins the player chose and add the item in one change; Undo returns both.
+  // Returns a message when it cannot be done (the dialog stays open and shows it), or null on success.
+  const buyGear = (e: EquipmentData, payment: CurrencyAmount): string | null => {
+    const result = purchaseGear(character, e, payment, newCharacterId());
+    if (!result.ok) {
+      if (result.reason === 'insufficient') {
+        const short = COIN_LABELS.find((c) => c.key === result.short);
+        const have = short ? coins[short.key] : 0;
+        return `You only have ${have} ${short?.short ?? 'of that coin'}.`;
+      }
+      return 'Enter the coins you pay with.';
+    }
+    onChange(result.character);
+    setBuying(null);
+    undoToast.show(`Bought ${e.name}`, result.receipt, 0, (receipt) => {
+      const { character: current, onChange: emit } = latest.current;
+      emit(undoPurchase(current, receipt as PurchaseReceipt));
+    });
+    return null;
   };
 
   // ── Custom item field editing (finding #2) ──
@@ -711,10 +737,20 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
           onSelect={(e) => {
             addGearFromCatalog(e);
           }}
+          rowAction={{
+            label: 'Buy',
+            isVisible: isBuyable,
+            ariaLabel: (e) => `Buy ${e.name}`,
+            onAction: (e) => {
+              closePicker();
+              setBuying(e);
+            },
+          }}
           status={pickerStatus}
           onClose={closePicker}
         />
       )}
+      {buying && <BuyGearDialog item={buying} coins={coins} onPay={(payment) => buyGear(buying, payment)} onCancel={() => setBuying(null)} />}
       <Toast
         message={undoToast.pending?.message ?? null}
         duration={5000}
