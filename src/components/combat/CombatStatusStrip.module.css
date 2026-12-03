@@ -1,4 +1,4 @@
-﻿/* Sticky positioning is on the Combat page's wrapper (strip + jump links). */
+/* Sticky positioning is on the Combat page's wrapper (strip + jump links). */
 .strip {
   display: flex;
   flex-wrap: wrap;
@@ -57,4 +57,18 @@
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+}
+.moreBtn {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+  color: var(--accent-gold);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.moreBtn:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }

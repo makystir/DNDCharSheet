@@ -32,6 +32,8 @@
   /* Shell layout metrics (ported from the WFRP shell). */
   --nav-width: 220px;
   --nav-height-mobile: 60px;
+  /* Height of the sticky vitals bar; the bar measures itself and overwrites this on the root element. */
+  --vitals-bar-height: 56px;
   --section-gap: 24px;
   --elevation-1: 0 2px 8px var(--shadow);
 

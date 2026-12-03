@@ -146,6 +146,42 @@ const ACTION_DEFS: ActionDef[] = [
     description: 'Go to the Settings page for theme, backups, import, and export.',
   },
 ];
+/**
+ * Player actions that act on the active character (UX report P9, P10, P14). They need a character, so they are
+ * left out when none is loaded. The shell maps each key to the same handler the action sheet uses.
+ */
+const CHARACTER_ACTION_DEFS: ActionDef[] = [
+  {
+    action: 'short-rest',
+    name: 'Take a short rest',
+    description: 'Open the Short Rest dialog: spend Hit Dice and see what recovers.',
+  },
+  {
+    action: 'long-rest',
+    name: 'Take a long rest',
+    description: 'Open the Long Rest dialog: see what resets before you confirm.',
+  },
+  {
+    action: 'undo',
+    name: 'Undo last change',
+    description: 'Revert the most recent edit to the character (Hit Points, slots, resources, conditions).',
+  },
+  {
+    action: 'redeem-code',
+    name: 'Redeem a code from your DM',
+    description: 'Paste an item, handout or award code from your Dungeon Master.',
+  },
+  {
+    action: 'roll-check',
+    name: 'Roll a check',
+    description: 'Open the d20 roller with Advantage, Disadvantage and an optional DC.',
+  },
+  {
+    action: 'roll-history',
+    name: 'Roll history',
+    description: 'Open the log of your recent rolls.',
+  },
+];
 
 
 /** The palette entry that goes to one DM page (the Dungeon Master workspace's "Go to <page>" commands). */
@@ -185,8 +221,9 @@ function buildDmCommandEntries(): SearchableEntity[] {
 /** Actions that make sense in the Dungeon Master workspace (no character is loaded there). */
 const DM_ACTIONS = new Set(['toggle-theme']);
 
-function buildActionEntries(dmMode: boolean): SearchableEntity[] {
-  return ACTION_DEFS.filter((def) => !dmMode || DM_ACTIONS.has(def.action)).map((def) => ({
+function buildActionEntries(dmMode: boolean, hasCharacter: boolean): SearchableEntity[] {
+  const defs = hasCharacter && !dmMode ? [...ACTION_DEFS, ...CHARACTER_ACTION_DEFS] : ACTION_DEFS;
+  return defs.filter((def) => !dmMode || DM_ACTIONS.has(def.action)).map((def) => ({
     id: `action-${def.action}`,
     name: def.name,
     type: 'action' as const,
@@ -251,7 +288,7 @@ export function buildSearchIndex(character?: Character, dmMode = false, dmEntiti
   return [
     ...(dmMode ? buildDmPageEntries() : buildPageEntries(character)),
     ...(dmMode ? buildDmCommandEntries() : []),
-    ...buildActionEntries(dmMode),
+    ...buildActionEntries(dmMode, character !== undefined),
     ...buildConditionEntries(),
     // Dungeon Master entries (journal, tables, creatures) only exist in the DM workspace.
     ...(dmMode ? dmEntities : []),

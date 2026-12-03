@@ -39,3 +39,8 @@ Later groups of the DM program append anything else they defer here.
 - **Reorder pencil on the sub-tab bars.** It is shown permanently by an earlier decision (discoverability). The UX report suggests hiding it behind a long-press or a setting; that reverses the earlier choice, so it needs the user's decision.
 - **Tie the backup reminder to "not installed".** The reminder thresholds live in the Assistant engine; no new threshold was invented. Only worth doing if a number is agreed.
 - **Number steppers for small counters** (Hit Dice spent, quantities). Part of the single-counter pattern in the consistency work (P30).
+## Player UX program: items deferred by Group 2
+- **Remember the last damage type in the HP sheet.** The vitals-bar HP sheet applies untyped damage with no Resistance, Vulnerability or Critical Hit (those stay on the Combat page's Damage options). Typed damage in the sheet needs a type picker and was left out to keep the sheet to one field and three buttons.
+- **Merge the Combat HP card's Heal and Temp HP inputs into one amount field.** The new HP sheet is the one-field form (P11). The Combat card keeps its separate inputs because its tests, damage preview and Damage options are built around them; collapsing it is a follow-up once the sheet has been used at the table.
+- **Pickable "Roll a check" list in the Actions sheet** (ability checks, saves and skills with their modifiers). Group 2's sheet opens the plain d20 roller; roll buttons on each skill and save belong to the one-tap rolling group (P6, P7).
+- **Roll log entries for Hit Die rolls.** Only d20 rolls are logged. Hit Die and HP-roll dice use their own dialogs and are not d20 results.

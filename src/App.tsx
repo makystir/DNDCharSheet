@@ -46,13 +46,19 @@ import {
 import { PrintLayout } from './components/layout/PrintLayout';
 import { WelcomeScreen } from './components/creation/WelcomeScreen';
 import { RollDialog } from './components/shared/RollDialog';
-import { RollHistoryPanel } from './components/shared/RollHistoryPanel';
+import { RollLogContext } from './components/shared/rollLogContext';
+import { useRollLogSink } from './hooks/useRollLogSink';
+import { VitalsBar } from './components/shell/VitalsBar';
+import { HpSheet } from './components/shell/HpSheet';
+import { ActionSheet } from './components/shell/ActionSheet';
+import { ShellRestHost } from './components/shell/ShellRestHost';
+import type { RestRequest } from './components/shell/ShellRestHost';
+import { focusWhenPresent } from './components/shell/focusWhenPresent';
 import { useUndoStack } from './hooks/useUndoStack';
 import { useRollHistory } from './hooks/useRollHistory';
 import { mirrorRoll } from './logic/event-log-mirrors';
 import { clearEventLog } from './logic/event-log';
 import type { RollEventPayload } from './types/character';
-import { Dices } from 'lucide-react';
 // Stage B9: the heavy pages are code-split with React.lazy and wrapped in a
 // PageLoader (Suspense + a page-shaped skeleton fallback) at their render site.
 // CharacterPage stays an eager import — it is the default/landing page, so
@@ -255,10 +261,16 @@ function App() {
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [savedTick, setSavedTick] = useState(0);
   const saveSeqRef = useRef(0);
+  // The newest character handed to handleChange (or loaded), so a roll logged in the same event as an edit
+  // is appended to the edited character instead of overwriting it (UX report P25).
+  const latestCharacterRef = useRef<Character | null>(null);
+  const editedCharacters = useRef(new WeakSet<Character>());
 
   const handleChange = useCallback(
     (next: Character) => {
       const seq = ++saveSeqRef.current;
+      latestCharacterRef.current = next;
+      editedCharacters.current.add(next);
       // Reflect the edit in the manager's in-memory active character + list
       // (name/level/updatedAt) immediately, then persist via the store. The
       // store is the single persistence layer; the manager tracks the index.
@@ -366,6 +378,12 @@ function App() {
   // Stage B7: roll dialog open-state. `null` = closed. Opened from the shell
   // Roll button; its result flows into `addRoll`.
   const [rollDialogOpen, setRollDialogOpen] = useState(false);
+  // UX report P5, P14, P26: the shell sheets behind the vitals bar. The HP sheet is the quick Damage / Heal / Temp HP
+  // form; the action sheet holds Roll a check, Roll history, rests, Undo and Redeem. A rest request (from the sheet or
+  // the command palette) mounts the same rest dialogs the Overview Rest card uses.
+  const [hpSheetOpen, setHpSheetOpen] = useState(false);
+  const [actionSheet, setActionSheet] = useState<{ startOnHistory: boolean } | null>(null);
+  const [restRequest, setRestRequest] = useState<{ kind: RestRequest; id: number } | null>(null);
 
   // Append a resolved roll to the active character's event log via the single
   // roll-log path (mirrorRoll → appendEvent), persisting through handleChange.
@@ -377,6 +395,17 @@ function App() {
     },
     [readyCharacter, handleChange],
   );
+
+  // UX report P25: every roll made through a roll prompt (attack, save, death save, concentration, initiative)
+  // is recorded through the same mirrorRoll path as the shell roller. A prompt resolves and then applies its
+  // own edit in the same event, so the append is deferred one microtask and built on the newest character.
+  // Re-seed the ref from a character the manager set itself (a switch, a rename, a restore). One that came from
+  // handleChange is already in the ref, or superseded by a newer edit.
+  useEffect(() => {
+    if (readyCharacter && !editedCharacters.current.has(readyCharacter)) latestCharacterRef.current = readyCharacter;
+  }, [readyCharacter]);
+  const getLatestCharacter = useCallback(() => latestCharacterRef.current, []);
+  const rollLogSink = useRollLogSink(getLatestCharacter, handleChange);
 
   const clearRollHistory = useCallback(() => {
     if (readyCharacter) {
@@ -557,6 +586,12 @@ function App() {
     };
   }, []);
 
+  // Go to the DM-code box on Inventory (the one place item, handout and award codes are pasted today) and focus it.
+  const openRedeemCode = useCallback(() => {
+    navigate('inventory');
+    focusWhenPresent('item-code-input');
+  }, [navigate]);
+
   // Stage B6: dispatch target for the command palette's "action" entries. Each
   // key maps to an existing shell handler/navigation path (no new behaviour).
   const runAction = useCallback(
@@ -571,6 +606,24 @@ function App() {
         case 'open-settings':
           navigate('settings');
           break;
+        // Player actions on the active character (UX report P9, P10, P14, P25): the same handlers as the action sheet.
+        case 'short-rest':
+        case 'long-rest':
+          if (readyCharacter) setRestRequest({ kind: action === 'short-rest' ? 'short' : 'long', id: Date.now() });
+          break;
+        case 'undo':
+          if (undoStack.canUndo) performUndo();
+          else notify('Nothing to undo.');
+          break;
+        case 'redeem-code':
+          openRedeemCode();
+          break;
+        case 'roll-check':
+          if (readyCharacter) setRollDialogOpen(true);
+          break;
+        case 'roll-history':
+          if (readyCharacter) setActionSheet({ startOnHistory: true });
+          break;
         default:
           // A Dungeon Master command from the palette: the DM shell listens for this event and runs it.
           if (action.startsWith(DM_ACTION_PREFIX)) {
@@ -579,7 +632,7 @@ function App() {
           break;
       }
     },
-    [toggleTheme, openManager, navigate],
+    [toggleTheme, openManager, navigate, readyCharacter, undoStack, performUndo, notify, openRedeemCode],
   );
 
   const activeLabel = NAV_ITEMS.find((i) => i.id === page)?.label ?? '';
@@ -636,6 +689,7 @@ function App() {
         runAction={runAction}
       >
         <AssistantProvider>
+        <RollLogContext.Provider value={rollLogSink}>
         <div className={`${styles.app} screen-only`}>
           <a className="skip-link" href="#main-content">
             Skip to main content
@@ -653,7 +707,18 @@ function App() {
             onOpenDungeonMaster={dmMode ? () => { window.location.hash = formatDmHash(DEFAULT_DM_PAGE); } : undefined}
           />
 
-          <PageContainer pageKey={page}>
+          <PageContainer
+            pageKey={page}
+            header={
+              status === 'ready' && !showWelcome && character ? (
+                <VitalsBar
+                  character={character}
+                  onOpenHp={() => setHpSheetOpen(true)}
+                  onOpenActions={() => setActionSheet({ startOnHistory: false })}
+                />
+              ) : undefined
+            }
+          >
             {/* Mobile active-character header + switcher (desktop hosts it in the
                 sidebar). Shown only when a character is active and not mid-creation. */}
             {character && !showWelcome && (
@@ -701,7 +766,7 @@ function App() {
                 )}
                 {page === 'combat' && (
                   <PageLoader skeleton={<CombatSkeleton />}>
-                    <CombatPage character={character} onChange={undoableChange} onNotify={notify} />
+                    <CombatPage character={character} onChange={undoableChange} onNotify={notify} vitalsInShell />
                   </PageLoader>
                 )}
                 {page === 'inventory' && (
@@ -787,27 +852,47 @@ function App() {
             <RestoreLaunchHost onRestored={() => void reload()} />
           )}
 
-          {/* Stage B7: the shell dice-roller. A floating Roll button opens the
-              d20 RollDialog (adv/dis, optional DC, manual d20 entry, crit/fumble,
-              haptics); resolved rolls flow into addRoll → the per-character event
-              log. The RollHistoryPanel shows the newest-first roll log with a
-              Clear control. Surfaced at the shell so it is reachable on any page
-              and bound to the active character. */}
+          {/* The shell sheets behind the vitals bar (UX report P5, P14, P25, P26). The floating Roll button and
+              the floating Roll History dock are gone: Roll a check, Roll history, rests, Undo and Redeem live
+              in the one action sheet, and the HP sheet is the quick Damage / Heal / Temp HP form. The Roll a
+              check dialog is the Stage B7 RollDialog (adv/dis, optional DC, manual dice, crit/fumble); resolved
+              rolls flow into addRoll, the per-character event log. */}
           {status === 'ready' && !showWelcome && character && (
             <>
-              <button
-                type="button"
-                className={styles.rollFab}
-                onClick={() => setRollDialogOpen(true)}
-                aria-label="Open dice roller"
-                title="Roll a d20"
-              >
-                <Dices size={20} aria-hidden="true" />
-              </button>
-              {rollHistory.length > 0 && (
-                <div className={styles.rollHistoryDock}>
-                  <RollHistoryPanel history={rollHistory} onClear={clearRollHistory} />
-                </div>
+              {hpSheetOpen && (
+                <HpSheet
+                  character={character}
+                  onChange={undoableChange}
+                  onNotify={notify}
+                  onClose={() => setHpSheetOpen(false)}
+                  onOpenCombat={() => {
+                    setHpSheetOpen(false);
+                    navigate('combat');
+                  }}
+                />
+              )}
+              {actionSheet && (
+                <ActionSheet
+                  history={rollHistory}
+                  onClearHistory={clearRollHistory}
+                  canUndo={undoStack.canUndo}
+                  onUndo={performUndo}
+                  onRollCheck={() => setRollDialogOpen(true)}
+                  onRest={(kind) => setRestRequest({ kind, id: Date.now() })}
+                  onRedeem={openRedeemCode}
+                  startOnHistory={actionSheet.startOnHistory}
+                  onClose={() => setActionSheet(null)}
+                />
+              )}
+              {restRequest && (
+                <ShellRestHost
+                  key={restRequest.id}
+                  character={character}
+                  request={restRequest.kind}
+                  onChange={undoableChange}
+                  onNotify={notify}
+                  onClose={() => setRestRequest(null)}
+                />
               )}
               {rollDialogOpen && (
                 <RollDialog
@@ -820,7 +905,6 @@ function App() {
               )}
             </>
           )}
-
           <Toast
             key={toast?.id ?? 0}
             message={toast?.text ?? null}
@@ -892,6 +976,7 @@ function App() {
             <PrintLayout character={character} />
           </div>
         )}
+        </RollLogContext.Provider>
         </AssistantProvider>
       </CommandPaletteProvider>
     </SWUpdateProvider>

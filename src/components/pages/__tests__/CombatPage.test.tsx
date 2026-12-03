@@ -364,7 +364,7 @@ describe('CombatPage - layout and jump links', () => {
   it('offers a jump link per section that is on the page, and no Resources link without resources', () => {
     renderPage();
     const nav = within(screen.getByRole('navigation', { name: 'Combat sections' }));
-    expect(nav.getAllByRole('link').map((a) => a.textContent)).toEqual(['Status', 'Attacks', 'Turn options']);
+    expect(nav.getAllByRole('link').map((a) => a.textContent)).toEqual(['Attacks', 'Turn options', 'Status']);
   });
 
   it('a jump link scrolls to and focuses its section heading without changing the page hash', () => {
@@ -381,11 +381,19 @@ describe('CombatPage - layout and jump links', () => {
     expect(document.activeElement).toBe(heading);
   });
 
-  it('keeps the strip and the jump links together at the top', () => {
-    renderPage();
-    const strip = screen.getByRole('group', { name: 'Combat summary' });
-    const nav = screen.getByRole('navigation', { name: 'Combat sections' });
-    expect(strip.parentElement).toBe(nav.parentElement);
+  it('puts Attacks, Spells and Resources before Status in the narrow one-column order', () => {
+    renderPage({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
+    const nav = within(screen.getByRole('navigation', { name: 'Combat sections' }));
+    // The jump links follow the narrow reading order; the wide two-column layout restores Status on the left in CSS.
+    expect(nav.getAllByRole('link').map((a) => a.textContent)).toEqual(['Attacks', 'Turn options', 'Resources', 'Status']);
+  });
+  it('leaves Hit Points, Armor Class and Concentration out of the strip when the shell vitals bar shows them', () => {
+    const character = { ...createCharacter('Tester'), hpMax: 20 };
+    render(<CombatPage character={character} onChange={vi.fn()} vitalsInShell />);
+    const strip = within(screen.getByRole('group', { name: 'Combat summary' }));
+    expect(strip.queryByTestId('strip-hp')).toBeNull();
+    expect(strip.queryByTestId('strip-ac')).toBeNull();
+    expect(strip.getByTestId('strip-speed')).toBeInTheDocument();
   });
 });
 

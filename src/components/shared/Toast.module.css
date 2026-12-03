@@ -5,8 +5,16 @@
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1000;
+  /* Above the shell sheets (1050) so an Undo action stays reachable while one is open. */
+  z-index: 1200;
   pointer-events: none;
+  max-width: calc(100vw - 16px);
+}
+/* Phone: sit above the fixed bottom nav and its safe-area padding instead of covering it. */
+@media (max-width: 767px) {
+  .container {
+    bottom: calc(var(--nav-height-mobile, 60px) + 12px + env(safe-area-inset-bottom));
+  }
 }
 
 .toast {

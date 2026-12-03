@@ -24,6 +24,11 @@ export interface CombatPageProps {
   onChange: (next: Character) => void;
   /** Optional app-level Toast sink (Concentration and damage results). */
   onNotify?: (message: string) => void;
+  /**
+   * True when the app shell's vitals bar already shows Hit Points, Armor Class and Concentration (UX report
+   * P5), so the sticky strip leaves them out and stays short on a phone. Default false: the page then shows them.
+   */
+  vitalsInShell?: boolean;
 }
 
 /**
@@ -33,8 +38,7 @@ export interface CombatPageProps {
  * apply to this character right now hide themselves (Death Saves above 0 HP,
  * Concentration when not concentrating, Ammunition without an Ammunition weapon,
  * Spellcasting for a non-caster, Resources with none). Top to bottom:
- *  - a sticky strip with HP, AC, Speed, Passive Perception, the round and
- *    Initiative, and what the character is concentrating on;
+ *  - a sticky strip with Speed, Passive Perception, the round and Initiative, and the conditions and\n *    resources (Hit Points, Armor Class and Concentration are in the shell's vitals bar);
  *  - the Fight card (round counter, Next round, Initiative roll);
  *  - Status: one Hit Points card (damage, healing, Temp HP and, at 0 HP, death
  *    saves), the six saving throws as a row of chips, "Affecting you"
@@ -57,7 +61,7 @@ export interface CombatPageProps {
  *
  * No rule is computed in this component: every number comes from the logic layer.
  */
-export function CombatPage({ character, onChange, onNotify }: CombatPageProps) {
+export function CombatPage({ character, onChange, onNotify, vitalsInShell = false }: CombatPageProps) {
   // Ammunition fired this fight, by inventory item id (UI state). Shared by the weapon
   // cards (an Ammunition attack uses a piece) and the Ammunition card (recover half).
   const [ammoUsed, setAmmoUsed] = useState<Record<string, number>>({});
@@ -66,10 +70,10 @@ export function CombatPage({ character, onChange, onNotify }: CombatPageProps) {
   const hasResources = characterResources(character).length > 0;
   // Jump links (shown on narrow screens, where the page is one long column).
   const sections = [
-    { id: 'combat-status-heading', label: 'Status' },
     { id: 'combat-attacks-heading', label: 'Attacks' },
     { id: 'combat-spells-heading', label: isCaster ? 'Spells' : 'Turn options' },
     ...(hasResources ? [{ id: 'combat-resources-heading', label: 'Resources' }] : []),
+    { id: 'combat-status-heading', label: 'Status' },
   ];
 
   return (
@@ -77,25 +81,26 @@ export function CombatPage({ character, onChange, onNotify }: CombatPageProps) {
       {/* Read-only indicator of any opt-in house rules in effect. */}
       <HouseRuleIndicator houseRules={character.houseRules} />
 
-      {/* Stays at the top while scrolling: the glance, plus jump links when the
-          page is a single column. */}
+      {/* Stays at the top while scrolling (just below the vitals bar): the glance. The jump links scroll
+          with the page so the sticky area stays short on a phone. */}
       <div className={styles.stickyTop}>
-        <CombatStatusStrip character={character} />
-        <nav className={styles.jump} aria-label="Combat sections">
-          {sections.map((s) => (
-            <ScrollLink key={s.id} targetId={s.id} fallbackHref="#combat" className={styles.jumpLink}>
-              {s.label}
-            </ScrollLink>
-          ))}
-        </nav>
+        <CombatStatusStrip character={character} omitVitals={vitalsInShell} />
+
       </div>
+      <nav className={styles.jump} aria-label="Combat sections">
+        {sections.map((s) => (
+          <ScrollLink key={s.id} targetId={s.id} fallbackHref="#combat" className={styles.jumpLink}>
+            {s.label}
+          </ScrollLink>
+        ))}
+      </nav>
 
       <CombatRoundCard character={character} onChange={onChange} />
 
       {/* Two columns on a wide page: how you are doing (left) and what you can
-          do (right). One column, in this order, on a narrow one. */}
+          do (right). On a narrow page the one column puts Attacks, Spells and Resources first (CSS order), since\n          those are what a turn needs; Status follows. */}
       <div className={styles.columns}>
-        <div className={styles.column} data-testid="combat-column-status">
+        <div className={`${styles.column} ${styles.statusColumn}`} data-testid="combat-column-status">
           <section className={styles.group} aria-labelledby="combat-status-heading">
             <h2 id="combat-status-heading" className={styles.groupHeading} tabIndex={-1}>
               Status
@@ -147,9 +152,9 @@ export function CombatPage({ character, onChange, onNotify }: CombatPageProps) {
         </div>
       </div>
 
-      {/* Rests deliberately live only on Character > Overview; point there instead of duplicating them. */}
+      {/* Hit Dice live on Character > Overview; the rest dialogs are also in the shell's Actions sheet. Point there instead of duplicating the controls here. */}
       <p className={styles.restPointer} data-testid="combat-rest-pointer">
-        Resting? Hit Dice and rests are on <a href="#character/identity">Character › Overview</a>.
+        Resting? Hit Dice and rests are on <a href="#character/identity">Character › Overview</a>. You can also take a Short or Long Rest from Actions in the bar at the top of any page.
       </p>
 
       <QuickRulesCard />

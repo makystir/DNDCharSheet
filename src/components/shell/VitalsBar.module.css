@@ -1,0 +1,158 @@
+/* Vitals bar (UX report P5, P13): slim, sticky at the top of every player page, never wider than the
+ * viewport. Row 1 (HP, AC, Concentration, Actions) never wraps; row 2 holds the spell slot dots and
+ * only exists for a caster. 44px touch targets. The bar publishes its measured height as
+ * --vitals-bar-height so the Combat strip can sit flush below it. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.main {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.hpButton,
+.actionsButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--accent-gold);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.hpButton:hover,
+.actionsButton:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--border);
+}
+.hpButton:focus-visible,
+.actionsButton:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+.actionsButton {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.actionsText {
+  display: none;
+  font-size: 0.9rem;
+}
+.stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.icon {
+  align-self: center;
+  color: var(--accent-gold);
+  flex: 0 0 auto;
+}
+.hp {
+  font-size: 1.2rem;
+  color: var(--text-primary);
+}
+.slash,
+.max {
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
+.temp {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  color: var(--accent-blue);
+}
+.conc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--accent-gold);
+}
+.concDot {
+  flex: 0 0 auto;
+}
+/* On a phone only the marker shows; the spell name is read out by screen readers and shown on a wide bar. */
+.concName {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 0 4px 2px;
+}
+.slotGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.slotLevel {
+  min-width: 0.7em;
+  margin-right: 1px;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+.dotOn,
+.dotOff {
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-gold);
+}
+.dotOn {
+  background: var(--accent-gold);
+}
+.dotOff {
+  background: transparent;
+  opacity: 0.55;
+}
+@media (min-width: 480px) {
+  .actionsText {
+    display: inline;
+  }
+  .concName {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: nowrap;
+  }
+  .conc {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

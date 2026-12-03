@@ -128,10 +128,15 @@ describe('Rest buttons', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent(/Short Rest/);
   });
 
-  it('keeps the editable Hit Dice Spent field working', () => {
+  it('steps Hit Dice spent and recovered with the stepper (UX report P15)', () => {
     renderPage();
-    fireEvent.change(screen.getByLabelText('Hit Dice spent'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mark one Hit Die spent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark one Hit Die spent' }));
     expect(latest.hitDiceSpent).toBe(2);
+    expect(screen.getByTestId('hit-dice-left')).toHaveTextContent('1 / 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Mark one Hit Die recovered' }));
+    expect(latest.hitDiceSpent).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark one Hit Die spent' }));
     const dialog = openShortRest();
     expect(within(dialog).getByTestId('short-rest-remaining')).toHaveTextContent('1 / 3');
   });
@@ -168,8 +173,8 @@ describe('Short Rest dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('rest-status')).toHaveTextContent(/spent 1 Hit Die, regained 8 Hit Points/);
     expect(notify).toHaveBeenCalledWith(expect.stringContaining('Short Rest finished'));
-    // The editable Spent field reflects the rest.
-    expect(screen.getByLabelText('Hit Dice spent')).toHaveValue(1);
+    // The Hit Dice readout reflects the rest.
+    expect(screen.getByTestId('hit-dice-left')).toHaveTextContent('2 / 3');
   });
 
   it('regains at least 1 Hit Point per die (minimum applied per die)', () => {
@@ -315,7 +320,7 @@ describe('Long Rest dialog', () => {
     expect(screen.getByTestId('rest-status')).toHaveTextContent('Long Rest finished.');
     expect(notify).toHaveBeenCalledWith(expect.stringContaining('Long Rest finished'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Hit Dice spent')).toHaveValue(null);
+    expect(screen.getByTestId('hit-dice-left')).toHaveTextContent('3 / 3');
   });
 
   it('shows the 16-hour advisory with Rest anyway, and never blocks', () => {

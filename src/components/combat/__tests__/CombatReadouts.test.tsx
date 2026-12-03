@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CombatStatusStrip } from '../CombatStatusStrip';
 import { HouseRuleIndicator } from '../HouseRuleIndicator';
 import { createCharacter } from '../../../storage/character-store';
@@ -45,8 +45,8 @@ describe('CombatStatusStrip', () => {
 });
 
 describe('CombatStatusStrip resource chips', () => {
-  it('caps the chips at 4 and summarises the rest as "+N more"', () => {
-    const c = char({
+  const manyResources = () =>
+    char({
       level: 15,
       classes: [
         { id: 'barbarian', level: 3 },
@@ -56,19 +56,36 @@ describe('CombatStatusStrip resource chips', () => {
         { id: 'bard', level: 3 },
       ],
     });
-    const total = characterResources(c).length;
-    expect(total).toBeGreaterThan(4); // precondition: enough trackers to overflow
-    const { container } = render(<CombatStatusStrip character={c} />);
-    expect(container.querySelectorAll('[data-testid^="strip-resource-"]:not([data-testid="strip-resource-more"])')).toHaveLength(4);
-    expect(screen.getByTestId('strip-resource-more')).toHaveTextContent(`+${total - 4} more`);
+  const chips = (container: HTMLElement) => container.querySelectorAll('[data-testid^="strip-resource-"]');
+  it('shows 3 chips and folds the rest behind a "+N more" button (UX report P13)', () => {
+    const total = characterResources(manyResources()).length;
+    expect(total).toBeGreaterThan(3); // precondition: enough trackers to overflow
+    const { container } = render(<CombatStatusStrip character={manyResources()} />);
+    expect(chips(container)).toHaveLength(3);
+    const more = screen.getByTestId('strip-more');
+    expect(more).toHaveTextContent(`+${total - 3} more`);
+    expect(more).toHaveAttribute('aria-expanded', 'false');
   });
-
-  it('shows no overflow chip when the trackers fit', () => {
+  it('shows every chip when expanded and folds them again', () => {
+    const total = characterResources(manyResources()).length;
+    const { container } = render(<CombatStatusStrip character={manyResources()} />);
+    fireEvent.click(screen.getByTestId('strip-more'));
+    expect(chips(container)).toHaveLength(total);
+    expect(screen.getByTestId('strip-more')).toHaveTextContent('Show less');
+    fireEvent.click(screen.getByTestId('strip-more'));
+    expect(chips(container)).toHaveLength(3);
+  });
+  it('shows no overflow button when the chips fit', () => {
     render(<CombatStatusStrip character={char({ level: 1, classes: [{ id: 'fighter', level: 1 }] })} />);
-    expect(screen.queryByTestId('strip-resource-more')).toBeNull();
+    expect(screen.queryByTestId('strip-more')).toBeNull();
+  });
+  it('leaves Hit Points, Armor Class and Concentration out with omitVitals', () => {
+    render(<CombatStatusStrip character={char({ hpMax: 20 })} omitVitals />);
+    expect(screen.queryByTestId('strip-hp')).toBeNull();
+    expect(screen.queryByTestId('strip-ac')).toBeNull();
+    expect(screen.getByTestId('strip-speed')).toBeInTheDocument();
   });
 });
-
 describe('HouseRuleIndicator', () => {
   it('renders nothing when both house rules are at default', () => {
     const { container } = render(<HouseRuleIndicator houseRules={undefined} />);

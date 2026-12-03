@@ -4,7 +4,9 @@
   max-width: 1000px;
   width: 100%;
   margin: 0 auto;
-  overflow-y: auto;
+  /* Not a scroll container: the page scrolls with the window. A scrolling ancestor with no fixed height
+     made every position: sticky child (the vitals bar, the Combat strip) stick to a box that never scrolls. */
+  overflow-y: visible;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -17,7 +19,8 @@
 
 .offlineWrapper {
   position: fixed;
-  top: 8px;
+  /* Below the vitals bar so it never covers the bar's Actions button. */
+  top: calc(var(--vitals-bar-height, 56px) + 8px);
   right: 16px;
   z-index: 100;
 }
@@ -52,8 +55,10 @@
   .container {
     padding: 16px;
     padding-bottom: calc(var(--nav-height-mobile, 60px) + 8px + env(safe-area-inset-bottom));
-    overflow-y: auto;
     overflow-x: hidden;
+    /* clip keeps wide content from widening the page without making main a scroll container (where supported). */
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
   .scrollBtn {
@@ -61,7 +66,7 @@
   }
 
   .offlineWrapper {
-    top: 8px;
+    top: calc(var(--vitals-bar-height, 56px) + 8px);
     right: 8px;
   }
 }

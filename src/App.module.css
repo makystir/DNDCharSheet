@@ -10,8 +10,8 @@
   color: var(--text-secondary);
 }
 
-/* Stage B7: the shell dice-roller. A floating action button opens the RollDialog;
-   the roll-history dock sits above it when there is history. */
+/* The floating d20 roller button. Only the Dungeon Master workspace still uses it; the player shell's
+   rolls live in the vitals bar's action sheet (UX report P26). */
 .rollFab {
   position: fixed;
   right: 20px;
@@ -35,13 +35,6 @@
   outline-offset: 2px;
 }
 
-.rollHistoryDock {
-  position: fixed;
-  right: 20px;
-  bottom: 84px;
-  width: min(360px, calc(100vw - 40px));
-  z-index: 1000;
-}
 
 /* Mobile: the nav becomes a fixed bottom bar, so the shell stacks to a single
    column and the main region spans the full width. */
@@ -55,7 +48,4 @@
     bottom: 76px;
   }
 
-  .rollHistoryDock {
-    bottom: 140px;
-  }
 }

@@ -5,65 +5,63 @@ import { CalculatedValue } from '../../shared/CalculatedValue';
 import { Card } from '../../shared/Card';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { RestControls } from '../../combat/RestControls';
-import { parseNumberInput } from '../sheet-helpers';
 import styles from './OverviewRest.module.css';
-
 export interface OverviewRestProps {
   character: Character;
   onChange: (next: Character) => void;
   /** Optional app-level Toast sink (rest results). */
   onNotify?: (message: string) => void;
 }
-
 /**
- * The Rest card on the Character Overview: Hit Dice (spent / total) and the
- * Short Rest and Long Rest buttons. It lives here, not on the Combat page,
- * because rolling Initiative interrupts both a Short Rest and a Long Rest
- * (PHB 2024 rules glossary "Long Rest" L21256 and "Short Rest" L21485), so a
- * rest is never taken during a fight.
+ * The Rest card on the Character Overview: Hit Dice (left / total, with a stepper
+ * to mark one spent or recovered) and the Short Rest and Long Rest buttons. It
+ * lives here, not on the Combat page, because rolling Initiative interrupts both
+ * a Short Rest and a Long Rest (PHB 2024 rules glossary "Long Rest" L21256 and
+ * "Short Rest" L21485), so a rest is never taken during a fight. The same rest
+ * dialogs are also reachable from the shell's Actions sheet and the command palette.
  */
 export function OverviewRest({ character, onChange, onNotify }: OverviewRestProps) {
   const selectedClass = resolveClass(character);
-  // Hit Dice total equals the character level (PHB 2024 "Hit Points"); shown as
-  // a CalculatedValue with a single summing component so the total is explained.
+  // Hit Dice total equals the character level (PHB 2024 "Hit Points"); shown as a CalculatedValue with a
+  // single summing component so the total is explained. The Overview vitals tile explains what is left.
   const total = hitDiceTotal(character);
+  const spent = Math.min(character.hitDiceSpent ?? 0, total);
+  const left = total - spent;
   const breakdown = { total, components: [{ label: 'Character level', value: total }] };
-  const spent = character.hitDiceSpent ?? 0;
-
-  const setSpent = (raw: string) => {
-    const parsed = parseNumberInput(raw, true);
-    onChange({ ...character, hitDiceSpent: parsed === undefined ? undefined : Math.min(parsed, total) });
-  };
-
+  // UX report P15: a stepper replaces the free-typed Spent field, so a typo cannot change the count silently.
+  const setSpent = (next: number) =>
+    onChange({ ...character, hitDiceSpent: Math.max(0, Math.min(total, next)) });
   return (
     <Card id="rest">
       <SectionHeader icon={BedDouble} title="Rest" />
-      <div className={styles.hitDiceRow}>
-        <span className={styles.fieldLabel}>Hit Die</span>
+      <div className={styles.hitDiceRow} role="group" aria-label="Hit Dice">
+        <span className={styles.fieldLabel}>Hit Dice</span>
         <span className={styles.statValue}>{selectedClass ? `d${selectedClass.hitDie}` : '-'}</span>
-        <span className={styles.fieldLabel}>Total</span>
-        <span className={styles.statValue}>
+        <button
+          type="button"
+          className={styles.stepBtn}
+          aria-label="Mark one Hit Die spent"
+          disabled={left <= 0}
+          onClick={() => setSpent(spent + 1)}
+        >
+          -
+        </button>
+        <span className={styles.statValue} data-testid="hit-dice-left">
+          {left} /{' '}
           <CalculatedValue label="Hit Dice total" breakdown={breakdown}>
             {total}
           </CalculatedValue>
         </span>
-        <label className={styles.fieldLabel} htmlFor="hit-dice-spent">
-          Spent
-        </label>
-        <input
-          id="hit-dice-spent"
-          className={styles.input}
-          type="number"
-          min={0}
-          max={total}
-          value={character.hitDiceSpent ?? ''}
-          placeholder="0"
-          aria-label="Hit Dice spent"
-          onChange={(e) => setSpent(e.target.value)}
-        />
-        <span className={styles.note}>
-          {spent} / {total}
-        </span>
+        <button
+          type="button"
+          className={styles.stepBtn}
+          aria-label="Mark one Hit Die recovered"
+          disabled={spent <= 0}
+          onClick={() => setSpent(spent - 1)}
+        >
+          +
+        </button>
+        <span className={styles.note}>left. A Short Rest rolls them to heal.</span>
       </div>
       <RestControls character={character} onChange={onChange} onNotify={onNotify} />
     </Card>

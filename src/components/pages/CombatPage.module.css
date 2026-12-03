@@ -8,10 +8,10 @@
   container-name: combat;
 }
 
-/* The summary strip and the jump links stay at the top while scrolling. */
+/* The summary strip stays just below the vitals bar while scrolling. */
 .stickyTop {
   position: sticky;
-  top: 0;
+  top: calc(var(--vitals-bar-height, 56px) + 4px);
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -66,10 +66,17 @@
   min-width: 0;
 }
 
+/* Narrow page: Attacks, Spells and Resources come before Status (UX report P12). Wide page: natural order. */
+.statusColumn {
+  order: 2;
+}
 /* Wide page: Status on the left, what you can do on the right, side by side.
    The jump links are not needed there. */
 /* 720px of page is about a 1024px window with the sidebar open. */
 @container combat (min-width: 720px) {
+  .statusColumn {
+    order: 0;
+  }
   .columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -93,8 +100,8 @@
   color: var(--accent-gold);
   border-bottom: 1px solid var(--border);
   padding-bottom: 6px;
-  /* Land below the sticky strip and jump links when jumped to. */
-  scroll-margin-top: 140px;
+  /* Land below the vitals bar and the sticky strip when jumped to. */
+  scroll-margin-top: calc(var(--vitals-bar-height, 56px) + 96px);
 }
 
 .groupHeading:focus {

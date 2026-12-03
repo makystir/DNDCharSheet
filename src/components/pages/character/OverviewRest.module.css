@@ -23,25 +23,24 @@
   font-size: 0.82em;
 }
 
-.input {
-  width: 72px;
-  text-align: center;
-  font-size: 1rem;
+.stepBtn {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.2rem;
   color: var(--text-primary);
-  background: var(--bg-secondary);
+  background: var(--bg-tertiary);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 4px 6px;
+  cursor: pointer;
 }
-
-.input:focus-visible {
+.stepBtn:hover:not(:disabled) {
+  border-color: var(--accent-gold);
+}
+.stepBtn:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: 1px;
 }
-
-/* Mobile: enlarge tap targets. */
-@media (hover: none), (max-width: 767px) {
-  .input {
-    min-height: 44px;
-  }
+.stepBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

@@ -6,7 +6,9 @@ import { createDefaultRng, type RNG } from '../../logic/random';
 import { getDiceEntryMode, type DiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { toRollPayload } from '../../logic/roll-log';
 import { CalculatedValue } from './CalculatedValue';
+import { useRollLog } from './rollLogContext';
 import styles from './RollPrompt.module.css';
 
 /** What a resolved RollPrompt hands back to its caller. */
@@ -90,6 +92,7 @@ export function RollPrompt({
   const [error, setError] = useState('');
   const [rolled, setRolled] = useState<D20Roll | null>(null);
 
+  const { logRoll } = useRollLog();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, true);
@@ -128,6 +131,8 @@ export function RollPrompt({
 
   const handleConfirm = () => {
     if (!rolled || !breakdown) return;
+    // UX report P25: every applied roll also goes to the roll log (the shell provides the sink).
+    logRoll(toRollPayload({ label: title, natural: rolled.natural, total: breakdown.total, mode }));
     onResolve({ natural: rolled.natural, rolls: rolled.rolls, mode, total: breakdown.total });
   };
 

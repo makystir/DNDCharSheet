@@ -247,6 +247,16 @@ The **Shortcuts** button shows the full list. The short version:
 - **Ctrl / ⌘ + Z:** undo your last change (see [Saving and undo](#saving-and-undo)).
 - **Sub-tabs** (such as Overview and Class & Features on the Character page): Tab to the row, then use the **Left** and **Right** arrow keys to move between tabs, and **Home** or **End** to jump to the first or last.
 
+### The vitals bar and Actions
+
+A slim **vitals bar** stays at the top of every page, above everything else (on the Character page that means above Personal Details). It shows your hit points (with any temporary hit points), Armor Class, a brain icon while you are concentrating, and one dot per spell slot you have left (filled dots are unspent; the number in front of each group is the spell level, **P** is Pact Magic). Tap or hover over a number to see how it was worked out.
+
+- **The heart button** opens the **Hit Points** sheet: type one amount, then press **Damage**, **Heal** or **Temp HP**. Temp HP do not stack, so if you already have some you are asked whether to keep them or replace them. If you are concentrating, damage brings up the Constitution save for you. At 0 HP the death saves are in the sheet too. Damage types, Resistance and Critical Hit are on the Combat page (a link at the bottom of the sheet goes there).
+- **The Actions button** (the dice icon) opens one small sheet with **Roll a check**, **Roll history**, **Short rest**, **Long rest**, **Undo last change** and **Redeem a code from your DM**. There is no floating roll button or roll history box any more.
+- **Roll a check** is a plain d20 with Advantage, Disadvantage and an optional DC. **Roll history** lists your recent rolls, newest first. Attacks, saving throws, death saves, concentration checks and initiative are all recorded there once you apply them.
+- **Rests** open the same Short Rest and Long Rest dialogs as the Rest card on the Character page, from any page.
+- **The command palette** (Ctrl / ⌘ + K) has the same actions: *Take a short rest*, *Take a long rest*, *Undo last change*, *Redeem a code from your DM*, *Roll a check* and *Roll history*.
+
 ### Saving and undo
 
 - **Saving:** the app saves every change to this device on its own. A small **Saved** tick appears at the top right of the screen after each save.
@@ -279,7 +289,7 @@ Your at-a-glance page, and the one you'll use most during play. From top to bott
 - **Personal details:** name, species, size, class, level, background, alignment, faith, and appearance. This is where you edit them. Use the card's header to collapse it once it is filled in; the app remembers that for each character, and your portrait stays visible. An empty field has a 🎲 that rolls a suggestion; once the field has something in it, the 🎲 goes away. Clear the field to get it back.
 - **Finish setting up:** a checklist of choices you haven't made yet, such as skills or spells. It disappears when everything is done.
 - **Vitals:** hit points, armor class, speed, initiative, passive Perception, proficiency bonus, Hit Dice and more. **Adjust** (closed at first) holds an Armor Class override and an initiative bonus, for anything the app doesn't know about.
-- **Rest:** your Hit Dice (type how many you've spent) and the **Short Rest** and **Long Rest** buttons. Rolling initiative interrupts a rest, so resting lives here rather than on the Combat page. The Short Rest dialog helps you spend Hit Dice to heal; the Long Rest dialog lists exactly what resets. If companions travel with you, the Long Rest dialog offers to rest them too (ticked, and you can untick it); anyone at 0 HP is named and left out.
+- **Rest:** your Hit Dice (type how many you've spent) and the **Short Rest** and **Long Rest** buttons. Rolling initiative interrupts a rest, so the Combat page has no rest buttons; you can also start either rest from **Actions** in the vitals bar, on any page. The Short Rest dialog helps you spend Hit Dice to heal; the Long Rest dialog lists exactly what resets. If companions travel with you, the Long Rest dialog offers to rest them too (ticked, and you can untick it); anyone at 0 HP is named and left out.
 - **Heroic Inspiration:** a toggle. In D&D 2024 your DM may award you Heroic Inspiration, which lets you reroll a die once.
 - **Right now:** a short summary of what's affecting you and what you have left: your conditions (such as Poisoned or Prone; hover or tap one for what it does), Exhaustion and its penalties, the spell you're concentrating on, death saves at 0 HP, whether your Reaction is used, your limited-use abilities (such as "uses per rest") and your spell slots. Anything with nothing to show is left out. You change all of these on the Combat page (spell slots on the Spells page or with a rest). Your attacks and the full list of Reactions are on the Combat page too.
 - **Spellcasting:** your spell save DC and spell attack bonus (spellcasters only).
@@ -304,9 +314,9 @@ The Combat page is a quick reference for the table. Your DM runs the fight and y
 
 ### The summary strip
 
-A strip across the top stays visible as you scroll. It shows your hit points (with any temporary hit points), Armor Class, Speed and Passive Perception (the eye icon), the round and your initiative once a fight is on, and the spell you are concentrating on. Tap or hover over a number to see how it was worked out.
+A strip just below the vitals bar stays visible as you scroll. It shows Speed and Passive Perception (the eye icon), the round and your initiative once a fight is on, and your conditions and limited-use features as small chips (the first three show; **+N more** opens the rest). Your hit points, Armor Class and concentration are in the vitals bar above it. Tap or hover over a number to see how it was worked out.
 
-On a wide screen the page splits into two columns: **Status** (how you're doing) on the left, and **Attacks**, **Spells** or **Turn options**, and **Resources** (what you can do) on the right. On a phone or a narrow window it's one column, and links under the strip (**Status · Attacks · Spells · Resources**) jump straight to each part.
+On a wide screen the page splits into two columns: **Status** (how you're doing) on the left, and **Attacks**, **Spells** or **Turn options**, and **Resources** (what you can do) on the right. On a phone or a narrow window it's one column with **Attacks**, **Spells** or **Turn options**, and **Resources** first and **Status** after them, and links under the strip (**Attacks · Spells · Resources · Status**) jump straight to each part.
 
 ### Fight
 

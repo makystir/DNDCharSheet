@@ -1,0 +1,133 @@
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { Brain, Dices, Heart, Shield } from 'lucide-react';
+import type { Character } from '../../types/character';
+import { characterArmorClassBreakdown } from '../../logic/armor-class';
+import { characterHitPointMaxBreakdown, currentHpBreakdown } from '../../logic/hit-points-state';
+import { vitalsSummary } from '../../logic/vitals-summary';
+import { CalculatedValue } from '../shared/CalculatedValue';
+import styles from './VitalsBar.module.css';
+
+export interface VitalsBarProps {
+  character: Character;
+  onOpenHp: () => void;
+  onOpenActions: () => void;
+}
+
+/** CSS custom property other sticky elements (the Combat strip) offset themselves by. */
+const HEIGHT_VAR = '--vitals-bar-height';
+
+/**
+ * The slim vitals bar shown on every player page (UX report P5, P13): Hit Points with Temp HP, Armor
+ * Class, a Concentration marker and one dot per spell slot, plus the Actions button. It sticks to the top
+ * of the page, above Personal Details on the Character Overview. The heart button opens the HP sheet.
+ * Every figure comes from the logic layer and keeps its breakdown tooltip; the bar measures its own
+ * height so anything sticky below it can sit flush against it.
+ */
+export function VitalsBar({ character, onOpenHp, onOpenActions }: VitalsBarProps) {
+  const barRef = useRef<HTMLDivElement>(null);
+  const summary = useMemo(() => vitalsSummary(character), [character]);
+  const ac = characterArmorClassBreakdown(character);
+  const currentBreakdown = currentHpBreakdown(character);
+  const hasHp = summary.max !== undefined && currentBreakdown !== undefined;
+
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const apply = () => root.style.setProperty(HEIGHT_VAR, `${el.offsetHeight}px`);
+    apply();
+    if (typeof ResizeObserver === 'undefined') return () => root.style.removeProperty(HEIGHT_VAR);
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty(HEIGHT_VAR);
+    };
+  }, []);
+
+  return (
+    <div ref={barRef} className={styles.bar} role="region" aria-label="Vitals" data-testid="vitals-bar">
+      <div className={styles.main}>
+        <button
+          type="button"
+          className={styles.hpButton}
+          aria-haspopup="dialog"
+          aria-label="Open Hit Points controls"
+          onClick={onOpenHp}
+        >
+          <Heart size={20} aria-hidden="true" />
+        </button>
+        <span className={styles.stat} data-testid="vitals-hp">
+          {hasHp ? (
+            <>
+              <span className={styles.hp}>
+                <CalculatedValue label="Current HP" breakdown={currentBreakdown} />
+              </span>
+              <span className={styles.slash} aria-hidden="true">
+                /
+              </span>
+              <span className={styles.max}>
+                <CalculatedValue label="Max HP" breakdown={characterHitPointMaxBreakdown(character)} />
+              </span>
+            </>
+          ) : (
+            <span className={styles.max}>-</span>
+          )}
+          {summary.temp > 0 && (
+            <span className={styles.temp} data-testid="vitals-temp">
+              +{summary.temp} temp
+            </span>
+          )}
+        </span>
+        <span className={styles.stat} data-testid="vitals-ac">
+          <Shield size={18} aria-hidden="true" className={styles.icon} />
+          <span className={styles.hp}>
+            <CalculatedValue label="Armor Class" breakdown={ac} />
+          </span>
+        </span>
+        {summary.concentrationName && (
+          <span className={styles.conc} data-testid="vitals-concentration">
+            <Brain size={16} aria-hidden="true" className={styles.concDot} />
+            <span className={styles.concName}>Concentrating: {summary.concentrationName}</span>
+          </span>
+        )}
+        <button
+          type="button"
+          className={styles.actionsButton}
+          aria-haspopup="dialog"
+          aria-label="Actions"
+          onClick={onOpenActions}
+        >
+          <Dices size={20} aria-hidden="true" />
+          <span className={styles.actionsText} aria-hidden="true">
+            Actions
+          </span>
+        </button>
+      </div>
+      {summary.slots.length > 0 && (
+        <div className={styles.slots} role="group" aria-label="Spell slots" data-testid="vitals-slots">
+          {summary.slots.map((group) => (
+            <span
+              key={group.label}
+              className={styles.slotGroup}
+              role="img"
+              aria-label={`${group.label}: ${group.remaining} of ${group.max} slots left`}
+            >
+              <span className={styles.slotLevel} aria-hidden="true">
+                {group.label.startsWith('Pact') ? 'P' : group.label.replace('Level ', '')}
+              </span>
+              {Array.from({ length: group.max }, (_, i) => (
+                <span
+                  key={i}
+                  aria-hidden="true"
+                  className={i < group.remaining ? styles.dotOn : styles.dotOff}
+                />
+              ))}
+            </span>
+          ))}
+        </div>
+      )}
+
+    </div>
+  );
+}

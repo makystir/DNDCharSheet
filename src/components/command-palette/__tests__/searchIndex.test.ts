@@ -71,6 +71,27 @@ describe('buildSearchIndex — actions and conditions', () => {
     );
   });
 
+  it('offers the rest, undo, redeem and roll actions when a character is loaded (UX report P9, P10, P14, P25)', () => {
+    const actions = buildSearchIndex(nonCaster())
+      .filter((e) => e.displayData.type === 'action')
+      .map((e) => (e.displayData.type === 'action' ? e.displayData.action : ''));
+    expect(actions).toEqual(
+      expect.arrayContaining(['short-rest', 'long-rest', 'undo', 'redeem-code', 'roll-check', 'roll-history']),
+    );
+  });
+
+  it('leaves the character actions out when no character is loaded and in Dungeon Master mode', () => {
+    const names = (index: ReturnType<typeof buildSearchIndex>) =>
+      index.filter((e) => e.displayData.type === 'action').map((e) => e.id);
+    expect(names(buildSearchIndex(undefined))).not.toContain('action-short-rest');
+    expect(names(buildSearchIndex(nonCaster(), true))).not.toContain('action-short-rest');
+  });
+
+  it('finds a rest by searching for it', () => {
+    const result = searchEntities(buildSearchIndex(nonCaster()), 'long rest');
+    const actions = result.groups.find((g) => g.type === 'action');
+    expect(actions?.entries.some((e) => e.entity.id === 'action-long-rest')).toBe(true);
+  });
   it('includes condition reference entries', () => {
     const index = buildSearchIndex(nonCaster());
     const conditions = index.filter((e) => e.displayData.type === 'condition');

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Heart, Shield, Footprints, Brain, Eye } from 'lucide-react';
 import { CONDITION_COLORS, CONDITION_COLOR_FALLBACK, getCondition } from '../../data/conditions';
 import { exhaustionLevelOf } from '../../logic/conditions';
@@ -18,14 +19,19 @@ import {
 import { currentRound, initiativeResult, isInFight } from '../../logic/combat-round';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import styles from './CombatStatusStrip.module.css';
-
-/** Most resource chips shown in the strip before a "+N more" chip. */
-const MAX_STRIP_RESOURCES = 4;
-
+/**
+ * Condition and resource chips shown before the rest fold behind one "+N more" button, so the sticky strip
+ * stays short on a phone (UX report P13).
+ */
+const MAX_STRIP_CHIPS = 3;
 export interface CombatStatusStripProps {
   character: Character;
+  /**
+   * Leave out Hit Points, Armor Class and Concentration. The app shell's vitals bar already shows them on
+   * every page, so the Combat page drops the duplicate to keep the sticky area short.
+   */
+  omitVitals?: boolean;
 }
-
 /**
  * The always-visible glance at the top of the Combat page: hit points (with
  * temporary hit points), Armor Class, Speed, Passive Perception, the round and the player's
@@ -33,7 +39,8 @@ export interface CombatStatusStripProps {
  * Read-only: every figure comes from the logic layer and carries its breakdown
  * tooltip. Editing happens in the cards below.
  */
-export function CombatStatusStrip({ character }: CombatStatusStripProps) {
+export function CombatStatusStrip({ character, omitVitals = false }: CombatStatusStripProps) {
+  const [expanded, setExpanded] = useState(false);
   const hp = effectiveHp(character);
   const max = hitPointMaxOf(character);
   const temp = effectiveTempHp(character);
@@ -51,42 +58,67 @@ export function CombatStatusStrip({ character }: CombatStatusStripProps) {
   // Limited-use features (Rage, Second Wind, Channel Divinity ...): a compact
   // glance; spending and recovering stay on the Resources card.
   const resources = characterResources(character);
-  const shownResources = resources.slice(0, MAX_STRIP_RESOURCES);
   const spellName = concentrating ? (getSpell(concentrating.spellId)?.name ?? concentrating.spellId) : null;
-
+  const chips = [
+    ...conditionIds.map((id) => {
+      const colors = CONDITION_COLORS[id] ?? CONDITION_COLOR_FALLBACK;
+      const name = getCondition(id)?.name ?? id;
+      return (
+        <span
+          key={`condition-${id}`}
+          className={styles.chip}
+          style={{ backgroundColor: colors.bg, color: colors.text, borderColor: colors.bg }}
+          data-testid={`strip-condition-${id}`}
+        >
+          {id === 'exhaustion' ? `${name} (${exhaustion})` : name}
+        </span>
+      );
+    }),
+    ...resources.map((r) => (
+      <span key={`resource-${r.id}`} className={styles.chip} data-testid={`strip-resource-${r.id}`}>
+        {r.name} {r.remaining}/{r.max}
+      </span>
+    )),
+  ];
+  const shownChips = expanded ? chips : chips.slice(0, MAX_STRIP_CHIPS);
+  const hiddenCount = chips.length - MAX_STRIP_CHIPS;
   return (
     <div className={styles.strip} role="group" aria-label="Combat summary">
-      <span className={styles.stat}>
-        <Heart size={16} aria-hidden="true" className={styles.icon} />
-        <span className={styles.value} data-testid="strip-hp">
-          {max === undefined || currentBreakdown === undefined ? (
-            '-'
-          ) : (
-            <>
-              <CalculatedValue label="Current HP" breakdown={currentBreakdown}>
-                {hp ?? 0}
+      {!omitVitals && (
+        <>
+          <span className={styles.stat}>
+            <Heart size={16} aria-hidden="true" className={styles.icon} />
+            <span className={styles.value} data-testid="strip-hp">
+              {max === undefined || currentBreakdown === undefined ? (
+                '-'
+              ) : (
+                <>
+                  <CalculatedValue label="Current HP" breakdown={currentBreakdown}>
+                    {hp ?? 0}
+                  </CalculatedValue>
+                  <span className={styles.slash} aria-hidden="true">
+                    {' / '}
+                  </span>
+                  <CalculatedValue label="Max HP" breakdown={characterHitPointMaxBreakdown(character)}>
+                    {max}
+                  </CalculatedValue>
+                </>
+              )}
+            </span>
+            {temp > 0 && <span className={styles.temp} data-testid="strip-temp">+{temp} temp</span>}
+            <span className={styles.srOnly}>Hit Points</span>
+          </span>
+          <span className={styles.stat}>
+            <Shield size={16} aria-hidden="true" className={styles.icon} />
+            <span className={styles.value} data-testid="strip-ac">
+              <CalculatedValue label="Armor Class" breakdown={ac}>
+                {ac.total}
               </CalculatedValue>
-              <span className={styles.slash} aria-hidden="true">
-                {' / '}
-              </span>
-              <CalculatedValue label="Max HP" breakdown={characterHitPointMaxBreakdown(character)}>
-                {max}
-              </CalculatedValue>
-            </>
-          )}
-        </span>
-        {temp > 0 && <span className={styles.temp} data-testid="strip-temp">+{temp} temp</span>}
-        <span className={styles.srOnly}>Hit Points</span>
-      </span>
-      <span className={styles.stat}>
-        <Shield size={16} aria-hidden="true" className={styles.icon} />
-        <span className={styles.value} data-testid="strip-ac">
-          <CalculatedValue label="Armor Class" breakdown={ac}>
-            {ac.total}
-          </CalculatedValue>
-        </span>
-        <span className={styles.srOnly}>Armor Class</span>
-      </span>
+            </span>
+            <span className={styles.srOnly}>Armor Class</span>
+          </span>
+        </>
+      )}
       <span className={styles.stat}>
         <Footprints size={16} aria-hidden="true" className={styles.icon} />
         <span className={styles.value} data-testid="strip-speed">
@@ -109,34 +141,22 @@ export function CombatStatusStrip({ character }: CombatStatusStripProps) {
           {initiative !== undefined ? ` · Init ${initiative}` : ''}
         </span>
       )}
-      {spellName && (
+      {!omitVitals && spellName && (
         <span className={styles.chip} data-testid="strip-concentration">
           <Brain size={14} aria-hidden="true" /> Concentrating: {spellName}
         </span>
       )}
-      {conditionIds.map((id) => {
-        const colors = CONDITION_COLORS[id] ?? CONDITION_COLOR_FALLBACK;
-        const name = getCondition(id)?.name ?? id;
-        return (
-          <span
-            key={id}
-            className={styles.chip}
-            style={{ backgroundColor: colors.bg, color: colors.text, borderColor: colors.bg }}
-            data-testid={`strip-condition-${id}`}
-          >
-            {id === 'exhaustion' ? `${name} (${exhaustion})` : name}
-          </span>
-        );
-      })}
-      {shownResources.map((r) => (
-        <span key={r.id} className={styles.chip} data-testid={`strip-resource-${r.id}`}>
-          {r.name} {r.remaining}/{r.max}
-        </span>
-      ))}
-      {resources.length > shownResources.length && (
-        <span className={styles.chip} data-testid="strip-resource-more">
-          +{resources.length - shownResources.length} more
-        </span>
+      {shownChips}
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          className={styles.moreBtn}
+          aria-expanded={expanded}
+          data-testid="strip-more"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? 'Show less' : `+${hiddenCount} more`}
+        </button>
       )}
     </div>
   );
