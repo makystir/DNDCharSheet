@@ -24,10 +24,10 @@ the element, so the user doesn't have to open the rulebook. This applies to:
 - Any other named rules element the user would otherwise look up (weapon properties,
   item descriptions, actions, etc.).
 
-## How to implement (mirror PWACharSheet's pattern)
+## How to implement
 
-PWACharSheet resolves content tooltips through a `logic/tooltip-content.ts` module that returns
-a structured shape and is surfaced via the shared `Tooltip`. Mirror that here:
+Content tooltips are resolved through a `logic/tooltip-content.ts` module that returns
+a structured shape and is surfaced via the shared `Tooltip`:
 
 1. A resolver module (e.g. `src/logic/tooltip-content.ts`) exposes per-type resolvers
    (`resolveSkillTooltip`, `resolveSpellTooltip`, `resolveFeatTooltip`,
@@ -36,7 +36,7 @@ a structured shape and is surfaced via the shared `Tooltip`. Mirror that here:
 2. The resolver reads from the data catalogs in `src/data/` (the authoritative, PHB-cited
    content), not from hard-coded strings in components.
 3. Components render the content through the shared `Tooltip` component, consistent with how
-   the equivalent PWACharSheet component does it (see `ui-parity.md`).
+   existing components in this app do it.
 4. Hover on desktop, tap/long-press on touch (same activation as `calculated-totals.md`).
 
 ## Content & licensing
