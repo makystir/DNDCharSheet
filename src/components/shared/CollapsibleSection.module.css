@@ -15,7 +15,7 @@
   cursor: pointer;
   color: var(--accent-gold);
   font-family: var(--font-heading);
-  font-size: 16px;
+  font-size: 1rem;
   transition: background-color 0.15s ease;
 }
 
@@ -32,7 +32,7 @@
   flex: 1;
   min-width: 0;
   text-align: left;
-  font-size: 16px;
+  font-size: 1rem;
   color: inherit;
   margin: 0;
 }

@@ -55,7 +55,7 @@
 .title {
   margin: 0;
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   font-family: var(--font-heading);
 }
@@ -181,7 +181,7 @@
   background: var(--bg-tertiary);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: 16px; /* >=16px avoids iOS zoom-on-focus */
+  font-size: 1rem; /* >=16px avoids iOS zoom-on-focus */
   text-align: center;
 }
 

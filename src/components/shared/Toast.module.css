@@ -27,7 +27,7 @@
   border-radius: var(--radius-md);
   box-shadow: 0 4px 16px var(--shadow);
   padding: 10px 20px;
-  font-size: 14px;
+  font-size: 0.875rem;
   animation: fadeIn 200ms ease-out;
   pointer-events: auto;
 }
@@ -45,7 +45,7 @@
   border: none;
   border-radius: var(--radius-sm);
   color: var(--accent-gold);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;

@@ -25,7 +25,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .enlargeTrigger {
@@ -116,7 +116,7 @@
   color: var(--accent-gold);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -133,12 +133,12 @@
 }
 
 .guidance {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-secondary);
 }
 
 .error {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--accent-red);
   text-align: center;
   min-height: 16px;
@@ -150,6 +150,6 @@
   .removeBtn {
     min-height: 44px;
     min-width: 44px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }

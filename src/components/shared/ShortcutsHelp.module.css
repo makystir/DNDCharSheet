@@ -37,7 +37,7 @@
 }
 
 .title {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
@@ -74,7 +74,7 @@
 }
 
 .groupTitle {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -111,7 +111,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono, monospace);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-primary);
   white-space: nowrap;
 }
@@ -120,7 +120,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--text-secondary);
   line-height: 1.4;
 }
@@ -133,7 +133,7 @@
   }
 
   .title {
-    font-size: 16px;
+    font-size: 1rem;
   }
 
   .keys {

@@ -141,3 +141,44 @@ h3 {
     background: #fff;
   }
 }
+
+/*
+ * Text size (player UX report O24). The root font size scales every rem-based
+ * size; the class is set on <html> by hooks/useTextSize.ts. 44px touch targets
+ * are fixed px and are not shrunk.
+ */
+:root.text-size-large {
+  font-size: 112.5%;
+}
+
+:root.text-size-larger {
+  font-size: 125%;
+}
+
+/*
+ * Higher contrast (player UX report O24). Honours the OS "increase contrast"
+ * setting by strengthening borders and secondary text using the existing theme
+ * tokens. Each value is checked for contrast in styles/__tests__/global-contrast.test.ts
+ * (secondary text >= 7:1 on the surfaces, borders >= 3:1 against --bg-secondary).
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --text-primary: #ffffff;
+    --text-secondary: #d9d2c2;
+    --border: #8f846f;
+    --border-strong: #b9ad94;
+    --accent-gold: #e6c887;
+    --accent-blue: #8fbaff;
+    --danger: #ff9a9a;
+  }
+
+  :root[data-theme='light'] {
+    --text-primary: #000000;
+    --text-secondary: #3a3226;
+    --border: #6f6450;
+    --border-strong: #4d4434;
+    --accent-gold: #54410e;
+    --accent-blue: #0d3f8a;
+    --danger: #8a2414;
+  }
+}

@@ -57,6 +57,15 @@
   flex-shrink: 0;
 }
 
+.textSizeGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.themeToggle[aria-pressed='true'] {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
 .themeToggle:hover {
   border-color: var(--accent-gold);
   color: var(--accent-gold);

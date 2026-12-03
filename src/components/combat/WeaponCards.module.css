@@ -35,7 +35,7 @@
   min-width: 0;
   flex: 1;
   font-family: var(--font-heading);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--text-primary);
   overflow-wrap: anywhere;
@@ -55,7 +55,7 @@
   min-width: 0;
 }
 .statLabel {
-  font-size: 9px;
+  font-size: 0.5625rem;
   text-transform: uppercase;
   letter-spacing: 0.3px;
   color: var(--text-secondary);
@@ -67,7 +67,7 @@
   align-items: center;
   justify-content: center;
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 900;
   color: var(--accent-gold);
 }
@@ -76,7 +76,7 @@
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -127,7 +127,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   border-radius: 10px;
   border: 1px solid var(--border);
   color: var(--text-secondary);
@@ -189,6 +189,6 @@
     grid-template-columns: 1fr;
   }
   .name {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 }

@@ -131,7 +131,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .awardInput:first-child {

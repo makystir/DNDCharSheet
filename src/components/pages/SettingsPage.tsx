@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import { Crown, Dices, Download, Printer, Settings as SettingsIcon, SlidersHorizontal, Smartphone, UserRound, type LucideIcon } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { useDiceEntryMode } from '../../hooks/useDiceEntryMode';
+import { TEXT_SIZES, useTextSize, type TextSize } from '../../hooks/useTextSize';
+
+const TEXT_SIZE_LABELS: Record<TextSize, string> = { normal: 'Normal', large: 'Large', larger: 'Larger' };
 import { useRollingHouseRules } from '../../hooks/useRollingHouseRules';
 import { ROLLING_HOUSE_RULES, ROLLING_HOUSE_RULE_IDS } from '../../logic/house-rule-rolling';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
@@ -59,6 +62,7 @@ export function SettingsPage({
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
   // App-wide dice-entry preference (localStorage), not a character house rule.
   const { mode: diceMode, setMode: setDiceMode } = useDiceEntryMode();
+  const { size: textSize, setSize: setTextSize } = useTextSize();
   // App-wide optional ability-score rolling methods (offered in the creation wizard).
   const { enabled: rollingRules, setEnabled: setRollingRule } = useRollingHouseRules();
 
@@ -282,6 +286,27 @@ export function SettingsPage({
           >
             Switch to {nextTheme === 'dark' ? 'Dark' : 'Light'}
           </button>
+        </div>
+        <div className={styles.settingRow}>
+          <span className={styles.settingLabel}>
+            <span className={styles.settingName}>Text size</span>
+            <span className={styles.settingHint}>
+              Scales all text and spacing on this device. Currently {TEXT_SIZE_LABELS[textSize]}.
+            </span>
+          </span>
+          <span role="group" aria-label="Text size" className={styles.textSizeGroup}>
+            {TEXT_SIZES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={styles.themeToggle}
+                aria-pressed={textSize === s}
+                onClick={() => setTextSize(s)}
+              >
+                {TEXT_SIZE_LABELS[s]}
+              </button>
+            ))}
+          </span>
         </div>
       </Card>
 

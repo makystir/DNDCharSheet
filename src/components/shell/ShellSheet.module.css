@@ -230,7 +230,7 @@
   width: 100%;
   padding: 8px 10px;
   font: inherit;
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--text-primary);
   background: var(--bg-primary);
   border: 1px solid var(--border);

@@ -20,7 +20,7 @@
   /* ≥44px touch target (ui-layout steering). */
   min-height: 44px;
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-family: var(--font-body);
   color: var(--text-primary);
   background: var(--bg-tertiary);
@@ -42,7 +42,7 @@
   /* ≥44px touch target (ui-layout steering). */
   min-height: 44px;
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-family: var(--font-body);
   font-weight: 500;
   color: var(--bg-primary);
@@ -63,7 +63,7 @@
 }
 
 .error {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--accent-red);
   margin: 0;
   padding: 2px 0;

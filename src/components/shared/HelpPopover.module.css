@@ -55,7 +55,7 @@
 
 .content {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   margin: 0;
 }

@@ -27,7 +27,7 @@
 
 .title {
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0;
   font-family: var(--font-heading);
@@ -36,7 +36,7 @@
 .hint {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .modes {
@@ -52,7 +52,7 @@
   min-height: 44px;
   padding: 0 10px;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
   background: var(--bg-tertiary);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -74,7 +74,7 @@
   flex-direction: column;
   gap: 4px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .input {
@@ -85,7 +85,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
-  font-size: 16px; /* >=16px avoids iOS zoom-on-focus */
+  font-size: 1rem; /* >=16px avoids iOS zoom-on-focus */
   text-align: center;
 }
 
@@ -99,7 +99,7 @@
 
 .error {
   color: var(--accent-red);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .result {
@@ -121,7 +121,7 @@
   justify-content: center;
   min-width: 56px;
   min-height: 56px;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   border: 2px solid var(--border-strong);
@@ -136,7 +136,7 @@
 
 .caption {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .totalRow {
@@ -147,7 +147,7 @@
 
 .total {
   color: var(--accent-gold);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -166,7 +166,7 @@
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .primaryBtn {
@@ -177,7 +177,7 @@
   border-radius: var(--radius-sm);
   color: #000;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 

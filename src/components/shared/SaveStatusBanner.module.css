@@ -18,7 +18,7 @@
 
 .message {
   flex: 1;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--text-primary);
 }
 
@@ -30,7 +30,7 @@
   border: none;
   border-radius: var(--radius-sm);
   color: var(--bg-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -57,7 +57,7 @@
 .saved {
   display: inline-block;
   padding: 2px 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   background: var(--bg-secondary);
   border: 1px solid var(--border);

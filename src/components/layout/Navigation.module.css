@@ -26,7 +26,7 @@
 .appTitle {
   padding: 4px 16px 12px;
   font-family: var(--font-heading);
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--accent-gold);
@@ -93,7 +93,7 @@
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
   text-align: left;
   width: calc(100% - 16px);
@@ -142,7 +142,7 @@
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
   width: 100%;
   text-align: left;
@@ -163,7 +163,7 @@
   border: none;
   background: var(--bg-tertiary);
   color: var(--accent-gold);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
   width: 100%;
   text-align: left;
@@ -203,7 +203,7 @@
 
 /* Second line: the sub-tab hint, ellipsized within the sidebar. */
 .navItemSubHint {
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 1.2;
   color: var(--text-secondary);
   letter-spacing: 0.2px;
@@ -236,7 +236,7 @@
     padding: 4px 10px;
     background: var(--bg-tertiary);
     color: var(--text-primary);
-    font-size: 12px;
+    font-size: 0.75rem;
     border-radius: var(--radius-sm, 4px);
     white-space: nowrap;
     pointer-events: none;
@@ -338,7 +338,7 @@
     flex-direction: column;
     gap: 1px;
     padding: 4px 12px;
-    font-size: 10px;
+    font-size: 0.625rem;
     min-height: 44px;
     min-width: 44px;
     justify-content: center;
@@ -381,7 +381,7 @@
   border-radius: 999px;
   background-color: var(--accent-gold);
   color: var(--bg-secondary);
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 15px;
   font-weight: 700;
   text-align: center;

@@ -491,7 +491,7 @@ Settings has two groups. **This character** holds what belongs to the open chara
 
 ### Appearance
 
-Switch between **dark** and **light** themes. Your choice is remembered on this device.
+Switch between **dark** and **light** themes. Your choice is remembered on this device. Pick a **Text size** of **Normal**, **Large** or **Larger** to scale all text and spacing; buttons keep their finger-friendly size. It is remembered on this device and applies to every character. If your device is set to increase contrast, the app also uses stronger borders and brighter or darker text automatically.
 
 ### Dice Rolling
 

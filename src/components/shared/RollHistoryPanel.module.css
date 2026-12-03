@@ -17,7 +17,7 @@
   background: var(--bg-tertiary);
   border: none;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   font-family: var(--font-heading);
   cursor: pointer;
@@ -32,7 +32,7 @@
 .chevron,
 .chevronExpanded {
   transition: transform 0.15s ease;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--text-secondary);
 }
 
@@ -51,7 +51,7 @@
 
 .emptyMessage {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 0.8125rem;
   padding: 8px 6px;
   text-align: center;
 }
@@ -63,7 +63,7 @@
   padding: 6px 8px;
   border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .rollName {
@@ -92,7 +92,7 @@
 
 .modeTag {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
@@ -103,7 +103,7 @@
 
 .outcome {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
@@ -118,7 +118,7 @@
 
 .crit {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--accent-green, #4caf50);
   text-transform: uppercase;
@@ -126,7 +126,7 @@
 
 .fumble {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--accent-red);
   text-transform: uppercase;
@@ -142,5 +142,5 @@
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 0.75rem;
 }

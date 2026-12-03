@@ -16,7 +16,7 @@
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
   transition: background 150ms, color 150ms;

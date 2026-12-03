@@ -435,7 +435,7 @@
   }
 
   .input {
-    font-size: 16px; /* prevent iOS zoom on focus */
+    font-size: 1rem; /* prevent iOS zoom on focus */
   }
 
   .optionLabel input {

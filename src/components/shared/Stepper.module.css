@@ -34,7 +34,7 @@
   padding: 2px 6px;
   box-sizing: border-box;
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--text-primary);
@@ -49,6 +49,6 @@
   }
   .input {
     min-height: 44px;
-    font-size: 16px;
+    font-size: 1rem;
   }
 }

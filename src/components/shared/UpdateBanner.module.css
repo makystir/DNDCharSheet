@@ -18,14 +18,14 @@
 }
 
 .message {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--text-primary);
   flex: 1;
   text-align: center;
 }
 
 .error {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--accent-red);
   flex: 1;
   text-align: center;
@@ -46,7 +46,7 @@
   border: none;
   border-radius: var(--radius-sm);
   color: var(--bg-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -74,7 +74,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
   white-space: nowrap;
 }

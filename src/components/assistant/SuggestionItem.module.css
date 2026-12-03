@@ -26,12 +26,12 @@
 
 .title {
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--text-primary);
 }
 
 .rationale {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--text-secondary);
 }
@@ -49,12 +49,12 @@
 }
 
 .totalLabel {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
 .totalValue {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -73,7 +73,7 @@
   color: var(--bg-secondary);
   border: 1px solid var(--accent-gold);
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -85,7 +85,7 @@
   color: var(--text-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -95,7 +95,7 @@
 }
 
 .citation {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-style: italic;
   color: var(--text-secondary);
 }
@@ -114,7 +114,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 

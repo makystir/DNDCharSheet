@@ -49,6 +49,7 @@ import { WelcomeScreen } from './components/creation/WelcomeScreen';
 import { RollDialog } from './components/shared/RollDialog';
 import { RollLogContext } from './components/shared/rollLogContext';
 import { useRollLogSink } from './hooks/useRollLogSink';
+import { useTextSize } from './hooks/useTextSize';
 import { VitalsBar } from './components/shell/VitalsBar';
 import { HpSheet } from './components/shell/HpSheet';
 import { ActionSheet } from './components/shell/ActionSheet';
@@ -152,6 +153,8 @@ function App() {
       return 'dark';
     }
   });
+  // Applies the saved text-size class to <html> (player UX report O24).
+  useTextSize();
   const { page, subTab, navigate } = useHashRoute();
 
   // Dungeon Master mode: an app-level setting on this device. While it is on,
