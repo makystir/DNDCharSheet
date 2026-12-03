@@ -14,6 +14,7 @@ import { decodeSharePayload, encodeSharePayload } from './share-codec';
 import { SHARE_HARD_LIMIT, SHARE_SOFT_LIMIT, classifyLinkLength, trimForLink } from './share-portrait';
 import { withoutPlayerNotes } from './player-notes';
 import { validateSharedPayload } from './share-validate';
+import { buildTableCard } from './table-card';
 import { formatViewHref, parseViewRoute } from './view-route';
 
 /** The link plus when its snapshot was taken (ISO 8601). */
@@ -41,6 +42,21 @@ export async function buildShareLink(
   const parsed: unknown = JSON.parse(trimmed);
   const withDate = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? { ...(parsed as Record<string, unknown>), sharedAt, ...(options.transfer ? { transfer: true } : {}) } : parsed;
   const encoded = await encodeSharePayload(JSON.stringify(withDate));
+  return { href: formatViewHref(where.origin, where.pathname, encoded), sharedAt };
+}
+
+/**
+ * Build a short card link (FEAT-010, O17): the payload holds only the table card (a few numbers and
+ * their breakdowns), not the whole character, so the link stays small. The `tableCard` key is the flag:
+ * a viewer that finds it shows the compact card. Links without it decode exactly as before.
+ */
+export async function buildTableCardLink(
+  character: Character,
+  where: { origin: string; pathname: string } = location,
+  now: () => Date = () => new Date(),
+): Promise<BuiltShareLink> {
+  const sharedAt = now().toISOString();
+  const encoded = await encodeSharePayload(JSON.stringify({ tableCard: buildTableCard(character), sharedAt }));
   return { href: formatViewHref(where.origin, where.pathname, encoded), sharedAt };
 }
 

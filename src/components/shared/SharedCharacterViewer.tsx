@@ -25,6 +25,7 @@ import { primaryClass, resolveClass } from '../../logic/classes';
 import { resolveSpecies } from '../../logic/species';
 import { formatSnapshotDate } from '../../logic/share-link';
 import { playerNotesOf, visiblePlayerNotes } from '../../logic/player-notes';
+import { parseTableCardPayload, type TableCard } from '../../logic/table-card';
 import { CalculatedValue } from './CalculatedValue';
 import styles from './SharedCharacterViewer.module.css';
 
@@ -59,6 +60,7 @@ interface SharedCharacterViewerProps {
 type LoadState =
   | { phase: 'loading' }
   | { phase: 'error'; message: string }
+  | { phase: 'card'; card: TableCard; sharedAt?: string }
   | { phase: 'sheet'; character: Character; sharedAt?: string; transfer?: boolean };
 
 /** Map a decode error code to a friendly, non-technical message. */
@@ -113,7 +115,9 @@ export function SharedCharacterViewer({ encoded, onAdopt }: SharedCharacterViewe
         setState({ phase: 'error', message: decodeErrorMessage(decoded.code) });
         return;
       }
-      const next = loadFromJson(decoded.json);
+      // A short card link (FEAT-010) carries only the table card; every other link is a whole character.
+      const asCard = parseTableCardPayload(decoded.json);
+      const next: LoadState = asCard ? { phase: 'card', ...asCard } : loadFromJson(decoded.json);
       if (cancelled) return;
       setState(next);
     })();
@@ -139,6 +143,41 @@ export function SharedCharacterViewer({ encoded, onAdopt }: SharedCharacterViewe
           <button type="button" className={styles.backButton} onClick={goBackToMyCharacters}>
             Back to my characters
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (state.phase === 'card') {
+    const cardDate = formatSnapshotDate(state.sharedAt);
+    return (
+      <div className={styles.viewer}>
+        <div className={styles.banner}>
+          Read-only table card. Nothing here is saved to your characters.
+          <div className={styles.snapshotNote} data-testid="snapshot-note">
+            {cardDate ? `Snapshot of ${cardDate}. It does not update; ask for a new link.` : 'Snapshot from when the link was made. It does not update; ask for a new link.'}
+          </div>
+          <button type="button" className={styles.backButton} onClick={goBackToMyCharacters}>
+            Back to my characters
+          </button>
+        </div>
+        <div className={styles.card} data-testid="table-card">
+          <div className={styles.characterName}>{state.card.name}</div>
+          <div className={styles.identitySub}>{state.card.subtitle}</div>
+          <div className={styles.statGrid}>
+            {state.card.fields.map((f) => (
+              <div key={f.id} className={styles.statItem}>
+                <span className={styles.statLabel}>{f.label}</span>
+                {f.breakdown ? (
+                  <CalculatedValue label={f.label} breakdown={f.breakdown}>
+                    {f.value}
+                  </CalculatedValue>
+                ) : (
+                  <span>{f.value}</span>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );

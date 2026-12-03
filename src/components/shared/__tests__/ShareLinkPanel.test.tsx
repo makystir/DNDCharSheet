@@ -42,6 +42,21 @@ describe('ShareLinkPanel (UX report P21)', () => {
     expect(screen.getByText(/Snapshot taken/)).toBeInTheDocument();
   });
 
+  it('Short card copies a card link, and Copy as text copies plain lines (FEAT-010)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ clipboard: { writeText } });
+    vi.stubGlobal('ClipboardItem', undefined);
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Short card/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy short card link' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(String(writeText.mock.calls[0][0])).toContain('#view/');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy as text' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    const lines = String(writeText.mock.calls[1][0]).split('\n');
+    expect(lines[0]).toBe('Aric');
+    expect(lines).toContain('Proficiency bonus: +2');
+  });
   it('shows the link to copy by hand when every copy route is refused', async () => {
     stubNavigator({ clipboard: { writeText: vi.fn().mockRejectedValue(domError('NotAllowedError')) } });
     vi.stubGlobal('ClipboardItem', undefined);

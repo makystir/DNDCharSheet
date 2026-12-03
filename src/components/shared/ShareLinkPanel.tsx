@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { Link as LinkIcon, Share2 } from 'lucide-react';
+import { ClipboardList, Link as LinkIcon, Share2 } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { playerNotesOf } from '../../logic/player-notes';
 import { isGzipSupported } from '../../logic/gzip';
 import { classifyLinkLength } from '../../logic/share-portrait';
 import {
   buildShareLink,
+  buildTableCardLink,
   canWebShare,
   copyText,
   formatSnapshotDate,
@@ -15,6 +16,7 @@ import {
   shareViaSheet,
   type BuiltShareLink,
 } from '../../logic/share-link';
+import { buildTableCard, tableCardText } from '../../logic/table-card';
 import styles from './ShareLinkPanel.module.css';
 
 export interface ShareLinkPanelProps {
@@ -37,20 +39,22 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
   const [link, setLink] = useState<BuiltShareLink | null>(null);
   const [showLink, setShowLink] = useState(false);
   // The link last built, and the exact character it was built for. A changed character needs a new link.
-  const built = useRef<{ for: Character; notes: boolean; link: BuiltShareLink } | null>(null);
+  const built = useRef<{ for: Character; notes: boolean; card: boolean; link: BuiltShareLink } | null>(null);
+  // Short card (FEAT-010): a small link with only the table card, instead of the whole character.
+  const [shortCard, setShortCard] = useState(false);
   // Notes travel in the link unless the player leaves them out (UX report P27).
   const noteCount = playerNotesOf(character).length;
   const [includeNotes, setIncludeNotes] = useState(true);
-  const notesInLink = noteCount > 0 && includeNotes;
+  const notesInLink = noteCount > 0 && includeNotes && !shortCard;
   const gzipOk = isGzipSupported();
   const nav = typeof navigator === 'undefined' ? undefined : navigator;
   const webShare = canWebShare(nav, shareDataFor(character.name, typeof location === 'undefined' ? 'https://example.invalid/' : location.href));
 
   const cached = (): BuiltShareLink | null =>
-    built.current && built.current.for === character && built.current.notes === includeNotes ? built.current.link : null;
+    built.current && built.current.for === character && built.current.notes === includeNotes && built.current.card === shortCard ? built.current.link : null;
   const build = async (): Promise<BuiltShareLink> => {
-    const l = await buildShareLink(character, undefined, undefined, { includeNotes });
-    built.current = { for: character, notes: includeNotes, link: l };
+    const l = shortCard ? await buildTableCardLink(character) : await buildShareLink(character, undefined, undefined, { includeNotes });
+    built.current = { for: character, notes: includeNotes, card: shortCard, link: l };
     setLink(l);
     return l;
   };
@@ -120,6 +124,12 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
     }
   };
 
+  const doCopyText = async () => {
+    setStatus({ kind: 'idle' });
+    const { outcome } = await copyText(tableCardText(buildTableCard(character)));
+    setStatus(outcome === 'copied' ? { kind: 'ok', text: 'Card copied as text.' } : { kind: 'warn', text: 'Your browser would not copy the text automatically.' });
+  };
+
   const snapshot = link ? formatSnapshotDate(link.sharedAt) : null;
 
   return (
@@ -128,13 +138,17 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
         Sends a <strong>read-only snapshot</strong> of {character.name.trim() === '' ? 'this character' : character.name} as it is now. It does not update, so make a new link after
         you level up or your HP changes. The whole character is inside the link (no account or server); the portrait is left out to keep it short.
       </p>
-      {noteCount > 0 && (
+      <label className={styles.notesToggle}>
+        <input type="checkbox" checked={shortCard} onChange={(e) => setShortCard(e.target.checked)} />
+        <span>Short card (AC, HP, passives and other table numbers only)</span>
+      </label>
+      {noteCount > 0 && !shortCard && (
         <label className={styles.notesToggle}>
           <input type="checkbox" checked={includeNotes} onChange={(e) => setIncludeNotes(e.target.checked)} />
           <span>Include my notes in the link ({noteCount})</span>
         </label>
       )}
-      {noteCount > 0 && !includeNotes && (
+      {noteCount > 0 && !includeNotes && !shortCard && (
         <p className={styles.hint}>Your notes are left out of this link. They stay on your sheet and in your exports.</p>
       )}
       <div className={styles.actions}>
@@ -146,7 +160,11 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
         )}
         <button type="button" className={styles.button} onClick={() => void doCopy()} disabled={busy || !gzipOk}>
           <LinkIcon size={16} aria-hidden="true" />
-          {busy ? 'Building link…' : 'Copy read-only link'}
+          {busy ? 'Building link…' : shortCard ? 'Copy short card link' : 'Copy read-only link'}
+        </button>
+        <button type="button" className={styles.button} onClick={() => void doCopyText()}>
+          <ClipboardList size={16} aria-hidden="true" />
+          Copy as text
         </button>
       </div>
       {!gzipOk && (

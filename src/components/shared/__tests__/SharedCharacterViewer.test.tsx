@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import type { Character } from '../../../types/character';
 import { BLANK_CHARACTER, CURRENT_VERSION } from '../../../types/character';
 import { encodeSharePayload } from '../../../logic/share-codec';
+import { buildTableCard } from '../../../logic/table-card';
 import { SharedCharacterViewer } from '../SharedCharacterViewer';
 
 /**
@@ -57,6 +58,18 @@ describe('SharedCharacterViewer — valid character', () => {
     const { container } = render(<SharedCharacterViewer encoded={encoded} />);
     await screen.findByText('Aric the Bold');
     expect(container.querySelectorAll('input, textarea, select')).toHaveLength(0);
+  });
+});
+
+describe('SharedCharacterViewer — short card link', () => {
+  it('renders the compact card with a breakdown tooltip on its numbers', async () => {
+    const encoded = await encodeSharePayload(JSON.stringify({ tableCard: buildTableCard(makeCharacter()), sharedAt: '2026-03-04T05:06:07.000Z' }));
+    render(<SharedCharacterViewer encoded={encoded} />);
+    expect(await screen.findByTestId('table-card')).toBeInTheDocument();
+    expect(screen.getByText('Aric the Bold')).toBeInTheDocument();
+    expect(screen.getByText('Passive Insight')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^AC:/ })).toBeInTheDocument();
+    expect(screen.queryByText('Ability Scores')).not.toBeInTheDocument();
   });
 });
 
