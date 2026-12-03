@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link as LinkIcon, Share2 } from 'lucide-react';
 import type { Character } from '../../types/character';
+import { playerNotesOf } from '../../logic/player-notes';
 import { isGzipSupported } from '../../logic/gzip';
 import { classifyLinkLength } from '../../logic/share-portrait';
 import {
@@ -8,6 +9,8 @@ import {
   canWebShare,
   copyText,
   formatSnapshotDate,
+  linkLimitSentence,
+  notesLinkAdvice,
   shareDataFor,
   shareViaSheet,
   type BuiltShareLink,
@@ -34,25 +37,40 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
   const [link, setLink] = useState<BuiltShareLink | null>(null);
   const [showLink, setShowLink] = useState(false);
   // The link last built, and the exact character it was built for. A changed character needs a new link.
-  const built = useRef<{ for: Character; link: BuiltShareLink } | null>(null);
+  const built = useRef<{ for: Character; notes: boolean; link: BuiltShareLink } | null>(null);
+  // Notes travel in the link unless the player leaves them out (UX report P27).
+  const noteCount = playerNotesOf(character).length;
+  const [includeNotes, setIncludeNotes] = useState(true);
+  const notesInLink = noteCount > 0 && includeNotes;
   const gzipOk = isGzipSupported();
   const nav = typeof navigator === 'undefined' ? undefined : navigator;
   const webShare = canWebShare(nav, shareDataFor(character.name, typeof location === 'undefined' ? 'https://example.invalid/' : location.href));
 
-  const cached = (): BuiltShareLink | null => (built.current && built.current.for === character ? built.current.link : null);
-
+  const cached = (): BuiltShareLink | null =>
+    built.current && built.current.for === character && built.current.notes === includeNotes ? built.current.link : null;
   const build = async (): Promise<BuiltShareLink> => {
-    const l = await buildShareLink(character);
-    built.current = { for: character, link: l };
+    const l = await buildShareLink(character, undefined, undefined, { includeNotes });
+    built.current = { for: character, notes: includeNotes, link: l };
     setLink(l);
     return l;
   };
-
-  const lengthNote = (href: string): string | null => {
+  // Says when the link is long. When the player's notes are what pushes it over, say so, with the numbers
+  // and the limits, and point to the checkbox that leaves the notes out (they are never dropped silently).
+  const lengthNote = async (href: string): Promise<string | null> => {
     const length = classifyLinkLength(href.length);
+    if (length === 'none') return null;
+    if (notesInLink) {
+      try {
+        const without = await buildShareLink(character, undefined, undefined, { includeNotes: false });
+        if (notesLinkAdvice(href.length, without.href.length) === 'notes-push-over') {
+          return `Your notes make this link ${href.length.toLocaleString('en-US')} characters long (${without.href.length.toLocaleString('en-US')} without them). ${linkLimitSentence()} Untick "Include my notes in the link" and copy again to leave them out.`;
+        }
+      } catch {
+        // Fall through to the general message.
+      }
+    }
     if (length === 'hard') return 'The link is very long and may not open reliably everywhere. Consider sharing an exported file instead.';
-    if (length === 'soft') return 'The link is on the long side. If the recipient has trouble opening it, share an exported file instead.';
-    return null;
+    return 'The link is on the long side. If the recipient has trouble opening it, share an exported file instead.';
   };
 
   const doCopy = async () => {
@@ -65,7 +83,7 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
       const { outcome, text } = await copyText(source);
       if (outcome === 'copied') {
         setShowLink(false);
-        const note = lengthNote(text);
+        const note = await lengthNote(text);
         setStatus(note ? { kind: 'warn', text: `Link copied. ${note}` } : { kind: 'ok', text: 'Read-only link copied.' });
       } else {
         setShowLink(true);
@@ -86,7 +104,7 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
       const l = cached() ?? (await build());
       const outcome = await shareViaSheet(nav, shareDataFor(character.name, l.href));
       if (outcome === 'shared') {
-        const note = lengthNote(l.href);
+        const note = await lengthNote(l.href);
         setStatus(note ? { kind: 'warn', text: note } : { kind: 'ok', text: 'Shared.' });
       } else if (outcome === 'blocked') {
         setStatus({ kind: 'ok', text: 'The link is ready. Tap Share once more to choose where to send it.' });
@@ -110,6 +128,15 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
         Sends a <strong>read-only snapshot</strong> of {character.name.trim() === '' ? 'this character' : character.name} as it is now. It does not update, so make a new link after
         you level up or your HP changes. The whole character is inside the link (no account or server); the portrait is left out to keep it short.
       </p>
+      {noteCount > 0 && (
+        <label className={styles.notesToggle}>
+          <input type="checkbox" checked={includeNotes} onChange={(e) => setIncludeNotes(e.target.checked)} />
+          <span>Include my notes in the link ({noteCount})</span>
+        </label>
+      )}
+      {noteCount > 0 && !includeNotes && (
+        <p className={styles.hint}>Your notes are left out of this link. They stay on your sheet and in your exports.</p>
+      )}
       <div className={styles.actions}>
         {webShare && (
           <button type="button" className={styles.button} onClick={() => void doShare()} disabled={busy || !gzipOk}>

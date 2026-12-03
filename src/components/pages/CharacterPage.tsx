@@ -27,6 +27,7 @@ import { OverviewInspiration } from './character/OverviewInspiration';
 import { OverviewSpellcasting } from './character/OverviewSpellcasting';
 import { OverviewNow } from './character/OverviewNow';
 import { OverviewAbilities } from './character/OverviewAbilities';
+import { PlayerNotesCard } from './character/PlayerNotesCard';
 import { OverviewTraits } from './character/OverviewTraits';
 import { SubTabBar } from '../shared/SubTabBar';
 import { useTabOrder } from '../../hooks/useTabOrder';
@@ -391,6 +392,8 @@ export function CharacterPage({
               </div>
             </div>
           </div>
+          {/* Player notes (UX report P27): collapsed until the player opens it. */}
+          <PlayerNotesCard character={character} onChange={onChange} />
         </>
       )}
 

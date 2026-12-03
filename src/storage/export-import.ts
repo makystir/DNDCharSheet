@@ -28,6 +28,8 @@ import { sanitizeCompanionsState } from '../logic/companions-sanitize';
 import { isConcentrating, sanitizeConditionDurations } from '../logic/condition-duration';
 import { sanitizeEffects } from '../logic/combat-effects';
 import { MAX_PINNED_SPELLS, MAX_PINNED_WEAPONS, sanitizePinnedIds } from '../logic/pins';
+import { sanitizePlayerNotes } from '../logic/player-notes';
+import { sanitizeAttuned } from '../logic/attunement';
 import { getPortraitStore } from './portrait-store';
 import { blobToBase64, isValidPortraitDataUrl } from './portrait-codec';
 import { collectCompanionPortraits, sanitizeCompanionPortraitMap } from './companion-portraits';
@@ -242,6 +244,11 @@ export function importFromJSON(json: string): ImportResult {
   const pinnedWeapons = sanitizePinnedIds(migrated.character.pinnedWeapons, MAX_PINNED_WEAPONS);
   if (pinnedWeapons) migrated.character.pinnedWeapons = pinnedWeapons;
   else delete migrated.character.pinnedWeapons;
+  // Player notes (UX report P27) and the per-item Attuned flag (P22) are additive-optional and untrusted.
+  const playerNotes = sanitizePlayerNotes(migrated.character.playerNotes);
+  if (playerNotes) migrated.character.playerNotes = playerNotes;
+  else delete migrated.character.playerNotes;
+  sanitizeAttuned(migrated.character.inventory);
 
   // Reset identity so the manager adopts this as a NEW character (never clobber
   // the active one). The store/manager assigns a fresh id + timestamps.

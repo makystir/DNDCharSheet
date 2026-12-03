@@ -1,0 +1,106 @@
+/* Player notes (UX report P27). Touch targets are 44px; inputs use 16px text so iOS does not zoom. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.textarea,
+.search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.textarea {
+  resize: vertical;
+}
+.search {
+  min-height: 44px;
+}
+.textarea:focus-visible,
+.search:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.primary,
+.secondary,
+.danger {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font: inherit;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.primary {
+  color: var(--bg-primary);
+  background: var(--accent-gold);
+  border: 1px solid var(--accent-gold);
+}
+.secondary {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+}
+.danger {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--accent-red);
+}
+.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.primary:focus-visible,
+.secondary:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+.hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.date {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}

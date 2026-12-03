@@ -75,7 +75,7 @@ export function LevelUndoDialog({ character, now, onConfirm, onCancel }: LevelUn
                   <li key={line}>{line}</li>
                 ))}
               </ul>
-              <p>The Advancement page flags these so you can remove the extras.</p>
+              <p>The Level Up page flags these so you can remove the extras.</p>
             </>
           )}
         </>

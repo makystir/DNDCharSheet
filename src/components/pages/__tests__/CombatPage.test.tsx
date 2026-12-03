@@ -258,7 +258,7 @@ describe('CombatPage - tracked effects', () => {
   it('adds an effect with rounds, takes rounds off and ends it', () => {
     renderStatefulPage();
     expect(screen.queryByLabelText('Effect name')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Track effect/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add Effect/ }));
     fireEvent.change(screen.getByLabelText('Effect name'), { target: { value: 'Haste' } });
     fireEvent.change(screen.getByLabelText('Effect rounds'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add effect' }));
@@ -273,7 +273,7 @@ describe('CombatPage - tracked effects', () => {
 
   it('rejects a bad round count', () => {
     renderStatefulPage();
-    fireEvent.click(screen.getByRole('button', { name: /Track effect/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add Effect/ }));
     fireEvent.change(screen.getByLabelText('Effect name'), { target: { value: 'Haste' } });
     fireEvent.change(screen.getByLabelText('Effect rounds'), { target: { value: '0' } });
     expect(screen.getByRole('button', { name: 'Add effect' })).toBeDisabled();

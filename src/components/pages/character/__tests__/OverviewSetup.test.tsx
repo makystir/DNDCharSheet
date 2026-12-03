@@ -99,6 +99,6 @@ describe('OverviewSetup Fighting Style', () => {
     render(<OverviewSetup character={fighter} />);
     const row = screen.getByTestId('overview-setup-fighting-style-fighter');
     expect(row).toHaveTextContent('Fighter Fighting Style');
-    expect(within(row).getByRole('link', { name: 'Choose on Advancement' })).toHaveAttribute('href', '#advancement');
+    expect(within(row).getByRole('link', { name: 'Choose on Level Up' })).toHaveAttribute('href', '#advancement');
   });
 });

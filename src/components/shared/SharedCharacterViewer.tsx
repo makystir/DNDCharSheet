@@ -24,6 +24,7 @@ import {
 import { primaryClass, resolveClass } from '../../logic/classes';
 import { resolveSpecies } from '../../logic/species';
 import { formatSnapshotDate } from '../../logic/share-link';
+import { playerNotesOf, visiblePlayerNotes } from '../../logic/player-notes';
 import { CalculatedValue } from './CalculatedValue';
 import styles from './SharedCharacterViewer.module.css';
 
@@ -298,6 +299,23 @@ export function SharedCharacterViewer({ encoded }: SharedCharacterViewerProps) {
           </tbody>
         </table>
       </div>
+
+      {/* Player notes, when the player sent them (UX report P27). Collapsed until opened. */}
+      {playerNotesOf(character).length > 0 && (
+        <details className={styles.card} data-testid="viewer-notes">
+          <summary className={styles.cardTitle}>Player notes ({playerNotesOf(character).length})</summary>
+          <ul className={styles.noteList}>
+            {visiblePlayerNotes(playerNotesOf(character), '').map((n) => (
+              <li key={n.id} className={styles.noteItem}>
+                <span className={styles.noteDate}>
+                  {n.at ? new Date(n.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Date not recorded'}
+                </span>
+                <span className={styles.noteText}>{n.text}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

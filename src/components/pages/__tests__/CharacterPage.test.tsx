@@ -216,7 +216,7 @@ describe('CharacterPage', () => {
       renderPage({ level: 3 });
       expect(screen.getByTestId('vital-level')).toHaveTextContent('3');
       expect(screen.getByRole('button', { name: /Proficiency Bonus/ })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Level up on Advancement' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Change level on Level Up' })).toBeInTheDocument();
     });
 
     it('puts Personal Details (with portrait) above the vitals strip', () => {

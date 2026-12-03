@@ -165,7 +165,7 @@ export function OverviewTraits({ character }: OverviewTraitsProps) {
                 })}
               </ul>
             )}
-            <OverviewLinkAnchor href="#advancement" text="Manage feats on Advancement" />
+            <OverviewLinkAnchor href="#advancement" text="Manage feats on Level Up" />
           </section>
 
           <section className={styles.group} aria-label="Class features">

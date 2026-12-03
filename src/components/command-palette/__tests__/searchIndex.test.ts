@@ -24,7 +24,7 @@ describe('buildSearchIndex — page entries', () => {
         'Go to Character',
         'Go to Combat',
         'Go to Inventory',
-        'Go to Advancement',
+        'Go to Level Up',
         'Go to Companions',
         'Go to Settings',
       ]),

@@ -21,7 +21,7 @@ function actionLabel(action: SuggestionAction): string {
   // navigate
   switch (action.page) {
     case 'advancement':
-      return 'Open Advancement';
+      return 'Open Level Up';
     case 'inventory':
       return 'Open Inventory';
     case 'combat':

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Scale, Shield as ShieldIcon, Sword, Package } from 'lucide-react';
+import { Scale, Shield as ShieldIcon, Sword, Package, Pencil, X } from 'lucide-react';
 import type { Character, InventoryItem } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { isUsableItem } from '../../logic/usable-items';
@@ -36,7 +36,11 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { ConsumablesPanel } from '../shared/ConsumablesPanel';
 import { CoinWeightValue } from '../shared/CoinWeightValue';
+import { HouseRuleIndicator } from '../combat/HouseRuleIndicator';
+import { Stepper } from '../shared/Stepper';
 import { LootCard } from './LootCard';
+import { AttunementCard } from './AttunementCard';
+import { attuneBlockMessage, attuneBlockedReason, attunementLimitBreakdown, setItemAttuned } from '../../logic/attunement';
 import styles from './InventoryPage.module.css';
 export interface InventoryPageProps {
   character: Character;
@@ -91,6 +95,8 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
   // The id of the custom (catalog-less) item currently open for editing, so its
   // name/weight/notes can be set (finding #2). Null = no item open.
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  // Why the last attunement attempt was refused (UX report P22), or null.
+  const [attuneMessage, setAttuneMessage] = useState<string | null>(null);
 
   const inventory = character.inventory ?? [];
   const equipped = character.equipped ?? {};
@@ -181,6 +187,17 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
       equipped: { ...equipped, shieldItemId: equipped.shieldItemId === id ? undefined : id },
     });
 
+  // -- Attunement (UX report P22): count and remind; the book's two refusals (limit, same item twice) are explained, never silent.
+  const toggleAttuned = (item: InventoryItem, on: boolean) => {
+    const next = setItemAttuned(character, item.id, on, itemName);
+    if (next) {
+      setAttuneMessage(null);
+      onChange(next);
+      return;
+    }
+    const block = attuneBlockedReason(character, item, itemName);
+    if (block) setAttuneMessage(attuneBlockMessage(block, attunementLimitBreakdown(character).total, itemName(item)));
+  };
   // -- Use an item (UX report P17): takes one from the stack; the item's effect is read in its text and applied by hand.
   // The last one leaves the list with the same Undo toast as Remove; a larger stack goes down by one (the shell's Undo toast covers it).
   const consumeItem = (item: InventoryItem) => {
@@ -326,6 +343,8 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
         </div>
       </div>
 
+      <HouseRuleIndicator houseRules={character.houseRules} only={['variantEncumbrance']} />
+      <AttunementCard character={character} nameOf={itemName} onToggle={toggleAttuned} message={attuneMessage} />
       {/* Loot (UX report P16, P10): coins, recent changes and the one "Redeem code" entry sit at the top, where loot is found. */}
       <LootCard
         character={character}
@@ -413,7 +432,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                         onClick={() => setEditingItemId(item.id)}
                         aria-label={`Edit ${itemName(item)}`}
                       >
-                        ✎
+                        <Pencil size={16} aria-hidden="true" />
                       </button>
                     )}
                     <button
@@ -422,7 +441,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                       onClick={() => removeItem(item.id)}
                       aria-label={`Remove ${itemName(item)}`}
                     >
-                      ✕
+                      <X size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -497,9 +516,9 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                       type="checkbox"
                       checked={isEquipped}
                       onChange={toggle}
-                      aria-label={`Wear ${itemName(item)}`}
+                      aria-label={`Equip ${itemName(item)}`}
                     />
-                    <span>Worn</span>
+                    <span>Equipped</span>
                   </label>
                   {isCustom(item) && (
                     <button
@@ -508,7 +527,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                       onClick={() => setEditingItemId(item.id)}
                       aria-label={`Edit ${itemName(item)}`}
                     >
-                      ✎
+                      <Pencil size={16} aria-hidden="true" />
                     </button>
                   )}
                   <button
@@ -517,7 +536,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                     onClick={() => removeItem(item.id)}
                     aria-label={`Remove ${itemName(item)}`}
                   >
-                    ✕
+                    <X size={16} aria-hidden="true" />
                   </button>
                   {isCustom(item) && isEquipped && (
                     <p className={styles.armorNote} data-testid="custom-armor-note">
@@ -586,13 +605,13 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                         Use
                       </button>
                     )}
-                    <input
-                      type="number"
-                      className={styles.qtyInput}
-                      min={1}
+                    <Stepper
                       value={item.quantity}
-                      onChange={(e) => setQuantity(item.id, Number(e.target.value) || 1)}
-                      aria-label={`Quantity of ${itemName(item)}`}
+                      min={1}
+                      onChange={(n) => setQuantity(item.id, n)}
+                      label={`Quantity of ${itemName(item)}`}
+                      decreaseLabel={`Decrease quantity of ${itemName(item)}`}
+                      increaseLabel={`Increase quantity of ${itemName(item)}`}
                     />
                     {isCustom(item) && (
                       <button
@@ -601,7 +620,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                         onClick={() => setEditingItemId(item.id)}
                         aria-label={`Edit ${itemName(item)}`}
                       >
-                        ✎
+                        <Pencil size={16} aria-hidden="true" />
                       </button>
                     )}
                     <button
@@ -610,7 +629,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                       onClick={() => removeItem(item.id)}
                       aria-label={`Remove ${itemName(item)}`}
                     >
-                      ✕
+                      <X size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>

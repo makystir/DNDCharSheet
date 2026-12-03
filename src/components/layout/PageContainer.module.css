@@ -35,8 +35,8 @@
   position: fixed;
   bottom: 80px;
   right: 16px;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -61,8 +61,10 @@
     overflow-y: visible;
   }
 
+  /* Phone chrome (UX report decision 8): only the bottom navigation and the vitals bar stay on screen. The
+     scroll-to-top button is hidden here; it stays on wider screens, at the 44px touch size. */
   .scrollBtn {
-    bottom: calc(var(--nav-height-mobile, 60px) + 8px + env(safe-area-inset-bottom));
+    display: none;
   }
 
   .offlineWrapper {

@@ -105,3 +105,21 @@ describe('SharedCharacterViewer: snapshot date (UX report P21)', () => {
     expect(await screen.findByTestId('snapshot-note')).toHaveTextContent('did not record the date');
   });
 });
+describe('SharedCharacterViewer player notes (UX report P27)', () => {
+  it('shows a collapsed Player notes section when the link carries notes', async () => {
+    const encoded = await encode(makeCharacter({ playerNotes: [{ id: 'n', text: 'Hilda runs the inn', at: 5 }] }));
+    render(<SharedCharacterViewer encoded={encoded} />);
+    const section = await screen.findByTestId('viewer-notes');
+    expect(section.tagName).toBe('DETAILS');
+    expect(section).not.toHaveAttribute('open');
+    expect(section).toHaveTextContent('Player notes (1)');
+    expect(section).toHaveTextContent('Hilda runs the inn');
+  });
+
+  it('shows no notes section for an older link without notes', async () => {
+    const encoded = await encode(makeCharacter());
+    render(<SharedCharacterViewer encoded={encoded} />);
+    await screen.findByText('Aric the Bold');
+    expect(screen.queryByTestId('viewer-notes')).toBeNull();
+  });
+});

@@ -606,12 +606,24 @@ export interface InventoryItem {
   attackBonus?: number;
   /** Magic or other flat bonus to this weapon's damage rolls (Stage A5d). Absent = 0. */
   damageBonus?: number;
-  // Reserved for the future magic-items stage: whether the item is attuned.
-  // PHB 2024 attunement mechanics (slot limits, attunement requirements) are
-  // OUT OF SCOPE for this arc and are NOT implemented here (rules-compliance
-  // rule 1: no invented mechanic). The field is reserved only, so the persisted
-  // shape need not change when the magic-items stage lands.
-  // attuned?: boolean;
+  /**
+   * Whether the character is attuned to this item (UX report P22). PHB 2024 "Magic Items: Attunement"
+   * (p.217; Docs/PlayersHandbook.md L10565-10579): at most three items at a time (four for a Thief with
+   * Use Magic Device). Only `true` is stored; absent = not attuned. Additive-optional; no `_v` bump. The
+   * count and the limit reminder live in logic/attunement.ts.
+   */
+  attuned?: boolean;
+}
+
+/**
+ * One player note (UX report P27): free text with the time it was written. Bounded by
+ * MAX_PLAYER_NOTES and MAX_PLAYER_NOTE_CHARS in logic/player-notes.ts. Presentation only; no rule involved.
+ */
+export interface PlayerNote {
+  id: string;
+  text: string;
+  /** Epoch milliseconds when the note was written (from an injected clock). */
+  at: number;
 }
 
 /**
@@ -1106,6 +1118,12 @@ export interface Character {
   pinnedSpells?: string[];
   /** InventoryItem ids of equipped weapons pinned to the top of the Combat Attacks list. Additive-optional (see `pinnedSpells`). */
   pinnedWeapons?: string[];
+  /**
+   * The player's own notes (UX report P27), newest last. Travels in exports, backups and (unless the
+   * player leaves it out) share links. Additive-optional; absent = no notes; no `_v` bump. Sanitized on
+   * import (logic/player-notes.ts).
+   */
+  playerNotes?: PlayerNote[];
   /**
    * When the character last finished a Long Rest, epoch milliseconds from an
    * injected clock (Stage A5b, decision D5). Used only for the advisory

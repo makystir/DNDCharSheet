@@ -277,7 +277,7 @@ describe('Conditional, level-gated Spells tab', () => {
    * tab; callers navigate on from there.
    */
   async function setLevelOnAdvancement(level: number) {
-    fireEvent.click(navButton('Advancement'));
+    fireEvent.click(navButton('Level Up'));
     const current = () => Number(screen.getByTestId('adv-level').textContent);
     await screen.findByTestId('adv-level', undefined, { timeout: 10000 });
     for (let step = 0; step < 20 && current() < level; step++) {

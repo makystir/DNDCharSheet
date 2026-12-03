@@ -127,7 +127,7 @@ export function OverviewVitals({ character, onChange }: OverviewVitalsProps) {
         <Tile
           label="Level"
           testId="vital-level"
-          manage={{ href: '#advancement', text: 'Level up on Advancement' }}
+          manage={{ href: '#advancement', text: 'Change level on Level Up' }}
         >
           {character.level}
         </Tile>
@@ -154,7 +154,7 @@ export function OverviewVitals({ character, onChange }: OverviewVitalsProps) {
               )}
               {isBloodied(character) && <span className={styles.bloodied}>Bloodied</span>}
               <span className={styles.sub}>
-                Max set on <a className={styles.manage} href="#advancement">Advancement</a>
+                Max set on <a className={styles.manage} href="#advancement">Level Up</a>
               </span>
             </>
           }

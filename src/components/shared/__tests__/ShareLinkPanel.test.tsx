@@ -88,3 +88,59 @@ describe('ShareLinkPanel (UX report P21)', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 });
+describe('ShareLinkPanel and player notes (UX report P27)', () => {
+  // Deterministic text that gzip cannot shrink, so a few notes make a long link.
+  function noise(length: number, seed: number): string {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let s = seed;
+    let out = '';
+    for (let i = 0; i < length; i++) {
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      out += chars[s % chars.length];
+    }
+    return out;
+  }
+  const smallNotes = { ...character, playerNotes: [{ id: 'n', text: 'Hilda runs the inn', at: 5 }] };
+  const bigNotes = { ...character, playerNotes: Array.from({ length: 6 }, (_, i) => ({ id: `n${i}`, text: noise(2000, i + 1), at: i })) };
+
+  it('offers the notes choice only when there are notes', () => {
+    stubNavigator({ clipboard: { writeText: vi.fn() } });
+    const { unmount } = render(<ShareLinkPanel character={character} />);
+    expect(screen.queryByLabelText(/Include my notes/)).toBeNull();
+    unmount();
+    render(<ShareLinkPanel character={smallNotes} />);
+    expect(screen.getByLabelText('Include my notes in the link (1)')).toBeChecked();
+  });
+
+  it('says so when notes are left out, and the copied link then has no notes', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ clipboard: { writeText } });
+    vi.stubGlobal('ClipboardItem', undefined);
+    render(<ShareLinkPanel character={smallNotes} />);
+    fireEvent.click(screen.getByLabelText(/Include my notes/));
+    expect(screen.getByText(/notes are left out of this link/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const without = String(writeText.mock.calls[0][0]);
+    fireEvent.click(screen.getByLabelText(/Include my notes/));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(String(writeText.mock.calls[1][0]).length).toBeGreaterThan(without.length);
+  });
+
+  it('tells the player when their notes push the link over the limit, with the numbers, and does not drop them', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ clipboard: { writeText } });
+    vi.stubGlobal('ClipboardItem', undefined);
+    render(<ShareLinkPanel character={bigNotes} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
+    const alert = await screen.findByRole('alert', undefined, { timeout: 10000 });
+    expect(alert).toHaveTextContent(/Your notes make this link [\d,]+ characters long/);
+    expect(alert).toHaveTextContent('8,000');
+    expect(alert).toHaveTextContent('16,000');
+    expect(alert).toHaveTextContent('Include my notes in the link');
+    // The link was copied with the notes in it: nothing was dropped silently.
+    expect(String(writeText.mock.calls[0][0]).length).toBeGreaterThanOrEqual(8000);
+    expect(screen.getByLabelText(/Include my notes/)).toBeChecked();
+  });
+});

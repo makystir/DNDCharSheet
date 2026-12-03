@@ -125,7 +125,7 @@ describe('HP card', () => {
   it('grants Temp HP straight away when there are none', () => {
     renderPage();
     type('Temporary Hit Points amount', '5');
-    click('Grant Temp HP');
+    click('Add Temp HP');
     expect(latest.tempHp).toBe(5);
     expect(screen.queryByRole('group', { name: 'Keep or replace Temporary Hit Points' })).toBeNull();
   });
@@ -133,14 +133,14 @@ describe('HP card', () => {
   it('asks keep-or-replace when new Temp HP differ, and never stacks', () => {
     renderPage({ tempHp: 5 });
     type('Temporary Hit Points amount', '3');
-    click('Grant Temp HP');
+    click('Add Temp HP');
     expect(latest.tempHp).toBe(5); // nothing applied yet
     const prompt = screen.getByRole('group', { name: 'Keep or replace Temporary Hit Points' });
     fireEvent.click(within(prompt).getByRole('button', { name: 'Replace with 3' }));
     expect(latest.tempHp).toBe(3);
 
     type('Temporary Hit Points amount', '8');
-    click('Grant Temp HP');
+    click('Add Temp HP');
     fireEvent.click(screen.getByRole('button', { name: 'Keep 3' }));
     expect(latest.tempHp).toBe(3); // kept, not 11
     expect(screen.queryByRole('group', { name: 'Keep or replace Temporary Hit Points' })).toBeNull();
@@ -149,7 +149,7 @@ describe('HP card', () => {
   it('Temp HP do not wake a character at 0 HP', () => {
     renderPage({ currentHp: 0 });
     type('Temporary Hit Points amount', '6');
-    click('Grant Temp HP');
+    click('Add Temp HP');
     expect(latest.tempHp).toBe(6);
     expect(latest.currentHp).toBe(0);
     expect(screen.getByTestId('derived-unconscious')).toBeInTheDocument();
@@ -514,12 +514,12 @@ describe('Focus after Apply, Heal and Grant', () => {
   it('returns focus to the Temp HP input after Grant, and after the keep-or-replace choice', () => {
     renderPage();
     type('Temporary Hit Points amount', '5');
-    click('Grant Temp HP');
+    click('Add Temp HP');
     expect(screen.getByLabelText('Temporary Hit Points amount')).toHaveFocus();
     expect(screen.getByTestId('hp-status')).toHaveTextContent(/Temporary Hit Points are now 5/);
 
     type('Temporary Hit Points amount', '3');
-    click('Grant Temp HP');
+    click('Add Temp HP');
     click('Replace with 3');
     expect(screen.getByLabelText('Temporary Hit Points amount')).toHaveFocus();
   });

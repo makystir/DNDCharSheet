@@ -138,3 +138,25 @@
   font-size: 0.85rem;
   color: var(--text-primary);
 }
+/* Player notes in the read-only view (UX report P27). */
+.noteList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.noteItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.noteDate {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.noteText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

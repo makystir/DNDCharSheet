@@ -201,7 +201,7 @@ export function HitPointsCard({ character, onChange, onNotify }: HitPointsCardPr
       <div className={styles.controls}>
         <div className={styles.controlGroup}>
           <label className={styles.controlLabel} htmlFor="hp-heal-amount">
-            Restore HP
+            Amount to heal
           </label>
           <input
             id="hp-heal-amount"
@@ -252,7 +252,7 @@ export function HitPointsCard({ character, onChange, onNotify }: HitPointsCardPr
             disabled={controlsDisabled || tempAmount === undefined || (tempAmount <= 0 && temp === 0)}
             onClick={handleGrantTemp}
           >
-            Grant Temp HP
+            Add Temp HP
           </button>
         </div>
       </div>

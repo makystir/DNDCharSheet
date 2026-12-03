@@ -31,6 +31,8 @@ export interface NavItem {
    * change the routing key (`#<id>`).
    */
   subTabHint?: string;
+  /** Extra words the command palette matches, for players who search by what they want to do (UX report P32). */
+  searchAliases?: string;
   /**
    * Optional visibility predicate over the active character. When present and
    * it returns false, the tab is NOT rendered, its route is guarded, and its
@@ -97,7 +99,9 @@ export const NAV_ITEMS: NavItem[] = [
   // churn. Do NOT "fix" the mismatch by renumbering.
   {
     id: 'advancement',
-    label: 'Advancement',
+    label: 'Level Up',
+    // The route and id stay 'advancement' (links and saved state keep working); the label says what players do there.
+    searchAliases: 'advancement level up leveling xp experience hit points max feats ability score improvement',
     icon: TrendingUp,
     shortcut: '6',
     subTabHint: 'Level · Hit Points · Next level · Log',

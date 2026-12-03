@@ -108,7 +108,7 @@ function buildPageEntries(character: Character | undefined): SearchableEntity[] 
     id: `page-${item.id}`,
     name: `Go to ${item.label}`,
     type: 'page' as const,
-    searchText: `go to ${item.label} ${safe(item.subTabHint)}`.toLowerCase(),
+    searchText: `go to ${item.label} ${safe(item.subTabHint)} ${safe(item.searchAliases)}`.toLowerCase(),
     displayData: {
       type: 'page',
       page: item.id,

@@ -11,7 +11,8 @@
 import type { Character } from '../types/character';
 import { exportCharacter } from '../storage/export-import';
 import { encodeSharePayload } from './share-codec';
-import { trimForLink } from './share-portrait';
+import { SHARE_HARD_LIMIT, SHARE_SOFT_LIMIT, classifyLinkLength, trimForLink } from './share-portrait';
+import { withoutPlayerNotes } from './player-notes';
 import { formatViewHref } from './view-route';
 
 /** The link plus when its snapshot was taken (ISO 8601). */
@@ -29,8 +30,11 @@ export async function buildShareLink(
   character: Character,
   where: { origin: string; pathname: string } = location,
   now: () => Date = () => new Date(),
+  options: { includeNotes?: boolean } = {},
 ): Promise<BuiltShareLink> {
-  const envelope = await exportCharacter(character, character.id);
+  // Notes are included unless the player chose to leave them out (UX report P27); never dropped silently.
+  const source = options.includeNotes === false ? withoutPlayerNotes(character) : character;
+  const envelope = await exportCharacter(source, character.id);
   const trimmed = trimForLink(envelope);
   const sharedAt = now().toISOString();
   const parsed: unknown = JSON.parse(trimmed);
@@ -39,6 +43,24 @@ export async function buildShareLink(
   return { href: formatViewHref(where.origin, where.pathname, encoded), sharedAt };
 }
 
+/**
+ * What to tell the player about their notes and the link size (UX report P27). `withNotes` and
+ * `withoutNotes` are the lengths of the same link built each way. The limits are the app's own link
+ * thresholds: SHARE_SOFT_LIMIT (8,000 characters, "on the long side") and SHARE_HARD_LIMIT (16,000,
+ * "may not open reliably").
+ *  - `fine`: the link with notes is under the soft limit.
+ *  - `notes-push-over`: it is over a limit with notes, and would be under the soft limit without them.
+ *  - `long-anyway`: it is over a limit even without notes; leaving notes out would not be enough.
+ */
+export type NotesLinkAdvice = 'fine' | 'notes-push-over' | 'long-anyway';
+export function notesLinkAdvice(withNotes: number, withoutNotes: number): NotesLinkAdvice {
+  if (classifyLinkLength(withNotes) === 'none') return 'fine';
+  return classifyLinkLength(withoutNotes) === 'none' ? 'notes-push-over' : 'long-anyway';
+}
+/** The sentence that states the limits, so the player sees the numbers and not only "too long". */
+export function linkLimitSentence(): string {
+  return `Links over ${SHARE_SOFT_LIMIT.toLocaleString('en-US')} characters are on the long side, and links over ${SHARE_HARD_LIMIT.toLocaleString('en-US')} may not open reliably.`;
+}
 /** The parts of `navigator` this module reads, so tests can pass a stand-in. */
 export interface ShareNavigator {
   share?: (data: ShareData) => Promise<void>;

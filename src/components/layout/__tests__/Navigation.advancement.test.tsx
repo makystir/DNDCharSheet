@@ -46,14 +46,14 @@ async function renderApp() {
 describe('Advancement tab routing', () => {
   it('shows the Advancement nav item unconditionally (even class-less)', async () => {
     await renderApp();
-    expect(screen.getByRole('button', { name: 'Advancement' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Level Up' })).toBeInTheDocument();
   });
 
   it('routes to Advancement on click, moving aria-current and the hash', async () => {
     await renderApp();
-    fireEvent.click(screen.getByRole('button', { name: 'Advancement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Level Up' }));
     await screen.findByRole('heading', { name: /Level & Experience/ }, { timeout: 10000 });
-    expect(screen.getByRole('button', { name: 'Advancement' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Level Up' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -64,7 +64,7 @@ describe('Advancement tab routing', () => {
     await renderApp();
     fireEvent.keyDown(document.body, { key: '6' });
     await screen.findByRole('heading', { name: /Level & Experience/ }, { timeout: 10000 });
-    expect(screen.getByRole('button', { name: 'Advancement' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Level Up' })).toHaveAttribute(
       'aria-current',
       'page',
     );

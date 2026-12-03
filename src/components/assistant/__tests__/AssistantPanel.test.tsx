@@ -84,7 +84,7 @@ describe('AssistantPanel', () => {
     expect(screen.getByText('You can level up')).toBeInTheDocument();
     expect(screen.getByText('You are over your carrying capacity')).toBeInTheDocument();
     // Group headings.
-    expect(screen.getByText('Advancement')).toBeInTheDocument();
+    expect(screen.getByText('Level Up')).toBeInTheDocument();
     expect(screen.getByText('Encumbrance')).toBeInTheDocument();
   });
 
@@ -95,7 +95,7 @@ describe('AssistantPanel', () => {
 
   it('a one-tap primary action invokes onAction with the serializable descriptor', () => {
     const { onAction } = renderPanel({ suggestions: SUGGESTIONS });
-    fireEvent.click(screen.getByRole('button', { name: 'Open Advancement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Level Up' }));
     expect(onAction).toHaveBeenCalledWith({ kind: 'navigate', page: 'advancement' });
   });
 

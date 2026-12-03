@@ -88,7 +88,7 @@ export function OverviewSetup({ character }: OverviewSetupProps) {
             <span className={styles.count}>
               {choice.chosen} of {choice.owed}
             </span>
-            <OverviewLinkAnchor href="#advancement" text="Choose on Advancement" />
+            <OverviewLinkAnchor href="#advancement" text="Choose on Level Up" />
           </li>
         ))}
         {featurePicks.map((item) => (
@@ -104,7 +104,7 @@ export function OverviewSetup({ character }: OverviewSetupProps) {
             <span className={styles.count}>
               {item.have} of {item.need}
             </span>
-            <OverviewLinkAnchor href="#advancement" text="Choose on Advancement" />
+            <OverviewLinkAnchor href="#advancement" text="Choose on Level Up" />
           </li>
         ))}
         {openStyles.map((slot) => (
@@ -113,7 +113,7 @@ export function OverviewSetup({ character }: OverviewSetupProps) {
               {slot.className} Fighting Style{slot.subclassFeature ? ` (${slot.subclassFeature})` : ''}
             </span>
             <span className={styles.count}>0 of 1</span>
-            <OverviewLinkAnchor href="#advancement" text="Choose on Advancement" />
+            <OverviewLinkAnchor href="#advancement" text="Choose on Level Up" />
           </li>
         ))}
         {primalMissing && (

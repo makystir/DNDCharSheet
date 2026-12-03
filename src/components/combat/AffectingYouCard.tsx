@@ -47,7 +47,7 @@ export function AffectingYouCard({ character, onChange }: AffectingYouCardProps)
         action={
           <div className={styles.headerActions}>
             <AddButton label="Add Condition" onClick={() => setPickerOpen(true)} />
-            <AddButton label="Track effect" onClick={() => setEffectFormOpen(true)} />
+            <AddButton label="Add Effect" onClick={() => setEffectFormOpen(true)} />
           </div>
         }
       />

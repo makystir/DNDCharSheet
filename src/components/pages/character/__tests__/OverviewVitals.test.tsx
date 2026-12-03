@@ -135,7 +135,7 @@ describe('OverviewVitals tiles', () => {
     expect(hp).toHaveTextContent('Temp HP');
     expect(hp).toHaveTextContent('Bloodied');
     expect(screen.getAllByRole('link', { name: 'manage on Combat' }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: 'Level up on Advancement' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Change level on Level Up' })).toBeInTheDocument();
   });
 
   it('shows Hit Dice remaining per die type for a multiclass character', () => {

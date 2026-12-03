@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import type { Character, InventoryItem } from '../../types/character';
 import { incrementDose, decrementDose } from '../../logic/consumables';
 import { newCharacterId } from '../../storage/character-store';
@@ -129,7 +130,7 @@ export function ConsumablesPanel({ character, onChange }: ConsumablesPanelProps)
                       onClick={() => handleDelete(item.id)}
                       aria-label={`Remove ${label}`}
                     >
-                      ✕
+                      <X size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>

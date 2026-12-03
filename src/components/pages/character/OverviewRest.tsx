@@ -1,4 +1,4 @@
-import { BedDouble } from 'lucide-react';
+import { BedDouble, Minus, Plus } from 'lucide-react';
 import type { Character } from '../../../types/character';
 import { resolveClass, hitDiceTotal } from '../../../logic/classes';
 import { CalculatedValue } from '../../shared/CalculatedValue';
@@ -51,7 +51,7 @@ export function OverviewRest({ character, onChange, onNotify }: OverviewRestProp
           disabled={left <= 0}
           onClick={() => setSpent(spent + 1)}
         >
-          -
+          <Minus size={16} aria-hidden="true" />
         </button>
         <span className={styles.statValue} data-testid="hit-dice-left">
           <CalculatedValue label="Hit Dice left" breakdown={leftBreakdown}>
@@ -69,7 +69,7 @@ export function OverviewRest({ character, onChange, onNotify }: OverviewRestProp
           disabled={spent <= 0}
           onClick={() => setSpent(spent - 1)}
         >
-          +
+          <Plus size={16} aria-hidden="true" />
         </button>
         <span className={styles.note}>left. A Short Rest rolls them to heal.</span>
       </div>

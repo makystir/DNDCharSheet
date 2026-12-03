@@ -16,6 +16,7 @@ import { getHelpContent } from '../../logic/help-content';
 import { useCommandPaletteContext } from '../command-palette/commandPaletteContextValue';
 import { useAssistantContext } from '../assistant/assistantContextValue';
 import { AssistantTrigger } from '../assistant/AssistantTrigger';
+import { isTap } from '../../logic/tap';
 import { visibleNavItems } from './navItems';
 import type { PageSection } from './navItems';
 import type { Character } from '../../types/character';
@@ -82,6 +83,25 @@ function getInitialCollapsed(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Remember where a touch began, on the element itself (no shared state to read during render). */
+function handleNavTouchStart(e: React.TouchEvent<HTMLButtonElement>) {
+  const t = e.touches[0];
+  if (!t) return;
+  e.currentTarget.dataset.touchX = String(t.clientX);
+  e.currentTarget.dataset.touchY = String(t.clientY);
+}
+/** True when the touch that just ended barely moved (a tap), or its start was not seen. Clears the start. */
+function touchWasTap(e: React.TouchEvent<HTMLButtonElement>): boolean {
+  const el = e.currentTarget;
+  const x = el.dataset.touchX;
+  const y = el.dataset.touchY;
+  delete el.dataset.touchX;
+  delete el.dataset.touchY;
+  const t = e.changedTouches[0];
+  if (x === undefined || y === undefined || !t) return true;
+  return isTap({ x: Number(x), y: Number(y) }, { x: t.clientX, y: t.clientY });
 }
 
 /**
@@ -167,8 +187,11 @@ export function Navigation({
   // Prevent synthesized clicks from carrying over to the new page after
   // touch-based navigation: calling preventDefault() on touchend stops the
   // browser synthesizing a click that would land on the new page's content.
+  // A touch that moved (a swipe along the scrolling bar) is not a tap: it neither navigates nor has its
+  // default prevented, so the bar keeps scrolling (UX report P34).
   const handleNavTouchEnd = useCallback(
     (e: React.TouchEvent<HTMLButtonElement>, page: PageSection) => {
+      if (!touchWasTap(e)) return;
       e.preventDefault();
       onPageChange(page);
     },
@@ -201,6 +224,7 @@ export function Navigation({
             type="button"
             className={isActive ? styles.navItemActive : styles.navItem}
             onClick={() => onPageChange(item.id)}
+            onTouchStart={handleNavTouchStart}
             onTouchEnd={(e) => handleNavTouchEnd(e, item.id)}
             aria-current={isActive ? 'page' : undefined}
             aria-label={badgeLabel(item.label, badgeCounts[item.id])}
@@ -239,7 +263,9 @@ export function Navigation({
         type="button"
         className={styles.navItem}
         onClick={() => openPalette()}
+        onTouchStart={handleNavTouchStart}
         onTouchEnd={(e) => {
+          if (!touchWasTap(e)) return;
           e.preventDefault();
           openPalette();
         }}
@@ -274,6 +300,7 @@ export function Navigation({
           type="button"
           className={`${isActive ? styles.navItemActive : styles.navItem} ${collapsed ? styles.navItemCollapsed : ''}`}
           onClick={() => onPageChange(item.id)}
+          onTouchStart={handleNavTouchStart}
           onTouchEnd={(e) => handleNavTouchEnd(e, item.id)}
           aria-current={isActive ? 'page' : undefined}
           aria-label={badgeLabel(item.label, badgeCounts[item.id], collapsed)}

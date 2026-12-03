@@ -74,3 +74,17 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
+/* Leave-notes-out choice (UX report P27). */
+.notesToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.notesToggle input {
+  width: 20px;
+  height: 20px;
+}

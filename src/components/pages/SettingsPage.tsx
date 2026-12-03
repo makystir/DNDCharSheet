@@ -236,7 +236,7 @@ export function SettingsPage({
               A level 20 character in XP mode gains one feat for every 30,000 XP
               above 355,000 XP (PHB 2024 "Bonus Feats at Level 20" sidebar). An
               optional DM approach, not a default rule; off by default. Slots
-              appear under Feats on the Advancement tab.
+              appear under Feats on the Level Up tab.
             </span>
           </span>
           <label className={styles.toggleControl}>

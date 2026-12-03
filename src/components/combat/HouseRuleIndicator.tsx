@@ -17,40 +17,61 @@ import styles from './HouseRuleIndicator.module.css';
 
 export interface HouseRuleIndicatorProps {
   houseRules?: HouseRules;
+  /**
+   * Show only these rules (UX report P23): the Inventory page names variant encumbrance, the Companions
+   * page names Sidekicks and Loyalty. Absent = the three rules the Combat and Advancement pages report.
+   */
+  only?: readonly (keyof HouseRules)[];
 }
 
-interface ActiveRule {
+interface RuleInfo {
+  key: keyof HouseRules;
   label: string;
   detail: string;
+  /** Shown when the caller does not pass `only`. */
+  byDefault: boolean;
 }
 
-function collectActiveRules(hr: HouseRules | undefined): ActiveRule[] {
-  const active: ActiveRule[] = [];
-  if (hr?.rolledHp) {
-    active.push({
-      label: 'Rolled HP',
-      detail: 'HP gained per level is rolled instead of the fixed value',
-    });
-  }
-  if (hr?.variantEncumbrance) {
-    active.push({
-      label: 'Variant Encumbrance',
-      detail: 'Encumbered / Heavily Encumbered Speed penalties apply',
-    });
-  }
-  if (hr?.allowIllegalMulticlass) {
-    active.push({
-      label: 'Allow Illegal Multiclass',
-      detail: 'Multiclassing is permitted even without the ability-score prerequisite',
-    });
-  }
-  return active;
+const RULES: readonly RuleInfo[] = [
+  {
+    key: 'rolledHp',
+    label: 'Rolled HP',
+    detail: 'HP gained per level is rolled instead of the fixed value',
+    byDefault: true,
+  },
+  {
+    key: 'variantEncumbrance',
+    label: 'Variant Encumbrance',
+    detail: 'Encumbered / Heavily Encumbered Speed penalties apply',
+    byDefault: true,
+  },
+  {
+    key: 'allowIllegalMulticlass',
+    label: 'Allow Illegal Multiclass',
+    detail: 'Multiclassing is permitted even without the ability-score prerequisite',
+    byDefault: true,
+  },
+  {
+    key: 'sidekicks',
+    label: 'Sidekicks',
+    detail: "Tasha's Cauldron of Everything (2020, 5e 2014 rules) sidekicks are enabled",
+    byDefault: false,
+  },
+  {
+    key: 'loyalty',
+    label: 'Loyalty',
+    detail: 'Hirelings and NPC party members track a Loyalty Score (DMG 2024 optional rule)',
+    byDefault: false,
+  },
+];
+
+function collectActiveRules(hr: HouseRules | undefined, only?: readonly (keyof HouseRules)[]): RuleInfo[] {
+  return RULES.filter((r) => (only ? only.includes(r.key) : r.byDefault) && Boolean(hr?.[r.key]));
 }
 
-export function HouseRuleIndicator({ houseRules }: HouseRuleIndicatorProps) {
-  const activeRules = collectActiveRules(houseRules);
+export function HouseRuleIndicator({ houseRules, only }: HouseRuleIndicatorProps) {
+  const activeRules = collectActiveRules(houseRules, only);
   if (activeRules.length === 0) return null;
-
   return (
     <div className={styles.indicator} role="note" aria-label="Active house rules">
       <div className={styles.header}>

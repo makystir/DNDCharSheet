@@ -385,3 +385,32 @@ describe('pinned spells and weapons (UX report P18)', () => {
     expect(result.character).not.toHaveProperty('pinnedWeapons');
   });
 });
+describe('player notes and attunement (UX report P27, P22)', () => {
+  const note = { id: 'n1', text: 'The innkeeper is Hilda', at: 1700000000000 };
+
+  it('an older export without notes or attunement imports unchanged', () => {
+    const result = importFromJSON(exportToJSON(makeChar({ inventory: [{ id: 'i1', kind: 'equipment', name: 'Rope', quantity: 1 }] })));
+    expect(result.success).toBe(true);
+    expect(result.character).not.toHaveProperty('playerNotes');
+    expect(result.character?.inventory?.[0]).toEqual({ id: 'i1', kind: 'equipment', name: 'Rope', quantity: 1 });
+  });
+
+  it('keeps notes and the attuned flag through an export and import', () => {
+    const result = importFromJSON(
+      exportToJSON(makeChar({ playerNotes: [note], inventory: [{ id: 'i1', kind: 'equipment', name: 'Ring', quantity: 1, attuned: true }] })),
+    );
+    expect(result.character?.playerNotes).toEqual([note]);
+    expect(result.character?.inventory?.[0].attuned).toBe(true);
+  });
+
+  it('drops malformed notes and a non-true attuned flag from an untrusted file', () => {
+    const bad = JSON.parse(exportToJSON(makeChar({ inventory: [{ id: 'i1', kind: 'equipment', name: 'Ring', quantity: 1 }] }))) as Record<string, unknown>;
+    const data = (bad.character ?? bad) as Record<string, unknown>;
+    data.playerNotes = [{ id: 1, text: 'x' }, 'text', null, { id: 'ok', text: '  kept  ', at: 5 }];
+    (data.inventory as Record<string, unknown>[])[0].attuned = 'yes';
+    const result = importFromJSON(JSON.stringify(bad));
+    expect(result.success).toBe(true);
+    expect(result.character?.playerNotes).toEqual([{ id: 'ok', text: 'kept', at: 5 }]);
+    expect(result.character?.inventory?.[0]).not.toHaveProperty('attuned');
+  });
+});

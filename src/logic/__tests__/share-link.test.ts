@@ -4,6 +4,8 @@ import {
   canWebShare,
   copyText,
   formatSnapshotDate,
+  linkLimitSentence,
+  notesLinkAdvice,
   shareDataFor,
   shareViaSheet,
   type ShareNavigator,
@@ -166,5 +168,38 @@ describe('shareDataFor', () => {
     expect(shareDataFor('Aric', 'u').title).toContain('Aric');
     expect(shareDataFor('  ', 'u').title).toContain('My character');
     expect(shareDataFor('Aric', 'u').url).toBe('u');
+  });
+});
+describe('player notes in the link (UX report P27)', () => {
+  const where = { origin: 'https://x.test', pathname: '/app/' };
+  async function validated(c: ReturnType<typeof createCharacter>, includeNotes?: boolean) {
+    const built = await buildShareLink(c, where, undefined, { includeNotes });
+    const encoded = parseViewRoute(built.href.slice(built.href.indexOf('#')))!;
+    const decoded = await decodeSharePayload(encoded);
+    if (!decoded.ok) throw new Error('decode failed');
+    const valid = validateSharedPayload(decoded.json);
+    if (!valid.ok) throw new Error('validate failed');
+    return valid.character;
+  }
+  const withNote = { ...createCharacter('Aric'), playerNotes: [{ id: 'n', text: 'Hilda runs the inn', at: 5 }] };
+
+  it('carries the notes by default and when asked', async () => {
+    expect((await validated(withNote)).playerNotes).toEqual(withNote.playerNotes);
+    expect((await validated(withNote, true)).playerNotes).toEqual(withNote.playerNotes);
+  });
+
+  it('leaves them out only when the player chose to, and a link without notes still decodes', async () => {
+    const c = await validated(withNote, false);
+    expect(c).not.toHaveProperty('playerNotes');
+    expect(c.name).toBe('Aric');
+  });
+
+  it('says whether the notes are what push the link over the limits', () => {
+    expect(notesLinkAdvice(5000, 4000)).toBe('fine');
+    expect(notesLinkAdvice(9000, 4000)).toBe('notes-push-over');
+    expect(notesLinkAdvice(17000, 4000)).toBe('notes-push-over');
+    expect(notesLinkAdvice(9000, 8500)).toBe('long-anyway');
+    expect(linkLimitSentence()).toContain('8,000');
+    expect(linkLimitSentence()).toContain('16,000');
   });
 });

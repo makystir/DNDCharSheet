@@ -468,7 +468,7 @@ export function XpPage({ dm, onNotify, newId = defaultNewId, initialEncounterId,
                     Create another award with these values
                   </button>
                 )}
-                <span className={styles.muted}>Send this to each player. They paste it on their Advancement page.</span>
+                <span className={styles.muted}>Send this to each player. They paste it in the Redeem code box on their Level Up page.</span>
               </div>
             </>
           )}

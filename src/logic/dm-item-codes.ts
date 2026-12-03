@@ -13,8 +13,7 @@
  *
  * RULES: SRD 5.2.1 "Magic Items" and DMG 2024 "Magic Items A-Z" (Docs/). Nothing
  * is invented: a flagged roll (no catalog entry) cannot be shared. Attunement
- * mechanics are not implemented (see InventoryItem in types/character.ts); the
- * attunement requirement is shown in the item's notes only.
+ * is tracked on the Inventory page (logic/attunement.ts), which finds the requirement in the item's notes.
  */
 import type { InventoryItem } from '../types/character';
 import { MAGIC_ITEMS, type MagicItem } from '../data/magic-items';

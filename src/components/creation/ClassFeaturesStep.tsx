@@ -103,7 +103,7 @@ export function ClassFeaturesStep({
     <div className={styles.step} data-testid="class-features-step">
       <p className={styles.hint}>
         At level 1 your {className} features ask you to make a few picks. Each option is explained below; you can change any of
-        them later on the Advancement page or on Class &amp; Features.
+        them later on the Level Up page or on Class &amp; Features.
       </p>
 
       {needs.fightingStyle && (

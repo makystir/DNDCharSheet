@@ -1,0 +1,62 @@
+/* Attunement tracker (UX report P22). 44px touch rows. */
+.summary {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.reminder {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border-left: 3px solid var(--accent-gold);
+  border-radius: var(--radius-sm);
+}
+.blocked {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border-left: 3px solid var(--accent-red);
+  border-radius: var(--radius-sm);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  border-top: 1px solid var(--border);
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.toggle input {
+  width: 20px;
+  height: 20px;
+}
+.name {
+  color: var(--text-primary);
+}
+.req {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.rule {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}

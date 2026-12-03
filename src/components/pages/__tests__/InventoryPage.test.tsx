@@ -60,7 +60,7 @@ describe('InventoryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Armor' }));
     fireEvent.click(screen.getByRole('button', { name: 'Chain Mail' }));
     const id = (get().inventory ?? []).find((i) => i.kind === 'armor')!.id;
-    fireEvent.click(screen.getByLabelText('Wear Chain Mail'));
+    fireEvent.click(screen.getByLabelText('Equip Chain Mail'));
     expect(get().equipped?.armorItemId).toBe(id);
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Chain Mail' }));
@@ -220,8 +220,8 @@ describe('Inventory → Combat armour→AC integration', () => {
     render(<Harness />);
     // AC starts at 17 (armored).
     expect(coreStatsAc()).toHaveTextContent('17');
-    // Unequip the chain shirt via its Worn toggle.
-    fireEvent.click(screen.getByLabelText('Wear Chain Shirt'));
+    // Unequip the chain shirt via its Equipped toggle.
+    fireEvent.click(screen.getByLabelText('Equip Chain Shirt'));
     // Now only the shield is worn: 10 + 3 (full Dex, unarmored) + 2 = 15.
     expect(coreStatsAc()).toHaveTextContent('15');
   });
@@ -260,7 +260,7 @@ describe('InventoryPage: Armor Class, custom armor and pickers', () => {
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Moon Plate' } });
     fireEvent.click(screen.getByRole('button', { name: /save|done/i }));
     expect(screen.queryByTestId('custom-armor-note')).toBeNull();
-    fireEvent.click(screen.getByLabelText('Wear Moon Plate'));
+    fireEvent.click(screen.getByLabelText('Equip Moon Plate'));
     expect(get().equipped?.armorItemId).toBe(id);
     expect(screen.getByTestId('custom-armor-note')).toHaveTextContent(/does not set your AC.*override/);
   });

@@ -5,7 +5,7 @@
  *
  * RULES: the item is whatever the DM typed (DMG 2024 ch.3 "Creating a Magic Item" is guidance for the DM, not a
  * formula). The player's app stores it as a custom inventory item with the text in its notes: no bonus, charge or
- * attunement mechanics are applied (attunement is not implemented on the player side; see types/character.ts).
+ * attunement mechanics are applied. The Attuned tick and the three-item count are on the Inventory page (logic/attunement.ts), which finds the requirement in the notes.
  */
 import type { InventoryItem } from '../types/character';
 import type { DmCustomItem, DmItemRarity } from '../types/dm';

@@ -39,7 +39,7 @@ describe('Advancement tab choices badge', () => {
     render(<App />);
     await screen.findByRole('heading', { name: 'Personal Details' });
     const tab = await screen.findByRole('button', {
-      name: `Advancement, ${expected} ${expected === 1 ? 'choice' : 'choices'} to make`,
+      name: `Level Up, ${expected} ${expected === 1 ? 'choice' : 'choices'} to make`,
     });
     expect(within(tab).getByTestId('nav-badge')).toHaveTextContent(String(expected));
   });
@@ -47,7 +47,7 @@ describe('Advancement tab choices badge', () => {
   it('shows no badge when nothing is owed', async () => {
     await seed({ level: 1, classes: [{ id: 'barbarian', level: 1 }] });
     render(<App />);
-    const tab = await screen.findByRole('button', { name: /^Advancement/ });
+    const tab = await screen.findByRole('button', { name: /^Level Up/ });
     expect(within(tab).queryByTestId('nav-badge')).toBeNull();
     expect(tab).not.toHaveAccessibleName(/choice/);
   });

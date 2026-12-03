@@ -6,6 +6,7 @@ import { loadLastSubTab, saveLastSubTab } from '../../logic/sub-tab-store';
 import { useTabOrder } from '../../hooks/useTabOrder';
 import { useUndoToast } from '../../hooks/useUndoToast';
 import { SubTabBar } from '../shared/SubTabBar';
+import { HouseRuleIndicator } from '../combat/HouseRuleIndicator';
 import { Toast } from '../shared/Toast';
 import { CreaturesTab } from '../companions/CreaturesTab';
 import { PeopleTab } from '../companions/PeopleTab';
@@ -138,6 +139,7 @@ export function CompanionsPage({ character, onChange, subTab, onSubTabChange }: 
         }}
       />
 
+      <HouseRuleIndicator houseRules={character.houseRules} only={['sidekicks', 'loyalty']} />
       <RosterStrip character={character} />
 
       {activeSubTab === 'creatures' && <CreaturesTab character={character} onChange={onChange} undo={undoToast} />}
