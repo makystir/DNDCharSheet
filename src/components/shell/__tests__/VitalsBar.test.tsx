@@ -54,10 +54,17 @@ describe('VitalsBar', () => {
   it('shows one dot per spell slot, grouped by level, with a text label for each group', () => {
     renderBar(wizard({ spellcasting: { slotsExpended: { 1: 1 } } }));
     const slots = within(screen.getByTestId('vitals-slots'));
-    expect(slots.getByRole('img', { name: 'Level 1: 3 of 4 slots left' })).toBeInTheDocument();
-    expect(slots.getByRole('img', { name: 'Level 2: 2 of 2 slots left' })).toBeInTheDocument();
+    expect(slots.getByRole('button', { name: /^Level 1 slots left: 4 \(Max\) - 1 \(Expended\) = 3/ })).toBeInTheDocument();
+    expect(slots.getByRole('button', { name: /^Level 2 slots left: 2 \(Max\) \+ 0 \(Expended\) = 2/ })).toBeInTheDocument();
   });
 
+  it('explains a slot group in a tooltip with Max, Expended and the remaining total', () => {
+    renderBar(wizard({ spellcasting: { slotsExpended: { 1: 1 } } }));
+    fireEvent.focus(within(screen.getByTestId('vitals-slots')).getByRole('button', { name: /^Level 1 slots left/ }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Max4');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Expended-1');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('= 3');
+  });
   it('has no slot row for a non-caster', () => {
     renderBar({ ...createCharacter('Fighter'), level: 1, classes: [{ id: 'fighter', level: 1 }], hpMax: 12 });
     expect(screen.queryByTestId('vitals-slots')).toBeNull();

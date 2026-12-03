@@ -177,6 +177,15 @@ describe('Short Rest dialog', () => {
     expect(screen.getByTestId('hit-dice-left')).toHaveTextContent('2 / 3');
   });
 
+  it('explains Hit Dice left with a Total and Spent breakdown', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark one Hit Die spent' }));
+    const trigger = screen.getByRole('button', { name: /^Hit Dice left:/ });
+    expect(trigger).toHaveAccessibleName('Hit Dice left: 3 (Total) - 1 (Spent) = 2');
+    fireEvent.focus(trigger);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Spent-1');
+  });
+
   it('regains at least 1 Hit Point per die (minimum applied per die)', () => {
     const base = createCharacter('x');
     renderPage({ abilities: { ...base.abilities, con: 8 } }); // Con modifier -1

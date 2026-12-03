@@ -115,6 +115,10 @@
   align-items: center;
   gap: 3px;
 }
+.slots .slotGroup {
+  text-decoration: none;
+  cursor: help;
+}
 .slotLevel {
   min-width: 0.7em;
   margin-right: 1px;

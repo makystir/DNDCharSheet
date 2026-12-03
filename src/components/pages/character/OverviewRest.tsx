@@ -28,6 +28,13 @@ export function OverviewRest({ character, onChange, onNotify }: OverviewRestProp
   const spent = Math.min(character.hitDiceSpent ?? 0, total);
   const left = total - spent;
   const breakdown = { total, components: [{ label: 'Character level', value: total }] };
+  const leftBreakdown = {
+    total: left,
+    components: [
+      { label: 'Total', value: total },
+      { label: 'Spent', value: -spent },
+    ],
+  };
   // UX report P15: a stepper replaces the free-typed Spent field, so a typo cannot change the count silently.
   const setSpent = (next: number) =>
     onChange({ ...character, hitDiceSpent: Math.max(0, Math.min(total, next)) });
@@ -47,7 +54,10 @@ export function OverviewRest({ character, onChange, onNotify }: OverviewRestProp
           -
         </button>
         <span className={styles.statValue} data-testid="hit-dice-left">
-          {left} /{' '}
+          <CalculatedValue label="Hit Dice left" breakdown={leftBreakdown}>
+            {left}
+          </CalculatedValue>{' '}
+          /{' '}
           <CalculatedValue label="Hit Dice total" breakdown={breakdown}>
             {total}
           </CalculatedValue>

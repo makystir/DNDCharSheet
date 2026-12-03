@@ -107,11 +107,17 @@ export function VitalsBar({ character, onOpenHp, onOpenActions }: VitalsBarProps
       {summary.slots.length > 0 && (
         <div className={styles.slots} role="group" aria-label="Spell slots" data-testid="vitals-slots">
           {summary.slots.map((group) => (
-            <span
+            <CalculatedValue
               key={group.label}
+              label={`${group.label} slots left`}
               className={styles.slotGroup}
-              role="img"
-              aria-label={`${group.label}: ${group.remaining} of ${group.max} slots left`}
+              breakdown={{
+                total: group.remaining,
+                components: [
+                  { label: 'Max', value: group.max },
+                  { label: 'Expended', value: group.remaining - group.max },
+                ],
+              }}
             >
               <span className={styles.slotLevel} aria-hidden="true">
                 {group.label.startsWith('Pact') ? 'P' : group.label.replace('Level ', '')}
@@ -123,7 +129,7 @@ export function VitalsBar({ character, onOpenHp, onOpenActions }: VitalsBarProps
                   className={i < group.remaining ? styles.dotOn : styles.dotOff}
                 />
               ))}
-            </span>
+            </CalculatedValue>
           ))}
         </div>
       )}
