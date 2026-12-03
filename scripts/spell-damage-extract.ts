@@ -70,6 +70,9 @@ const CANTRIP_TIERS = new RegExp(
   String.raw`^${CANTRIP_PREFIX.replace(/[.]/g, '\\.')} The damage increases by (\d+d\d+) when you reach levels (\d+) \((\d+d\d+)\), (\d+) \((\d+d\d+)\), and (\d+) \((\d+d\d+)\)\.$`,
 );
 
+// Higher-slot or cantrip text that adds projectiles (Magic Missile, Scorching Ray, Eldritch Blast).
+const PROJECTILE_COUNT = /\b(?:one (?:more|additional)|creates (?:\w+ )?)\s*(?:dart|ray|beam)s?\b|\b(?:two|three|four) beams\b/i;
+const CONDITIONAL_SELF_DAMAGE = /\bexpels you and deals\b/i;
 function diceCount(dice: string): number {
   return Number(dice.split('d')[0]);
 }
@@ -123,6 +126,17 @@ export function extractSpellDamage(spells: readonly SpellInput[]): ExtractionRes
       continue;
     }
 
+    // Several darts, rays or beams each deal the stated dice, and a higher slot or cantrip tier adds
+    // projectiles instead of dice, so one roll would be a wrong total. Not modelled; shown as text only.
+    if ([...upcastParas, ...cantripParas].some((p) => PROJECTILE_COUNT.test(p))) {
+      fail('each dart, ray or beam deals the stated dice and the projectile count scales; not modelled');
+      continue;
+    }
+    // The stated damage is dealt to the caster only when the stone is damaged, not by casting the spell.
+    if (CONDITIONAL_SELF_DAMAGE.test(mainText)) {
+      fail('the stated damage is conditional (dealt to the caster if the stone is destroyed), not from casting');
+      continue;
+    }
     const entry: SpellDamageEntry = {
       hits,
       cite: `PHB 2024 "Spell Descriptions": ${spell.name}`,

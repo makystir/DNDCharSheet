@@ -14,7 +14,7 @@ describe('spell damage data', () => {
   it('has damaging spells and a recorded unparsed list', () => {
     expect(Object.keys(SPELL_DAMAGE).length).toBeGreaterThan(80);
     // Recorded count of spells whose damage text is not unambiguous (never guessed).
-    expect(SPELL_DAMAGE_UNPARSED.length).toBe(29);
+    expect(SPELL_DAMAGE_UNPARSED.length).toBe(33);
   });
 
   it('every entry refers to a catalog spell with valid dice and damage types', () => {
@@ -75,14 +75,14 @@ describe('spell damage data', () => {
       ],
       upcast: { perSlotLevel: '1d6', fromLevel: 2 },
     });
-    expect(SPELL_DAMAGE['magic-missile']).toMatchObject({ hits: [{ dice: '1d4+1', type: 'Force' }] });
-    expect(SPELL_DAMAGE['magic-missile']?.upcast).toBeUndefined();
-    expect(SPELL_DAMAGE['scorching-ray']).toMatchObject({ hits: [{ dice: '2d6', type: 'Fire' }] });
-    expect(SPELL_DAMAGE['scorching-ray']?.upcast).toBeUndefined();
-    expect(SPELL_DAMAGE['eldritch-blast']?.cantripScaling).toBeUndefined();
+    // Several darts, rays or beams (count scales) and conditional damage are shown as text only.
+    for (const id of ['magic-missile', 'scorching-ray', 'eldritch-blast', 'meld-into-stone']) {
+      expect(SPELL_DAMAGE[id]).toBeUndefined();
+    }
     // Type chosen by the caster, and a differently worded cantrip upgrade: not guessed.
     const unparsedIds = SPELL_DAMAGE_UNPARSED.map((u) => u.spellId);
     expect(unparsedIds).toContain('chromatic-orb');
+    expect(unparsedIds).toEqual(expect.arrayContaining(['magic-missile', 'scorching-ray', 'eldritch-blast', 'meld-into-stone']));
     expect(unparsedIds).toContain('toll-the-dead');
     // No damage (Sleep) and healing only (Cure Wounds) are out of scope.
     expect(SPELL_DAMAGE['sleep']).toBeUndefined();

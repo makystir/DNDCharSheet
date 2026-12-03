@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { damageDiceFor, hasSpellDamage, rollSpellDamage } from '../spell-damage-roll';
 import type { RNG } from '../random';
 const max: RNG = () => 0.999;
@@ -11,10 +11,10 @@ describe('damageDiceFor', () => {
     expect(five?.text).toBe('10d6 Fire');
     expect(five?.hits[0].parts.map((p) => p.dice)).toEqual(['8d6', '2d6']);
   });
-  it('keeps Magic Missile at 1d4+1 Force', () => {
-    const plan = damageDiceFor('magic-missile', 1, 1);
-    expect(plan?.text).toBe('1d4+1 Force');
-    expect(plan?.hits[0].flat).toBe(1);
+  it('keeps the fixed amount of Finger of Death (7d8+30 Necrotic)', () => {
+    const plan = damageDiceFor('finger-of-death', 7, 1);
+    expect(plan?.text).toBe('7d8+30 Necrotic');
+    expect(plan?.hits[0].flat).toBe(30);
   });
   it('steps Fire Bolt at character levels 5, 11 and 17', () => {
     const at = (level: number) => damageDiceFor('fire-bolt', 0, level)?.text;
@@ -30,6 +30,11 @@ describe('damageDiceFor', () => {
   });
   it('returns null for unparsed spells and spells with no damage data', () => {
     expect(damageDiceFor('spirit-guardians', 3, 5)).toBeNull();
+    // Projectile spells and conditional damage are not modelled as one roll.
+    for (const id of ['magic-missile', 'scorching-ray', 'eldritch-blast', 'meld-into-stone']) {
+      expect(damageDiceFor(id, 3, 5)).toBeNull();
+      expect(hasSpellDamage(id)).toBe(false);
+    }
     expect(hasSpellDamage('spirit-guardians')).toBe(false);
     expect(damageDiceFor('bless', 1, 5)).toBeNull();
     expect(hasSpellDamage('bless')).toBe(false);
@@ -47,8 +52,8 @@ describe('rollSpellDamage', () => {
     expect(rollSpellDamage(plan, min).total).toBe(10);
   });
   it('adds the fixed amount once', () => {
-    const plan = damageDiceFor('magic-missile', 1, 1)!;
-    expect(rollSpellDamage(plan, max).total).toBe(5);
-    expect(rollSpellDamage(plan, min).total).toBe(2);
+    const plan = damageDiceFor('finger-of-death', 7, 1)!;
+    expect(rollSpellDamage(plan, max).total).toBe(86);
+    expect(rollSpellDamage(plan, min).total).toBe(37);
   });
 });

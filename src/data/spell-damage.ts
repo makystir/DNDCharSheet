@@ -174,10 +174,6 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
     hits: [{ dice: '12d6', type: 'Bludgeoning' }],
     cite: 'PHB 2024 "Spell Descriptions": Earthquake',
   },
-  'eldritch-blast': {
-    hits: [{ dice: '1d10', type: 'Force' }],
-    cite: 'PHB 2024 "Spell Descriptions": Eldritch Blast',
-  },
   'ensnaring-strike': {
     hits: [{ dice: '1d6', type: 'Piercing' }],
     upcast: { perSlotLevel: '1d6', fromLevel: 2 },
@@ -287,14 +283,6 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
     upcast: { perSlotLevel: '1d6', fromLevel: 4 },
     cite: 'PHB 2024 "Spell Descriptions": Lightning Bolt',
   },
-  'magic-missile': {
-    hits: [{ dice: '1d4+1', type: 'Force' }],
-    cite: 'PHB 2024 "Spell Descriptions": Magic Missile',
-  },
-  'meld-into-stone': {
-    hits: [{ dice: '6d6', type: 'Force' }],
-    cite: 'PHB 2024 "Spell Descriptions": Meld Into Stone',
-  },
   'meteor-swarm': {
     hits: [{ dice: '20d6', type: 'Fire' }, { dice: '20d6', type: 'Bludgeoning' }],
     cite: 'PHB 2024 "Spell Descriptions": Meteor Swarm',
@@ -359,10 +347,6 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
     hits: [{ dice: '1d8', type: 'Radiant' }],
     cantripScaling: { atLevels: [5, 11, 17], dicePerStep: '1d8' },
     cite: 'PHB 2024 "Spell Descriptions": Sacred Flame',
-  },
-  'scorching-ray': {
-    hits: [{ dice: '2d6', type: 'Fire' }],
-    cite: 'PHB 2024 "Spell Descriptions": Scorching Ray',
   },
   'searing-smite': {
     hits: [{ dice: '1d6', type: 'Fire' }],
@@ -500,6 +484,7 @@ export const SPELL_DAMAGE_UNPARSED: SpellDamageUnparsedEntry[] = [
   { spellId: 'conjure-minor-elementals', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
   { spellId: 'delayed-blast-fireball', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
   { spellId: 'dragon-s-breath', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
+  { spellId: 'eldritch-blast', reason: 'each dart, ray or beam deals the stated dice and the projectile count scales; not modelled' },
   { spellId: 'elemental-weapon', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
   { spellId: 'enlarge-reduce', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
   { spellId: 'flame-blade', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
@@ -507,7 +492,10 @@ export const SPELL_DAMAGE_UNPARSED: SpellDamageUnparsedEntry[] = [
   { spellId: 'hunger-of-hadar', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'jallarzi-s-storm-of-radiance', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'lightning-arrow', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
+  { spellId: 'magic-missile', reason: 'each dart, ray or beam deals the stated dice and the projectile count scales; not modelled' },
+  { spellId: 'meld-into-stone', reason: 'the stated damage is conditional (dealt to the caster if the stone is destroyed), not from casting' },
   { spellId: 'melf-s-acid-arrow', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
+  { spellId: 'scorching-ray', reason: 'each dart, ray or beam deals the stated dice and the projectile count scales; not modelled' },
   { spellId: 'shillelagh', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
   { spellId: 'sorcerous-burst', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
   { spellId: 'spirit-guardians', reason: 'upcast dice apply to one of several damage hits; which one is not stated plainly' },
