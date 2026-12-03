@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CREATURE_LIST } from '../../data/creatures';
 import { SIDEKICK_CLASS_IDS, getSidekickClass } from '../../data/sidekicks';
+import { SIDEKICK_FEATURE_FULL_TEXT } from '../../data/option-full-text';
 import {
   COMPANION_HOUSE_RULE_KEYS,
   COMPANION_RULE_TOOLTIP_KEYS,
@@ -57,7 +58,7 @@ describe('resolveSidekickFeatureTooltip', () => {
         const t = resolveSidekickFeatureTooltip(classId, f.id);
         expect(t, f.id).not.toBeNull();
         expect(t?.title).toBe(f.name);
-        expect(sectionText(t, 'Effect')).toBe(f.summary);
+        expect(sectionText(t, 'Effect')).toBe(SIDEKICK_FEATURE_FULL_TEXT[f.id]);
         const source = sectionText(t, 'Source') ?? '';
         expect(source).toContain("Tasha's 2020 (5e, 2014 rules)");
         expect(source).toContain(`L${f.source.lines[0]}-${f.source.lines[1]}`);

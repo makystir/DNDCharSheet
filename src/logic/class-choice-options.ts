@@ -15,6 +15,7 @@ import { getSpell } from '../data/spells';
 import { INVOCATION_CATALOG } from '../data/invocations';
 import { METAMAGIC_CATALOG } from '../data/metamagic';
 import { MANEUVER_CATALOG } from '../data/maneuvers';
+import { INVOCATION_FULL_TEXT, MANEUVER_FULL_TEXT, METAMAGIC_FULL_TEXT } from '../data/option-full-text';
 import {
   ARTISANS_TOOLS,
   BLESSED_STRIKES_OPTIONS,
@@ -61,18 +62,18 @@ export function choiceOptionViews(character: Character, key: ClassChoiceKey): Ch
       return Object.values(METAMAGIC_CATALOG).map((m) => ({
         id: m.id,
         name: m.name,
-        summary: `${m.cost} Sorcery Point${m.cost === 1 ? '' : 's'}. ${m.summary}`,
+        summary: `${m.cost} Sorcery Point${m.cost === 1 ? '' : 's'}. ${METAMAGIC_FULL_TEXT[m.id] ?? m.summary}`,
         source: m.source,
       }));
     case 'warlock.invocations':
       return Object.values(INVOCATION_CATALOG).map((i) => ({
         id: i.id,
         name: i.name,
-        summary: i.summary,
+        summary: INVOCATION_FULL_TEXT[i.id] ?? i.summary,
         source: i.source,
       }));
     case 'fighter.maneuvers':
-      return Object.values(MANEUVER_CATALOG).map((m) => ({ id: m.id, name: m.name, summary: m.summary, source: m.source }));
+      return Object.values(MANEUVER_CATALOG).map((m) => ({ id: m.id, name: m.name, summary: MANEUVER_FULL_TEXT[m.id] ?? m.summary, source: m.source }));
     case 'cleric.divineOrder':
       return DIVINE_ORDER_OPTIONS.map((o) => ({ id: o.id, name: o.name, summary: o.summary, source: o.source }));
     case 'druid.primalOrder':

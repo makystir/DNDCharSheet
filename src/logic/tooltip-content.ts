@@ -39,6 +39,7 @@ import { EQUIPMENT_LIST, getEquipment, type EquipmentData } from '../data/equipm
 import { EXHAUSTION, EXHAUSTION_TRACK, getCondition } from '../data/conditions';
 import { getFeat, type FeatCategory } from '../data/feats';
 import { getInvocation } from '../data/invocations';
+import { INVOCATION_FULL_TEXT, SIDEKICK_FEATURE_FULL_TEXT } from '../data/option-full-text';
 import { entrySubclass, resolveClasses } from './classes';
 import type { ResourceState } from './resources';
 import { ABILITY_NAMES, SKILLS, type Ability, type SkillId } from '../types/character';
@@ -844,7 +845,7 @@ export function resolveResourceTooltip(character: Character, state: ResourceStat
     return {
       title: inv.name,
       sections: [
-        { label: 'Effect', text: inv.summary },
+        { label: 'Effect', text: INVOCATION_FULL_TEXT[inv.id] ?? inv.summary },
         { label: 'Source', text: inv.source },
       ],
     };
@@ -1090,7 +1091,7 @@ export function resolveSidekickFeatureTooltip(classId: string, featureId: string
   const feature = cls.features.find((f) => f.id === featureId);
   if (!feature) return null;
   const sections: { label: string; text: string }[] = [
-    { label: 'Effect', text: feature.summary },
+    { label: 'Effect', text: SIDEKICK_FEATURE_FULL_TEXT[feature.id] ?? feature.summary },
     { label: 'Gained', text: `${cls.name} level ${feature.level}` },
   ];
   const activation: Record<typeof feature.activation, string> = {

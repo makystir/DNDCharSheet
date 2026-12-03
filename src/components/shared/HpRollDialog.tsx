@@ -6,6 +6,7 @@ import { getDiceEntryMode, type DiceEntryMode } from '../../hooks/useDiceEntryMo
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { CalculatedValue } from './CalculatedValue';
+import { useRollLog } from './rollLogContext';
 import { formatSigned } from '../../logic/breakdown';
 import type { Breakdown } from '../../logic/breakdown';
 import styles from './RollPrompt.module.css';
@@ -61,6 +62,7 @@ export function HpRollDialog({
   diceEntryMode,
   rng,
 }: HpRollDialogProps) {
+  const { logRoll } = useRollLog();
   const [entryMode] = useState<DiceEntryMode>(() => diceEntryMode ?? getDiceEntryMode());
   const [source] = useState<RNG>(() => rng ?? createDefaultRng());
   const isManual = entryMode === 'manual';
@@ -116,6 +118,17 @@ export function HpRollDialog({
 
   const handleConfirm = () => {
     if (face === null) return;
+    // Roll history (O33): the level-up Hit Die, with the die face as `natural`.
+    logRoll({
+      name: `Hit Die d${hitDie}`,
+      total: Math.max(1, face + conMod),
+      natural: face,
+      mode: 'normal',
+      isCrit: false,
+      isFumble: false,
+      kind: 'hit-die',
+      detail: `d${hitDie} ${face} ${conMod >= 0 ? '+' : '-'} ${Math.abs(conMod)} Con`,
+    });
     onResolve({ face });
   };
 

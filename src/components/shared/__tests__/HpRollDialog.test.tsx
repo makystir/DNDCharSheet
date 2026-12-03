@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { HpRollDialog, type HpRollResult } from '../HpRollDialog';
 import type { RNG } from '../../../logic/random';
+import { RollLogContext } from '../rollLogContext';
 
 /** A deterministic RNG that replays a fixed sequence of floats in [0, 1). */
 function sequence(values: number[]): RNG {
@@ -34,6 +35,25 @@ function setup(props: Partial<Parameters<typeof HpRollDialog>[0]> = {}) {
 
 afterEach(() => {
   document.body.style.overflow = '';
+});
+
+describe('HpRollDialog: roll history (O33)', () => {
+  it('logs the Hit Die roll with kind hit-die when the HP is recorded', () => {
+    const logRoll = vi.fn();
+    render(
+      <RollLogContext.Provider value={{ logRoll }}>
+        <HpRollDialog title="Roll Hit Points" hitDie={10} conMod={2} onResolve={vi.fn()} onClose={vi.fn()} diceEntryMode="manual" />
+      </RollLogContext.Provider>,
+    );
+    fireEvent.change(screen.getByLabelText('Your d10 roll'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+    expect(logRoll).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Record HP' }));
+    expect(logRoll).toHaveBeenCalledTimes(1);
+    expect(logRoll).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Hit Die d10', total: 9, natural: 7, kind: 'hit-die', detail: 'd10 7 + 2 Con' }),
+    );
+  });
 });
 
 describe('HpRollDialog: manual entry', () => {
