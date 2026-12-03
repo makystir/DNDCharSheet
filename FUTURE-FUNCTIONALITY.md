@@ -71,3 +71,8 @@ Later groups of the DM program append anything else they defer here.
 - **Combat HP card.** Its separate Heal and Temp HP inputs stay (see Group 2); the HP sheet is the one-field form.
 - **Reorder pencil on the tab bars (P19).** Still shown always, by an earlier decision; moving it behind a long-press reverses that decision and is left to the user.
 - **Undo toast for deleting a character (P20).** Deleting also removes portrait files, so a safe undo needs deferred deletion.
+
+## Player UX program: items deferred in the final step
+- **DOM order of the Combat columns on phones (P12).** Only the visual order changes (Attacks, Spells, Resources, then Status); the DOM keeps Status first so keyboard and screen-reader order are unchanged on computers.
+- **Hit Die rolls in the roll log (P25).** Only d20 rolls are logged.
+- **Open the full phone hand-check list** in .agents/tasks/player-ux-evaluation/resolution.md once a device is available; any failure there becomes a new item here.
