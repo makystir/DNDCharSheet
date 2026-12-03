@@ -27,8 +27,20 @@
 /* Last resort for content taller than the whole screen: it can be scrolled, so it must
    take the pointer even on hover devices. */
 .tooltip.scrollable {
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   pointer-events: auto;
+}
+/* The title stays put; the body is the scroll container (touch scrolling stays inside it). */
+.tooltip.scrollable .title {
+  flex: none;
+}
+.tooltip.scrollable .body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .title {

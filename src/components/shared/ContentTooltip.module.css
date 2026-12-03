@@ -38,4 +38,6 @@
 
 .sectionText {
   color: var(--text-primary);
+  /* Full descriptions keep their paragraph breaks (\n\n in the catalog text). */
+  white-space: pre-line;
 }

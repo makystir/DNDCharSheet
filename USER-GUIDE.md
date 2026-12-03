@@ -271,7 +271,7 @@ The **Assistant** button next to Search opens the **Character Assistant**. It lo
 ### Help and tooltips
 
 - **Underlined or dotted numbers** (AC, HP, skill bonuses, spell save DC and so on) show **how they were calculated** when you hover over them or tap them, for example `10 + 2 + 2 = 14`. This is the quickest way to learn why a number is what it is.
-- **Named things** (skills, saving throws, spells, feats, class features, languages, backgrounds) show a short explanation in the same way.
+- **Named things** (skills, saving throws, spells, feats, class features, languages, backgrounds) show an explanation in the same way. Spell tooltips show the spell's full text, including the higher-level and cantrip-upgrade paragraphs. A very long tooltip scrolls inside itself (title stays at the top).
 - Some pages have a small **?** help bubble that explains the page.
 
 On a touch screen, tap to open a tooltip, then tap the number again or tap elsewhere to close it. With a keyboard, Tab to the number to open it and press Escape to close it.

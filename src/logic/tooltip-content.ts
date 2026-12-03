@@ -921,7 +921,7 @@ export function resolveSaveTooltip(ability: Ability, character?: Character): Too
 
 /**
  * Tooltip for a spell: level and school, casting time, range, components,
- * duration (with Concentration / Ritual) and the catalog's short description.
+ * duration (with Concentration / Ritual) and the full effect text.
  */
 export function resolveSpellTooltip(spellId: string): TooltipContent | null {
   const spell: SpellData | undefined = getSpell(spellId);
@@ -941,7 +941,8 @@ export function resolveSpellTooltip(spellId: string): TooltipContent | null {
     { label: 'Duration', text: spell.duration },
   ];
   if (flags) sections.push({ label: 'Tags', text: flags });
-  sections.push({ label: 'Effect', text: spell.description });
+  // Full PHB text (incl. Using a Higher-Level Spell Slot / Cantrip Upgrade), never the ~150 character summary.
+  sections.push({ label: 'Effect', text: spell.effect });
   // Where to find it in print (book, chapter, section; spells are alphabetical there).
   sections.push({ label: 'Source', text: spellSourceCitation(spell) });
   return { title: spell.name, sections };

@@ -125,7 +125,7 @@ export function SpellPickList({
                         label: 'Spell',
                         text: `${s.level === 0 ? 'Cantrip' : `Level ${s.level}`} ${SCHOOL_LABELS[s.school]} · ${s.castingTime} · ${s.range} · ${s.duration}`,
                       },
-                      { label: 'Description', text: s.description },
+                      { label: 'Description', text: s.effect },
                     ],
                   }}
                 >
