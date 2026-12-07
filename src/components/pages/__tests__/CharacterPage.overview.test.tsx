@@ -38,6 +38,8 @@ describe('CharacterPage Overview order', () => {
       classes: [{ id: 'fighter', level: 1, skillChoices: ['athletics', 'acrobatics'] }],
       // Fighter 1 also picks a Fighting Style feat.
       advancement: { feats: [{ featId: 'archery', level: 0, grantedBy: 'fighter' }] },
+    // ... and its three Weapon Masteries.
+    weaponMasteries: ['greatsword', 'flail', 'javelin'],
     };
     renderOverview(done);
     expect(headingOrder().some((h) => h.includes('Finish setting up'))).toBe(false);
