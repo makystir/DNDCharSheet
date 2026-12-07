@@ -52,9 +52,12 @@ export function trackSpellEffect(character: Character, offer: TrackOffer, id: st
 }
 
 /**
- * PHB 2024 Glossary "Ritual": with the spell prepared you can cast it as a Ritual, which takes 10 minutes
- * longer, expends no slot and so can't be cast at a higher level. Wizard "Ritual Adept" (level 1): a
- * Ritual-tagged spell in the spellbook can be cast as a Ritual without being prepared.
+ * PHB 2024 "Casting Without Slots" > "Rituals" (p.235): a spell with the Ritual tag can be cast as a Ritual, which
+ * takes 10 minutes longer and expends no slot (so it can't be cast at a higher level), and "to cast a spell as a
+ * Ritual, a spellcaster must have it prepared". The rule is general: any caster of any class (Bard, Cleric, Druid,
+ * Paladin, Ranger, Sorcerer, Warlock, Wizard) with a Ritual-tagged spell prepared can use it, so there is no per-class
+ * flag. The Warlock's Pact of the Tome rituals count as prepared (known-spells.ts). Wizard "Ritual Adept" (level 1):
+ * a Ritual-tagged spell in the spellbook can be cast as a Ritual without being prepared.
  * (The Ritual Caster feat's always-prepared level 1 spells are not modelled by the app.)
  */
 export function canCastAsRitual(character: Character, spellId: string): boolean {
