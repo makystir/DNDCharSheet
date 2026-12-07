@@ -94,7 +94,7 @@ You can also tap a step's name in the progress bar to jump straight to it, back 
 
 The wizard saves as you go. If you close the page or it reloads, the next time you open the wizard it offers to **Resume** your unfinished character, or **Start over**.
 
-The wizard has these steps, in this order: Class, Background, Species, Skills, Ability Scores, Equipment, Class Features, Spells, Details and Review. **Class Features** only appears for classes that make a pick at level 1, and **Spells** only for classes that cast spells at level 1. The step numbers shown in the wizard count only the steps you actually get, so they can differ from the headings below.
+The wizard has these steps, in this order: Class, Background, Species, Skills, Ability Scores, Class Features, Equipment, Spells, Details and Review. **Class Features** only appears for classes that make a pick at level 1, and **Spells** only for classes that cast spells at level 1. The step numbers shown in the wizard count only the steps you actually get, so they can differ from the headings below.
 
 ### Step 1: Class
 
@@ -126,13 +126,13 @@ If the wizard shows a note that some backgrounds suit your class, that is only a
 
 **Ability increases.** Your background raises three ability scores: **+2 to one and +1 to another**, or **+1 to all three**. **Suggest for my class** fills in the two your class relies on most; you can change them after. The wizard won't let you continue until the split is valid.
 
-**Tool.** If your background lets you choose a kind of tool (a gaming set, artisan's tools or a musical instrument), pick one from the list. The wizard shows what that tool lets you do.
+**Tool.** If your background lets you choose a kind of tool (Artisan, Entertainer, Guard, Noble and Soldier do: a gaming set, artisan's tools or a musical instrument), pick one from the list. The wizard shows what that tool lets you do. **Next** stays unavailable until you have picked one, and the note under the buttons says so.
 
 ### Step 3: Species & Languages
 
-**Species.** Pick your character's people. In the 2024 rules your species doesn't change your ability scores, so choose the one you'd enjoy playing. The selected species shows a short description, its size, Speed, Darkvision and traits (tap a trait to read it), and **Compare all species** lists them side by side. Some species ask for an extra choice (for example a skill, a lineage, or the ability their spells use). The wizard shows these when they apply, with a hint: for a spellcasting ability it suggests the one your class casts with.
+**Species.** Pick your character's people. In the 2024 rules your species doesn't change your ability scores, so choose the one you'd enjoy playing. The selected species shows a short description, its size, Speed, Darkvision and traits (tap a trait to read it), and **Compare all species** lists them side by side. Some species ask for an extra choice (for example a size, a skill, a lineage, or the ability their spells use). The wizard shows these when they apply, with a hint: for a spellcasting ability it suggests the one your class casts with. **Next** stays unavailable until you have made every one of them.
 
-**Languages.** Pick two besides Common. Tap a language to see who speaks it. If your species has a language of its own (Dwarvish for a dwarf, for example), the wizard points it out.
+**Languages.** Pick exactly two besides Common. **Next** stays unavailable until you have picked both. Tap a language to see who speaks it. If your species has a language of its own (Dwarvish for a dwarf, for example), the wizard points it out.
 
 ### Step 4: Skills
 
@@ -142,7 +142,7 @@ Below that, choose the number of **class skills** your class allows. Hover or ta
 
 Skills that use your class's main ability are tagged **Suggested**, because you'll be good at them from the start. Tap a skill's name to see what it's for.
 
-Not sure? You can move on and finish later. The Overview page will remind you.
+You can press **Next** with picks still open, and a warning on this step lists what is missing. You cannot **Finish** the wizard until you have picked all your class skills, so come back here if you skip them.
 
 ### Step 5: Ability Scores
 
@@ -170,21 +170,6 @@ After you roll (and pick a grid line, if the method has one), assign each score 
 
 Put your highest numbers in the abilities your class cares about. The class guide from Step 1 tells you which. Your background's bonuses from Step 2 are added on top.
 
-### Step 6: Equipment
-
-In the 2024 rules, both your **class** and your **background** give you starting equipment, and any coins you get can be spent on gear right away. This step has four parts:
-
-1. **Class equipment.** Pick a package (for example "Package A"), or take the gold instead. **Compare the choices side by side** shows every package at once. Tap an item, like **Explorer's Pack**, to see what it is or what's inside. The Fighter has two packages plus a gold option. If a package says "choose one" (a Monk picks a tool or instrument, for example), choose it from the list.
-2. **Background equipment.** Take the **Equipment Package** or **50 GP**. Tap an item to see what it is.
-3. **Buy your own gear.** Your gold from both choices above is your budget. Browse **Weapons**, **Armor** and **Gear**, search by name, and use **+** and **−** to buy or return items. Prices are the book prices. **Gold left** updates as you go, and you can hover over it to see how it was worked out.
-
-4. **Trinket.** You can roll once on the Trinkets table (a d100) for a free, Tiny keepsake, such as a mummified goblin hand or a crystal that glows in moonlight. It has no use in the rules. It's just a bit of mystery to inspire your character's story. You can also pick one from the list if your DM allows.
-
-A gold-only choice gives you the biggest budget. A package gives you a ready-made kit and a little spare gold to spend.
-
-**Warnings about gear you may not use well.** If you buy something your class probably can't use properly, the app tells you. For example, a Wizard buying armor gets a warning that they aren't trained with it, and that wearing armor without training gives Disadvantage on Strength and Dexterity tests and stops spellcasting. A Rogue buying a Greatsword is told they won't add their Proficiency Bonus to its attacks. You'll also see a note for Heavy weapons or armor your Strength can't handle. These are only warnings. You can still buy the item, because a feat, a species trait or your DM's ruling might make it work.
-
-Armor and a shield you are trained in are worn automatically when you finish. You can change what you're wearing on the Inventory page.
 ### Class Features (some classes only)
 
 Some classes make a few extra picks at level 1, and this step appears only for them. It asks for:
@@ -197,11 +182,28 @@ Some classes make a few extra picks at level 1, and this step appears only for t
 - **Weapon Mastery:** Barbarians, Fighters, Paladins, Rangers and Rogues choose the weapons whose mastery they can use.
 - **Languages:** Rogues learn Thieves' Cant and choose one more language. The fixed language is shown and can't be changed.
 
-Each section starts with what the feature does and shows every option's description before you pick. Expertise marks the skills that use your class's main ability as **Suggested**. This step comes after Equipment, so Weapon Mastery offers to add the weapons from the gear you chose in one tap. If you choose Thaumaturge or Magician, the Spells step lets you pick the extra cantrip it gives you. Making these picks here means your character starts with nothing left to choose. You can still change them later on the Level Up page or on Class & Features.
+Each section starts with what the feature does and shows every option's description before you pick. Expertise marks the skills that use your class's main ability as **Suggested**. This step comes before Equipment, so Weapon Mastery offers to add the weapons from your class's Package A in one tap, and the Equipment step tells you if the gear you end up with doesn't include a weapon you mastered. Each pick here is needed to **Finish**: the step lists what is still open, and you can press **Next** and come back. If you choose Thaumaturge or Magician, the Spells step lets you pick the extra cantrip it gives you. Making these picks here means your character starts with nothing left to choose. You can still change them later on the Level Up page or on Class & Features.
 
+### Step 6: Equipment
+
+In the 2024 rules, both your **class** and your **background** give you starting equipment, and any coins you get can be spent on gear right away. This step has four parts:
+
+1. **Class equipment.** Pick a package (for example "Package A"), or take the gold instead. **Compare the choices side by side** shows every package at once. Tap an item, like **Explorer's Pack**, to see what it is or what's inside. The Fighter has two packages plus a gold option. If a package says "choose one" (a Monk picks a tool or instrument, for example), choose it from the list.
+2. **Background equipment.** Take the **Equipment Package** or **50 GP**. Tap an item to see what it is.
+3. **Buy your own gear.** Your gold from both choices above is your budget. Browse **Weapons**, **Armor** and **Gear**, search by name, and use **+** and **−** to buy or return items. Prices are the book prices. **Gold left** updates as you go, and you can hover over it to see how it was worked out.
+
+4. **Trinket.** You can roll once on the Trinkets table (a d100) for a free, Tiny keepsake, such as a mummified goblin hand or a crystal that glows in moonlight. It has no use in the rules. It's just a bit of mystery to inspire your character's story. You can also pick one from the list if your DM allows.
+
+A gold-only choice gives you the biggest budget. A package gives you a ready-made kit and a little spare gold to spend.
+
+If a package has a choice you haven't made (for example a Bard's Musical Instrument), a warning at the top of this step says you would start without it. It doesn't stop you continuing. If you chose Weapon Mastery weapons that your gear doesn't include, a note under the class equipment says so too.
+
+**Warnings about gear you may not use well.** If you buy something your class probably can't use properly, the app tells you. For example, a Wizard buying armor gets a warning that they aren't trained with it, and that wearing armor without training gives Disadvantage on Strength and Dexterity tests and stops spellcasting. A Rogue buying a Greatsword is told they won't add their Proficiency Bonus to its attacks. A Cleric who chose **Protector** or a Druid who chose **Warden** on the Class Features step is not warned about the Heavy or Medium armor and Martial weapons that order trains them for. You'll also see a note for Heavy weapons or armor your Strength can't handle. These are only warnings. You can still buy the item, because a feat, a species trait or your DM's ruling might make it work.
+
+Armor and a shield you are trained in are worn automatically when you finish. That includes the armor your Divine Order or Primal Order trains you in. You can change what you're wearing on the Inventory page.
 ### Spells (spellcasters only)
 
-If your class casts spells at level 1, you pick your starting **cantrips** (spells you can cast as often as you like) and your starting leveled spells. The list only shows spells your class can actually learn. If you picked a spell that isn't legal for your class, the app tells you and lets you remove it.
+If your class casts spells at level 1, you pick your starting **cantrips** (spells you can cast as often as you like) and your starting leveled spells. The list only shows spells your class can actually learn. Choosing fewer than your class allows never blocks you: the step lists what is missing, and Review shows it as a warning. If you picked a spell that isn't legal for your class, the app tells you and lets you remove it.
 
 ### Alignment and Details
 
@@ -213,7 +215,7 @@ The wizard describes the alignment you pick, and **What do the alignments mean?*
 
 ### Review
 
-Your character as it will be created, like a first look at the sheet. It leads with the numbers you use first in play: Hit Points, Armor Class, Speed, Initiative, Passive Perception and Proficiency Bonus (hover over any of them to see how it's worked out). Below come your ability scores, proficiencies, origin feat, species traits, languages, spells, equipment and coins, and details. Each section has an **Edit** link that takes you back to the step it came from. Anything still unfinished is listed at the bottom under **Still open**, and each item has a **Fix** button that takes you to the step where you can finish it. When you're happy, press **Finish** and the wizard creates your character and takes you to the sheet.
+Your character as it will be created, like a first look at the sheet. It leads with the numbers you use first in play: Hit Points, Armor Class, Speed, Initiative, Passive Perception and Proficiency Bonus (hover over any of them to see how it's worked out). Below come your ability scores, proficiencies, origin feat, species traits, languages, spells, equipment and coins, and details. Each section has an **Edit** link that takes you back to the step it came from. Anything still unfinished is listed at the bottom under **Still open**, and each item has an **Edit** button that takes you to the step where you can finish it. Items you must finish before the wizard lets you **Finish** (class skills, Fighting Style, Divine or Primal Order, Eldritch Invocations, Expertise, Weapon Mastery and your class's languages) come first, and the note above the buttons says what is missing. Gaps that don't stop you, such as spells you haven't picked or a choice in your equipment package, are listed below them as warnings. The Proficiencies section also lists your **Tools**. When you're happy, press **Finish** and the wizard creates your character and takes you to the sheet.
 
 ---
 
@@ -289,7 +291,7 @@ The Character page has two sub-tabs: **Overview** and **Class & Features**.
 Your at-a-glance page, and the one you'll use most during play. From top to bottom you'll find:
 
 - **Personal details:** name, species, size, class, level, background, alignment, faith, and appearance. This is where you edit them. Use the card's header to collapse it once it is filled in; the app remembers that for each character, and your portrait stays visible. An empty field has a 🎲 that rolls a suggestion; once the field has something in it, the 🎲 goes away. Clear the field to get it back.
-- **Finish setting up:** a checklist of choices you haven't made yet, such as skills or spells. It disappears when everything is done.
+- **Finish setting up:** a checklist of choices you haven't made yet, such as skills, spells, Weapon Mastery weapons or a species choice (a lineage, for example). It disappears when everything is done.
 - **Vitals:** hit points, armor class, speed, initiative, passive Perception, passive Insight and passive Investigation (10 plus the skill bonus; hover or tap for the breakdown), proficiency bonus, Hit Dice and more. **Adjust** (closed at first) holds an Armor Class override and an initiative bonus, for anything the app doesn't know about.
 - **Rest:** your Hit Dice (use the spend and recover buttons; it shows how many are left out of your total) and the **Short Rest** and **Long Rest** buttons. Rolling initiative interrupts a rest, so the Combat page has no rest buttons; you can also start either rest from **Menu** in the vitals bar, on any page. The Short Rest dialog helps you spend Hit Dice to heal; the Long Rest dialog lists exactly what resets. If companions travel with you, the Long Rest dialog offers to rest them too (ticked, and you can untick it); anyone at 0 HP is named and left out.
 - **Heroic Inspiration:** a toggle. In D&D 2024 your DM may award you Heroic Inspiration, which lets you reroll a die once.
