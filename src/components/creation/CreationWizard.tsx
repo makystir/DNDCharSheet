@@ -149,6 +149,7 @@ import {
   extractWizardFeatures,
   pruneExpertise,
   hasCreationFeatures,
+  prefillMonkToolPick,
   type WizardFeatures,
 } from '../../logic/creation-features';
 import { ClassFeaturesStep } from './ClassFeaturesStep';
@@ -2173,7 +2174,12 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       <ClassFeaturesStep
         classId={classId}
         preview={buildCharacter()}
-        onChange={(next) => setFeatures(extractWizardFeatures(next, classId))}
+        onChange={(next) => {
+          const picked = extractWizardFeatures(next, classId);
+          // The Monk's tool proficiency is also the tool in the starting equipment (PHB 2024 Core Monk Traits).
+          setClassPicks((p) => prefillMonkToolPick(classId, picked, features, p));
+          setFeatures(picked);
+        }}
         languageGrant={featureGrant}
         grantedLanguages={grantedLanguages}
         onToggleGrantedLanguage={toggleGrantedLanguage}

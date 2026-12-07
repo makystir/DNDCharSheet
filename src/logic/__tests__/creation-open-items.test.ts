@@ -21,11 +21,11 @@ const ids = (c: Character) => required(c).map((i) => i.id);
 // (PHB 2024 Core <Class> Traits and level 1 features).
 const EXPECTED: Record<string, string[]> = {
   barbarian: ['class-skills-', 'weapon-mastery'],
-  bard: ['class-skills-'],
+  bard: ['class-skills-', 'choice-bard.instruments'],
   cleric: ['class-skills-', 'choice-cleric.divineOrder'],
   druid: ['class-skills-', 'choice-druid.primalOrder'],
   fighter: ['class-skills-', 'fighting-style-fighter', 'weapon-mastery'],
-  monk: ['class-skills-'],
+  monk: ['class-skills-', 'choice-monk.tool'],
   paladin: ['class-skills-', 'weapon-mastery'],
   ranger: ['class-skills-', 'weapon-mastery'],
   rogue: ['class-skills-', 'weapon-mastery', 'feature-expertise-', 'feature-languages-'],

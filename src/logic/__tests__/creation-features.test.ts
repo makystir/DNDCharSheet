@@ -33,7 +33,11 @@ describe('level 1 class feature picks (Class Features step)', () => {
     // Paladin and Ranger get Fighting Style at level 2, not 1.
     expect(table.paladin.fightingStyle).toBe(false);
     expect(table.ranger.fightingStyle).toBe(false);
-    for (const id of ['bard', 'monk', 'sorcerer', 'wizard']) expect(hasCreationFeatures(id), id).toBe(false);
+    // Bard (3 instruments) and Monk (one tool) pick a tool at level 1 (PHB 2024 Core Bard / Monk Traits).
+    expect(table.bard.choiceKeys).toEqual(['bard.instruments']);
+    expect(table.monk.choiceKeys).toEqual(['monk.tool']);
+    for (const id of ['bard', 'monk']) expect(hasCreationFeatures(id), id).toBe(true);
+    for (const id of ['sorcerer', 'wizard']) expect(hasCreationFeatures(id), id).toBe(false);
   });
 
   it('leaves every class with nothing owed once the picks are made', () => {

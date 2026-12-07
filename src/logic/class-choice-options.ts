@@ -107,8 +107,14 @@ export function choiceOptionViews(character: Character, key: ClassChoiceKey): Ch
       }));
     case 'fighter.studentOfWarTool':
       return ARTISANS_TOOLS.map((t) => ({ id: t.id, name: t.name, summary: "Artisan's Tools proficiency.", source: t.source }));
+    case 'bard.instruments':
     case 'bard.multiclassInstrument':
       return MUSICAL_INSTRUMENTS.map((t) => ({ id: t.id, name: t.name, summary: 'Musical Instrument proficiency.', source: t.source }));
+    case 'monk.tool':
+      return [
+        ...ARTISANS_TOOLS.map((t) => ({ id: t.id, name: t.name, summary: "Artisan's Tools proficiency.", source: t.source })),
+        ...MUSICAL_INSTRUMENTS.map((t) => ({ id: t.id, name: t.name, summary: 'Musical Instrument proficiency.', source: t.source })),
+      ];
     case 'barbarian.primalKnowledge':
     case 'fighter.studentOfWarSkill':
     case 'bard.loreSkills':

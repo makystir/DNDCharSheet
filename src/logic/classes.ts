@@ -20,7 +20,7 @@ import type {
   WeaponProficiencyRule,
 } from '../data/classes';
 import { getClass } from '../data/classes';
-import { choiceGrantedProficiencies, choiceGrantedSkills } from './class-choice-effects';
+import { choiceGrantedProficiencies, choiceGrantedSkills, classToolPickNames } from './class-choice-effects';
 
 /**
  * Every class entry resolved against the catalog, in stored order (the first is
@@ -211,7 +211,13 @@ export function classProficiencies(character: Character): {
       // Initial class: the full starting proficiencies (unchanged).
       for (const a of data.armorTraining) pushUnique(armor, a);
       for (const w of data.weaponProficiencies) pushUnique(weapons, w);
-      for (const t of data.toolProficiencies) pushUnique(tools, t);
+      for (const t of data.toolProficiencies) {
+        // The Bard and Monk tool sentences give way to the named picks once they are made.
+        if (data.id === 'bard' || data.id === 'monk') {
+          if (classToolPickNames(character, data.id).length > 0) continue;
+        }
+        pushUnique(tools, t);
+      }
     } else {
       // Non-initial class: the reduced multiclass subset (PHB "Multiclassing").
       const mc = data.multiclassProficiencies;

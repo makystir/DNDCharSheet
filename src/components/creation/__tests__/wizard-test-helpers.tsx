@@ -32,13 +32,13 @@ export function pickClassSkills(): void {
 
 /**
  * On the Class Features step: make every pick the class asks for (Fighting Style,
- * Divine / Primal Order, Invocations, Expertise, one feature language, Weapon
+ * Divine / Primal Order, Invocations, Bard instruments, Monk tool, Expertise, one feature language, Weapon
  * Mastery from the suggested package weapons), so Finish is no longer blocked.
  */
 export function completeFeatures(): void {
   const style = screen.queryByTestId('features-fighting-style');
   if (style) fireEvent.click(within(style).getAllByRole('radio')[0]);
-  for (const section of screen.queryAllByTestId(/^features-(cleric|druid|warlock)\./)) {
+  for (const section of screen.queryAllByTestId(/^features-(cleric|druid|warlock|bard|monk)\./)) {
     for (let guard = 0; guard < 10; guard++) {
       const m = /(\d+) of (\d+) chosen/.exec(section.textContent ?? '');
       if (!m || Number(m[1]) >= Number(m[2])) break;

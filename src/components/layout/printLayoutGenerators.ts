@@ -22,6 +22,7 @@ import {
   proficiencyBonus,
 } from '../../logic/abilities';
 import { effectiveAbilityScores, characterFeats } from '../../logic/feats';
+import { toolProficiencyList } from '../../logic/tool-proficiencies';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { getArmor } from '../../data/armor';
 import { getWeapon } from '../../data/weapons';
@@ -344,7 +345,7 @@ export function buildExtras(character: Character): LabelledLine[] {
 /** Armor, weapon and tool proficiencies (class-granted plus class-feature choices). */
 export function buildProficiencies(character: Character): ProficienciesSection {
   const p = classProficiencies(character);
-  return { armor: p.armor.join(', '), weapons: p.weapons.join(', '), tools: p.tools.join(', ') };
+  return { armor: p.armor.join(', '), weapons: p.weapons.join(', '), tools: toolProficiencyList(character).join(', ') };
 }
 
 /** Personal Details that are filled in, in sheet order. Free text, no mechanics. */

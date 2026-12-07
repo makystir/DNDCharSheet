@@ -114,7 +114,12 @@ export function SkillsStep({
               Weapons: <TrainingList entries={cls.weaponProficiencies} />
             </li>
           )}
-          {cls.toolProficiencies.length > 0 && <li>Tools: {cls.toolProficiencies.join(', ')}</li>}
+          {cls.toolProficiencies.length > 0 && (
+            <li>
+              Tools: {cls.toolProficiencies.join(', ')}
+              {(cls.id === 'bard' || cls.id === 'monk') && ' (you pick them on the Class Features step)'}
+            </li>
+          )}
           {background && (
             <li>
               Background skills ({background.name}):{' '}

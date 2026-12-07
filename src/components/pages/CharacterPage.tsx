@@ -8,6 +8,7 @@ import {
   classFeaturesByLevel,
   classFeaturesByLevelTagged,
 } from '../../logic/classes';
+import { toolProficiencyList } from '../../logic/tool-proficiencies';
 import { setClass as setClassLogic, setSubclassAt as setSubclassAtLogic } from '../../logic/advancement';
 import { getSpecies } from '../../data/species';
 import type { SpeciesChoiceSpec } from '../../data/species';
@@ -238,6 +239,8 @@ export function CharacterPage({
 
   const selectedClass: ClassData | undefined = resolveClass(character);
   const classProfs = classProficiencies(character);
+  // Class, background and feat tools in one list (BG-08).
+  const toolProfs = toolProficiencyList(character);
   const featuresByLevel = classFeaturesByLevel(character);
   // Single-class view: the chosen subclass, so its rows can be labelled.
   const singleSubclass = selectedClass?.subclasses.find(
@@ -549,7 +552,7 @@ export function CharacterPage({
                 <li className={styles.traitRow}>
                   <span className={styles.traitName}>Tools</span>
                   <span className={styles.traitEffect}>
-                    {classProfs.tools.length > 0 ? classProfs.tools.join(', ') : 'None'}
+                    {toolProfs.length > 0 ? toolProfs.join(', ') : 'None'}
                   </span>
                 </li>
                 <li className={styles.traitRow}>

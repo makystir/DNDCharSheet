@@ -200,6 +200,8 @@ export type ClassChoiceKey =
   | 'fighter.studentOfWarTool'
   | 'bard.loreSkills'
   | 'bard.multiclassInstrument'
+  | 'bard.instruments'
+  | 'monk.tool'
   | 'ranger.glamourSkill'
   | 'ranger.huntersPrey'
   | 'ranger.defensiveTactics'

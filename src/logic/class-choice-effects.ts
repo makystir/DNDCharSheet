@@ -149,6 +149,22 @@ export function choiceGrantedSkills(character: Character): Partial<Record<SkillI
   return result;
 }
 
+/**
+ * The tool names the initial Bard (3 instruments) or Monk (one Artisan's Tools or
+ * instrument) picked at level 1: PHB 2024 Core Bard Traits L2693, Core Monk Traits
+ * L4489. Empty for any other class, for a multiclass entry, and before the pick.
+ */
+export function classToolPickNames(character: Character, classId: 'bard' | 'monk'): string[] {
+  if ((character.classes ?? [])[0]?.id !== classId) return [];
+  const options = classId === 'bard' ? MUSICAL_INSTRUMENTS : [...ARTISANS_TOOLS, ...MUSICAL_INSTRUMENTS];
+  const names: string[] = [];
+  for (const id of picks(character, classId === 'bard' ? 'bard.instruments' : 'monk.tool')) {
+    const tool = options.find((t) => t.id === id);
+    if (tool && !names.includes(tool.name)) names.push(tool.name);
+  }
+  return names;
+}
+
 /** Armor / weapon / tool proficiencies granted by class-feature choices (display strings). */
 export function choiceGrantedProficiencies(character: Character): {
   armor: string[];
@@ -166,6 +182,8 @@ export function choiceGrantedProficiencies(character: Character): {
     const tool = ARTISANS_TOOLS.find((t) => t.id === picks(character, 'fighter.studentOfWarTool')[0]);
     if (tool) tools.push(tool.name);
   }
+  // Level 1 tool picks of the initial class (PHB 2024 Core Bard / Core Monk Traits).
+  tools.push(...classToolPickNames(character, 'bard'), ...classToolPickNames(character, 'monk'));
   const instrument = MUSICAL_INSTRUMENTS.find((t) => t.id === picks(character, 'bard.multiclassInstrument')[0]);
   if (instrument && (character.classes ?? []).some((e, i) => e.id === 'bard' && i > 0)) tools.push(instrument.name);
   return { armor, weapons, tools };

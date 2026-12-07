@@ -10,6 +10,7 @@ import { getArmor } from '../../data/armor';
 import { getEquipment } from '../../data/equipment';
 import type { SpellId } from '../../data/spells';
 import { classProficiencies, primaryClass } from '../../logic/classes';
+import { toolProficiencyList } from '../../logic/tool-proficiencies';
 import { abilityModifier, proficiencyBonusBreakdown } from '../../logic/abilities';
 import { formatSigned, type Breakdown } from '../../logic/breakdown';
 import { abilityScoreBreakdown, effectiveAbilityScores } from '../../logic/feats';
@@ -91,11 +92,8 @@ export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: Rev
   // Tools: the class's (Rogue, Monk, ...) and the background's, saved as tool proficiencies (FLOW-22).
   // Armor and weapons include what a Divine / Primal Order grants (Protector, Warden).
   const profs = classProficiencies(character);
-  const tools: string[] = [...profs.tools];
-  const backgroundTool = background?.tool.category
-    ? character.backgroundSelection?.toolProficiency
-    : background?.tool.label;
-  if (backgroundTool && !tools.includes(backgroundTool)) tools.push(backgroundTool);
+  // Also the tools the Bard, Monk and Origin feats pick (Crafter, Musician, Skilled), by name.
+  const tools = toolProficiencyList(character);
 
   const savingThrows = ABILITIES.filter((a) => savingThrowProficiency(character, a).proficient);
   const skills = SKILLS.map((s) => ({ skill: s, training: effectiveSkillTraining(character, s.id) })).filter(

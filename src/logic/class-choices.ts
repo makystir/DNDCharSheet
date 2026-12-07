@@ -45,6 +45,8 @@ export interface ChoiceGrant {
   kind: 'options' | 'skills' | 'tool' | 'spells';
   /** Informational: the PHB lets the player replace picks (no budget tracked). */
   swappable: boolean;
+  /** The grant is a Core Traits entry of the INITIAL class only (a multiclass entry uses its own, smaller grant). */
+  initialOnly?: boolean;
   source: string;
 }
 
@@ -70,6 +72,9 @@ export const CLASS_CHOICE_GRANTS: readonly ChoiceGrant[] = [
   // Circle of the Land: one land type from Druid 3; PHB L3860-3866 lets the druid choose again after each Long Rest.
   { key: 'druid.landType', classId: 'druid', subclassId: 'land', label: 'Land type', steps: [[3, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Circle of the Land: Circle of the Land Spells" (L3860-3866)' },
   { key: 'sorcerer.elementalAffinity', classId: 'sorcerer', subclassId: 'draconic', label: 'Elemental Affinity', steps: [[6, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Draconic Sorcery: Elemental Affinity" (L6679)' },
+  // Level 1 tool picks, Core Traits of the initial class (a multiclass Bard picks one instrument instead, bard.multiclassInstrument).
+  { key: 'bard.instruments', classId: 'bard', label: 'Musical Instruments', steps: [[1, 3]], kind: 'tool', swappable: false, initialOnly: true, source: 'PHB 2024 "Core Bard Traits": Tool Proficiencies, choose 3 Musical Instruments (L2693)' },
+  { key: 'monk.tool', classId: 'monk', label: "Tool proficiency (Artisan's Tools or Musical Instrument)", steps: [[1, 1]], kind: 'tool', swappable: false, initialOnly: true, source: "PHB 2024 'Core Monk Traits': Tool Proficiencies, one Artisan's Tools or Musical Instrument (L4489-4493)" },
   { key: 'wizard.spellMastery', classId: 'wizard', label: 'Spell Mastery spells', steps: [[18, 2]], kind: 'spells', swappable: true, source: 'PHB 2024 "Wizard: Spell Mastery" (L7479-7483)' },
   { key: 'wizard.signatureSpells', classId: 'wizard', label: 'Signature Spells', steps: [[20, 2]], kind: 'spells', swappable: false, source: 'PHB 2024 "Wizard: Signature Spells" (L7489-7491)' },
 ];
@@ -84,7 +89,13 @@ export const CLASS_CHOICE_KEYS: readonly ClassChoiceKey[] = [
 ];
 
 /** Choices a character makes at class level 1 (shown in the Overview setup card). */
-export const CREATION_CHOICE_KEYS: readonly ClassChoiceKey[] = ['cleric.divineOrder', 'druid.primalOrder', 'warlock.invocations'];
+export const CREATION_CHOICE_KEYS: readonly ClassChoiceKey[] = [
+  'cleric.divineOrder',
+  'druid.primalOrder',
+  'warlock.invocations',
+  'bard.instruments',
+  'monk.tool',
+];
 
 const MAX_ENTRY_LENGTH = 64;
 const MAX_GROUP_SIZE = 40;
@@ -109,6 +120,7 @@ function grantLevel(character: Character, grant: ChoiceGrant): number {
   let level = 0;
   for (const entry of allClasses(character)) {
     if (entry.id !== grant.classId) continue;
+    if (grant.initialOnly && entry !== allClasses(character)[0]) continue;
     if (grant.subclassId !== undefined && entrySubclass(entry)?.id !== grant.subclassId) continue;
     level = Math.max(level, entry.level);
   }
@@ -215,6 +227,8 @@ export function choiceOptionIds(key: ClassChoiceKey): readonly string[] | undefi
     case 'bard.loreSkills': return SKILL_IDS;
     case 'fighter.studentOfWarTool': return ARTISANS_TOOLS.map((o) => o.id);
     case 'bard.multiclassInstrument': return MUSICAL_INSTRUMENTS.map((o) => o.id);
+    case 'bard.instruments': return MUSICAL_INSTRUMENTS.map((o) => o.id);
+    case 'monk.tool': return [...ARTISANS_TOOLS, ...MUSICAL_INSTRUMENTS].map((o) => o.id);
     case 'ranger.glamourSkill': return SUBCLASS_PICK_OPTIONS.glamourSkill.map((o) => o.id);
     case 'ranger.huntersPrey': return SUBCLASS_PICK_OPTIONS.huntersPrey.map((o) => o.id);
     case 'ranger.defensiveTactics': return SUBCLASS_PICK_OPTIONS.defensiveTactics.map((o) => o.id);

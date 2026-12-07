@@ -139,6 +139,7 @@ describe('OverviewSetup reads the creation open-items model', () => {
     const elf: Character = {
       ...createCharacter('Elf'),
       classes: [{ id: 'monk', level: 1, skillChoices: ['acrobatics', 'athletics'] }],
+      classChoices: { 'monk.tool': ['viol'] },
       species: { id: 'elf', elvenLineage: 'highElf', spellcastingAbility: 'int', keenSensesSkill: 'perception' },
     };
     const { container } = render(<OverviewSetup character={elf} />);

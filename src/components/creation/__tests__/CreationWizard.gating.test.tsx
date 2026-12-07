@@ -135,7 +135,9 @@ describe('Review: Finish needs the required picks, warnings do not block', () =>
     const onComplete = vi.fn();
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     toAbilities('bard');
-    next(); // Ability Scores -> Equipment (a Bard has no Class Features step)
+    next(); // Ability Scores -> Class Features (a Bard picks 3 instruments here)
+    completeFeatures();
+    next(); // -> Equipment
     expect(screen.getByRole('heading', { name: /Equipment/ })).toBeInTheDocument();
     const notice = within(screen.getByTestId('step-open-items'));
     expect(notice.getAllByText(/Musical Instrument/).length).toBeGreaterThan(0);
@@ -161,5 +163,54 @@ describe('Review: Finish needs the required picks, warnings do not block', () =>
     completeFeatures();
     for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: /Review/ }); i++) next();
     expect(screen.getByTestId('review-tools')).toHaveTextContent(/Thieves.? Tools/);
+  });
+});
+describe('Bard instruments and Monk tool (BARD-05, MONK-06)', () => {
+  const toReviewFrom = () => {
+    for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: /Review/ }); i++) next();
+  };
+
+  it('blocks Finish until a Bard has picked 3 instruments, then lists them in Tools', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toAbilities('bard');
+    next(); // Class Features
+    expect(screen.getByTestId('features-bard.instruments')).toHaveTextContent('0 of 3 chosen');
+    toReviewFrom();
+    expect(nextBtn()).toBeDisabled();
+    expect(missing()).toHaveTextContent(/pick 3 more Musical Instruments/);
+    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: 'Edit Musical Instruments' }));
+    completeFeatures();
+    expect(screen.getByTestId('features-bard.instruments')).toHaveTextContent('3 of 3 chosen');
+    toReviewFrom();
+    expect(nextBtn()).toBeEnabled();
+    expect(screen.getByTestId('review-tools')).toHaveTextContent(/Bagpipes, Drum, Dulcimer/);
+    expect(screen.getByTestId('review-tools')).not.toHaveTextContent(/of your choice/);
+  });
+
+  it('blocks Finish until a Monk picks a tool and carries it into the starting equipment', () => {
+    const onComplete = vi.fn();
+    render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
+    toAbilities('monk');
+    next(); // Class Features
+    expect(screen.getByTestId('features-monk.tool')).toHaveTextContent('0 of 1 chosen');
+    fireEvent.click(within(screen.getByTestId('features-monk.tool')).getByRole('radio', { name: 'Lute' }));
+    next(); // Equipment: option A's tool is the one picked above
+    expect((screen.getByLabelText("Choose Artisan's Tools or Musical Instrument") as HTMLSelectElement).value).toBe('Lute');
+    toReviewFrom();
+    expect(screen.getByTestId('review-tools')).toHaveTextContent(/Lute/);
+    expect(nextBtn()).toBeEnabled();
+    next();
+    const character = onComplete.mock.calls[0][0];
+    expect(character.classChoices['monk.tool']).toEqual(['lute']);
+    expect(character.inventory.some((i: { catalogId?: string }) => i.catalogId === 'instrument-lute')).toBe(true);
+  });
+
+  it('keeps a Monk from finishing with no tool picked', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toAbilities('monk');
+    next();
+    toReviewFrom();
+    expect(nextBtn()).toBeDisabled();
+    expect(missing()).toHaveTextContent(/pick 1 more Tool proficiency/);
   });
 });

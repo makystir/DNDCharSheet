@@ -18,6 +18,9 @@
  *    Elemental Affinity: Draconic 6 (L6679)
  *  - Circle of the Land: one land type chosen at Druid 3 (L3860-3866; re-chosen after each Long Rest)
  *  - Spell Mastery: two spells at 18 (L7479); Signature Spells: two at 20 (L7489)
+ *  - Bard Tool Proficiencies: choose 3 Musical Instruments (L2693); Monk Tool
+ *    Proficiencies: one Artisan's Tools or Musical Instrument (L4489-4493). Both are
+ *    Core Traits of the initial class, so they are owed at every level of that class.
  */
 
 export interface GoldenOwedRow {
@@ -50,12 +53,14 @@ export const OWED_GOLDEN: readonly GoldenOwedRow[] = [
   { key: 'ranger.primalCompanion', classId: 'ranger', subclassId: 'beastMaster', owedByLevel: [Z, Z, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
   { key: 'sorcerer.elementalAffinity', classId: 'sorcerer', subclassId: 'draconic', owedByLevel: [Z, Z, Z, Z, Z, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
   { key: 'druid.landType', classId: 'druid', subclassId: 'land', owedByLevel: [Z, Z, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { key: 'bard.instruments', classId: 'bard', owedByLevel: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] },
+  { key: 'monk.tool', classId: 'monk', owedByLevel: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
   { key: 'wizard.spellMastery', classId: 'wizard', owedByLevel: [Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, 2, 2, 2] },
   { key: 'wizard.signatureSpells', classId: 'wizard', owedByLevel: [Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, Z, 2] },
 ];
 
 /** Cardinality pin: the number of choice groups with a class-table owed count. */
-export const GOLDEN_OWED_GROUP_COUNT = 20;
+export const GOLDEN_OWED_GROUP_COUNT = 22;
 
 /** Subclass-gated groups owe nothing for a different subclass (or none). */
 export const GOLDEN_SUBCLASS_GATE_ROWS: ReadonlyArray<{ key: string; classId: string; wrongSubclassId: string; level: number }> = [

@@ -9,6 +9,9 @@ import { masteryChoices, masteryEligibleForCharacter } from './weapon-mastery';
 import { effectiveSkillTraining } from './skills';
 import { skillsUsingPrimaryAbility } from './creation-guidance';
 import { allFeats } from '../data/feats';
+import { ARTISANS_TOOLS, MUSICAL_INSTRUMENTS } from '../data/class-options';
+import { getEquipment } from '../data/equipment';
+import { classEquipmentOptions, entryChoiceOptions } from './starting-equipment';
 import { getWeapon, WEAPON_LIST } from '../data/weapons';
 
 /**
@@ -166,5 +169,41 @@ export function extractWizardFeatures(character: Character, classId: string): Wi
   const expertise = SKILLS.map((s) => s.id).filter((id) => character.skills?.[id]?.expertise === true);
   if (expertise.length > 0) out.expertise = expertise;
   if (character.weaponMasteries && character.weaponMasteries.length > 0) out.weaponMasteries = [...character.weaponMasteries];
+  return out;
+}
+
+/** The equipment name of the Monk tool a Wizard Features pick names (undefined when none or unknown). */
+function monkToolEquipmentName(f: WizardFeatures): string | undefined {
+  const id = f.classChoices?.['monk.tool']?.[0];
+  const tool = [...ARTISANS_TOOLS, ...MUSICAL_INSTRUMENTS].find((t) => t.id === id);
+  return tool ? getEquipment(tool.equipmentId)?.name : undefined;
+}
+
+/**
+ * Prefill the Monk's starting-equipment tool with the tool proficiency picked on
+ * the Class Features step. PHB 2024 Core Monk Traits (L4493): option A is "Artisan's
+ * Tools or Musical Instrument chosen for the tool proficiency above". A pick the player
+ * made by hand on the Equipment step is kept; one this function filled follows the
+ * proficiency. Returns picks itself when nothing changes.
+ */
+export function prefillMonkToolPick(
+  classId: string,
+  next: WizardFeatures,
+  previous: WizardFeatures,
+  picks: Record<string, string>,
+): Record<string, string> {
+  if (classId !== 'monk') return picks;
+  const entry = classEquipmentOptions('monk')
+    .flatMap((o) => o.entries)
+    .find((e) => e.includes('Musical Instrument') && entryChoiceOptions(e) !== null);
+  if (!entry) return picks;
+  const name = monkToolEquipmentName(next);
+  const previousName = monkToolEquipmentName(previous);
+  const current = picks[entry];
+  if (current !== undefined && current !== previousName) return picks;
+  if (name === current) return picks;
+  const out = { ...picks };
+  if (name !== undefined && entryChoiceOptions(entry)?.includes(name)) out[entry] = name;
+  else delete out[entry];
   return out;
 }
