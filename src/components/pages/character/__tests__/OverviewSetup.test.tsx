@@ -13,6 +13,8 @@ describe('OverviewSetup', () => {
       classes: [{ id: 'fighter', level: 1, skillChoices: ['athletics', 'acrobatics'] }],
       // Fighter 1 also picks a Fighting Style feat.
       advancement: { feats: [{ featId: 'archery', level: 0, grantedBy: 'fighter' }] },
+      // ... and three Weapon Masteries.
+      weaponMasteries: ['greatsword', 'flail', 'javelin'],
     };
     const { container } = render(<OverviewSetup character={fighter} />);
     expect(container).toBeEmptyDOMElement();
@@ -100,5 +102,46 @@ describe('OverviewSetup Fighting Style', () => {
     const row = screen.getByTestId('overview-setup-fighting-style-fighter');
     expect(row).toHaveTextContent('Fighter Fighting Style');
     expect(within(row).getByRole('link', { name: 'Choose on Level Up' })).toHaveAttribute('href', '#advancement');
+  });
+});
+
+describe('OverviewSetup reads the creation open-items model', () => {
+  it('lists an unpicked Weapon Mastery with a link to Class & Features', () => {
+    const fighter: Character = {
+      ...createCharacter('Mastery'),
+      classes: [{ id: 'fighter', level: 1, skillChoices: ['athletics', 'acrobatics'] }],
+      advancement: { feats: [{ featId: 'archery', level: 0, grantedBy: 'fighter' }] },
+      weaponMasteries: ['greatsword'],
+    };
+    render(<OverviewSetup character={fighter} />);
+    const row = screen.getByTestId('overview-setup-weapon-mastery');
+    expect(row).toHaveTextContent('Weapon Mastery');
+    expect(row).toHaveTextContent('1 of 3');
+    expect(within(row).getByRole('link', { name: 'Choose on Class & Features' })).toHaveAttribute('href', '#character/build');
+  });
+
+  it('lists a species sub-choice that was never made, linking to Personal Details', () => {
+    const elf: Character = {
+      ...createCharacter('Elf'),
+      classes: [{ id: 'monk', level: 1, skillChoices: ['acrobatics', 'athletics'] }],
+      species: { id: 'elf' },
+    };
+    render(<OverviewSetup character={elf} />);
+    const row = screen.getByTestId('overview-setup-species-elvenLineage');
+    expect(row).toHaveTextContent(/lineage/i);
+    expect(row).toHaveTextContent('not chosen');
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '#character/identity');
+    // The creation languages and the background tool can only be set in the wizard: not listed here.
+    expect(screen.queryByTestId('overview-setup-creation-languages')).toBeNull();
+  });
+
+  it('shows nothing for a species whose choices are all made', () => {
+    const elf: Character = {
+      ...createCharacter('Elf'),
+      classes: [{ id: 'monk', level: 1, skillChoices: ['acrobatics', 'athletics'] }],
+      species: { id: 'elf', elvenLineage: 'highElf', spellcastingAbility: 'int', keenSensesSkill: 'perception' },
+    };
+    const { container } = render(<OverviewSetup character={elf} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

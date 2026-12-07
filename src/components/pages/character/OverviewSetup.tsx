@@ -5,6 +5,7 @@ import type { FeaturePickKind, PendingItem, PendingKind } from '../../../logic/s
 import { pendingCreationChoices } from '../../../logic/class-choices';
 import { primalCompanionMissing } from '../../../logic/companion-play';
 import { fightingStyleSlots } from '../../../logic/feats';
+import { creationOpenItems } from '../../../logic/creation-open-items';
 import { Card } from '../../shared/Card';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { OverviewLinkAnchor } from './OverviewShared';
@@ -49,11 +50,15 @@ export function OverviewSetup({ character }: OverviewSetupProps) {
   const primalMissing = primalCompanionMissing(character);
   // A Fighting Style feature (Fighter 1, Paladin 2, Ranger 2) whose feat is not picked yet.
   const openStyles = fightingStyleSlots(character).filter((s) => s.filled === undefined);
+  // Required creation choices that can still be made on the sheet (species sub-choices,
+  // Weapon Mastery): the same model the wizard's Review and Finish read.
+  const sheetItems = creationOpenItems(character).filter((i) => i.kind === 'required' && i.sheetHref !== undefined);
   if (
     pending.length === 0 &&
     creationChoices.length === 0 &&
     featurePicks.length === 0 &&
     openStyles.length === 0 &&
+    sheetItems.length === 0 &&
     !primalMissing
   )
     return null;
@@ -114,6 +119,18 @@ export function OverviewSetup({ character }: OverviewSetupProps) {
             </span>
             <span className={styles.count}>0 of 1</span>
             <OverviewLinkAnchor href="#advancement" text="Choose on Level Up" />
+          </li>
+        ))}
+        {sheetItems.map((item) => (
+          <li key={item.id} className={styles.row} data-testid={`overview-setup-${item.id}`}>
+            <span className={styles.label}>{item.label}</span>
+            <span className={styles.count}>
+              {item.need !== undefined ? `${item.have ?? 0} of ${item.need}` : 'not chosen'}
+            </span>
+            <OverviewLinkAnchor
+              href={item.sheetHref as string}
+              text={item.sheetHref === '#character/build' ? 'Choose on Class & Features' : 'Choose in Personal Details'}
+            />
           </li>
         ))}
         {primalMissing && (
