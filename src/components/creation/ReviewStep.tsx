@@ -85,6 +85,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: Rev
   const species = getSpecies(character.species?.id);
   const background = getBackground(character.backgroundSelection?.id);
   const feat = background ? getFeat(background.originFeatId) : undefined;
+  const versatileFeat = character.species?.id === 'human' ? getFeat(character.species.versatileFeat ?? '') : undefined;
   const scores = effectiveAbilityScores(character);
   const open = openItems ?? creationOpenItems(character);
   const requiredOpen = open.filter((i) => i.kind === 'required');
@@ -335,6 +336,14 @@ export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: Rev
               Origin feat:{' '}
               <MaybeContentTooltip content={resolveFeatTooltip(feat.id)} ariaLabel={`About ${feat.name}`}>
                 {feat.name}
+              </MaybeContentTooltip>
+            </li>
+          )}
+          {versatileFeat && (
+            <li data-testid="review-versatile">
+              Versatile feat:{' '}
+              <MaybeContentTooltip content={resolveFeatTooltip(versatileFeat.id)} ariaLabel={`About ${versatileFeat.name}`}>
+                {versatileFeat.name}
               </MaybeContentTooltip>
             </li>
           )}

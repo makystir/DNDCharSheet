@@ -23,6 +23,8 @@ export interface SkillPickDraft {
   speciesChoices: Record<string, string>;
   /** The class skill picks. */
   classSkills: readonly SkillId[];
+  /** Skills picked for an Origin feat (Skilled) on the Background or Species step. */
+  originSkills?: readonly SkillId[];
 }
 
 /** Which kind of pick is being made, so its own current value is not counted as "already granted". */
@@ -62,6 +64,7 @@ export function skillsAlreadyGranted(
     const s = speciesSkill(draft);
     if (s) add(s.skill, s.label);
   }
+  for (const skill of draft.originSkills ?? []) add(skill, 'your Skilled feat picks');
   if (ignore !== 'class') for (const skill of draft.classSkills) add(skill, 'your class skill picks');
   return out;
 }

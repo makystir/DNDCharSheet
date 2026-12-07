@@ -206,3 +206,60 @@ describe('sanitizeWizardDraft (resume validation)', () => {
     expect(out.skillChoices).toEqual([]);
   });
 });
+
+describe('Origin feat picks in a draft (FEAT-005)', () => {
+  const valid = (d: Partial<WizardDraft> = {}) => draft(d);
+
+  it('an older draft without origin picks is still a draft and sanitises to itself', () => {
+    const old = valid();
+    expect('origin' in old).toBe(false);
+    expect(isWizardDraft(JSON.parse(JSON.stringify(old)))).toBe(true);
+    const out = sanitizeWizardDraft(old);
+    expect(out.origin).toBeUndefined();
+    expect({ ...out, origin: undefined }).toEqual({ ...old, origin: undefined, cart: out.cart, skillChoices: out.skillChoices });
+  });
+
+  it('rejects a malformed origin block', () => {
+    expect(isWizardDraft({ ...valid(), origin: 'x' })).toBe(false);
+    expect(isWizardDraft({ ...valid(), origin: { versatileFeat: 3 } })).toBe(false);
+    expect(isWizardDraft({ ...valid(), origin: { backgroundPicks: { skills: [1] } } })).toBe(false);
+    expect(isWizardDraft({ ...valid(), origin: { versatileFeat: 'alert', versatilePicks: { tools: ['Lute'] } } })).toBe(true);
+  });
+
+  it('keeps good picks and drops what the draft can no longer hold', () => {
+    const scribe = sanitizeWizardDraft(
+      valid({
+        backgroundId: 'scribe',
+        allocation: { dex: 2, int: 1 },
+        toolProficiency: '',
+        skillChoices: [],
+        origin: { backgroundPicks: { skills: ['stealth', 'investigation', 'nope'], tools: ["Thieves' Tools", 'Lute', 'Drum'] } },
+      }),
+    );
+    // Investigation is the Scribe's own skill and 'nope' is no skill; three picks at most.
+    expect(scribe.origin?.backgroundPicks).toEqual({ skills: ['stealth'], tools: ["Thieves' Tools", 'Lute'] });
+  });
+
+  it('only a Human keeps a Versatile feat, and not the background feat unless it is Repeatable', () => {
+    const human = valid({ speciesId: 'human', speciesChoices: { size: 'medium', skillfulSkill: 'stealth' }, backgroundId: 'guard' });
+    expect(sanitizeWizardDraft({ ...human, origin: { versatileFeat: 'alert' } }).origin).toBeUndefined();
+    expect(sanitizeWizardDraft({ ...human, origin: { versatileFeat: 'tough' } }).origin?.versatileFeat).toBe('tough');
+    expect(sanitizeWizardDraft({ ...human, speciesId: 'dwarf', speciesChoices: {}, origin: { versatileFeat: 'tough' } }).origin).toBeUndefined();
+    // Crafter's picks must come from the Fast Crafting table.
+    const crafter = sanitizeWizardDraft({ ...human, origin: { versatileFeat: 'crafter', versatilePicks: { tools: ["Smith's Tools", "Thieves' Tools"] } } });
+    expect(crafter.origin?.versatilePicks).toEqual({ tools: ["Smith's Tools"] });
+  });
+
+  it('a class skill that duplicates an Origin feat pick is dropped', () => {
+    const out = sanitizeWizardDraft(
+      valid({
+        classId: 'fighter',
+        backgroundId: 'scribe',
+        allocation: { dex: 2, int: 1 },
+        skillChoices: ['athletics', 'acrobatics'],
+        origin: { backgroundPicks: { skills: ['athletics'] } },
+      }),
+    );
+    expect(out.skillChoices).toEqual(['acrobatics']);
+  });
+});

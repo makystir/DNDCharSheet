@@ -15,8 +15,9 @@
  * do not block, they stay visible).
  */
 
-import type { Character } from '../types/character';
+import type { Character, FeatSelection } from '../types/character';
 import { getBackground } from '../data/backgrounds';
+import { getFeat } from '../data/feats';
 import { getSpecies } from '../data/species';
 import type { SpeciesChoiceSpec } from '../data/species';
 import { pendingCreationChoices } from './class-choices';
@@ -25,6 +26,7 @@ import { CREATION_LANGUAGE_CHOICES } from './languages';
 import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
 import type { ClassOptionId } from './starting-equipment';
 import { classEquipmentOptions, resolveOptionItems } from './starting-equipment';
+import { backgroundFeatOwnChoices, originFeatNeeds, originFeatProgress, versatileFeatAllowed } from './origin-feats';
 import { masteryChoices } from './weapon-mastery';
 
 /** The wizard steps an open item can send the player back to. */
@@ -70,10 +72,47 @@ export interface CreationDraftExtras {
 }
 
 /** The Species step's own required items: every sub-choice and the creation languages. */
+/** Human Versatile as the wizard or a built character holds it. */
+export interface VersatileState {
+  featId?: string;
+  /** The feat's own picks (tools, skills). */
+  picks?: FeatSelection['choices'];
+  /** The background's Origin feat, which Versatile may not repeat unless the feat is Repeatable. */
+  backgroundFeatId?: string;
+}
+
+/** The open item for an Origin feat's proficiency picks (Crafter, Musician, Skilled), or none when complete. */
+function originFeatPickItem(
+  id: string,
+  featId: string,
+  picks: FeatSelection['choices'] | undefined,
+  editTarget: ReviewEditTarget,
+  source: string,
+): CreationOpenItem[] {
+  const { have, need } = originFeatProgress(featId, picks);
+  if (have >= need) return [];
+  const feat = getFeat(featId);
+  const needs = originFeatNeeds(featId);
+  const kind =
+    needs.skillsOrTools > 0 ? 'skills or tools' : featId === 'musician' ? 'Musical Instruments' : "Artisan's Tools";
+  return [
+    {
+      id,
+      kind: 'required',
+      label: `${feat?.name ?? featId} (${source})`,
+      reason: `pick ${need - have} more ${kind} for ${feat?.name ?? featId}`,
+      editTarget,
+      have,
+      need,
+    },
+  ];
+}
+
 export function speciesOpenItems(
   speciesId: string | undefined,
   chosen: Readonly<Record<string, string | undefined>>,
   creationLanguages: readonly string[],
+  versatile: VersatileState = {},
 ): CreationOpenItem[] {
   const species = getSpecies(speciesId);
   if (!species) return [];
@@ -103,23 +142,58 @@ export function speciesOpenItems(
       need: CREATION_LANGUAGE_CHOICES,
     });
   }
+  // PHB 2024 "Human": Versatile, an Origin feat of the player's choice (L8252). No sheetHref:
+  // the pick is made in the wizard (an older Human save is not asked again on the Overview).
+  if (species.id === 'human') {
+    const feat = versatile.featId ? getFeat(versatile.featId) : undefined;
+    if (!feat || feat.category !== 'origin') {
+      items.push({
+        id: 'species-versatile',
+        kind: 'required',
+        label: 'Versatile (Origin feat)',
+        reason: 'choose your Versatile Origin feat',
+        editTarget: 'species',
+      });
+    } else if (!versatileFeatAllowed(feat.id, versatile.backgroundFeatId)) {
+      // PHB 2024 "Parts of a Feat" (L8364): a feat that is not Repeatable is taken only once.
+      items.push({
+        id: 'species-versatile',
+        kind: 'required',
+        label: 'Versatile (Origin feat)',
+        reason: `choose a different Versatile feat (your background already gives ${feat.name}, which is not Repeatable)`,
+        editTarget: 'species',
+      });
+    } else {
+      items.push(...originFeatPickItem('species-versatile-picks', feat.id, versatile.picks, 'species', 'Versatile'));
+    }
+  }
   return items;
 }
 
 /** The Background step's required item: the tool, when the background lets the player pick its kind. */
-export function backgroundOpenItems(backgroundId: string | undefined, toolProficiency: string | undefined): CreationOpenItem[] {
+export function backgroundOpenItems(
+  backgroundId: string | undefined,
+  toolProficiency: string | undefined,
+  /** The background feat's own picks (not the background's skills and tool). */
+  featPicks?: FeatSelection['choices'],
+): CreationOpenItem[] {
   const background = getBackground(backgroundId);
+  const items: CreationOpenItem[] = [];
   // PHB 2024 "Backgrounds": Artisan, Entertainer, Guard, Noble and Soldier give a tool of the player's choice.
-  if (!background?.tool.category || toolProficiency) return [];
-  return [
-    {
+  if (background?.tool.category && !toolProficiency) {
+    items.push({
       id: 'background-tool',
       kind: 'required',
       label: 'Background tool',
       reason: `choose your tool proficiency (${background.tool.label})`,
       editTarget: 'background',
-    },
-  ];
+    });
+  }
+  // Crafter (Artisan), Musician (Entertainer) and Skilled (Charlatan, Noble, Scribe) ask for picks (PHB 2024 ch.5).
+  if (background) {
+    items.push(...originFeatPickItem('background-feat-picks', background.originFeatId, featPicks, 'background', 'background feat'));
+  }
+  return items;
 }
 
 /**
@@ -131,13 +205,22 @@ export function creationOpenItems(character: Character, extras: CreationDraftExt
   const warnings: CreationOpenItem[] = [];
 
   required.push(
-    ...backgroundOpenItems(character.backgroundSelection?.id, character.backgroundSelection?.toolProficiency),
+    ...backgroundOpenItems(
+      character.backgroundSelection?.id,
+      character.backgroundSelection?.toolProficiency,
+      backgroundFeatOwnChoices(character),
+    ),
   );
   required.push(
     ...speciesOpenItems(
       character.species?.id,
       (character.species ?? {}) as unknown as Record<string, string | undefined>,
       character.languages?.chosen ?? [],
+      {
+        featId: character.species?.versatileFeat,
+        picks: character.species?.versatileFeatChoices,
+        backgroundFeatId: getBackground(character.backgroundSelection?.id)?.originFeatId,
+      },
     ),
   );
 

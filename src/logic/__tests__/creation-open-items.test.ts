@@ -95,12 +95,15 @@ describe('speciesOpenItems', () => {
     const specs = species.choices ?? [];
     it(`${species.name}: needs ${specs.length} sub-choice(s) and two languages`, () => {
       const open = speciesOpenItems(species.id, {}, []);
-      expect(open.map((i) => i.id)).toEqual([...specs.map((s) => `species-${s.field}`), 'creation-languages']);
+      // A Human also owes the Versatile Origin feat (PHB 2024 Human).
+      const versatile = species.id === 'human' ? ['species-versatile'] : [];
+      expect(open.map((i) => i.id)).toEqual([...specs.map((s) => `species-${s.field}`), 'creation-languages', ...versatile]);
       expect(open.every((i) => i.kind === 'required' && i.editTarget === 'species')).toBe(true);
 
       const chosen = Object.fromEntries(specs.map((s) => [s.field, choiceOptions(s)[0].id]));
-      expect(speciesOpenItems(species.id, chosen, ['elvish']).map((i) => i.id)).toEqual(['creation-languages']);
-      expect(speciesOpenItems(species.id, chosen, ['elvish', 'dwarvish'])).toEqual([]);
+      const feat = { featId: 'alert' };
+      expect(speciesOpenItems(species.id, chosen, ['elvish'], feat).map((i) => i.id)).toEqual(['creation-languages']);
+      expect(speciesOpenItems(species.id, chosen, ['elvish', 'dwarvish'], feat)).toEqual([]);
     });
   }
 
@@ -122,10 +125,10 @@ describe('speciesOpenItems', () => {
 describe('backgroundOpenItems', () => {
   it('requires a tool for the five backgrounds that let the player choose its kind', () => {
     for (const id of ['artisan', 'entertainer', 'guard', 'noble', 'soldier']) {
-      const open = backgroundOpenItems(id, undefined);
+      const open = backgroundOpenItems(id, undefined).filter((i) => i.id === 'background-tool');
       expect(open.map((i) => i.id)).toEqual(['background-tool']);
       expect(open[0].editTarget).toBe('background');
-      expect(backgroundOpenItems(id, 'Dice Set')).toEqual([]);
+      expect(backgroundOpenItems(id, 'Dice Set').filter((i) => i.id === 'background-tool')).toEqual([]);
     }
   });
 
@@ -152,5 +155,53 @@ describe('creationOpenItems: species and languages on a character', () => {
       languages: { chosen: ['elvish', 'dwarvish'] },
     };
     expect(ids(done).some((i) => i.startsWith('species-') || i === 'creation-languages')).toBe(false);
+  });
+});
+describe('origin feat picks as open items (FEAT-13)', () => {
+  const tools3 = ["Smith's Tools", "Mason's Tools", "Potter's Tools"];
+  it('asks Artisan (Crafter), Entertainer (Musician), Charlatan, Noble and Scribe (Skilled) for their picks', () => {
+    for (const [id, tool] of [['artisan', "Smith's Tools"], ['entertainer', 'Lute'], ['charlatan', undefined], ['noble', 'Dice Set'], ['scribe', undefined]] as const) {
+      const open = backgroundOpenItems(id, tool).filter((i) => i.id === 'background-feat-picks');
+      expect(open, id).toHaveLength(1);
+      expect(open[0]).toMatchObject({ kind: 'required', editTarget: 'background', have: 0, need: 3 });
+      expect(open[0].reason).toMatch(/pick 3 more/);
+      expect(open[0].sheetHref).toBeUndefined();
+    }
+  });
+  it('is satisfied by the right picks and by nothing else', () => {
+    expect(backgroundOpenItems('artisan', "Smith's Tools", { tools: tools3 }).map((i) => i.id)).toEqual([]);
+    // A tool outside the Fast Crafting table does not count for Crafter.
+    expect(backgroundOpenItems('artisan', "Smith's Tools", { tools: ["Thieves' Tools", 'x', 'y'] }).map((i) => i.id)).toEqual(['background-feat-picks']);
+    expect(backgroundOpenItems('scribe', undefined, { skills: ['stealth'], tools: ["Thieves' Tools", 'Dice Set'] })).toEqual([]);
+    expect(backgroundOpenItems('scribe', undefined, { skills: ['stealth'] })[0]).toMatchObject({ have: 1, need: 3 });
+  });
+  it('asks nothing of a background whose feat has no picks', () => {
+    expect(backgroundOpenItems('acolyte', undefined).map((i) => i.id)).toEqual([]);
+    expect(backgroundOpenItems('soldier', 'Dice Set').map((i) => i.id)).toEqual([]);
+  });
+  it('requires a Versatile feat of a Human, a different one than the background gives, and its picks', () => {
+    const base = (v = {}) => speciesOpenItems('human', { size: 'medium', skillfulSkill: 'stealth' }, ['a', 'b'], v).map((i) => i.id);
+    expect(base()).toEqual(['species-versatile']);
+    expect(base({ featId: 'grappler' })).toEqual(['species-versatile']);
+    expect(base({ featId: 'alert', backgroundFeatId: 'alert' })).toEqual(['species-versatile']);
+    expect(base({ featId: 'alert', backgroundFeatId: 'tough' })).toEqual([]);
+    // Skilled is Repeatable (PHB 2024 L8536), so a Skilled background and Versatile Skilled is allowed.
+    expect(base({ featId: 'skilled', backgroundFeatId: 'skilled' })).toEqual(['species-versatile-picks']);
+    expect(base({ featId: 'musician', backgroundFeatId: 'tough', picks: { tools: ['Lute', 'Drum', 'Flute'] } })).toEqual([]);
+  });
+  it('is read from a built character: the picks sit on the level 0 feat and on the species', () => {
+    const base = fresh('fighter');
+    const alloc = [{ ability: 'dex' as const, amount: 2 }, { ability: 'int' as const, amount: 1 }];
+    const noPicks = applyBackground(base, 'scribe', { abilityAllocation: alloc, equipmentChoice: 'B' }, 0);
+    expect(creationOpenItems(noPicks).some((i) => i.id === 'background-feat-picks')).toBe(true);
+    const picked = applyBackground(
+      base,
+      'scribe',
+      { abilityAllocation: alloc, equipmentChoice: 'B', featChoices: { skills: ['stealth'], tools: ['Dice Set', "Smith's Tools"] } },
+      0,
+    );
+    expect(creationOpenItems(picked).some((i) => i.id === 'background-feat-picks')).toBe(false);
+    const human = { ...picked, species: { id: 'human', versatileFeat: 'crafter' } } as Character;
+    expect(creationOpenItems(human).map((i) => i.id)).toContain('species-versatile-picks');
   });
 });

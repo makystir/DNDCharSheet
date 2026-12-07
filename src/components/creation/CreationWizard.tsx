@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { Ability, Character, ClassSpellcasting, SkillId } from '../../types/character';
+import type { Ability, Character, ClassSpellcasting, FeatSelection, SkillId } from '../../types/character';
 import {
   ABILITIES,
   ABILITY_ABBR,
@@ -12,6 +12,7 @@ import type { ClassId } from '../../data/classes';
 import { SPECIES_LIST, getSpecies } from '../../data/species';
 import type { SpeciesChoiceSpec, SpeciesId } from '../../data/species';
 import { BACKGROUND_LIST, BACKGROUND_OPTION_B_GOLD, getBackground } from '../../data/backgrounds';
+import { getFeat } from '../../data/feats';
 import type { BackgroundId } from '../../data/backgrounds';
 import { BackgroundDetails } from './BackgroundDetails';
 import { ClassCompare } from './ClassCompare';
@@ -153,6 +154,15 @@ import {
   type WizardFeatures,
 } from '../../logic/creation-features';
 import { ClassFeaturesStep } from './ClassFeaturesStep';
+import { OriginFeatChoices, type OriginFeatPicks } from './OriginFeatChoices';
+import {
+  EMPTY_ORIGIN_PICKS,
+  originFeatHasPicks,
+  originFeatNeeds,
+  versatileFeatAllowed,
+  versatileFeatOptions,
+} from '../../logic/origin-feats';
+import { backgroundToolName } from '../../logic/backgrounds';
 import { OpenItemsNotice } from './OpenItemsNotice';
 import { getWeapon } from '../../data/weapons';
 import { choiceGrantedProficiencies, extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
@@ -235,6 +245,12 @@ function variantRule(v: RollVariant): RollingHouseRuleId | null {
 }
 const GRID_LINES = gridLines();
 
+/** The Origin feat picks as feat choices (undefined when none), for the open-items model and the built character. */
+function picksAsChoices(p: OriginFeatPicks): FeatSelection['choices'] | undefined {
+  if (p.skills.length === 0 && p.tools.length === 0) return undefined;
+  return { ...(p.skills.length > 0 ? { skills: [...p.skills] } : {}), ...(p.tools.length > 0 ? { tools: [...p.tools] } : {}) };
+}
+
 const GENDERS: { value: NameGender; label: string }[] = [
   { value: 'male', label: 'Male' },
   { value: 'female', label: 'Female' },
@@ -288,6 +304,10 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   // derived from the class, not picked here.
   const [grantedLanguages, setGrantedLanguages] = useState<string[]>([]);
   const [toolProficiency, setToolProficiency] = useState('');
+  // Origin feat picks (Crafter, Musician, Skilled): the background's feat, and Human Versatile.
+  const [originPicks, setOriginPicks] = useState<OriginFeatPicks>(EMPTY_ORIGIN_PICKS);
+  const [versatileFeat, setVersatileFeat] = useState('');
+  const [versatilePicks, setVersatilePicks] = useState<OriginFeatPicks>(EMPTY_ORIGIN_PICKS);
 
   // Skills step: the class skill picks (stored in classes[0].skillChoices).
   const [skillChoices, setSkillChoices] = useState<SkillId[]>([]);
@@ -468,12 +488,15 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         else {
           if (!allocationValid) missing.push('set your background ability increases (+2 and +1, or +1 to all three)');
           // Artisan, Entertainer, Guard, Noble and Soldier let the player pick the tool's kind.
-          for (const item of backgroundOpenItems(backgroundId, toolProficiency)) missing.push(item.reason);
+          for (const item of backgroundOpenItems(backgroundId, toolProficiency, picksAsChoices(originPicks))) missing.push(item.reason);
         }
         break;
       case 'species':
         if (speciesId === '') missing.push('choose a species');
-        else for (const item of speciesOpenItems(speciesId, speciesChoices, chosenLanguages)) missing.push(item.reason);
+        else {
+          const versatile = { featId: versatileFeat || undefined, picks: picksAsChoices(versatilePicks), backgroundFeatId: background?.originFeatId };
+          for (const item of speciesOpenItems(speciesId, speciesChoices, chosenLanguages, versatile)) missing.push(item.reason);
+        }
         break;
       case 'abilities':
         if (!abilityStepValid()) {
@@ -572,6 +595,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     const lost: string[] = [];
     if (Object.keys(allocation).length > 0) lost.push('your background ability increases');
     if (toolProficiency) lost.push('your tool choice');
+    if (originPicks.skills.length + originPicks.tools.length > 0) lost.push('your background feat picks');
     if (lost.length === 0) {
       selectBackground(id);
       return;
@@ -625,6 +649,12 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     reconcileSkillPicks({ backgroundId: id });
     setAllocation({});
     setToolProficiency('');
+    // The picks belong to the old background's feat. Versatile may not repeat the new one (PHB 2024 L8364).
+    setOriginPicks(EMPTY_ORIGIN_PICKS);
+    if (versatileFeat && !versatileFeatAllowed(versatileFeat, getBackground(id)?.originFeatId)) {
+      setVersatileFeat('');
+      setVersatilePicks(EMPTY_ORIGIN_PICKS);
+    }
     // A different background changes the gold; drop purchases that no longer fit.
     setCart((c) => trimCartToBudget(c, budgetFor(classOption, id, equipmentChoice)));
   };
@@ -655,6 +685,9 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
 
   const selectSpecies = (id: SpeciesId) => {
     setSpeciesId(id);
+    // Versatile belongs to the Human.
+    setVersatileFeat('');
+    setVersatilePicks(EMPTY_ORIGIN_PICKS);
     reconcileSkillPicks({ speciesId: id, speciesChoices: {} });
   };
 
@@ -891,6 +924,12 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     for (const [field, value] of Object.entries(speciesChoices)) {
       if (value) (speciesSelection as unknown as Record<string, unknown>)[field] = value;
     }
+    // Human Versatile (PHB 2024 "Human"): an Origin feat of the player's choice.
+    if (speciesId === 'human' && versatileFeat) {
+      speciesSelection.versatileFeat = versatileFeat;
+      const picks = picksAsChoices(versatilePicks);
+      if (picks && originFeatHasPicks(versatileFeat)) speciesSelection.versatileFeatChoices = picks;
+    }
     character = { ...character, species: speciesSelection };
 
     // Base ability scores from the chosen method.
@@ -939,6 +978,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         abilityAllocation: allocationList,
         toolProficiency: toolProficiency || background?.tool.id,
         equipmentChoice,
+        ...(background && originFeatHasPicks(background.originFeatId) ? { featChoices: picksAsChoices(originPicks) } : {}),
       },
       character.createdAt,
     );
@@ -1031,6 +1071,13 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setChosenLanguages(d.chosenLanguages);
     setGrantedLanguages(d.grantedLanguages);
     setToolProficiency(d.toolProficiency);
+    const asPicks = (p?: { skills?: string[]; tools?: string[] }): OriginFeatPicks => ({
+      skills: (p?.skills ?? []) as SkillId[],
+      tools: p?.tools ?? [],
+    });
+    setOriginPicks(asPicks(d.origin?.backgroundPicks));
+    setVersatileFeat(d.origin?.versatileFeat ?? '');
+    setVersatilePicks(asPicks(d.origin?.versatilePicks));
     setSkillChoices(d.skillChoices as SkillId[]);
     setSpellPicks(d.spellPicks as ClassSpellcasting);
     setAbilityMethod(d.abilityMethod);
@@ -1099,12 +1146,17 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       cart,
       trinketRoll,
       features: features as WizardDraft['features'],
+      origin: {
+        backgroundPicks: originPicks,
+        versatileFeat,
+        versatilePicks,
+      },
     });
   }, [
     savedDraft, steps, step, furthest, name, classId, backgroundId, allocation, speciesId, speciesChoices,
     chosenLanguages, grantedLanguages, toolProficiency, skillChoices, spellPicks, abilityMethod,
     arrayAssignment, pointBuyScores, rolledPool, rolledAssignment, gender, alignment, details,
-    equipmentChoice, classOption, classPicks, cart, trinketRoll, features,
+    equipmentChoice, classOption, classPicks, cart, trinketRoll, features, originPicks, versatileFeat, versatilePicks,
   ]);
 
   // On a step change, scroll the new step's heading into view and move focus to
@@ -1151,8 +1203,17 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const skillName = (id: string) => SKILLS.find((s) => s.id === id)?.name ?? id;
 
   /** The skill sources for duplicate prevention, with the kind of pick being edited left out. */
-  const skillPickDraft = (): SkillPickDraft => ({ backgroundId, speciesId, speciesChoices, classSkills: skillChoices });
+  const skillPickDraft = (): SkillPickDraft => ({
+    backgroundId,
+    speciesId,
+    speciesChoices,
+    classSkills: skillChoices,
+    originSkills: [...originPicks.skills, ...versatilePicks.skills],
+  });
   const skillPickGranted = (ignore: SkillPickKind) => skillsAlreadyGranted(skillPickDraft(), ignore);
+  // Origin feat panels: a pick may not repeat what another source grants, nor the other panel's picks.
+  const originSkillsTaken = (other: OriginFeatPicks) => skillsAlreadyGranted({ ...skillPickDraft(), originSkills: other.skills });
+  const backgroundToolLabel = background ? backgroundToolName(background, toolProficiency || background.tool.id) : undefined;
 
   /** A short hint under a species sub-choice, so the player knows what to pick. */
   const speciesChoiceHint = (spec: SpeciesChoiceSpec) => {
@@ -1387,7 +1448,16 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
           )}
         </fieldset>
       )}
-
+      {background && (
+        <OriginFeatChoices
+          featId={background.originFeatId}
+          source="background"
+          picks={originPicks}
+          onChange={setOriginPicks}
+          unavailableSkills={originSkillsTaken(versatilePicks)}
+          unavailableTools={[...(backgroundToolLabel ? [backgroundToolLabel] : []), ...versatilePicks.tools]}
+        />
+      )}
     </div>
   );
 
@@ -1449,6 +1519,53 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         </div>
       ))}
 
+      {speciesId === 'human' && (
+        <>
+          <div className={styles.speciesChoiceRow}>
+            <label className={styles.speciesChoiceLabel} htmlFor="wiz-species-versatileFeat">
+              Versatile (Origin feat)
+            </label>
+            <select
+              id="wiz-species-versatileFeat"
+              className={`${styles.selectSmall} ${styles.speciesChoiceSelect}`}
+              value={versatileFeat}
+              aria-label="Versatile Origin feat"
+              onChange={(e) => {
+                setVersatileFeat(e.target.value);
+                setVersatilePicks(EMPTY_ORIGIN_PICKS);
+              }}
+            >
+              <option value="">choose…</option>
+              {versatileFeatOptions().map((f) => {
+                // PHB 2024 "Parts of a Feat" (L8364): only a Repeatable feat can be taken twice.
+                const allowed = versatileFeatAllowed(f.id, background?.originFeatId);
+                return (
+                  <option key={f.id} value={f.id} disabled={!allowed && versatileFeat !== f.id}>
+                    {f.name}
+                    {!allowed ? `  (your ${background?.name} background already gives it)` : ''}
+                  </option>
+                );
+              })}
+            </select>
+            <span className={styles.hint}>Human Versatile: Skilled is recommended.</span>
+          </div>
+          {versatileFeat !== '' && !originFeatHasPicks(versatileFeat) && !originFeatNeeds(versatileFeat).spellsLater && (
+            <p className={styles.hint} data-testid="versatile-feat-effect">
+              {getFeat(versatileFeat)?.effect}
+            </p>
+          )}
+          {versatileFeat !== '' && (
+            <OriginFeatChoices
+              featId={versatileFeat}
+              source="Versatile"
+              picks={versatilePicks}
+              onChange={setVersatilePicks}
+              unavailableSkills={originSkillsTaken(originPicks)}
+              unavailableTools={[...(backgroundToolLabel ? [backgroundToolLabel] : []), ...originPicks.tools]}
+            />
+          )}
+        </>
+      )}
       <fieldset className={styles.fieldset}>
         <legend className={styles.fieldLabel}>
           Languages (Common + choose {CREATION_LANGUAGE_CHOICES})

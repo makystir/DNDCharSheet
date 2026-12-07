@@ -4,6 +4,7 @@ import { getSpecies } from '../data/species';
 import { BACKGROUND_OPTION_B_GOLD } from '../data/backgrounds';
 import type { SkillId } from '../types/character';
 import { standardArray } from './ability-score-generation';
+import { originFeatNeeds, sanitizeFeatChoices, versatileFeatAllowed } from './origin-feats';
 import { dropDuplicateSkillPicks } from './skill-picks';
 import { classEquipmentOptions, startingBudgetCopper, trimCartToBudget } from './starting-equipment';
 
@@ -56,6 +57,37 @@ export interface WizardDraft {
     expertise?: string[];
     weaponMasteries?: string[];
   };
+  /** Origin feat picks (background feat, Human Versatile). Optional: older drafts have none. */
+  origin?: DraftOriginPicks;
+}
+
+/** The proficiency picks of one Origin feat, as a draft stores them. */
+export interface DraftFeatPicks {
+  skills?: string[];
+  tools?: string[];
+}
+
+export interface DraftOriginPicks {
+  /** Picks for the background's Origin feat (Crafter, Musician, Skilled). */
+  backgroundPicks?: DraftFeatPicks;
+  /** The Human Versatile Origin feat id. */
+  versatileFeat?: string;
+  versatilePicks?: DraftFeatPicks;
+}
+
+function isFeatPicks(v: unknown): boolean {
+  return v === undefined || (isObj(v) && (v.skills === undefined || isStrArr(v.skills)) && (v.tools === undefined || isStrArr(v.tools)));
+}
+
+/** A well-formed (optional) Origin picks block. */
+function isOrigin(v: unknown): boolean {
+  if (v === undefined) return true;
+  if (!isObj(v)) return false;
+  return (
+    isFeatPicks(v.backgroundPicks) &&
+    isFeatPicks(v.versatilePicks) &&
+    (v.versatileFeat === undefined || typeof v.versatileFeat === 'string')
+  );
 }
 
 /** A well-formed (optional) Class Features block. */
@@ -117,7 +149,8 @@ export function isWizardDraft(value: unknown): value is WizardDraft {
     isStrRecord(d.classPicks) &&
     isNumRecord(d.cart) &&
     (d.trinketRoll === null || (isInt(d.trinketRoll, 1) && (d.trinketRoll as number) <= 100)) &&
-    isFeatures(d.features)
+    isFeatures(d.features) &&
+    isOrigin(d.origin)
   );
 }
 
@@ -169,6 +202,43 @@ function clampAssignment(assignment: Record<string, number>, poolSize: number): 
 }
 
 /**
+ * The draft's Origin feat picks, cleaned: only a Human keeps a Versatile feat, it must be an
+ * Origin feat the background does not already give (PHB 2024 L8364), picks are kept only
+ * for a feat that asks for them (at most its count), and a skill the background grants is
+ * dropped. Undefined when nothing is left.
+ */
+function sanitizeOrigin(d: WizardDraft): DraftOriginPicks | undefined {
+  const o = d.origin;
+  if (!o) return undefined;
+  const background = getBackground(d.backgroundId || undefined);
+  const clean = (featId: string | undefined, picks: DraftFeatPicks | undefined): DraftFeatPicks | undefined => {
+    if (!featId || !picks) return undefined;
+    const needs = originFeatNeeds(featId);
+    const cap = needs.tools > 0 ? needs.tools : needs.skillsOrTools;
+    if (cap === 0) return undefined;
+    const choices = sanitizeFeatChoices(picks);
+    const skills = needs.skillsOrTools > 0 ? (choices?.skills ?? []).filter((s) => !(background?.skills as readonly string[] | undefined)?.includes(s)) : [];
+    const tools = (choices?.tools ?? []).filter((t) => needs.skillsOrTools > 0 || needs.toolOptions.includes(t));
+    const room = [...skills, ...tools].slice(0, cap);
+    const out: DraftFeatPicks = {};
+    const keptSkills = skills.filter((s) => room.includes(s));
+    const keptTools = tools.filter((t) => room.includes(t));
+    if (keptSkills.length > 0) out.skills = keptSkills;
+    if (keptTools.length > 0) out.tools = keptTools;
+    return Object.keys(out).length > 0 ? out : undefined;
+  };
+  const out: DraftOriginPicks = {};
+  const backgroundPicks = clean(background?.originFeatId, o.backgroundPicks);
+  if (backgroundPicks) out.backgroundPicks = backgroundPicks;
+  if (d.speciesId === 'human' && o.versatileFeat && versatileFeatAllowed(o.versatileFeat, background?.originFeatId)) {
+    out.versatileFeat = o.versatileFeat;
+    const picks = clean(o.versatileFeat, o.versatilePicks);
+    if (picks) out.versatilePicks = picks;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
  * Make a well-formed draft safe to resume (FLOW-20). `isWizardDraft` checks the
  * shapes; this checks the values against the content they point at:
  * - `classOption` must be one of the class's starting-equipment options (else 'A');
@@ -192,11 +262,13 @@ export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
       : BACKGROUND_OPTION_B_GOLD;
   const wholeCart = Object.fromEntries(Object.entries(d.cart).filter(([, n]) => Number.isInteger(n) && n > 0));
   const cart = trimCartToBudget(wholeCart, startingBudgetCopper(classGold, backgroundGold));
+  const origin = sanitizeOrigin(d);
   const picks = dropDuplicateSkillPicks({
     backgroundId: d.backgroundId,
     speciesId: d.speciesId,
     speciesChoices: d.speciesChoices,
     classSkills: d.skillChoices as SkillId[],
+    originSkills: [...(origin?.backgroundPicks?.skills ?? []), ...(origin?.versatilePicks?.skills ?? [])] as SkillId[],
   });
   const classList = getClass(d.classId);
   const classSkills = classList
@@ -210,6 +282,7 @@ export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
     rolledAssignment: clampAssignment(d.rolledAssignment, d.rolledPool?.length ?? 0),
     skillChoices: classSkills.slice(0, classList?.skillChoices.count ?? 0),
     speciesChoices: picks.speciesChoices,
+    origin,
   };
 }
 

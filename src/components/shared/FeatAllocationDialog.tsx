@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Ability, AbilityScores, Character, FeatSelection, SkillId } from '../../types/character';
 import { ABILITIES, ABILITY_ABBR, ABILITY_NAMES, SKILLS } from '../../types/character';
 import type { FeatData } from '../../data/feats';
-import { EQUIPMENT_LIST } from '../../data/equipment';
 import { isAsiAllocationValid } from '../../logic/feats';
 import { effectiveSkillTraining } from '../../logic/skills';
+import { FAST_CRAFTING_TOOLS, INSTRUMENT_NAMES, TOOL_NAMES } from '../../logic/origin-feats';
 import { savingThrowProficiency } from '../../logic/saving-throws';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -27,21 +27,6 @@ export interface FeatAllocationDialogProps {
   onConfirm: (selection: FeatSelection) => void;
   onCancel: () => void;
 }
-
-/** Fast Crafting Artisan's Tools (PHB 2024 "Crafter", Fast Crafting table L8476). */
-const FAST_CRAFTING_TOOLS = [
-  "Carpenter's Tools",
-  "Leatherworker's Tools",
-  "Mason's Tools",
-  "Potter's Tools",
-  "Smith's Tools",
-  "Tinker's Tools",
-  "Weaver's Tools",
-  "Woodcarver's Tools",
-];
-
-const INSTRUMENT_NAMES = EQUIPMENT_LIST.filter((e) => e.id.startsWith('instrument-')).map((e) => e.name);
-const TOOL_NAMES = [...new Set(EQUIPMENT_LIST.filter((e) => e.kind === 'tool').map((e) => e.name))].sort();
 
 const SKILL_PREFIX = 'skill:';
 const TOOL_PREFIX = 'tool:';

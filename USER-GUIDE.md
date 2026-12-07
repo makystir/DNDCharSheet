@@ -117,7 +117,7 @@ Your **Origin** is where your character comes from: a **Background** (this step)
 - A short description of the background.
 - Which three ability scores it can raise.
 - Two skill proficiencies and one tool proficiency.
-- An **Origin feat**, a small special ability. Hover or tap its name for details.
+- An **Origin feat**, a small special ability. Hover or tap its name for details. Three of them ask for picks, made right below the tool choice: **Crafter** (Artisan) three different Artisan's Tools from the Fast Crafting table, **Musician** (Entertainer) three Musical Instruments, and **Skilled** (Charlatan, Noble, Scribe) any three skills or tools. **Next** stays unavailable until you have made them all. A skill or tool you already have is greyed out and says why. Magic Initiate's spells are not chosen in this step yet.
 - Starting equipment: **Option A** is a package of gear plus some gold, **Option B** is 50 gold to shop with.
 
 Open **Compare all backgrounds** to see every background side by side. Press **Choose** on any of them to pick it.
@@ -130,7 +130,7 @@ If the wizard shows a note that some backgrounds suit your class, that is only a
 
 ### Step 3: Species & Languages
 
-**Species.** Pick your character's people. In the 2024 rules your species doesn't change your ability scores, so choose the one you'd enjoy playing. The selected species shows a short description, its size, Speed, Darkvision and traits (tap a trait to read it), and **Compare all species** lists them side by side. Some species ask for an extra choice (for example a size, a skill, a lineage, or the ability their spells use). The wizard shows these when they apply, with a hint: for a spellcasting ability it suggests the one your class casts with. **Next** stays unavailable until you have made every one of them. A species skill (Human Skillful, Elf Keen Senses) can't be a skill your background already gives, so those choices are greyed out and say so.
+**Species.** Pick your character's people. In the 2024 rules your species doesn't change your ability scores, so choose the one you'd enjoy playing. The selected species shows a short description, its size, Speed, Darkvision and traits (tap a trait to read it), and **Compare all species** lists them side by side. Some species ask for an extra choice (for example a size, a skill, a lineage, or the ability their spells use). The wizard shows these when they apply, with a hint: for a spellcasting ability it suggests the one your class casts with. **Next** stays unavailable until you have made every one of them. A species skill (Human Skillful, Elf Keen Senses) can't be a skill your background already gives, so those choices are greyed out and say so. **Humans** also choose an Origin feat for **Versatile**. It can't be the same feat your background gives, unless the feat is Repeatable (Skilled is), and a feat that asks for picks (Crafter, Musician, Skilled) shows them right below.
 
 **Languages.** Pick exactly two besides Common. **Next** stays unavailable until you have picked both. Tap a language to see who speaks it. If your species has a language of its own (Dwarvish for a dwarf, for example), the wizard points it out.
 
@@ -178,6 +178,8 @@ Some classes make a few extra picks at level 1, and this step appears only for t
 - **Divine Order:** Clerics choose Protector or Thaumaturge.
 - **Primal Order:** Druids choose Magician or Warden.
 - **Eldritch Invocation:** Warlocks choose one.
+- **Musical Instruments:** Bards choose three.
+- **Tool proficiency:** Monks choose one Artisan's Tools or Musical Instrument. The same tool fills the tool in Package A on the Equipment step, unless you pick another there. These picks show by name in the Tools line on Class & Features, on the printed sheet and on Review.
 - **Expertise:** Rogues choose two of their skills. Only skills you are proficient in can be chosen. If you later change a skill pick, background or species and lose one of those proficiencies, its Expertise is removed too.
 - **Weapon Mastery:** Barbarians, Fighters, Paladins, Rangers and Rogues choose the weapons whose mastery they can use.
 - **Languages:** Rogues learn Thieves' Cant and choose one more language. Druids know Druidic and choose no more. The fixed language is shown and can't be changed.

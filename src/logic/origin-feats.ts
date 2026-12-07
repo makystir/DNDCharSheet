@@ -50,6 +50,9 @@ export const TOOL_NAMES: readonly string[] = [
 
 const SKILL_IDS: readonly string[] = SKILLS.map((s) => s.id);
 
+/** No Origin feat picks made (the wizard's starting state). */
+export const EMPTY_ORIGIN_PICKS: { skills: SkillId[]; tools: string[] } = { skills: [], tools: [] };
+
 /** What an Origin feat asks the player to pick. */
 export interface OriginFeatNeeds {
   /** Tools or instruments to pick (Crafter, Musician), from `toolOptions`. */

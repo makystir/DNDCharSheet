@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Character, ClassId } from '../../types/character';
+import type { Character } from '../../types/character';
+import type { ClassId } from '../../data/classes';
 import { createCharacter } from '../../storage/character-store';
 import { pendingCreationChoices, sanitizeClassChoices } from '../class-choices';
 import { classProficiencies } from '../classes';

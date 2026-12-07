@@ -99,8 +99,9 @@ describe('wizard step order', () => {
       classId: 'fighter',
       backgroundId: 'acolyte',
       allocation: { int: 2, wis: 1 },
-      speciesId: 'human',
-      speciesChoices: { size: 'medium', skillfulSkill: 'stealth' },
+      // A Dwarf has no sub-choices; an old Human draft would also owe the Versatile feat (PHB 2024 Human).
+      speciesId: 'dwarf',
+      speciesChoices: {},
       chosenLanguages: ['elvish', 'dwarvish'],
       grantedLanguages: [],
       toolProficiency: '',
