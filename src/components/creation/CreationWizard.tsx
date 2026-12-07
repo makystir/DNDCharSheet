@@ -119,7 +119,6 @@ import { choiceOptions, formatLanguage } from '../pages/sheet-helpers';
 import { SkillsStep } from './SkillsStep';
 import { SpellsStep } from './SpellsStep';
 import { ReviewStep } from './ReviewStep';
-import type { ReviewEditTarget } from './ReviewStep';
 import {
   clearWizardDraft,
   draftHasProgress,
@@ -130,13 +129,22 @@ import {
 } from '../../logic/wizard-draft';
 import { startingChoicesFor } from '../../logic/starting-choices';
 import {
+  backgroundOpenItems,
+  creationOpenItems,
+  speciesOpenItems,
+  type CreationOpenItem,
+  type ReviewEditTarget,
+} from '../../logic/creation-open-items';
+import {
   applyWizardFeatures,
   extractWizardFeatures,
   hasCreationFeatures,
   type WizardFeatures,
 } from '../../logic/creation-features';
 import { ClassFeaturesStep } from './ClassFeaturesStep';
-import { extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
+import { OpenItemsNotice } from './OpenItemsNotice';
+import { getWeapon } from '../../data/weapons';
+import { choiceGrantedProficiencies, extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
 import { startingSpellPools } from '../../logic/starting-spells';
 import styles from './CreationWizard.module.css';
 
@@ -163,6 +171,8 @@ type StepId =
   | 'details'
   | 'equipment'
   | 'review';
+// Order: Class, Background, Species, Skills, Ability Scores, Class Features,
+// Equipment, Spells, Details, Review.
 const ALL_STEPS: { id: StepId; label: string }[] = [
   { id: 'class', label: 'Class' },
   // PHB 2024 "Determine Origin" is background + species + languages; it is two
@@ -171,13 +181,16 @@ const ALL_STEPS: { id: StepId; label: string }[] = [
   { id: 'species', label: 'Species' },
   { id: 'skills', label: 'Skills' },
   { id: 'abilities', label: 'Ability Scores' },
-  // Equipment comes before Class Features so Weapon Mastery is picked from the
-  // gear the player actually chose, and after Ability Scores because its
-  // Strength / heavy-armour warnings read the final scores.
-  { id: 'equipment', label: 'Equipment' },
   // Only for classes whose level 1 features ask for a pick (Fighting Style,
   // Divine / Primal Order, Invocations, Expertise, Weapon Mastery, feature languages).
+  // Class Features come before Equipment so a Cleric's Protector or a Druid's
+  // Warden order (Martial weapons, Heavy / Medium armor training) is known when
+  // the gear is warned about and auto-equipped. Weapon Mastery suggestions use the
+  // class's package A; the Equipment step hints at masteries the gear does not cover.
+  // After Ability Scores because Equipment's Strength / heavy-armor warnings read
+  // the final scores.
   { id: 'features', label: 'Class Features' },
+  { id: 'equipment', label: 'Equipment' },
   // Only for classes with level 1 spellcasting (startingChoicesFor(...).spells).
   { id: 'spells', label: 'Spells' },
   { id: 'details', label: 'Details' },
@@ -234,8 +247,8 @@ const STANDARD_ARRAY = standardArray();
  * Mirrors the WFRP CharacterWizard, re-themed to D&D: a five-step flow driven by
  * StepIndicator in PHB order — Class, Origin (Background + ability allocation,
  * Species + sub-choices, Languages), Ability Scores (Standard Array / Point Buy
- * with a live 27-point budget / Roll 4d6), Equipment (package A vs 50 GP B),
- * Class Features (so Weapon Mastery sees the chosen gear), and Alignment & Details
+ * with a live 27-point budget / Roll 4d6), Class Features (so a Protector or
+ * Warden's training is known before gear), Equipment (package A vs 50 GP B), and Alignment & Details
  * (with per-field flavor generators). On completion it
  * assembles a valid Character through the audited A6b `applyBackground` path
  * (base abilities never mutated) plus the chosen ability-score method.
@@ -422,6 +435,9 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const stepNumber = (id: StepId): number => steps.findIndex((s) => s.id === id) + 1;
   const currentStepId = steps[step].id;
 
+  /** Every open item for the character as it would be created now (Review, Finish, step warnings). */
+  const openItems = (): CreationOpenItem[] => creationOpenItems(buildCharacter(), { classOption, classPicks });
+
   /**
    * What still has to be done before Next (or Finish) works on this step, in
    * plain words, so a disabled button always says why. The name is only needed
@@ -436,10 +452,15 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         break;
       case 'background':
         if (backgroundId === '') missing.push('choose a background');
-        else if (!allocationValid) missing.push('set your background ability increases (+2 and +1, or +1 to all three)');
+        else {
+          if (!allocationValid) missing.push('set your background ability increases (+2 and +1, or +1 to all three)');
+          // Artisan, Entertainer, Guard, Noble and Soldier let the player pick the tool's kind.
+          for (const item of backgroundOpenItems(backgroundId, toolProficiency)) missing.push(item.reason);
+        }
         break;
       case 'species':
         if (speciesId === '') missing.push('choose a species');
+        else for (const item of speciesOpenItems(speciesId, speciesChoices, chosenLanguages)) missing.push(item.reason);
         break;
       case 'abilities':
         if (!abilityStepValid()) {
@@ -450,9 +471,14 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         break;
       case 'review':
         if (name.trim().length === 0) missing.push('give your character a name (the Details step can roll one)');
+        // Every required choice (class skills, Fighting Style, Orders, Invocations,
+        // Weapon Mastery, Expertise, feature languages) blocks Finish. Spell and
+        // equipment-choice gaps are warnings only.
+        for (const item of openItems().filter((i) => i.kind === 'required')) missing.push(item.reason);
         break;
-      // Skills, Spells, Details and Equipment never block: unfinished picks
-      // surface on the Overview later.
+      // Skills, Class Features, Spells, Details and Equipment never block Next: their
+      // open items show as warnings on the step and are listed on Review, where
+      // the required ones block Finish.
       default:
         break;
     }
@@ -805,7 +831,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   // ─── Completion ─────────────────────────────────────────────────────────
 
   /** The character the wizard would create now (also the Review / Class Features preview). */
-  const buildCharacter = (): Character => {
+  // A function declaration (hoisted): missingForStep('review') runs during render, before this point.
+  function buildCharacter(): Character {
     let character = createCharacter(name.trim());
 
     // Class (single-class at level 1).
@@ -872,6 +899,14 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       character.createdAt,
     );
 
+    // Divine / Primal Order picks go on before the gear: a Protector (Heavy armor)
+    // or Warden (Medium armor) is trained, so grantStartingEquipment wears it.
+    // applyWizardFeatures below applies the same picks again, unchanged.
+    const orders = Object.entries(features.classChoices ?? {}).filter(([, v]) => v && v.length > 0);
+    if (orders.length > 0) {
+      character = { ...character, classChoices: { ...(character.classChoices ?? {}), ...Object.fromEntries(orders) } };
+    }
+
     // Class starting equipment (the lettered option), plus anything bought with
     // the starting gold. PHB 2024 "Choose Starting Equipment".
     const classEquip = classEquipmentOptions(classId).find((o) => o.id === classOption);
@@ -926,7 +961,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     if (classId !== '') character = applyWizardFeatures(character, classId, features, character.createdAt);
 
     return character;
-  };
+  }
 
   // ─── Draft: keep an unfinished build across a reload or closed tab ────────
   const [savedDraft, setSavedDraft] = useState<WizardDraft | null>(() => {
@@ -2010,10 +2045,27 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     </div>
   );
 
+  /** The open items one step owns, for its inline warning. */
+  const stepItems = (target: ReviewEditTarget): CreationOpenItem[] =>
+    openItems().filter((i) => i.editTarget === target);
+
+  /**
+   * Weapons chosen for Weapon Mastery that the starting gear does not include
+   * (names). A hint on the Equipment step; never blocks.
+   */
+  const masteryGaps = (): string[] => {
+    const built = buildCharacter();
+    const owned = new Set((built.inventory ?? []).map((i) => i.catalogId).filter(Boolean));
+    return (built.weaponMasteries ?? []).filter((id) => !owned.has(id)).map((id) => getWeapon(id)?.name ?? id);
+  };
+
   const renderEquipmentStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('equipment')}: Equipment</h2>
+      <OpenItemsNotice items={stepItems('equipment')} />
       <EquipmentStep
+        granted={choiceGrantedProficiencies(buildCharacter())}
+        masteryGaps={masteryGaps()}
         classId={classId}
         background={background}
         classOption={classOption}
@@ -2029,9 +2081,12 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         scores={effectiveScores}
       />
     </div>
-  );  const renderSkillsStep = () => (
+  );
+
+  const renderSkillsStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('skills')}: Skills</h2>
+      <OpenItemsNotice items={stepItems('skills')} />
       <SkillsStep
         classId={classId}
         backgroundId={backgroundId}
@@ -2046,6 +2101,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderFeaturesStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('features')}: Class Features</h2>
+      <OpenItemsNotice items={stepItems('features')} />
       <ClassFeaturesStep
         classId={classId}
         preview={buildCharacter()}
@@ -2060,6 +2116,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderSpellsStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('spells')}: Spells</h2>
+      <OpenItemsNotice items={stepItems('spells')} />
       <SpellsStep
         classId={classId}
         value={spellPicks}
@@ -2074,7 +2131,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderReviewStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('review')}: Review</h2>
-      <ReviewStep character={buildCharacter()} onEdit={editStep} />
+      <ReviewStep character={buildCharacter()} openItems={openItems()} onEdit={editStep} />
     </div>
   );
 

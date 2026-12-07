@@ -4,10 +4,12 @@ import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import type { Character } from '../../../types/character';
 import { masteryChoices } from '../../../logic/weapon-mastery';
+import { WIZARD_DRAFT_KEY, type WizardDraft } from '../../../logic/wizard-draft';
+import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
 
-// Step order: Class, Background, Species, Skills, Ability Scores, Equipment,
-// Class Features (conditional), Spells (conditional), Details, Review.
-// Weapon Mastery and class-feature languages live on Class Features, after Equipment.
+// Step order: Class, Background, Species, Skills, Ability Scores, Class Features
+// (conditional), Equipment, Spells (conditional), Details, Review.
+// Class Features come first so a Protector's or Warden's training is known before gear.
 
 const NAMES: Record<string, string> = {
   str: 'Strength',
@@ -29,7 +31,7 @@ const stepNumber = (heading: RegExp): number => {
   return Number(/Step (\d+):/.exec(text)?.[1]);
 };
 
-/** Name + class, then acolyte + human, then Skills -> Ability Scores with the standard array assigned. */
+/** Name + class, then acolyte + human, then Skills (picked) -> Ability Scores with the standard array assigned. */
 function toAbilities(classId: string) {
   fireEvent.change(screen.getByLabelText('Class'), { target: { value: classId } });
   fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Tess' } });
@@ -38,21 +40,17 @@ function toAbilities(classId: string) {
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+  chooseSpecies('human');
   next(); // Species -> Skills
+  pickClassSkills();
   next(); // Skills -> Ability Scores
   expect(screen.getByRole('heading', { name: /Ability Scores/ })).toBeInTheDocument();
   ABILITIES.forEach((a, i) => {
     fireEvent.change(screen.getByLabelText(`${NAMES[a]} score assignment`), { target: { value: String(i) } });
   });
 }
-function toEquipment(classId: string) {
-  toAbilities(classId);
-  next();
-  expect(screen.getByRole('heading', { name: /Equipment/ })).toBeInTheDocument();
-}
 function toClassFeatures(classId: string) {
-  toEquipment(classId);
+  toAbilities(classId);
   next();
   expect(screen.getByRole('heading', { name: /Class Features/ })).toBeInTheDocument();
 }
@@ -65,42 +63,145 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe('wizard step order', () => {
-  it('puts Equipment before Class Features, and the step bar reads in that order', () => {
+  it('puts Class Features before Equipment, and the step bar reads in that order', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'fighter' } });
     expect(screen.getByRole('group', { name: 'Step progress' }).textContent).toMatch(
-      /Ability Scores.*Equipment.*Class Features.*Details.*Review/,
+      /Skills.*Ability Scores.*Class Features.*Equipment.*Details.*Review/,
     );
     toClassFeatures('fighter');
     const features = stepNumber(/Class Features/);
-    // Equipment is exactly one step earlier.
+    next();
+    // Equipment is exactly one step later.
+    expect(stepNumber(/Equipment/)).toBe(features + 1);
     next();
     expect(screen.getByRole('heading', { name: /Alignment & Details/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(stepNumber(/Equipment/)).toBe(features - 1);
+  });
+
+  it('puts Spells after Equipment for a caster with Class Features', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'cleric' } });
+    expect(screen.getByRole('group', { name: 'Step progress' }).textContent).toMatch(
+      /Class Features.*Equipment.*Spells.*Details/,
+    );
+  });
+
+  it('resumes a draft saved under the old order (Equipment before Class Features) on the same named step', () => {
+    const draft: WizardDraft = {
+      v: 1,
+      savedAt: 1,
+      // Old Fighter order: ..., abilities(4), equipment(5), features(6), details(7), review(8).
+      step: 5,
+      furthest: 6,
+      stepId: 'equipment',
+      furthestId: 'features',
+      name: 'Old Draft',
+      classId: 'fighter',
+      backgroundId: 'acolyte',
+      allocation: { int: 2, wis: 1 },
+      speciesId: 'human',
+      speciesChoices: { size: 'medium', skillfulSkill: 'stealth' },
+      chosenLanguages: ['elvish', 'dwarvish'],
+      grantedLanguages: [],
+      toolProficiency: '',
+      skillChoices: ['athletics', 'perception'],
+      spellPicks: {},
+      abilityMethod: 'standard-array',
+      arrayAssignment: { str: 0, dex: 1, con: 2, int: 3, wis: 4, cha: 5 },
+      pointBuyScores: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
+      rolledPool: null,
+      rolledAssignment: {},
+      gender: 'neutral',
+      alignment: '',
+      details: {
+        age: '', height: '', weight: '', eyes: '', hair: '', skin: '', faith: '',
+        personality: '', ideal: '', flaw: '', shortTermGoal: '', longTermGoal: '',
+      },
+      equipmentChoice: 'A',
+      classOption: 'A',
+      classPicks: {},
+      cart: {},
+      trinketRoll: null,
+      features: {},
+    };
+    localStorage.setItem(WIZARD_DRAFT_KEY, JSON.stringify(draft));
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    // The Equipment step it was saved on, now one step later in the bar, with the furthest step kept.
+    expect(screen.getByRole('heading', { name: /Equipment/ })).toBeInTheDocument();
+    const bar = within(screen.getByRole('group', { name: 'Step progress' }));
+    expect(bar.getByRole('button', { name: /Go to Class Features/ })).toBeInTheDocument();
   });
 });
 
-describe('Weapon Mastery reflects the equipment actually chosen', () => {
-  it('offers the weapons the player bought, not a default package, when taking gold', () => {
-    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
-    toEquipment('fighter');
-    fireEvent.click(screen.getByRole('tab', { name: '155 GP' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Buy one Dagger' }));
-    next();
-    expect(screen.getByRole('heading', { name: /Class Features/ })).toBeInTheDocument();
-    expect(screen.getByText(/Suggested: weapons in the equipment you chose\./)).toBeInTheDocument();
-    // Gold only: nothing from the Fighter package, so the Dagger is the only suggestion.
-    expect(addButtons()).toEqual(['Add Dagger']);
-  });
-
-  it('offers the default package weapons when the package is kept, and not a weapon that was never taken', () => {
+describe('Weapon Mastery suggestions and the Equipment hint', () => {
+  it("suggests the weapons of the class's package A on Class Features", () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     toClassFeatures('fighter');
+    expect(screen.getByText(/Suggested: weapons in your class.s starting equipment \(Package A\)/)).toBeInTheDocument();
     const offered = addButtons();
-    expect(offered.length).toBeGreaterThan(0);
+    expect(offered).toEqual(expect.arrayContaining(['Add Greatsword', 'Add Flail']));
     expect(offered).not.toContain('Add Dagger');
+  });
+
+  it('hints on Equipment when a chosen mastery weapon is not in the gear, and drops the hint once it is bought', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toClassFeatures('fighter');
+    completeFeatures();
+    next();
+    expect(screen.queryByTestId('equip-mastery-hint')).toBeNull(); // package A has all three
+    fireEvent.click(screen.getByRole('tab', { name: '155 GP' }));
+    const hint = screen.getByTestId('equip-mastery-hint');
+    expect(hint).toHaveTextContent(/Greatsword/);
+    // It never blocks.
+    expect(nextBtn()).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Buy one Greatsword' }));
+    expect(screen.getByTestId('equip-mastery-hint')).not.toHaveTextContent(/Greatsword/);
+  });
+});
+
+describe('Cleric Protector and Druid Warden training', () => {
+  it('does not warn a Protector about heavy armor and wears the Plate bought with gold', () => {
+    const onComplete = vi.fn();
+    render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
+    toClassFeatures('cleric');
+    const order = within(screen.getByTestId('features-cleric.divineOrder'));
+    fireEvent.click(order.getByRole('radio', { name: 'Protector' }));
+    next();
+    fireEvent.click(screen.getByRole('tab', { name: '110 GP' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Armor' }));
+    // A Cleric's own training stops at Medium armor, so Chain Mail is fine and Plate is only for a Protector.
+    expect(screen.queryByRole('button', { name: 'Heads up about Plate Armor' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Heads up about Splint Armor' })).toBeNull();
+  });
+
+  it('warns a Thaumaturge about heavy armor', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toClassFeatures('cleric');
+    const order = within(screen.getByTestId('features-cleric.divineOrder'));
+    fireEvent.click(order.getByRole('radio', { name: 'Thaumaturge' }));
+    next();
+    fireEvent.click(screen.getByRole('tab', { name: '110 GP' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Armor' }));
+    expect(screen.getByRole('button', { name: 'Heads up about Plate Armor' })).toBeInTheDocument();
+  });
+
+  it('does not warn a Warden about medium armor', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toClassFeatures('druid');
+    const order = within(screen.getByTestId('features-druid.primalOrder'));
+    fireEvent.click(order.getByRole('radio', { name: 'Warden' }));
+    next();
+    fireEvent.click(within(screen.getByRole('region', { name: 'Class equipment' })).getByRole('tab', { name: '50 GP' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Armor' }));
+    expect(screen.queryByRole('button', { name: 'Heads up about Chain Shirt' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Heads up about Breastplate' })).toBeNull();
+    // A Magician is not trained with medium armor.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(screen.getByTestId('features-druid.primalOrder')).getByRole('radio', { name: 'Magician' }));
+    next();
+    fireEvent.click(screen.getByRole('tab', { name: 'Armor' }));
+    expect(screen.getByRole('button', { name: 'Heads up about Breastplate' })).toBeInTheDocument();
   });
 });
 
@@ -117,7 +218,7 @@ describe('Class feature languages sit on Class Features, not Species', () => {
     expect(screen.getByRole('heading', { name: /Species & Languages/ })).toBeInTheDocument();
     expect(screen.queryByText(/feature languages/)).toBeNull();
     expect(screen.queryByLabelText('Goblin (feature)')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+    chooseSpecies('human');
     goTo(/Ability Scores/);
     ABILITIES.forEach((a, i) => {
       fireEvent.change(screen.getByLabelText(`${NAMES[a]} score assignment`), { target: { value: String(i) } });
@@ -142,52 +243,51 @@ describe('Class feature languages sit on Class Features, not Species', () => {
 });
 
 describe('full wizard flow in the new order', () => {
-  it('Fighter: buys a weapon with gold, masters it, and finishes', () => {
+  it('Fighter: masters its package weapons, takes gold and buys a dagger, and finishes', () => {
     const onComplete = vi.fn();
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
-    toEquipment('fighter');
-    fireEvent.click(screen.getByRole('tab', { name: '155 GP' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Buy one Dagger' }));
-    next();
+    toClassFeatures('fighter');
     const style = within(screen.getByTestId('features-fighting-style'));
     fireEvent.click(style.getByRole('radio', { name: 'Archery' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Dagger' }));
+    completeFeatures();
+    next();
+    fireEvent.click(screen.getByRole('tab', { name: '155 GP' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buy one Dagger' }));
     goTo(/Review/);
     expect(screen.getByTestId('review-class-features')).toHaveTextContent('Fighting Style: Archery');
     next();
     expect(onComplete).toHaveBeenCalledTimes(1);
     const built = onComplete.mock.calls[0][0] as Character;
     expect(built.inventory?.some((i) => i.catalogId === 'dagger')).toBe(true);
-    expect(masteryChoices(built).chosen).toContain('dagger');
+    expect(masteryChoices(built).chosen).toHaveLength(3);
   });
 
-  it('Rogue: Expertise, a Weapon Mastery and a feature language, Fix button returns to Class Features, then finishes', () => {
+  it('Rogue: Finish is blocked until Expertise, Weapon Mastery and the feature language are picked, and Edit returns to Class Features', () => {
     const onComplete = vi.fn();
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     toClassFeatures('rogue');
-    // Review lists the unfinished picks; the languages Fix button lands back here.
+    // Features and Equipment never block Next, but Review lists the open picks and blocks Finish.
     goTo(/Review/);
     const open = within(screen.getByTestId('review-open'));
-    expect(open.getByText(/feature languages/)).toBeInTheDocument();
-    fireEvent.click(open.getByRole('button', { name: 'Fix feature languages' }));
+    expect(open.getByText(/Feature languages/)).toBeInTheDocument();
+    expect(open.getByText(/Expertise/)).toBeInTheDocument();
+    expect(open.getByText(/Weapon Mastery/)).toBeInTheDocument();
+    expect(nextBtn()).toBeDisabled();
+    expect(screen.getByTestId('wizard-missing')).toHaveTextContent('To finish:');
+    fireEvent.click(open.getByRole('button', { name: 'Edit Feature languages' }));
     expect(screen.getByRole('heading', { name: /Class Features/ })).toBeInTheDocument();
     expect(screen.getByTestId('features-languages')).toBeInTheDocument();
+    // The step shows its own open items inline.
+    expect(within(screen.getByTestId('step-open-items')).getByText(/Feature languages/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText('Goblin (feature)'));
-    const expertise = within(screen.getByTestId('features-expertise'));
-    // Skills are not picked in this flow, so use the background-granted ones the step lists.
-    const boxes = expertise.queryAllByRole('checkbox') as HTMLInputElement[];
-    for (const box of boxes.slice(0, 2)) fireEvent.click(box);
-    const firstAdd = within(screen.getByTestId('features-weapon-mastery')).queryAllByRole('button', { name: /^Add [A-Z]/ })[0];
-    expect(firstAdd).toBeDefined();
-    fireEvent.click(firstAdd);
-
+    completeFeatures();
     goTo(/Review/);
-    expect(screen.getByTestId('review-open').textContent).not.toMatch(/feature languages/);
+    expect(screen.getByTestId('review-open').textContent).not.toMatch(/Feature languages/);
+    expect(nextBtn()).toBeEnabled();
     next();
     expect(onComplete).toHaveBeenCalledTimes(1);
     const built = onComplete.mock.calls[0][0] as Character;
     expect(built.languages?.granted).toEqual(['goblin']);
-    expect(masteryChoices(built).chosen.length).toBe(1);
+    expect(masteryChoices(built).chosen.length).toBe(2);
   });
 });

@@ -7,8 +7,15 @@ import type { Character } from '../../../types/character';
 import type { ClassId } from '../../../data/classes';
 import { pendingSetupChoices } from '../../../logic/starting-choices';
 import { STARTING_CHOICES } from '../../../logic/__tests__/starting-choices-golden';
+import { chooseSpecies, completeFeatures } from './wizard-test-helpers';
 
-afterEach(cleanup);
+// Set by a test that finishes the wizard: next() then makes the Class Features picks
+// (Finish is blocked until they are made) instead of stepping over the step.
+let completeFeaturePicks = false;
+afterEach(() => {
+  cleanup();
+  completeFeaturePicks = false;
+});
 
 const NAMES: Record<string, string> = {
   str: 'Strength',
@@ -21,8 +28,9 @@ const NAMES: Record<string, string> = {
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  // The Class Features step (classes with level 1 feature picks) never blocks: step over it.
+  // The Class Features step never blocks Next: step over it (making its picks when the test finishes).
   if (screen.queryByRole('heading', { name: /Class Features/ })) {
+    if (completeFeaturePicks) completeFeatures();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   }
 }
@@ -36,7 +44,7 @@ function toSkills(classId: string) {
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+  chooseSpecies('human');
   next();
 }
 
@@ -84,13 +92,14 @@ describe('CreationWizard Spells step', () => {
 
   it.each(CASTERS.map((r) => [r.classId, r] as const))('%s: step appears, caps hold, picks land in byClass', (classId, row) => {
     const onComplete = vi.fn();
+    completeFeaturePicks = true;
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     fireEvent.change(screen.getByLabelText('Class'), { target: { value: classId } });
     expect(screen.getByRole('group', { name: 'Step progress' }).textContent).toMatch(
       /Ability Scores.*Spells.*Details/,
     );
     toSkills(classId);
-    toAfterAbilities(0);
+    toAfterAbilities(9); // every class skill the class allows (the cap stops it)
     // Step 7, or 8 when the class has a Class Features step before it.
     expect(screen.getByRole('heading', { name: /Step [78]: Spells/ })).toBeInTheDocument();
     expect(screen.getByText(/Casters prepare a list of spells\./)).toBeInTheDocument();
@@ -177,8 +186,9 @@ describe('CreationWizard Spells step', () => {
 });
 
 describe('CreationWizard Review step', () => {
-  function toReview(classId: string, skills: number, pickSpells: boolean) {
+  function toReview(classId: string, skills: number, pickSpells: boolean, finishable = false) {
     const onComplete = vi.fn();
+    completeFeaturePicks = finishable;
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     toSkills(classId);
     toAfterAbilities(skills);
@@ -205,26 +215,29 @@ describe('CreationWizard Review step', () => {
     expect(open).toHaveTextContent(/cantrips: 0 of 3/);
     expect(open).toHaveTextContent(/spellbook spells: 0 of 6/);
     expect(open).toHaveTextContent(/prepared spells: 0 of 4/);
-    expect(open).toHaveTextContent(/class skills: 1 of 2/);
-    expect(open).toHaveTextContent('You can finish these any time — the Overview will remind you.');
+    expect(open).toHaveTextContent(/Class skills: pick 1 more class skill/);
+    // A missing class skill blocks Finish; the spell gaps are warnings only.
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled();
+    expect(screen.getByTestId('wizard-missing')).toHaveTextContent('pick 1 more class skill');
+    expect(within(screen.getByTestId('review-warnings')).getByText(/cantrips: 0 of 3/)).toBeInTheDocument();
   });
 
-  it('gives each "Still open" row a Fix button that returns to the step owning it (editStep)', () => {
+  it('gives each "Still open" row an Edit button that returns to the step owning it (editStep)', () => {
     toReview('wizard', 1, false);
     const open = screen.getByTestId('review-open');
     // class-skills -> Skills step
-    fireEvent.click(within(open).getByRole('button', { name: 'Fix class skills' }));
+    fireEvent.click(within(open).getByRole('button', { name: 'Edit Class skills' }));
     expect(screen.getByRole('group', { name: /Choose \d+ class skill/ })).toBeInTheDocument();
     // Back to Review, then cantrips / spellbook / prepared -> Spells step
     for (let i = 0; i < 5; i++) {
       if (screen.queryByRole('heading', { name: /Review/ })) break;
       next();
     }
-    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: 'Fix cantrips' }));
+    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: 'Edit cantrips' }));
     expect(screen.getByRole('group', { name: /cantrips: choose/ })).toBeInTheDocument();
   });
 
-  it('maps the Expertise Fix button to Class Features and the languages Fix button to Class Features', () => {
+  it('maps the Expertise Edit button to Class Features and the languages Edit button to Class Features', () => {
     toReview('rogue', 0, false);
     const backToReview = () => {
       for (let i = 0; i < 8; i++) {
@@ -233,16 +246,16 @@ describe('CreationWizard Review step', () => {
       }
       expect(screen.getByRole('heading', { name: /Review/ })).toBeInTheDocument();
     };
-    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: 'Fix Expertise skills' }));
+    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: 'Edit Expertise' }));
     expect(screen.getByRole('heading', { name: /Class Features/ })).toBeInTheDocument();
     backToReview();
-    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: 'Fix feature languages' }));
+    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: 'Edit Feature languages' }));
     expect(screen.getByRole('heading', { name: /Class Features/ })).toBeInTheDocument();
     expect(screen.getByTestId('features-languages')).toBeInTheDocument();
   });
 
   it('shows the chosen spells and "Everything is set." when nothing is open, and Finish works', () => {
-    const onComplete = toReview('wizard', 2, true);
+    const onComplete = toReview('wizard', 2, true, true);
     expect(screen.getByRole('list', { name: 'Spells chosen' })).toBeInTheDocument();
     expect(screen.getByTestId('review-open')).toHaveTextContent('Everything is set.');
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
@@ -257,7 +270,7 @@ describe('CreationWizard Review step', () => {
   });
 
   it('end to end: completing every pick leaves nothing pending and no Finish setting up card', () => {
-    const onComplete = toReview('wizard', 2, true);
+    const onComplete = toReview('wizard', 2, true, true);
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     const finished = onComplete.mock.calls[0][0] as Character;
     expect(pendingSetupChoices(finished)).toEqual([]);

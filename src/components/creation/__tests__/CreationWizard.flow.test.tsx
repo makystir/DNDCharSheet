@@ -3,11 +3,13 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import type { Character } from '../../../types/character';
+import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
-  // The Class Features step (classes with level 1 feature picks) never blocks: step over it.
+  // The Class Features step (classes with level 1 feature picks): make its picks, then go on.
   if (screen.queryByRole('heading', { name: /Class Features/ })) {
+    completeFeatures();
     fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
   }
 }
@@ -32,7 +34,7 @@ function origin() {
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+  chooseSpecies('human');
 }
 
 describe('Wizard flow: names, blockers and focus', () => {
@@ -55,6 +57,7 @@ describe('Wizard flow: names, blockers and focus', () => {
     next();
     origin();
     next(); // Skills
+    pickClassSkills();
     next(); // Abilities
     ABILITIES.forEach((a, i) => {
       fireEvent.change(screen.getByLabelText(`${NAMES[a]} score assignment`), { target: { value: String(i) } });
@@ -153,6 +156,7 @@ describe('Wizard flow: final ability scores and details', () => {
     next();
     origin();
     next();
+    pickClassSkills();
     next();
     ABILITIES.forEach((a, i) => {
       fireEvent.change(screen.getByLabelText(`${NAMES[a]} score assignment`), { target: { value: String(i) } });

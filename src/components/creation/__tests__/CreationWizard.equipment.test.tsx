@@ -2,13 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
+import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  // The Class Features step (classes with level 1 feature picks) never blocks: step over it.
-  if (screen.queryByRole('heading', { name: /Class Features/ })) {
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  }
 }
 
 /** Walk the wizard to the Equipment step for the given class (acolyte + human). */
@@ -22,8 +19,9 @@ function toEquipment(classId: string) {
   });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+  chooseSpecies('human');
   next(); // Skills
+  pickClassSkills();
   next(); // Ability Scores
   const names: Record<string, string> = {
     str: 'Strength',
@@ -38,13 +36,18 @@ function toEquipment(classId: string) {
       target: { value: String(i) },
     });
   });
-  next(); // Equipment
+  // Class Features (Fighter, Rogue, ...) come before Equipment: make its picks so Finish works.
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  if (screen.queryByRole('heading', { name: /Class Features/ })) {
+    completeFeatures();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  }
   expect(screen.getByRole('region', { name: 'Class equipment' })).toBeInTheDocument();
 }
-/** Equipment -> (Class Features, stepped over) -> Details -> Review. */
+/** Equipment -> Details -> Review. */
 function toReview() {
-  next();
-  next();
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 }
 
 describe('CreationWizard equipment step', () => {

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
+import { chooseSpecies } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -32,7 +33,7 @@ function completeOrigin(species = 'human') {
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: species } });
+  chooseSpecies(species);
 }
 
 /** Finish the Background step (Acolyte, +2 Int / +1 Wis) and move on to Species. */

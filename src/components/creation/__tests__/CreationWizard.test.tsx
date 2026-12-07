@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import { standardArray } from '../../../logic/ability-score-generation';
+import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
 
 /** Advance to the next step. */
 function next() {
@@ -13,8 +14,7 @@ function next() {
   }
 }
 
-/** From Equipment, press Next once to land on the Class Features step (which 
-ext() steps over). */
+/** From Ability Scores, press Next once to land on the Class Features step (which next() steps over). */
 function toClassFeatures() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   expect(screen.getByRole('heading', { name: /Class Features/ })).toBeInTheDocument();
@@ -38,7 +38,7 @@ function completeOrigin() {
     target: { value: '1' },
   });
   next(); // Background -> Species
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+  chooseSpecies('human');
   next();
 }
 
@@ -115,10 +115,14 @@ describe('CreationWizard', () => {
     const onComplete = vi.fn();
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     completeStep1();
-    completeStep2();
+    completeOrigin();
+    pickClassSkills();
+    next(); // Skills -> Ability Scores
     completeStep3StandardArray();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' })); // -> Class Features
+    completeFeatures();
     next(); // -> Equipment
-    next(); // -> Details (Fighter's Class Features step is stepped over)
+    next(); // -> Details
     next(); // -> Review
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
 
@@ -161,11 +165,10 @@ describe('CreationWizard', () => {
     // The feature languages are not on the Species step any more.
     expect(screen.queryByText(/Rogue feature languages/)).toBeNull();
     expect(screen.queryByLabelText('Goblin (feature)')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+    chooseSpecies('human');
     next(); // -> Skills
     next(); // -> Ability Scores
     completeStep3StandardArray();
-    next(); // -> Equipment
     toClassFeatures();
     // The feature section announces "choose 1" and the auto-granted Thieves' Cant.
     expect(screen.getByText(/Rogue feature languages/)).toBeInTheDocument();
@@ -279,13 +282,14 @@ describe('CreationWizard', () => {
       target: { value: '1' },
     });
     next(); // Background -> Species
-    fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+    chooseSpecies('human');
     next(); // -> Skills
+    pickClassSkills();
     next(); // -> Ability Scores
     completeStep3StandardArray();
-    next(); // -> Equipment
     toClassFeatures();
-    fireEvent.click(screen.getByLabelText('Goblin (feature)'));
+    completeFeatures();
+    next(); // -> Equipment
     next(); // -> Details
     next(); // -> Review
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
@@ -357,7 +361,7 @@ describe('CreationWizard Skills step', () => {
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
     next(); // Background -> Species
-    fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+    chooseSpecies('human');
     next();
     expect(screen.getByLabelText('Performance')).toBeInTheDocument();
     expect(screen.getByTestId('skills-counter')).toHaveTextContent('0 of 3 chosen');
@@ -372,8 +376,10 @@ describe('CreationWizard Skills step', () => {
     fireEvent.click(screen.getByLabelText('Perception'));
     next();
     completeStep3StandardArray();
-    next();
-    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' })); // -> Class Features
+    completeFeatures();
+    next(); // -> Equipment
+    next(); // -> Details
     next(); // -> Review
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     const character = onComplete.mock.calls[0][0];

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
+import { chooseSpecies } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -29,7 +30,7 @@ function toDetails(classId: string, species: string) {
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: species } });
+  chooseSpecies(species);
   next(); // Skills
   next(); // Ability Scores
   ABILITIES.forEach((a, i) => {

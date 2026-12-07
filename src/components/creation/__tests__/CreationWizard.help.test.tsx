@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
+import { chooseSpecies } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -47,7 +48,7 @@ describe('CreationWizard help: backgrounds and class skills', () => {
       target: { value: '1' },
     });
     next(); // Background -> Species
-    fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+    chooseSpecies('human');
     next();
     const checkbox = screen.getByRole('checkbox', { name: 'Acrobatics' });
     expect(checkbox).not.toBeChecked();

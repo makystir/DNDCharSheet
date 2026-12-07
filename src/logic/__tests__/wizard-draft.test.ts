@@ -86,18 +86,26 @@ describe('wizard draft', () => {
 
 describe('resolveDraftStep', () => {
   // The current step list for a Fighter (Class Features, no Spells) and a Wizard (Spells, no Class Features).
-  const fighter = ['class', 'background', 'species', 'skills', 'abilities', 'equipment', 'features', 'details', 'review'];
+  const fighter = ['class', 'background', 'species', 'skills', 'abilities', 'features', 'equipment', 'details', 'review'];
   const wizard = ['class', 'background', 'species', 'skills', 'abilities', 'equipment', 'spells', 'details', 'review'];
+  const casterWithFeatures = ['class', 'background', 'species', 'skills', 'abilities', 'features', 'equipment', 'spells', 'details', 'review'];
 
   it('maps a legacy numeric step (no ids) from the old order to the same step now', () => {
     // Old Fighter order: class, background, species, skills, features, abilities, details, equipment, review.
-    expect(resolveDraftStep(draft({ step: 7, furthest: 7 }), fighter)).toEqual({ step: 5, furthest: 5 }); // equipment
-    expect(resolveDraftStep(draft({ step: 4, furthest: 6 }), fighter)).toEqual({ step: 6, furthest: 7 }); // features, details
+    expect(resolveDraftStep(draft({ step: 7, furthest: 7 }), fighter)).toEqual({ step: 6, furthest: 6 }); // equipment
+    expect(resolveDraftStep(draft({ step: 4, furthest: 6 }), fighter)).toEqual({ step: 5, furthest: 7 }); // features, details
     expect(resolveDraftStep(draft({ step: 8, furthest: 8 }), fighter)).toEqual({ step: 8, furthest: 8 }); // review
   });
   it('uses saved step ids when present', () => {
     const d = draft({ step: 99, furthest: 99, stepId: 'equipment', furthestId: 'details' });
-    expect(resolveDraftStep(d, fighter)).toEqual({ step: 5, furthest: 7 });
+    expect(resolveDraftStep(d, fighter)).toEqual({ step: 6, furthest: 7 });
+  });
+  it('resumes a draft saved with Equipment before Class Features on the same named steps', () => {
+    // The order before Class Features moved ahead of Equipment: ids were saved, so nothing is guessed.
+    const d = draft({ step: 5, furthest: 6, stepId: 'equipment', furthestId: 'features' });
+    expect(resolveDraftStep(d, fighter)).toEqual({ step: 6, furthest: 5 });
+    const cleric = draft({ step: 6, furthest: 7, stepId: 'equipment', furthestId: 'spells' });
+    expect(resolveDraftStep(cleric, casterWithFeatures)).toEqual({ step: 6, furthest: 7 });
   });
   it('translates a legacy draft for a class with Spells and no Class Features', () => {
     // Old Wizard order: ..., skills(3), abilities(4), spells(5), details(6), equipment(7), review(8).

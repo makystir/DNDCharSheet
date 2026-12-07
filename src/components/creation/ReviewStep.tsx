@@ -9,7 +9,7 @@ import { getWeapon } from '../../data/weapons';
 import { getArmor } from '../../data/armor';
 import { getEquipment } from '../../data/equipment';
 import type { SpellId } from '../../data/spells';
-import { primaryClass } from '../../logic/classes';
+import { classProficiencies, primaryClass } from '../../logic/classes';
 import { abilityModifier, proficiencyBonusBreakdown } from '../../logic/abilities';
 import { formatSigned, type Breakdown } from '../../logic/breakdown';
 import { abilityScoreBreakdown, effectiveAbilityScores } from '../../logic/feats';
@@ -22,10 +22,10 @@ import { passivePerceptionBreakdown } from '../../logic/passive-checks';
 import { speedBreakdown } from '../../logic/species';
 import { knownLanguages } from '../../logic/languages';
 import { formatCopper, purseToCopper } from '../../logic/starting-equipment';
-import { pendingFeaturePicks, pendingSetupChoices } from '../../logic/starting-choices';
+import { creationOpenItems } from '../../logic/creation-open-items';
+import type { CreationOpenItem, ReviewEditTarget } from '../../logic/creation-open-items';
 import { CREATION_CHOICE_KEYS, choiceStatus, parseInvocationEntry } from '../../logic/class-choices';
 import { choiceOptionViews } from '../../logic/class-choice-options';
-import type { FeaturePickItem, PendingItem } from '../../logic/starting-choices';
 import {
   resolveArmorTooltip,
   resolveFeatTooltip,
@@ -43,44 +43,19 @@ import { SpellNameList } from '../shared/SpellName';
 import { formatLanguage } from '../pages/sheet-helpers';
 import styles from './CreationWizard.module.css';
 
-/** The wizard steps a Review section can send the player back to. */
-export type ReviewEditTarget =
-  | 'class'
-  | 'background'
-  | 'species'
-  | 'skills'
-  | 'features'
-  | 'abilities'
-  | 'spells'
-  | 'details'
-  | 'equipment';
+export type { ReviewEditTarget };
 
 export interface ReviewStepProps {
   /** The character as it would be created if the player pressed Finish now. */
   character: Character;
+  /**
+   * Every open item (required and warning). Defaults to the model's items for the character;
+   * the wizard passes its own so equipment-choice warnings are included.
+   */
+  openItems?: CreationOpenItem[];
   /** Jump back to the step that owns a section. Omitted, no Edit links show. */
   onEdit?: (target: ReviewEditTarget) => void;
 }
-
-/** The wizard step that owns each "Still open" kind (the Fix button target). */
-const PENDING_STEP: Record<PendingItem['kind'] | FeaturePickItem['kind'], ReviewEditTarget> = {
-  'class-skills': 'skills',
-  cantrips: 'spells',
-  spellbook: 'spells',
-  prepared: 'spells',
-  expertise: 'features',
-  languages: 'features',
-};
-
-const PENDING_LABEL: Record<PendingItem['kind'] | FeaturePickItem['kind'], string> = {
-  'class-skills': 'class skills',
-  cantrips: 'cantrips',
-  spellbook: 'spellbook spells',
-  prepared: 'prepared spells',
-  expertise: 'Expertise skills',
-  languages: 'feature languages',
-};
-
 
 const itemName = (item: InventoryItem): string =>
   item.name ??
@@ -99,18 +74,26 @@ const itemTooltip = (item: InventoryItem) =>
  * abilities, proficiencies, origin (feat, species traits, languages), spells,
  * equipment and gold, details, and the "Still open" list. Every number carries
  * its breakdown tooltip and every named rule its content tooltip. Each section
- * has an Edit link back to the step that owns it. Nothing here blocks Finish.
+ * has an Edit link back to the step that owns it. "Still open" lists required
+ * choices (the wizard blocks Finish on them) and warnings, each with an Edit button.
  */
-export function ReviewStep({ character, onEdit }: ReviewStepProps) {
+export function ReviewStep({ character, openItems, onEdit }: ReviewStepProps) {
   const cls = getClass(primaryClass(character)?.id);
   const species = getSpecies(character.species?.id);
   const background = getBackground(character.backgroundSelection?.id);
   const feat = background ? getFeat(background.originFeatId) : undefined;
   const scores = effectiveAbilityScores(character);
-  const pending: (PendingItem | FeaturePickItem)[] = [
-    ...pendingSetupChoices(character),
-    ...pendingFeaturePicks(character),
-  ];
+  const open = openItems ?? creationOpenItems(character);
+  const requiredOpen = open.filter((i) => i.kind === 'required');
+  const warningOpen = open.filter((i) => i.kind === 'warning');
+  // Tools: the class's (Rogue, Monk, ...) and the background's, saved as tool proficiencies (FLOW-22).
+  // Armor and weapons include what a Divine / Primal Order grants (Protector, Warden).
+  const profs = classProficiencies(character);
+  const tools: string[] = [...profs.tools];
+  const backgroundTool = background?.tool.category
+    ? character.backgroundSelection?.toolProficiency
+    : background?.tool.label;
+  if (backgroundTool && !tools.includes(backgroundTool)) tools.push(backgroundTool);
 
   const savingThrows = ABILITIES.filter((a) => savingThrowProficiency(character, a).proficient);
   const skills = SKILLS.map((s) => ({ skill: s, training: effectiveSkillTraining(character, s.id) })).filter(
@@ -169,6 +152,25 @@ export function ReviewStep({ character, onEdit }: ReviewStepProps) {
       </div>
       {children}
     </section>
+  );
+
+  const openRow = (item: CreationOpenItem) => (
+    <li key={item.id} data-testid={`review-open-${item.id}`}>
+      {item.label}: {item.reason}
+      {onEdit && (
+        <>
+          {' '}
+          <button
+            type="button"
+            className={styles.bgChoose}
+            aria-label={`Edit ${item.label}`}
+            onClick={() => onEdit(item.editTarget)}
+          >
+            Edit
+          </button>
+        </>
+      )}
+    </li>
   );
 
   const details = [
@@ -304,16 +306,19 @@ export function ReviewStep({ character, onEdit }: ReviewStepProps) {
               </li>
             ))}
           </ul>
+          <p className={styles.hint} data-testid="review-tools">
+            Tools: {tools.length > 0 ? tools.join(', ') : 'None'}
+          </p>
           {cls && (
             <p className={styles.hint}>
-              {cls.armorTraining.length > 0 && (
+              {profs.armor.length > 0 && (
                 <>
-                  Armor: <TrainingList entries={cls.armorTraining} />.{' '}
+                  Armor: <TrainingList entries={profs.armor} />.{' '}
                 </>
               )}
-              {cls.weaponProficiencies.length > 0 && (
+              {profs.weapons.length > 0 && (
                 <>
-                  Weapons: <TrainingList entries={cls.weaponProficiencies} />.
+                  Weapons: <TrainingList entries={profs.weapons} />.
                 </>
               )}
             </p>
@@ -432,36 +437,29 @@ export function ReviewStep({ character, onEdit }: ReviewStepProps) {
       )}
 
       <h3 className={styles.guidanceTitle}>Still open</h3>
-      {pending.length === 0 ? (
+      {requiredOpen.length === 0 && warningOpen.length === 0 ? (
         <p className={styles.hint} data-testid="review-open">
           Everything is set.
         </p>
       ) : (
         <div data-testid="review-open">
-          <ul className={styles.grantedList} aria-label="Still open">
-            {pending.map((item) => (
-              <li key={`${item.kind}-${item.classId ?? ''}`}>
-                {item.className ? `${item.className}: ` : ''}
-                {PENDING_LABEL[item.kind]}: {item.have} of {item.need}
-                {onEdit && (
-                  <>
-                    {' '}
-                    <button
-                      type="button"
-                      className={styles.bgChoose}
-                      aria-label={`Fix ${PENDING_LABEL[item.kind]}`}
-                      onClick={() => onEdit(PENDING_STEP[item.kind])}
-                    >
-                      Fix
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p className={styles.hint}>You can finish these any time — the Overview will remind you.</p>
+          {requiredOpen.length > 0 && (
+            <>
+              <p className={styles.hint}>These are needed before you can finish:</p>
+              <ul className={styles.grantedList} aria-label="Still open">
+                {requiredOpen.map((item) => openRow(item))}
+              </ul>
+            </>
+          )}
+          {warningOpen.length > 0 && (
+            <>
+              <p className={styles.hint}>These do not block finishing, but your character starts without them:</p>
+              <ul className={styles.grantedList} aria-label="Warnings" data-testid="review-warnings">
+                {warningOpen.map((item) => openRow(item))}
+              </ul>
+            </>
+          )}
         </div>
-      )}
-    </div>
+      )}    </div>
   );
 }

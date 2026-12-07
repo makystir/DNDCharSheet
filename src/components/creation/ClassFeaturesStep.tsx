@@ -11,6 +11,7 @@ import { effectiveSkillTraining } from '../../logic/skills';
 import { chooseWeaponMastery, masteryChoices, masteryEligibleForCharacter } from '../../logic/weapon-mastery';
 import { skillsUsingPrimaryAbility } from '../../logic/creation-guidance';
 import { creationFeatureNeeds } from '../../logic/creation-features';
+import { classEquipmentOptions, entryItem } from '../../logic/starting-equipment';
 import { resolveClassFeatureTooltip, resolveFeatTooltip } from '../../logic/tooltip-content';
 import { ContentTooltip, MaybeContentTooltip } from '../shared/ContentTooltip';
 import { WeaponMasteryChooser } from '../combat/WeaponMasteryChooser';
@@ -58,8 +59,8 @@ const CHOICE_FEATURE: Partial<Record<ClassChoiceKey, string>> = {
  * section opens with the feature's own description (class data), lists every
  * option with its description before anything is picked, and offers a
  * suggestion where the class data gives one (skills that use the class's main
- * ability; weapons in the equipment chosen on the Equipment step). Nothing blocks: unfinished picks
- * still show on the sheet afterwards.
+ * ability; weapons in the class's package A, since gear is chosen on the next step).
+ * Nothing blocks Next: unfinished picks are listed on Review, where they block Finish.
  */
 export function ClassFeaturesStep({
   classId,
@@ -86,13 +87,18 @@ export function ClassFeaturesStep({
   const proficient = SKILLS.filter((s) => effectiveSkillTraining(preview, s.id).proficient);
   const suggestedExpertise = new Set(skillsUsingPrimaryAbility(classId, proficient.map((s) => s.id)));
 
-  // ── Weapon Mastery suggestions: weapons in the chosen equipment ───────────
+  // ── Weapon Mastery suggestions: weapons in the class's package A ──────────
+  // Equipment is chosen on the next step, so the gear is not known yet; package A
+  // is what the class starts with by default. The Equipment step hints at any
+  // chosen mastery the final gear does not include.
   const mastery = masteryChoices(preview);
+  const packageA = classEquipmentOptions(classId).find((o) => o.id === 'A');
   const gearWeapons = [
     ...new Set(
-      (preview.inventory ?? [])
-        .filter((i) => i.kind === 'weapon' && i.catalogId)
-        .map((i) => i.catalogId as string),
+      (packageA?.entries ?? [])
+        .map((entry) => entryItem(entry))
+        .filter((i) => i?.kind === 'weapon' && i.catalogId)
+        .map((i) => i?.catalogId as string),
     ),
   ].filter((id) => {
     const w = getWeapon(id);
@@ -272,7 +278,7 @@ export function ClassFeaturesStep({
           <FeatureIntro classId={classId} featureName="Weapon Mastery" />
           {gearWeapons.length > 0 && mastery.slotsLeft > 0 && (
             <div className={styles.suggest}>
-              <span>Suggested: weapons in the equipment you chose.</span>
+              <span>Suggested: weapons in your class&apos;s starting equipment (Package A).</span>
               {gearWeapons.map((id) => (
                 <button
                   key={id}

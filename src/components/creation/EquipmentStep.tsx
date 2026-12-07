@@ -20,7 +20,7 @@ import {
   purchaseWarnings,
   shopCatalog,
 } from '../../logic/starting-equipment';
-import type { Cart, ClassOptionId, ShopEntry, ShopSection } from '../../logic/starting-equipment';
+import type { Cart, ClassOptionId, GrantedTraining, ShopEntry, ShopSection } from '../../logic/starting-equipment';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { SegmentedControl } from '../shared/SegmentedControl';
@@ -46,6 +46,10 @@ export interface EquipmentStepProps {
   onTrinketRoll: (roll: number | null) => void;
   /** Current ability scores, used for the Strength / Heavy warnings. */
   scores: Partial<Record<Ability, number>>;
+  /** Training a Divine / Primal Order adds (Protector, Warden), so it is not warned about. */
+  granted?: GrantedTraining;
+  /** Names of Weapon Mastery weapons the starting gear does not include (a hint, never a block). */
+  masteryGaps?: string[];
 }
 
 const SECTION_LABEL: Record<ShopSection, string> = {
@@ -97,6 +101,8 @@ export function EquipmentStep({
   trinketRoll,
   onTrinketRoll,
   scores,
+  granted,
+  masteryGaps = [],
 }: EquipmentStepProps) {
   const cls = getClass(classId);
   const options = useMemo(() => classEquipmentOptions(classId), [classId]);
@@ -129,7 +135,7 @@ export function EquipmentStep({
     (e) => e.section === section && (needle === '' || e.name.toLowerCase().includes(needle)),
   );
 
-  const warningsFor = (entry: ShopEntry) => purchaseWarnings(classId, entry, scores);
+  const warningsFor = (entry: ShopEntry) => purchaseWarnings(classId, entry, scores, granted);
   const cartLines = Object.entries(cart)
     .filter(([, count]) => count > 0)
     .map(([key, count]) => ({ entry: byKey.get(key), count }))
@@ -186,6 +192,12 @@ export function EquipmentStep({
             })}
             <li>{option.goldGp} GP</li>
           </ul>
+        )}
+        {masteryGaps.length > 0 && (
+          <p className={styles.hint} role="note" data-testid="equip-mastery-hint">
+            Weapon Mastery: you chose {masteryGaps.join(', ')}, which your starting gear does not include. You can only use a mastery when you attack
+            with that weapon, so take a package that has it or buy it below. You can still continue.
+          </p>
         )}
         {options.length > 1 && (
           <details className={styles.bgCompare}>

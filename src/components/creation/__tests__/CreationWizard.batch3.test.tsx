@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { WelcomeScreen } from '../WelcomeScreen';
 import { ABILITIES } from '../../../types/character';
+import { chooseSpecies, pickClassSkills } from './wizard-test-helpers';
 
 const next = () => fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
 const NAMES: Record<string, string> = {
@@ -31,7 +32,7 @@ function throughSpecies(classId = 'fighter') {
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next();
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+  chooseSpecies('human');
   next();
 }
 
@@ -128,6 +129,7 @@ describe('Class Features step', () => {
     const onComplete = vi.fn();
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     throughSpecies('fighter');
+    pickClassSkills();
     goTo(/Ability Scores/);
     assignScores();
     goTo(/Class Features/);

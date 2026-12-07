@@ -3,11 +3,13 @@ import { render, screen, fireEvent, within, cleanup } from '@testing-library/rea
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import { WIZARD_DRAFT_KEY } from '../../../logic/wizard-draft';
+import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
-  // The Class Features step (classes with level 1 feature picks) never blocks: step over it.
+  // The Class Features step (classes with level 1 feature picks): make its picks, then go on.
   if (screen.queryByRole('heading', { name: /Class Features/ })) {
+    completeFeatures();
     fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
   }
 }
@@ -32,7 +34,7 @@ function throughSpecies(classId = 'fighter') {
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next();
-  fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'dwarf' } });
+  chooseSpecies('dwarf');
   next();
 }
 function assignScores() {
@@ -141,6 +143,7 @@ describe('Draft save and resume', () => {
     const onComplete = vi.fn();
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     throughSpecies();
+    pickClassSkills();
     next();
     assignScores();
     goTo(/Review/);
