@@ -334,14 +334,59 @@ describe('CreationWizard Skills step', () => {
     expect(screen.getByLabelText('History')).toBeEnabled();
   });
 
-  it('notes a skill already held from the background without blocking it', () => {
+  it('disables a skill already granted by the background and says why', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     completeStep1(); // fighter (Insight is on its list)
     completeOrigin(); // acolyte grants Insight + Religion
-    expect(screen.getByLabelText('Insight')).toBeEnabled();
-    expect(
-      screen.getByText(/already proficient from Acolyte background: this adds nothing/),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Insight')).toBeDisabled();
+    expect(screen.getByText(/already granted by your Acolyte background: pick a different skill/)).toBeInTheDocument();
+    // The cap still counts only real picks.
+    expect(screen.getByTestId('skills-counter')).toHaveTextContent('0 of 2 chosen');
+  });
+
+  it('removes a class skill pick that a new background duplicates and asks for a replacement', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    completeStep1(); // fighter: Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Persuasion, Perception, Survival
+    completeOrigin(); // acolyte + human
+    fireEvent.click(screen.getByLabelText('History')); // Sage grants Arcana + History
+    fireEvent.click(screen.getByLabelText('Athletics'));
+    expect(screen.getByTestId('skills-counter')).toHaveTextContent('2 of 2 chosen');
+    // Back to the Background step and switch to Sage.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'sage' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    fireEvent.change(screen.getByLabelText('Constitution background increase'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '1' } });
+    next();
+    chooseSpecies('human');
+    next();
+    expect(screen.getByTestId('skills-counter')).toHaveTextContent('1 of 2 chosen');
+    expect(screen.getByLabelText('Athletics')).toBeChecked();
+    expect(screen.getByLabelText('History')).not.toBeChecked();
+    expect(screen.getByLabelText('History')).toBeDisabled();
+    expect(screen.getByTestId('skills-removed')).toHaveTextContent(/History was removed from your class skill picks/);
+    expect(screen.getByTestId('skills-removed')).toHaveTextContent(/Choose a replacement/);
+  });
+
+  it('disables species skill options the background already grants (Human Skillful, Elf Keen Senses)', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    completeStep1();
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } }); // Insight + Religion
+    fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
+    next();
+    fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'human' } });
+    const skillful = document.getElementById('wiz-species-skillfulSkill') as HTMLSelectElement;
+    const optionFor = (select: HTMLSelectElement, value: string) =>
+      [...select.options].find((o) => o.value === value) as HTMLOptionElement;
+    expect(optionFor(skillful, 'insight')).toBeDisabled();
+    expect(optionFor(skillful, 'insight').textContent).toMatch(/already granted by your Acolyte background/);
+    expect(optionFor(skillful, 'athletics')).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Species'), { target: { value: 'elf' } });
+    const keen = document.getElementById('wiz-species-keenSensesSkill') as HTMLSelectElement;
+    expect(optionFor(keen, 'insight')).toBeDisabled();
+    expect(optionFor(keen, 'perception')).toBeEnabled();
   });
 
   it('never blocks Next and warns when fewer than N are chosen', () => {

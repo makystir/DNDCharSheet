@@ -72,6 +72,21 @@ export function applyWizardFeatures(character: Character, classId: string, f: Wi
 }
 
 /**
+ * Keep Expertise consistent with proficiency (FLOW-18). PHB 2024 Rogue "Expertise":
+ * you choose skills you are proficient in. When a skill pick, background or species
+ * change removes a proficiency, its Expertise entry goes too. Returns `f` itself
+ * when nothing changes.
+ */
+export function pruneExpertise(character: Character, f: WizardFeatures): WizardFeatures {
+  const kept = (f.expertise ?? []).filter((skill) => effectiveSkillTraining(character, skill).proficient);
+  if (kept.length === (f.expertise ?? []).length) return f;
+  const next: WizardFeatures = { ...f };
+  if (kept.length > 0) next.expertise = kept;
+  else delete next.expertise;
+  return next;
+}
+
+/**
  * Make every level 1 feature pick for a built character, choosing with `pickIndex`
  * (n => an index below n; random for a random character, 0 in tests). Weapon
  * Mastery prefers the weapons already in the inventory; Expertise prefers skills

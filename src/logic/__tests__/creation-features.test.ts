@@ -13,6 +13,7 @@ import {
   creationFeatureNeeds,
   extractWizardFeatures,
   hasCreationFeatures,
+  pruneExpertise,
 } from '../creation-features';
 
 /**
@@ -63,5 +64,34 @@ describe('feature languages need a Class Features step', () => {
       const grant = featureLanguageGrants({ classes: [{ id: c.id, level: 1 }] } as Character);
       if (grant.fixed.length > 0 || grant.chooseCount > 0) expect(hasCreationFeatures(c.id), c.id).toBe(true);
     }
+  });
+});
+
+describe('pruneExpertise (FLOW-18)', () => {
+  const rogue = (skillChoices: string[]) =>
+    ({
+      level: 1,
+      classes: [{ id: 'rogue', level: 1, skillChoices }],
+      species: { id: 'human' },
+    }) as unknown as Character;
+
+  it('keeps Expertise in proficient skills and returns the same object', () => {
+    const f = { expertise: ['stealth' as const] };
+    expect(pruneExpertise(rogue(['stealth', 'acrobatics']), f)).toBe(f);
+  });
+
+  it('drops an Expertise entry whose proficiency went away, keeping the other picks', () => {
+    const f = { fightingStyle: 'x', expertise: ['stealth' as const, 'acrobatics' as const] };
+    expect(pruneExpertise(rogue(['acrobatics']), f)).toEqual({ fightingStyle: 'x', expertise: ['acrobatics'] });
+  });
+
+  it('removes the field when no Expertise entry is left', () => {
+    expect(pruneExpertise(rogue([]), { expertise: ['stealth'] })).toEqual({});
+  });
+
+  it('applyWizardFeatures never writes Expertise on a non-proficient skill', () => {
+    const built = applyWizardFeatures(rogue(['acrobatics']), 'rogue', { expertise: ['stealth', 'acrobatics'] }, 1);
+    expect(built.skills?.stealth?.expertise).not.toBe(true);
+    expect(built.skills?.acrobatics?.expertise).toBe(true);
   });
 });

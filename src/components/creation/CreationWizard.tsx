@@ -25,6 +25,7 @@ import {
   newItemId,
   resolveOptionItems,
   startingBudgetCopper,
+  startingCoinsBreakdown,
   trimCartToBudget,
   trinketItem,
 } from '../../logic/starting-equipment';
@@ -117,6 +118,13 @@ import { SegmentedControl } from '../shared/SegmentedControl';
 import { StepIndicator } from '../combat/StepIndicator';
 import { choiceOptions, formatLanguage } from '../pages/sheet-helpers';
 import { SkillsStep } from './SkillsStep';
+import {
+  dropDuplicateSkillPicks,
+  skillsAlreadyGranted,
+  type RemovedSkillPick,
+  type SkillPickDraft,
+  type SkillPickKind,
+} from '../../logic/skill-picks';
 import { SpellsStep } from './SpellsStep';
 import { ReviewStep } from './ReviewStep';
 import {
@@ -124,6 +132,7 @@ import {
   draftHasProgress,
   loadWizardDraft,
   resolveDraftStep,
+  sanitizeWizardDraft,
   saveWizardDraft,
   type WizardDraft,
 } from '../../logic/wizard-draft';
@@ -138,6 +147,7 @@ import {
 import {
   applyWizardFeatures,
   extractWizardFeatures,
+  pruneExpertise,
   hasCreationFeatures,
   type WizardFeatures,
 } from '../../logic/creation-features';
@@ -280,6 +290,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
 
   // Skills step: the class skill picks (stored in classes[0].skillChoices).
   const [skillChoices, setSkillChoices] = useState<SkillId[]>([]);
+  // Picks removed because the background or species now grants the skill (shown on the Skills step).
+  const [removedSkillPicks, setRemovedSkillPicks] = useState<RemovedSkillPick[]>([]);
 
   // Spells step (casters only): stored at spellcasting.byClass[classId] on finish.
   const [spellPicks, setSpellPicks] = useState<ClassSpellcasting>({});
@@ -484,6 +496,13 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     }
     return missing;
   };
+  // Expertise only ever names proficient skills: when a skill pick, background or
+  // species change removes a proficiency, drop its Expertise entry too (FLOW-18).
+  // Adjusting state during render (React's documented pattern for derived state).
+  if (features.expertise && features.expertise.length > 0 && classId !== '') {
+    const pruned = pruneExpertise(buildCharacter(), features);
+    if (pruned !== features) setFeatures(pruned);
+  }
   const missing = missingForStep();
   const canProceed = (): boolean => missing.length === 0;
 
@@ -556,6 +575,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setGrantedLanguages([]);
     // Class skill picks belong to the class list; reset on change.
     setSkillChoices([]);
+    setRemovedSkillPicks([]);
     // Spell picks belong to the class list; reset on change.
     setSpellPicks({});
     // So do the class feature picks.
@@ -577,8 +597,20 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     const bgGold = !bg ? 0 : bgChoice === 'A' ? bg.equipment.packageGold : BACKGROUND_OPTION_B_GOLD;
     return startingBudgetCopper(classGold, bgGold);
   };
+  /**
+   * Drop skill picks that duplicate another source once the background or species
+   * changed (FLOW-17). The dropped picks come back as required open items (the
+   * class skill count, the species sub-choice) and a note on the Skills step.
+   */
+  const reconcileSkillPicks = (next: Partial<SkillPickDraft>) => {
+    const r = dropDuplicateSkillPicks({ ...skillPickDraft(), ...next });
+    if (r.removed.length > 0) setRemovedSkillPicks((prev) => [...prev, ...r.removed]);
+    if (r.classSkills.length !== skillChoices.length) setSkillChoices(r.classSkills);
+    setSpeciesChoices(r.speciesChoices);
+  };
   const selectBackground = (id: BackgroundId) => {
     setBackgroundId(id);
+    reconcileSkillPicks({ backgroundId: id });
     setAllocation({});
     setToolProficiency('');
     // A different background changes the gold; drop purchases that no longer fit.
@@ -611,7 +643,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
 
   const selectSpecies = (id: SpeciesId) => {
     setSpeciesId(id);
-    setSpeciesChoices({});
+    reconcileSkillPicks({ speciesId: id, speciesChoices: {} });
   };
 
   const toggleLanguage = (lang: string) => {
@@ -968,7 +1000,9 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     const d = loadWizardDraft();
     return d && draftHasProgress(d) ? d : null;
   });
-  const resumeDraft = (d: WizardDraft) => {
+  const resumeDraft = (saved: WizardDraft) => {
+    // Clamp values that no longer fit the content they point at (FLOW-20).
+    const d = sanitizeWizardDraft(saved);
     setName(d.name);
     setClassId(d.classId as ClassId | '');
     setBackgroundId(d.backgroundId as BackgroundId | '');
@@ -1097,6 +1131,10 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   );
   const skillName = (id: string) => SKILLS.find((s) => s.id === id)?.name ?? id;
 
+  /** The skill sources for duplicate prevention, with the kind of pick being edited left out. */
+  const skillPickDraft = (): SkillPickDraft => ({ backgroundId, speciesId, speciesChoices, classSkills: skillChoices });
+  const skillPickGranted = (ignore: SkillPickKind) => skillsAlreadyGranted(skillPickDraft(), ignore);
+
   /** A short hint under a species sub-choice, so the player knows what to pick. */
   const speciesChoiceHint = (spec: SpeciesChoiceSpec) => {
     if (spec.kind === 'spellcastingAbility') {
@@ -1116,7 +1154,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       return (
         <p className={styles.hint}>
           {held.length > 0
-            ? `Pick one your background doesn't already give (${held.map(skillName).join(', ')}).`
+            ? `Your background already gives ${held.map(skillName).join(' and ')}, so those can't be picked again.`
             : 'Pick a skill you want to be good at.'}{' '}
           {speciesChoices[spec.field] ? (
             <MaybeContentTooltip
@@ -1373,12 +1411,20 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             }
           >
             <option value="">choose…</option>
-            {choiceOptions(spec).map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-                {o.note ? ` (${o.note})` : ''}
-              </option>
-            ))}
+            {choiceOptions(spec).map((o) => {
+              // A skill the background or a class pick already grants cannot be picked again.
+              const taken =
+                spec.kind === 'keenSensesSkill' || spec.kind === 'skillfulSkill'
+                  ? skillPickGranted('species')[o.id as SkillId]
+                  : undefined;
+              return (
+                <option key={o.id} value={o.id} disabled={taken !== undefined && speciesChoices[spec.field] !== o.id}>
+                  {o.label}
+                  {o.note ? ` (${o.note})` : ''}
+                  {taken !== undefined ? ` (already granted by ${taken})` : ''}
+                </option>
+              );
+            })}
           </select>
           {speciesChoiceHint(spec)}
         </div>
@@ -2093,7 +2139,11 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         speciesId={speciesId}
         speciesChoices={speciesChoices}
         chosen={skillChoices}
-        onChange={setSkillChoices}
+        onChange={(next) => {
+          setSkillChoices(next);
+          setRemovedSkillPicks([]);
+        }}
+        removed={removedSkillPicks}
       />
     </div>
   );
@@ -2131,7 +2181,16 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderReviewStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('review')}: Review</h2>
-      <ReviewStep character={buildCharacter()} openItems={openItems()} onEdit={editStep} />
+      <ReviewStep
+        character={buildCharacter()}
+        openItems={openItems()}
+        coinsBreakdown={startingCoinsBreakdown(
+          classEquipmentOptions(classId).find((o) => o.id === classOption)?.goldGp ?? 0,
+          !background ? 0 : equipmentChoice === 'A' ? background.equipment.packageGold : BACKGROUND_OPTION_B_GOLD,
+          cartCopper(cart),
+        )}
+        onEdit={editStep}
+      />
     </div>
   );
 

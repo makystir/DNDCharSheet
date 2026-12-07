@@ -92,7 +92,7 @@ The wizard walks you through the choices in the same order the 2024 rulebook doe
 
 You can also tap a step's name in the progress bar to jump straight to it, back or forward, as long as you've reached it before and the steps before it are done.
 
-The wizard saves as you go. If you close the page or it reloads, the next time you open the wizard it offers to **Resume** your unfinished character, or **Start over**.
+The wizard saves as you go. If you close the page or it reloads, the next time you open the wizard it offers to **Resume** your unfinished character, or **Start over**. Resuming checks the saved choices: an equipment option, score assignment or shopping list that no longer fits is corrected, and a skill pick that duplicates your background is dropped.
 
 The wizard has these steps, in this order: Class, Background, Species, Skills, Ability Scores, Class Features, Equipment, Spells, Details and Review. **Class Features** only appears for classes that make a pick at level 1, and **Spells** only for classes that cast spells at level 1. The step numbers shown in the wizard count only the steps you actually get, so they can differ from the headings below.
 
@@ -130,7 +130,7 @@ If the wizard shows a note that some backgrounds suit your class, that is only a
 
 ### Step 3: Species & Languages
 
-**Species.** Pick your character's people. In the 2024 rules your species doesn't change your ability scores, so choose the one you'd enjoy playing. The selected species shows a short description, its size, Speed, Darkvision and traits (tap a trait to read it), and **Compare all species** lists them side by side. Some species ask for an extra choice (for example a size, a skill, a lineage, or the ability their spells use). The wizard shows these when they apply, with a hint: for a spellcasting ability it suggests the one your class casts with. **Next** stays unavailable until you have made every one of them.
+**Species.** Pick your character's people. In the 2024 rules your species doesn't change your ability scores, so choose the one you'd enjoy playing. The selected species shows a short description, its size, Speed, Darkvision and traits (tap a trait to read it), and **Compare all species** lists them side by side. Some species ask for an extra choice (for example a size, a skill, a lineage, or the ability their spells use). The wizard shows these when they apply, with a hint: for a spellcasting ability it suggests the one your class casts with. **Next** stays unavailable until you have made every one of them. A species skill (Human Skillful, Elf Keen Senses) can't be a skill your background already gives, so those choices are greyed out and say so.
 
 **Languages.** Pick exactly two besides Common. **Next** stays unavailable until you have picked both. Tap a language to see who speaks it. If your species has a language of its own (Dwarvish for a dwarf, for example), the wizard points it out.
 
@@ -138,7 +138,7 @@ If the wizard shows a note that some backgrounds suit your class, that is only a
 
 The top of this step lists what you receive **automatically**: your class's saving throws, armor and weapon training, and the skills and feat from your background. You don't pick those. Tap an armor or weapon entry (like **Heavy armor** or **Martial weapons**) to see what it lets you do.
 
-Below that, choose the number of **class skills** your class allows. Hover or tap a skill's name to see what it's used for. If a skill is already granted by your background or species, the wizard tells you that picking it again adds nothing, because the proficiency bonus is never added twice.
+Below that, choose the number of **class skills** your class allows. Hover or tap a skill's name to see what it's used for. A skill your background or species already grants (or one you already picked) is greyed out with the reason, because the proficiency bonus is never added twice and the pick would be wasted. If you later change your background or species and one of your picks becomes a duplicate, the wizard removes that pick, says which one and why, and asks you to choose a replacement.
 
 Skills that use your class's main ability are tagged **Suggested**, because you'll be good at them from the start. Tap a skill's name to see what it's for.
 
@@ -178,9 +178,9 @@ Some classes make a few extra picks at level 1, and this step appears only for t
 - **Divine Order:** Clerics choose Protector or Thaumaturge.
 - **Primal Order:** Druids choose Magician or Warden.
 - **Eldritch Invocation:** Warlocks choose one.
-- **Expertise:** Rogues choose two of their skills.
+- **Expertise:** Rogues choose two of their skills. Only skills you are proficient in can be chosen. If you later change a skill pick, background or species and lose one of those proficiencies, its Expertise is removed too.
 - **Weapon Mastery:** Barbarians, Fighters, Paladins, Rangers and Rogues choose the weapons whose mastery they can use.
-- **Languages:** Rogues learn Thieves' Cant and choose one more language. The fixed language is shown and can't be changed.
+- **Languages:** Rogues learn Thieves' Cant and choose one more language. Druids know Druidic and choose no more. The fixed language is shown and can't be changed.
 
 Each section starts with what the feature does and shows every option's description before you pick. Expertise marks the skills that use your class's main ability as **Suggested**. This step comes before Equipment, so Weapon Mastery offers to add the weapons from your class's Package A in one tap, and the Equipment step tells you if the gear you end up with doesn't include a weapon you mastered. Each pick here is needed to **Finish**: the step lists what is still open, and you can press **Next** and come back. If you choose Thaumaturge or Magician, the Spells step lets you pick the extra cantrip it gives you. Making these picks here means your character starts with nothing left to choose. You can still change them later on the Level Up page or on Class & Features.
 
@@ -215,7 +215,7 @@ The wizard describes the alignment you pick, and **What do the alignments mean?*
 
 ### Review
 
-Your character as it will be created, like a first look at the sheet. It leads with the numbers you use first in play: Hit Points, Armor Class, Speed, Initiative, Passive Perception and Proficiency Bonus (hover over any of them to see how it's worked out). Below come your ability scores, proficiencies, origin feat, species traits, languages, spells, equipment and coins, and details. Each section has an **Edit** link that takes you back to the step it came from. Anything still unfinished is listed at the bottom under **Still open**, and each item has an **Edit** button that takes you to the step where you can finish it. Items you must finish before the wizard lets you **Finish** (class skills, Fighting Style, Divine or Primal Order, Eldritch Invocations, Expertise, Weapon Mastery and your class's languages) come first, and the note above the buttons says what is missing. Gaps that don't stop you, such as spells you haven't picked or a choice in your equipment package, are listed below them as warnings. The Proficiencies section also lists your **Tools**. When you're happy, press **Finish** and the wizard creates your character and takes you to the sheet.
+Your character as it will be created, like a first look at the sheet. It leads with the numbers you use first in play: Hit Points, Armor Class, Speed, Initiative, Passive Perception and Proficiency Bonus (hover over any of them to see how it's worked out). Below come your ability scores, proficiencies, origin feat, species traits, languages, spells, equipment and coins, and details. Each section has an **Edit** link that takes you back to the step it came from. Anything still unfinished is listed at the bottom under **Still open**, and each item has an **Edit** button that takes you to the step where you can finish it. Items you must finish before the wizard lets you **Finish** (class skills, Fighting Style, Divine or Primal Order, Eldritch Invocations, Expertise, Weapon Mastery and your class's languages) come first, and the note above the buttons says what is missing. Gaps that don't stop you, such as spells you haven't picked or a choice in your equipment package, are listed below them as warnings. The Proficiencies section also lists your **Tools**. The **Coins** line shows how your purse adds up when you hover over or tap it: class starting gold + background gold - what you spent. When you're happy, press **Finish** and the wizard creates your character and takes you to the sheet.
 
 ---
 

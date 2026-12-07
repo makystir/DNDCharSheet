@@ -9,7 +9,7 @@ export function chooseSpecies(id: string, languages: string[] = ['Elvish', 'Dwar
   fireEvent.change(screen.getByLabelText('Species'), { target: { value: id } });
   for (const select of document.querySelectorAll<HTMLSelectElement>('select[id^="wiz-species-"]')) {
     if (select.value !== '') continue;
-    const first = [...select.options].find((o) => o.value !== '');
+    const first = [...select.options].find((o) => o.value !== '' && !o.disabled);
     if (first) fireEvent.change(select, { target: { value: first.value } });
   }
   for (const language of languages) {

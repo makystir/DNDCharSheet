@@ -6,6 +6,7 @@ import type { BackgroundId } from '../../data/backgrounds';
 import { getFeat } from '../../data/feats';
 import type { SpeciesId } from '../../data/species';
 import { speciesGrantedSkills } from '../../logic/skills';
+import { skillsAlreadyGranted, type RemovedSkillPick } from '../../logic/skill-picks';
 import {
   resolveFeatTooltip,
   resolveSaveTooltip,
@@ -26,6 +27,8 @@ export interface SkillsStepProps {
   /** The class skills picked so far. */
   chosen: SkillId[];
   onChange: (next: SkillId[]) => void;
+  /** Picks removed because the background or species now grants the skill. */
+  removed?: RemovedSkillPick[];
 }
 
 const SKILL_NAME = Object.fromEntries(SKILLS.map((s) => [s.id, s.name])) as Record<SkillId, string>;
@@ -38,8 +41,9 @@ const SKILL_NAME = Object.fromEntries(SKILLS.map((s) => [s.id, s.name])) as Reco
  * picks are reminded about on the Overview ("Finish setting up").
  *
  * The PHB prints no "pick a different skill if you already have it" rule, only
- * that the Proficiency Bonus is never added twice (L525), so a skill already
- * held from the background or species stays selectable with a quiet note.
+ * that the Proficiency Bonus is never added twice (PHB 2024 "Proficiency
+ * Bonus"), so a skill already granted by the background or species is disabled
+ * with the reason (a pick there would be wasted).
  */
 export function SkillsStep({
   classId,
@@ -48,6 +52,7 @@ export function SkillsStep({
   speciesChoices,
   chosen,
   onChange,
+  removed = [],
 }: SkillsStepProps) {
   const cls = getClass(classId);
   const background = getBackground(backgroundId || undefined);
@@ -57,16 +62,12 @@ export function SkillsStep({
   const options: SkillId[] = from === 'any' ? SKILLS.map((s) => s.id) : from;
   const atCap = chosen.length >= count;
 
-  // Skills already held from other origin sources, with the source named.
-  const held: Partial<Record<SkillId, string>> = {};
-  for (const skill of background?.skills ?? []) held[skill] = `${background?.name} background`;
+  // Skills already held from the background or species, with the source named.
+  // A held skill cannot be picked again: it would add nothing (see skill-picks.ts).
+  const held = skillsAlreadyGranted({ backgroundId, speciesId, speciesChoices, classSkills: chosen }, 'class');
   const speciesSkills = speciesGrantedSkills({
     species: speciesId === '' ? undefined : { id: speciesId, ...speciesChoices },
   } as Character);
-  for (const [skill, label] of Object.entries(speciesSkills)) {
-    const id = skill as SkillId;
-    held[id] = held[id] === undefined ? label : `${held[id]} and ${label}`;
-  }
 
   const toggle = (skill: SkillId, checked: boolean) => {
     if (checked) {
@@ -152,6 +153,17 @@ export function SkillsStep({
         <p className={styles.hint} role="status" data-testid="skills-counter">
           {chosen.length} of {count} chosen
         </p>
+        {removed.length > 0 && (
+          <p className={styles.hint} role="alert" data-testid="skills-removed">
+            {removed
+              .map(
+                (r) =>
+                  `${SKILL_NAME[r.skill]} was removed from your ${r.from === 'class' ? 'class skill picks' : 'species skill choice'} because ${r.grantedBy} already grants it.`,
+              )
+              .join(' ')}{' '}
+            Choose a replacement.
+          </p>
+        )}
         {chosen.length < count && (
           <p className={styles.hint} role="note">
             You can finish this later: the Overview will remind you.
@@ -174,7 +186,7 @@ export function SkillsStep({
                   <input
                     type="checkbox"
                     checked={selected}
-                    disabled={!selected && atCap}
+                    disabled={!selected && (atCap || source !== undefined)}
                     aria-label={SKILL_NAME[skill]}
                     onChange={(e) => toggle(skill, e.target.checked)}
                   />
@@ -187,8 +199,9 @@ export function SkillsStep({
                 </label>
                 {source !== undefined && (
                   <span className={styles.skillNote}>
-                    already proficient from {source}: this adds nothing (Proficiency Bonus isn&apos;t
-                    added twice)
+                    already granted by {source}
+                    {selected ? ': uncheck it and pick another' : ': pick a different skill'} (Proficiency Bonus
+                    isn&apos;t added twice)
                   </span>
                 )}
               </div>

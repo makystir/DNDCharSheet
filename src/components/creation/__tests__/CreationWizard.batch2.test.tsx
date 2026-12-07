@@ -96,6 +96,8 @@ describe('Review', () => {
     expect(screen.getByRole('button', { name: 'About Dwarven Toughness' })).toBeInTheDocument();
     expect(screen.getByTestId('review-languages')).toHaveTextContent('Common');
     expect(screen.getByTestId('review-gold')).toHaveTextContent(/GP/);
+    // The purse is a calculated total: class gold + background gold - spent, in a tooltip.
+    expect(within(screen.getByTestId('review-gold')).getByRole('button', { name: /^Coins: .*Class starting gold.*Background gold.*Spent on purchases/ })).toBeInTheDocument();
     expect(screen.getByTestId('review-details')).toHaveTextContent('Alignment: Lawful Good');
     fireEvent.click(screen.getByRole('button', { name: 'Edit origin' }));
     expect(screen.getByRole('heading', { name: /Step 2: Background/ })).toBeInTheDocument();
@@ -103,6 +105,24 @@ describe('Review', () => {
 });
 
 describe('Draft save and resume', () => {
+  it('cleans a stale draft on resume: bad classOption and a skill pick the background grants', () => {
+    const first = render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    throughSpecies();
+    const saved = JSON.parse(localStorage.getItem(WIZARD_DRAFT_KEY) as string);
+    // Acolyte grants Insight, so that pick is a duplicate; Athletics is fine.
+    localStorage.setItem(
+      WIZARD_DRAFT_KEY,
+      JSON.stringify({ ...saved, classOption: 'Z', skillChoices: ['insight', 'athletics'], arrayAssignment: { str: 99 } }),
+    );
+    first.unmount();
+    cleanup();
+
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.click(within(screen.getByRole('region', { name: 'Unfinished character' })).getByRole('button', { name: 'Resume' }));
+    expect(screen.getByTestId('skills-counter')).toHaveTextContent('1 of 2 chosen');
+    expect(screen.getByLabelText('Athletics')).toBeChecked();
+    expect(screen.getByLabelText('Insight')).not.toBeChecked();
+  });
   it('offers to resume an unfinished character and restores it', () => {
     const first = render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     throughSpecies('rogue');
