@@ -27,6 +27,8 @@ import { getClass } from '../data/classes';
 import { abilityModifier, proficiencyBonus } from './abilities';
 import type { Breakdown } from './breakdown';
 import { exhaustionLevelOf, withExhaustion } from './conditions';
+import { trackedEffects } from './combat-effects';
+import { INNATE_SORCERY_FEATURE_ID } from '../data/feature-active';
 import { allClasses, entrySubclass, primaryClass, resolveClass } from './classes';
 import { chosenLandType, extraCantripLabel, extraCantrips, landSpellIds } from './class-choice-effects';
 import { effectiveAbilityScores } from './feats';
@@ -106,14 +108,22 @@ export function spellSaveDcBreakdown(character: Character): Breakdown | undefine
   if (ability === undefined) return undefined;
   const pb = proficiencyBonus(character.level);
   const mod = abilityModifier(effectiveAbilityScores(character)[ability]);
-  return {
-    total: 8 + pb + mod,
-    components: [
-      { label: 'Base', value: 8 },
-      { label: 'Proficiency', value: pb },
-      { label: `${ABILITY_NAMES[ability]} mod`, value: mod },
-    ],
-  };
+  const components = [
+    { label: 'Base', value: 8 },
+    { label: 'Proficiency', value: pb },
+    { label: `${ABILITY_NAMES[ability]} mod`, value: mod },
+  ];
+  // PHB 2024 p.140 Sorcerer "Innate Sorcery": while active, the spell save DC of your Sorcerer
+  // spells increases by 1. The toggle is the tracked effect started from the Resources card.
+  if (resolveClass(character)?.id === 'sorcerer') {
+    components.push({ label: `Innate Sorcery (${innateSorceryActive(character) ? 'active' : 'not active'})`, value: innateSorceryActive(character) ? 1 : 0 });
+  }
+  return { total: components.reduce((sum, c) => sum + c.value, 0), components };
+}
+
+/** True while a tracked Innate Sorcery effect (started from Resources) is running. */
+export function innateSorceryActive(character: Character): boolean {
+  return trackedEffects(character).some((e) => e.featureId === INNATE_SORCERY_FEATURE_ID);
 }
 
 /**
@@ -127,7 +137,7 @@ export function spellAttackBreakdown(character: Character): Breakdown | undefine
   const pb = proficiencyBonus(character.level);
   const mod = abilityModifier(effectiveAbilityScores(character)[ability]);
   // A spell attack roll is a D20 Test: Exhaustion (PHB 2024 L21024) is its own component.
-  return withExhaustion(
+  const breakdown = withExhaustion(
     {
       total: pb + mod,
       components: [
@@ -137,6 +147,11 @@ export function spellAttackBreakdown(character: Character): Breakdown | undefine
     },
     exhaustionLevelOf(character),
   );
+  // PHB 2024 p.140 Innate Sorcery: Advantage on the attack rolls of your Sorcerer spells (not a number).
+  if (resolveClass(character)?.id === 'sorcerer' && innateSorceryActive(character)) {
+    return { ...breakdown, note: [breakdown.note, 'Innate Sorcery is active: Advantage on the attack rolls of your Sorcerer spells (PHB 2024 p.140).'].filter(Boolean).join(' ') };
+  }
+  return breakdown;
 }
 
 /**

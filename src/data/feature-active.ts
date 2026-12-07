@@ -37,6 +37,9 @@ export interface FeatureActiveEntry {
   note: string;
 }
 
+/** The Innate Sorcery entry's feature id (spellcasting.ts reads the tracked effect to add +1 to the spell save DC). */
+export const INNATE_SORCERY_FEATURE_ID = 'sorcerer/innate-sorcery';
+
 export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
   {
     featureId: 'barbarian/rage',
@@ -91,6 +94,15 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     pool: 'dragon-wings',
     cite: 'PHB L6685',
     note: '1 hour or until you dismiss the wings (no action required).',
+  },
+  {
+    featureId: 'sorcerer/innate-sorcery',
+    classId: 'sorcerer',
+    featureName: 'Innate Sorcery',
+    duration: { rounds: 10 },
+    pool: 'innate-sorcery',
+    cite: 'PHB L6308-6315 (printed p.140)',
+    note: 'Sorcerer spell save DC +1 and Advantage on Sorcerer spell attacks for 1 minute. Sorcery Incarnate (no uses left, 2 Sorcery Points) is not modelled.',
   },
   {
     featureId: 'bard/mantle-of-majesty',
