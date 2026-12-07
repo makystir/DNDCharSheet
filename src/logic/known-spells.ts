@@ -18,6 +18,7 @@ import {
 } from './spellcasting';
 import { getClass } from '../data/classes';
 import { getSpell } from '../data/spells';
+import { pactTomePicks } from './pact-tome';
 import type { SpellId } from '../data/spells';
 
 export interface KnownClassSpells {
@@ -48,13 +49,15 @@ export function knownSpellsByClass(character: Character): KnownClassSpells[] {
       const required = classRequiredCantrips(entry);
       const always = classAlwaysPreparedSpells(entry, character);
 
+      // Pact of the Tome (PHB 2024 p.156): the book's spells function as Warlock spells.
+      const tome = entry.id === 'warlock' ? pactTomePicks(character) : { cantrips: [], rituals: [] };
       const storedCantrips = (bucket.cantrips ?? []).filter((id) => !illegalKeys.has(`cantrip:${id}`));
-      const cantrips = [...new Set([...required, ...storedCantrips])].filter((id) => getSpell(id));
+      const cantrips = [...new Set([...required, ...storedCantrips, ...tome.cantrips])].filter((id) => getSpell(id));
 
       const chosen = (bucket.prepared ?? []).filter(
         (id) => !always.includes(id) && !illegalKeys.has(`prepared:${id}`),
       );
-      const prepared = [...new Set([...always, ...chosen])]
+      const prepared = [...new Set([...always, ...chosen, ...tome.rituals])]
         .filter((id) => getSpell(id))
         .sort((a, b) => (getSpell(a)!.level - getSpell(b)!.level) || byName(a, b));
 

@@ -187,6 +187,17 @@ export function ClassFeaturesStep({
                 );
               })}
             </ul>
+            {/* Pact invocations (PHB 2024 p.156): where their extras live (WARL-07, WARL-08). */}
+            {isInvocation && heldBases.includes('pact-of-the-tome') && (
+              <p className={styles.hint}>
+                Pact of the Tome: you choose your three Book of Shadows cantrips and two Ritual spells on the Spells step.
+              </p>
+            )}
+            {isInvocation && heldBases.includes('pact-of-the-chain') && (
+              <p className={styles.hint}>
+                Pact of the Chain: Find Familiar is always prepared. Manage your familiar on the Companions page.
+              </p>
+            )}
           </section>
         );
       })}

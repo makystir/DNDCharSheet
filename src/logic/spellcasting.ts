@@ -436,6 +436,18 @@ export function classAlwaysPreparedSpells(entry: ClassEntry, character?: Charact
       }
     }
   }
+  // Pact of the Chain (PHB 2024 p.156): "You learn the Find Familiar spell", so a Warlock with
+  // the invocation always has it prepared (cast as a Magic action without a slot). Read from the
+  // class choices directly: importing pact-tome.ts here would make an import cycle.
+  if (
+    character &&
+    entry.id === 'warlock' &&
+    (character.classChoices?.['warlock.invocations'] ?? []).some((e) => e.split('#')[0] === 'pact-of-the-chain') &&
+    getSpell('find-familiar') &&
+    !ids.includes('find-familiar')
+  ) {
+    ids.push('find-familiar');
+  }
   // Circle of the Land (PHB 2024 L3860-3866): the land type chosen after a Long Rest
   // (class choice 'druid.landType') makes the spells listed for the Druid level and
   // lower prepared. Needs the character to read the choice; swapping the land swaps

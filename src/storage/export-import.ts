@@ -25,6 +25,7 @@ import { BLANK_CHARACTER, CURRENT_VERSION } from '../types/character';
 import { sanitizeClassChoices } from '../logic/class-choices';
 import { sanitizeVersatile } from '../logic/origin-feats';
 import { sanitizeSpeciesSpells } from '../logic/granted-spells';
+import { sanitizePactTome } from '../logic/pact-tome';
 import { sanitizeResourcesSpent } from '../logic/resources';
 import { sanitizeCompanionsState } from '../logic/companions-sanitize';
 import { isConcentrating, sanitizeConditionDurations } from '../logic/condition-duration';
@@ -223,6 +224,8 @@ export function importFromJSON(json: string): ImportResult {
   // Human Versatile (additive-optional, untrusted): an unknown or non-Origin feat drops the fields.
   sanitizeVersatile(migrated.character.species);
   sanitizeSpeciesSpells(migrated.character.species);
+  // Pact of the Tome picks (additive-optional, untrusted): real cantrips and Ritual spells only.
+  sanitizePactTome(migrated.character.spellcasting);
   // resourcesSpent (D1) is additive-optional and untrusted: bounded integers only.
   const sanitizedResources = sanitizeResourcesSpent(migrated.character.resourcesSpent);
   if (sanitizedResources) migrated.character.resourcesSpent = sanitizedResources;

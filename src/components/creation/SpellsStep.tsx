@@ -1,8 +1,14 @@
 import { useMemo } from 'react';
-import type { ClassSpellcasting } from '../../types/character';
 import type { SpellId } from '../../data/spells';
 import { getSpell } from '../../data/spells';
 import { getClass } from '../../data/classes';
+import {
+  PACT_TOME_CANTRIPS,
+  PACT_TOME_RITUALS,
+  pactTomeCantripPool,
+  pactTomeRitualPool,
+  type WizardSpellPicks,
+} from '../../logic/pact-tome';
 import { startingChoicesFor } from '../../logic/starting-choices';
 import { startingSpellPools } from '../../logic/starting-spells';
 import { SpellPickList } from '../shared/SpellPickList';
@@ -14,12 +20,16 @@ import styles from './CreationWizard.module.css';
 export interface SpellsStepProps {
   classId: string;
   /** The picks so far, in the shape stored at character.spellcasting.byClass[classId]. */
-  value: ClassSpellcasting;
-  onChange: (next: ClassSpellcasting) => void;
+  value: WizardSpellPicks;
+  onChange: (next: WizardSpellPicks) => void;
   /** Extra cantrips from a Class Features pick (Divine Order Thaumaturge, Primal Order Magician). */
   extraCantrips?: number;
   /** The pick that grants them, for the breakdown. */
   extraCantripSource?: string;
+  /** Warlock with the Pact of the Tome: also pick the Book of Shadows spells (PHB 2024 p.156). */
+  withPactTome?: boolean;
+  /** Spells an invocation always prepares (Pact of the Chain: Find Familiar), shown locked and not counted. */
+  extraAlways?: SpellId[];
 }
 
 /**
@@ -33,7 +43,7 @@ export interface SpellsStepProps {
  * Always-prepared feature spells are shown locked and never count against the
  * prepared cap (same handling as the Spells page).
  */
-export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraCantripSource }: SpellsStepProps) {
+export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraCantripSource, withPactTome = false, extraAlways = [] }: SpellsStepProps) {
   const choices = startingChoicesFor(classId)?.spells ?? null;
   const pools = useMemo(() => startingSpellPools(classId), [classId]);
   const className = getClass(classId)?.name ?? 'class';
@@ -49,8 +59,10 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
   };
 
   const usesBook = choices.spellbook !== null;
+  const tomeCantrips = value.pactTome?.cantrips ?? [];
+  const tomeRituals = value.pactTome?.rituals ?? [];
   const required = pools.required;
-  const always = pools.alwaysPrepared;
+  const always = [...pools.alwaysPrepared, ...extraAlways.filter((id) => !pools.alwaysPrepared.includes(id))];
   const storedCantrips = value.cantrips ?? [];
   const cantrips = [...required.filter((id) => !storedCantrips.includes(id)), ...storedCantrips];
   const book = value.spellbook ?? [];
@@ -95,6 +107,21 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
     }
   };
 
+  // Pact of the Tome (PHB 2024 p.156): any class's cantrips and level 1 Ritual spells, none the
+  // Warlock already has prepared. The pools drop spells already chosen above.
+  const held = new Set<SpellId>([...cantrips, ...prepared, ...always]);
+  const tomeCantripPool = pactTomeCantripPool().filter((s) => !held.has(s.id));
+  const tomeRitualPool = pactTomeRitualPool().filter((s) => !held.has(s.id));
+  const toggleTome = (kind: 'cantrips' | 'rituals', cap: number) => (id: SpellId, checked: boolean) => {
+    const current = value.pactTome?.[kind] ?? [];
+    if (checked) {
+      if (current.includes(id) || current.length >= cap) return;
+      onChange({ ...value, pactTome: { ...value.pactTome, [kind]: [...current, id] } });
+    } else {
+      onChange({ ...value, pactTome: { ...value.pactTome, [kind]: current.filter((c) => c !== id) } });
+    }
+  };
+
   // A Wizard prepares only from its spellbook; others from the whole level 1 list
   // (plus any always-prepared feature spells, shown locked).
   const bookIds = new Set(book);
@@ -106,14 +133,14 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
   }
   preparedList.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
 
-  const counter = (testId: string, have: number, need: number) => (
+  const counter = (testId: string, have: number, need: number, blocksFinish = false) => (
     <>
       <p className={styles.hint} role="status" data-testid={testId}>
         {have} of {need} chosen
       </p>
       {have < need && (
         <p className={styles.hint} role="note">
-          You can finish this later: the Overview will remind you.
+          {blocksFinish ? 'Required: you cannot finish until you choose these.' : 'You can finish this later: the Overview will remind you.'}
         </p>
       )}
     </>
@@ -195,6 +222,44 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
             />
           )}
         </fieldset>
+      )}
+
+      {withPactTome && (
+        <>
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.fieldLabel}>Book of Shadows cantrips: choose {PACT_TOME_CANTRIPS}</legend>
+            <p className={styles.hint}>
+              Your Pact of the Tome: three cantrips from any class&apos;s list. While the book is on your person they are
+              prepared and work as Warlock spells.
+            </p>
+            {counter('spells-tome-cantrips-counter', tomeCantrips.length, PACT_TOME_CANTRIPS, true)}
+            <SpellPickList
+              spells={tomeCantripPool}
+              selectedIds={tomeCantrips}
+              atCap={tomeCantrips.length >= PACT_TOME_CANTRIPS}
+              onToggle={toggleTome('cantrips', PACT_TOME_CANTRIPS)}
+              showDetails
+              filterable
+              filterLabel=" (Book of Shadows cantrips)"
+            />
+          </fieldset>
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.fieldLabel}>Book of Shadows rituals: choose {PACT_TOME_RITUALS}</legend>
+            <p className={styles.hint}>
+              Two level 1 spells with the Ritual tag from any class&apos;s list, other than spells you already have
+              prepared.
+            </p>
+            {counter('spells-tome-rituals-counter', tomeRituals.length, PACT_TOME_RITUALS, true)}
+            <SpellPickList
+              spells={tomeRitualPool}
+              selectedIds={tomeRituals}
+              atCap={tomeRituals.length >= PACT_TOME_RITUALS}
+              onToggle={toggleTome('rituals', PACT_TOME_RITUALS)}
+              showDetails
+              filterLabel=" (Book of Shadows rituals)"
+            />
+          </fieldset>
+        </>
       )}
     </>
   );

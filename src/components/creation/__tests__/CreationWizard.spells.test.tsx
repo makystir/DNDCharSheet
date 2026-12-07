@@ -6,6 +6,7 @@ import { ABILITIES } from '../../../types/character';
 import type { Character } from '../../../types/character';
 import type { ClassId } from '../../../data/classes';
 import { pendingSetupChoices } from '../../../logic/starting-choices';
+import { knownSpellsByClass } from '../../../logic/known-spells';
 import { STARTING_CHOICES } from '../../../logic/__tests__/starting-choices-golden';
 import { chooseSpecies, completeFeatures, chooseBackground } from './wizard-test-helpers';
 
@@ -180,6 +181,74 @@ describe('CreationWizard Spells step', () => {
     expect(within(g).getAllByRole('button', { name: /Details for/ }).length).toBeGreaterThan(0);
   });
 
+  it('a Pact of the Tome Warlock must pick 3 cantrips and 2 rituals, stored as pactTome (PHB 2024 p.156)', () => {
+    const onComplete = vi.fn();
+    render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
+    toSkills('warlock');
+    toAfterAbilities(9);
+    // Class Features step is stepped over by next(); go back to choose the pact there.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' })); // Equipment
+    fireEvent.click(screen.getByRole('button', { name: 'Back' })); // Class Features
+    expect(screen.getByRole('heading', { name: /Class Features/ })).toBeInTheDocument();
+    const invocations = screen.getByTestId('features-warlock.invocations');
+    fireEvent.click(within(invocations).getByRole('checkbox', { name: 'Pact of the Tome' }));
+    expect(screen.getByText(/choose your three Book of Shadows cantrips/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' })); // Equipment
+    fireEvent.click(screen.getByRole('button', { name: 'Next' })); // Spells
+    expect(screen.getByRole('heading', { name: /Step \d: Spells/ })).toBeInTheDocument();
+    expect(screen.getByTestId('spells-tome-cantrips-counter')).toHaveTextContent('0 of 3 chosen');
+    expect(screen.getByTestId('spells-tome-rituals-counter')).toHaveTextContent('0 of 2 chosen');
+    expect(screen.getAllByText(/Required: you cannot finish until you choose these/).length).toBe(2);
+    // Only Ritual-tagged level 1 spells are offered for the book's rituals.
+    for (const box of within(group(/Book of Shadows rituals/)).getAllByRole('checkbox')) {
+      expect(within(box.closest('li')!).getByText('Ritual')).toBeInTheDocument();
+    }
+    pickAll(group(/Warlock cantrips: choose/));
+    pickAll(group(/Prepared spells: choose/));
+    pickAll(within(group(/Book of Shadows cantrips/)).getByRole('list', { name: 'Spell choices' }), 3);
+    pickAll(group(/Book of Shadows rituals/), 2);
+    expect(screen.getByTestId('spells-tome-cantrips-counter')).toHaveTextContent('3 of 3 chosen');
+    expect(screen.getByTestId('spells-tome-rituals-counter')).toHaveTextContent('2 of 2 chosen');
+    next(); // Details
+    next(); // Review
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    const done = onComplete.mock.calls[0][0] as Character;
+    expect(done.spellcasting?.pactTome?.cantrips).toHaveLength(3);
+    expect(done.spellcasting?.pactTome?.rituals).toHaveLength(2);
+    // Warlock spells include the book's, and the Warlock's own picks never count them.
+    const warlock = knownSpellsByClass(done)[0];
+    for (const id of done.spellcasting!.pactTome!.cantrips) expect(warlock.cantrips).toContain(id);
+    for (const id of done.spellcasting!.pactTome!.rituals) expect(warlock.prepared).toContain(id);
+    expect(done.spellcasting?.byClass?.warlock?.prepared).toHaveLength(2);
+  });
+
+  it('blocks Finish for a Pact of the Tome Warlock until the book is filled', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toSkills('warlock');
+    toAfterAbilities(9);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(screen.getByTestId('features-warlock.invocations')).getByRole('checkbox', { name: 'Pact of the Tome' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    next(); // Details
+    next(); // Review
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled();
+    expect(screen.getAllByText(/Book of Shadows/).length).toBeGreaterThan(0);
+  });
+
+  it('a Pact of the Chain Warlock has Find Familiar always prepared', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toSkills('warlock');
+    toAfterAbilities(9);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(screen.getByTestId('features-warlock.invocations')).getByRole('checkbox', { name: 'Pact of the Chain' }));
+    expect(screen.getByText(/Manage your familiar on the Companions page/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText(/Always prepared \(from class features, not counted\)/)).toHaveTextContent(/Find Familiar/);
+  });
   it('goes Back from Spells to Equipment', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     toSkills('wizard');

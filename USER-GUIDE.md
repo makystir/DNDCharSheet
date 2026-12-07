@@ -208,6 +208,8 @@ Armor and a shield you are trained in are worn automatically when you finish. Th
 
 If your class casts spells at level 1, you pick your starting **cantrips** (spells you can cast as often as you like) and your starting leveled spells. The list only shows spells your class can actually learn. Choosing fewer than your class allows never blocks you: the step lists what is missing, and Review shows it as a warning. If you picked a spell that isn't legal for your class, the app tells you and lets you remove it. Clerics and Druids who choose Thaumaturge or Magician know one extra cantrip; switching to Protector or Warden trims your cantrip picks back to the class number.
 
+**Pact of the Tome.** A Warlock who chose Pact of the Tome on the Class Features step also picks the spells of the Book of Shadows here: **3 cantrips** and **2 level 1 spells that have the Ritual tag**, from any class's list (spells you already have prepared are left out). They work as Warlock spells and don't count against your own cantrips or prepared spells. Unlike the other spell picks, these are required: Review lists them under Still open and Finish stays blocked until all five are chosen. **Pact of the Chain** adds **Find Familiar** to your always-prepared spells, and the Class Features step points you to the Companions page for the familiar.
+
 ### Alignment and Details
 
 Choose an **alignment** (a rough description of your character's moral outlook) and fill in personal details such as age, height, appearance and a character description. Each has a 🎲 button that rolls one for you (name, age and appearance suit your species), and you can type over anything it rolls. None of this affects the math. It is there to help you play the character, and you can leave it blank for now.

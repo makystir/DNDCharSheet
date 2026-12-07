@@ -127,6 +127,8 @@ import {
   type SkillPickKind,
 } from '../../logic/skill-picks';
 import { SpellsStep } from './SpellsStep';
+import { pactTomePicks, type WizardSpellPicks } from '../../logic/pact-tome';
+import { parseInvocationEntry } from '../../logic/class-choices';
 import { ReviewStep } from './ReviewStep';
 import {
   clearWizardDraft,
@@ -322,7 +324,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const [removedSkillPicks, setRemovedSkillPicks] = useState<RemovedSkillPick[]>([]);
 
   // Spells step (casters only): stored at spellcasting.byClass[classId] on finish.
-  const [spellPicks, setSpellPicks] = useState<ClassSpellcasting>({});
+  const [spellPicks, setSpellPicks] = useState<WizardSpellPicks>({});
   // Class Features step: level 1 feature picks (Fighting Style, Divine Order, ...).
   const [features, setFeatures] = useState<WizardFeatures>({});
 
@@ -1062,6 +1064,19 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     // The creation time (stamped by createCharacter) dates the Fighting Style log entry.
     if (classId !== '') character = applyWizardFeatures(character, classId, features, character.createdAt);
 
+    // Pact of the Tome (PHB 2024 p.156): the Book of Shadows picks, kept only while the invocation
+    // is chosen and only for spells the Warlock does not already have prepared.
+    if (classId === 'warlock' && spellPicks.pactTome) {
+      const withTome: Character = {
+        ...character,
+        spellcasting: { ...(character.spellcasting ?? {}), pactTome: { cantrips: spellPicks.pactTome.cantrips ?? [], rituals: spellPicks.pactTome.rituals ?? [] } },
+      };
+      const clean = pactTomePicks(withTome);
+      if (clean.cantrips.length + clean.rituals.length > 0) {
+        character = { ...character, spellcasting: { ...(character.spellcasting ?? {}), pactTome: clean } };
+      }
+    }
+
     return character;
   }
 
@@ -1099,7 +1114,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setVersatileFeat(d.origin?.versatileFeat ?? '');
     setVersatilePicks(asPicks(d.origin?.versatilePicks));
     setSkillChoices(d.skillChoices as SkillId[]);
-    setSpellPicks(d.spellPicks as ClassSpellcasting);
+    setSpellPicks(d.spellPicks as WizardSpellPicks);
     setAbilityMethod(d.abilityMethod);
     setArrayAssignment(d.arrayAssignment as Partial<Record<Ability, number>>);
     setPointBuyScores({ ...EMPTY_SCORES, ...(d.pointBuyScores as Partial<Record<Ability, number>>) });
@@ -2351,6 +2366,9 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     </div>
   );
 
+  const warlockHasInvocation = (id: string): boolean =>
+    (features.classChoices?.['warlock.invocations'] ?? []).some((e) => parseInvocationEntry(e).id === id);
+
   const renderSpellsStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('spells')}: Spells</h2>
@@ -2362,6 +2380,9 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         // Divine Order Thaumaturge / Primal Order Magician (Class Features step) add a cantrip.
         extraCantrips={classId ? extraCantrips(buildCharacter(), classId) : 0}
         extraCantripSource={classId ? extraCantripLabel(buildCharacter(), classId) : undefined}
+        // Warlock invocations (PHB 2024 p.156): the Tome adds picks, the Chain adds Find Familiar.
+        withPactTome={classId === 'warlock' && warlockHasInvocation('pact-of-the-tome')}
+        extraAlways={classId === 'warlock' && warlockHasInvocation('pact-of-the-chain') ? ['find-familiar'] : []}
       />
     </div>
   );

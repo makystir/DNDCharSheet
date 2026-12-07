@@ -316,6 +316,12 @@ export interface SpellcastingState {
    * recovered (PHB 2024: recovers on a Long Rest). Absent = none expended.
    */
   mysticArcanaExpended?: Partial<Record<number, boolean>>;
+  /**
+   * Warlock with the Pact of the Tome invocation: the three cantrips and two level 1 Ritual
+   * spells of the Book of Shadows, from any class's list (PHB 2024 p.156). They count as
+   * prepared Warlock spells and not against the Warlock's own caps. Absent = none chosen.
+   */
+  pactTome?: { cantrips: SpellId[]; rituals: SpellId[] };
 }
 
 /**

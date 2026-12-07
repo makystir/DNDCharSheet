@@ -7,6 +7,7 @@ import type { SkillId } from '../types/character';
 import { standardArray } from './ability-score-generation';
 import { originFeatNeeds, sanitizeFeatChoices, versatileFeatAllowed } from './origin-feats';
 import { dropDuplicateSkillPicks } from './skill-picks';
+import { sanitizePactTome } from './pact-tome';
 import { classEquipmentOptions, startingBudgetCopper, trimCartToBudget } from './starting-equipment';
 
 /**
@@ -37,7 +38,8 @@ export interface WizardDraft {
   grantedLanguages: string[];
   toolProficiency: string;
   skillChoices: string[];
-  spellPicks: { cantrips?: string[]; prepared?: string[]; spellbook?: string[] };
+  /** Spells step picks; pactTome holds the Warlock Book of Shadows picks (optional: older drafts have none). */
+  spellPicks: { cantrips?: string[]; prepared?: string[]; spellbook?: string[]; pactTome?: { cantrips?: string[]; rituals?: string[] } };
   abilityMethod: 'standard-array' | 'point-buy' | 'roll';
   arrayAssignment: Record<string, number>;
   pointBuyScores: Record<string, number>;
@@ -102,6 +104,11 @@ function isOrigin(v: unknown): boolean {
   );
 }
 
+/** A well-formed (optional) Pact of the Tome pick block. */
+function isTomePicks(v: unknown): boolean {
+  return v === undefined || (isObj(v) && (v.cantrips === undefined || isStrArr(v.cantrips)) && (v.rituals === undefined || isStrArr(v.rituals)));
+}
+
 /** A well-formed (optional) Class Features block. */
 function isFeatures(v: unknown): boolean {
   if (v === undefined) return true;
@@ -148,6 +155,7 @@ export function isWizardDraft(value: unknown): value is WizardDraft {
     isStrArr(d.skillChoices) &&
     isObj(spellPicks) &&
     ['cantrips', 'prepared', 'spellbook'].every((k) => spellPicks[k] === undefined || isStrArr(spellPicks[k])) &&
+    isTomePicks(spellPicks.pactTome) &&
     (d.abilityMethod === 'standard-array' || d.abilityMethod === 'point-buy' || d.abilityMethod === 'roll') &&
     isNumRecord(d.arrayAssignment) &&
     isNumRecord(d.pointBuyScores) &&
@@ -260,6 +268,18 @@ function sanitizeOrigin(d: WizardDraft): DraftOriginPicks | undefined {
 }
 
 /**
+ * The draft's spell picks with the Pact of the Tome block cleaned: only a Warlock keeps it, with real
+ * cantrips and level 1 Ritual spells (at most 3 and 2). Everything else is returned unchanged.
+ */
+function sanitizeDraftSpellPicks(d: WizardDraft): WizardDraft['spellPicks'] {
+  const { pactTome, ...rest } = d.spellPicks;
+  if (!pactTome || d.classId !== 'warlock') return rest;
+  const holder = { pactTome } as Record<string, unknown>;
+  sanitizePactTome(holder);
+  return holder.pactTome ? { ...rest, pactTome: holder.pactTome as { cantrips?: string[]; rituals?: string[] } } : rest;
+}
+
+/**
  * Make a well-formed draft safe to resume (FLOW-20). `isWizardDraft` checks the
  * shapes; this checks the values against the content they point at:
  * - `classOption` must be one of the class's starting-equipment options (else 'A');
@@ -301,6 +321,7 @@ export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
     cart,
     arrayAssignment: clampAssignment(d.arrayAssignment, standardArray().length),
     rolledAssignment: clampAssignment(d.rolledAssignment, d.rolledPool?.length ?? 0),
+    spellPicks: sanitizeDraftSpellPicks(d),
     skillChoices: classSkills.slice(0, classList?.skillChoices.count ?? 0),
     speciesChoices: picks.speciesChoices,
     origin,

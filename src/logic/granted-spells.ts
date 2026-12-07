@@ -38,6 +38,7 @@ import type { Breakdown } from './breakdown';
 import { exhaustionLevelOf, withExhaustion } from './conditions';
 import { characterFeats, effectiveAbilityScores } from './feats';
 import { magicInitiateList } from './origin-feats';
+import { hasPactOfTheTome, pactTomePicks } from './pact-tome';
 import { anySpellcaster } from './spellcasting';
 
 /** A spell that is part of a source but not unlocked yet (a lineage spell above the character's level). */
@@ -169,10 +170,34 @@ function featSources(character: Character): GrantedSpellSource[] {
   return out;
 }
 
-/** Every granted spell source the character has, species first, then feats. */
+/**
+ * The Pact of the Tome's Book of Shadows (PHB 2024 p.156): three cantrips and two level 1 Ritual
+ * spells from any class list. They function as Warlock spells (`asClass`), so the Warlock's own
+ * spell list shows them (known-spells.ts) and this source is not drawn as a separate card.
+ */
+function tomeSource(character: Character): GrantedSpellSource | undefined {
+  if (!hasPactOfTheTome(character)) return undefined;
+  const picks = pactTomePicks(character);
+  return {
+    id: 'invocation:pact-of-the-tome',
+    origin: 'invocation',
+    originId: 'pact-of-the-tome',
+    label: 'Pact of the Tome (Book of Shadows)',
+    ability: 'cha',
+    cantrips: picks.cantrips,
+    spells: picks.rituals,
+    alwaysPrepared: false,
+    freeCasts: [],
+    upcoming: [],
+    asClass: 'warlock',
+  };
+}
+
+/** Every granted spell source the character has: species, then feats, then invocations. */
 export function grantedSpellSources(character: Character): GrantedSpellSource[] {
   const species = speciesSource(character);
-  return [...(species ? [species] : []), ...featSources(character)];
+  const tome = tomeSource(character);
+  return [...(species ? [species] : []), ...featSources(character), ...(tome ? [tome] : [])];
 }
 
 /**

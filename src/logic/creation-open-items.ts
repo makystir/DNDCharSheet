@@ -29,6 +29,7 @@ import type { ClassOptionId } from './starting-equipment';
 import { classEquipmentOptions, resolveOptionItems } from './starting-equipment';
 import { backgroundFeatOwnChoices, originFeatNeeds, originFeatProgress, versatileFeatAllowed } from './origin-feats';
 import { masteryChoices } from './weapon-mastery';
+import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomePicks, pactTomeProgress } from './pact-tome';
 
 /** The wizard steps an open item can send the player back to. */
 export type ReviewEditTarget =
@@ -310,6 +311,31 @@ export function creationOpenItems(character: Character, extras: CreationDraftExt
       editTarget: 'features',
       have: pick.have,
       need: pick.need,
+    });
+  }
+
+  // Pact of the Tome (PHB 2024 p.156): three cantrips and two level 1 Ritual spells are chosen when
+  // the book appears, so a missing one is a required pick (WARL-07).
+  const tome = pactTomeProgress(character);
+  if (tome && tome.have < tome.need) {
+    const picks = pactTomePicks(character);
+    const parts: string[] = [];
+    if (picks.cantrips.length < PACT_TOME_CANTRIPS) {
+      const n = PACT_TOME_CANTRIPS - picks.cantrips.length;
+      parts.push(`${n} ${n === 1 ? 'cantrip' : 'cantrips'}`);
+    }
+    if (picks.rituals.length < PACT_TOME_RITUALS) {
+      const n = PACT_TOME_RITUALS - picks.rituals.length;
+      parts.push(`${n} level 1 Ritual ${n === 1 ? 'spell' : 'spells'}`);
+    }
+    required.push({
+      id: 'pact-of-the-tome',
+      kind: 'required',
+      label: 'Pact of the Tome',
+      reason: `pick ${parts.join(' and ')} for your Book of Shadows`,
+      editTarget: 'spells',
+      have: tome.have,
+      need: tome.need,
     });
   }
 

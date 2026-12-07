@@ -285,3 +285,26 @@ describe('Magic Initiate picks in a draft (FEAT-007)', () => {
     expect(sanitizeWizardDraft(old).origin).toBeUndefined();
   });
 });
+
+describe('Pact of the Tome picks in a draft (FEAT-008)', () => {
+  it('an older Warlock draft without a Tome block is unchanged and still a draft', () => {
+    const old = draft({ classId: 'warlock', spellPicks: { cantrips: ['eldritch-blast'], prepared: ['hex'] } });
+    expect(isWizardDraft(old)).toBe(true);
+    expect(sanitizeWizardDraft(old).spellPicks).toEqual({ cantrips: ['eldritch-blast'], prepared: ['hex'] });
+  });
+
+  it('keeps cantrips and Ritual spells, drops anything else, and rejects a malformed block', () => {
+    const w = draft({ classId: 'warlock' });
+    expect(isWizardDraft({ ...w, spellPicks: { pactTome: { cantrips: [1] } } })).toBe(false);
+    const out = sanitizeWizardDraft({
+      ...w,
+      spellPicks: { pactTome: { cantrips: ['guidance', 'bless', 'light', 'druidcraft', 'mending'], rituals: ['alarm', 'bless', 'detect-magic', 'identify'] } },
+    });
+    expect(out.spellPicks.pactTome).toEqual({ cantrips: ['guidance', 'light', 'druidcraft'], rituals: ['alarm', 'detect-magic'] });
+  });
+
+  it('only a Warlock keeps a Tome block', () => {
+    const out = sanitizeWizardDraft(draft({ classId: 'cleric', spellPicks: { pactTome: { cantrips: ['guidance'] } } }));
+    expect(out.spellPicks).toEqual({});
+  });
+});
