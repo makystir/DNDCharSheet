@@ -126,6 +126,20 @@ export const GRANT_CASES: GrantCase[] = [
     level: 10,
     expect: { fixed: [], chooseCount: 0 },
   },
+  {
+    name: 'Druid level 1 → Druidic (fixed), no choice',
+    cite: 'PHB 2024 Druid L1 Druidic (L3658)',
+    classId: 'druid',
+    level: 1,
+    expect: { fixed: ['druidic'], chooseCount: 0 },
+  },
+  {
+    name: 'Druid level 5 → Druidic persists',
+    cite: 'PHB 2024 Druid L1 Druidic persists',
+    classId: 'druid',
+    level: 5,
+    expect: { fixed: ['druidic'], chooseCount: 0 },
+  },
 ];
 
 // ─── knownLanguages(character) — composition with feature grants ─────────────
@@ -146,6 +160,15 @@ export interface KnownCase {
 }
 
 export const KNOWN_CASES: KnownCase[] = [
+  {
+    name: 'Druid 1: Common + 2 creation + Druidic (auto), no feature pick',
+    cite: 'PHB 2024 Druid L1 Druidic: you know Druidic',
+    classId: 'druid',
+    level: 1,
+    chosen: ['elvish', 'dwarvish'],
+    granted: [],
+    expectedSet: ['common', 'elvish', 'dwarvish', 'druidic'],
+  },
   {
     name: 'Rogue 1: Common + 2 creation + Thieves\u2019 Cant (auto) + 1 granted pick',
     cite: 'Rogue adds Thieves\u2019 Cant + 1 chosen on top of creation',

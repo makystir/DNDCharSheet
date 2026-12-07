@@ -94,8 +94,10 @@ export function resolveLanguages(chosen: string[], granted?: string[]): string[]
  *    'thieves-cant' + choose 1.
  *  - Ranger L2 "Deft Explorer" (PHB 2024 "Ranger: Deft Explorer"): "...learn
  *    two languages of your choice." → no fixed grant + choose 2.
+ *  - Druid L1 "Druidic" (PHB 2024 "Druid: Druidic"): "You know Druidic, the
+ *    secret language of Druids." → fixed 'druidic', no choice (chooseCount 0).
  *
- * 'thieves-cant' is intentionally NOT in LANGUAGES: it is an auto-grant, never a
+ * 'thieves-cant' and 'druidic' are intentionally NOT in LANGUAGES: they are auto-grants, never a
  * creation or feature "choose" option.
  */
 const FEATURE_LANGUAGE_GRANTS: Record<string, { fixed: string[]; chooseCount: number }> = {
@@ -103,6 +105,8 @@ const FEATURE_LANGUAGE_GRANTS: Record<string, { fixed: string[]; chooseCount: nu
   "Thieves' Cant": { fixed: ['thieves-cant'], chooseCount: 1 },
   // PHB 2024 "Ranger: Deft Explorer"
   'Deft Explorer': { fixed: [], chooseCount: 2 },
+  // PHB 2024 "Druid: Druidic" (Level 1): "You know Druidic, the secret language of Druids."
+  Druidic: { fixed: ['druidic'], chooseCount: 0 },
 };
 
 /**
