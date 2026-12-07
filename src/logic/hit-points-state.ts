@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Current Hit Points, damage, healing, Temporary Hit Points and Death Saving
  * Throws (Stage A5a). Kept apart from hit-points.ts, which only computes the
  * Hit Point MAXIMUM.
@@ -64,7 +64,8 @@ import {
   exhaustionLevelOf,
 } from './conditions';
 import { d20TestBreakdown } from './dice';
-import { effectiveAbilityScores } from './feats';
+import { characterFeats, effectiveAbilityScores } from './feats';
+import { getFeat } from '../data/feats';
 import { hitPointMaxBreakdown, multiclassHitPointMaxBreakdown } from './hit-points';
 import { resolveClasses } from './classes';
 import { resolveSpecies } from './species';
@@ -189,6 +190,11 @@ export function characterHitPointMaxBreakdown(character: Character): Breakdown {
   const species = resolveSpecies(character);
   const hpPerLevel = species?.traits.find((t) => t.mechanics?.hpPerLevel)?.mechanics?.hpPerLevel;
   const scores = effectiveAbilityScores(character);
+  // PHB 2024 "Tough": a held Tough feat (background level-0 or ASI slot) adds
+  // 2 HP per level. Detected by its catalog tag so the rule lives in the data.
+  const tough = characterFeats(character).some((f) =>
+    getFeat(f.featId)?.mechanics.fixed?.includes('hp-max:+2-per-level'),
+  );
 
   // PHB 2024 "Multiclassing: Hit Points" (L2094): with TWO OR MORE classes the
   // HP math sums per-class contributions with exactly one level-1 max-die term
@@ -216,6 +222,7 @@ export function characterHitPointMaxBreakdown(character: Character): Breakdown {
       })),
       hpMax: character.hpMax,
       hpPerLevel,
+      tough,
     });
   }
 
@@ -225,6 +232,7 @@ export function characterHitPointMaxBreakdown(character: Character): Breakdown {
     hitDie: resolveClass(character)?.hitDie,
     hpMax: character.hpMax,
     hpPerLevel,
+    tough,
     rolledHp: character.houseRules?.rolledHp,
     rolledHpTotal: character.rolledHpTotal,
   });

@@ -44,6 +44,14 @@ import type { HitDie } from '../data/classes';
 import { abilityModifier } from './abilities';
 import type { Breakdown, BreakdownComponent } from './breakdown';
 
+/** PHB 2024 "Tough" (Origin feat): HP maximum +2 per character level. */
+export const TOUGH_HP_PER_LEVEL = 2;
+
+/** The breakdown label for the Tough feat component. */
+function toughLabel(level: number): string {
+  return `Tough (${TOUGH_HP_PER_LEVEL} × level ${level})`;
+}
+
 /** Options for {@link hitPointMaxBreakdown}. */
 export interface HitPointOptions {
   /** The six ability scores (only Con is read). */
@@ -59,6 +67,11 @@ export interface HitPointOptions {
   hpMax?: number;
   /** Species HP-per-level rider (Dwarven Toughness); 0/undefined = none. */
   hpPerLevel?: number;
+  /**
+   * True when the character holds the Tough feat (PHB 2024 "Tough": HP max
+   * increases by twice your character level). Adds a 'Tough' component.
+   */
+  tough?: boolean;
   /** When true, use the rolled-HP variant for levels 2–L (opt-in house rule). */
   rolledHp?: boolean;
   /** The rolled HP total for levels 2–L (used only when rolledHp is true). */
@@ -76,6 +89,7 @@ function noClassBreakdown(
   level: number,
   hpMax: number | undefined,
   hpPerLevel: number | undefined,
+  toughBonus: number,
 ): Breakdown {
   if (hpMax === undefined || !Number.isFinite(hpMax)) {
     return {
@@ -94,12 +108,15 @@ function noClassBreakdown(
   const components: BreakdownComponent[] = [
     {
       label: 'HP from Hit Dice (derived)',
-      value: hpMax - conContribution - toughness,
+      value: hpMax - conContribution - toughness - toughBonus,
     },
     { label: 'Con mod × level', value: conContribution },
   ];
   if (toughness !== 0) {
     components.push({ label: 'Dwarven Toughness', value: toughness });
+  }
+  if (toughBonus !== 0) {
+    components.push({ label: toughLabel(level), value: toughBonus });
   }
 
   return { total: hpMax, components };
@@ -123,10 +140,11 @@ function noClassBreakdown(
 export function hitPointMaxBreakdown(options: HitPointOptions): Breakdown {
   const { scores, level, hitDie, hpMax, hpPerLevel, rolledHp, rolledHpTotal } =
     options;
+  const toughBonus = options.tough === true ? TOUGH_HP_PER_LEVEL * level : 0;
 
   // No class → no Hit Die → no RAW formula: preserve the Stage-3 behaviour.
   if (hitDie === undefined) {
-    return noClassBreakdown(scores, level, hpMax, hpPerLevel);
+    return noClassBreakdown(scores, level, hpMax, hpPerLevel, toughBonus);
   }
 
   const conMod = abilityModifier(scores.con);
@@ -200,6 +218,9 @@ export function hitPointMaxBreakdown(options: HitPointOptions): Breakdown {
   if (toughness !== 0) {
     components.push({ label: 'Dwarven Toughness', value: toughness });
   }
+  if (toughBonus !== 0) {
+    components.push({ label: toughLabel(level), value: toughBonus });
+  }
 
   const computedTotal = components.reduce((s, c) => s + c.value, 0);
 
@@ -259,6 +280,8 @@ export interface MulticlassHitPointOptions {
   hpMax?: number;
   /** Species HP-per-level rider (Dwarven Toughness); 0/undefined = none. */
   hpPerLevel?: number;
+  /** True when the character holds the Tough feat (+2 HP per TOTAL level). */
+  tough?: boolean;
 }
 
 /**
@@ -331,6 +354,12 @@ export function multiclassHitPointMaxBreakdown(
   if (toughness !== 0) {
     components.push({ label: 'Dwarven Toughness', value: toughness });
     total += toughness;
+  }
+  // PHB 2024 "Tough": HP max +2 per character level (total level).
+  if (options.tough === true) {
+    const toughBonus = TOUGH_HP_PER_LEVEL * totalLevel;
+    components.push({ label: toughLabel(totalLevel), value: toughBonus });
+    total += toughBonus;
   }
 
   // Manual override wins unconditionally (mirror the single-class path).
