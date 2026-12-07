@@ -5,6 +5,7 @@ import { ABILITIES, ABILITY_ABBR, ABILITY_NAMES, SKILLS } from '../../../types/c
 import { abilityModifierBreakdown, clampAbilityScore } from '../../../logic/abilities';
 import { formatSigned } from '../../../logic/breakdown';
 import { abilityScoreBreakdown, effectiveAbilityScores } from '../../../logic/feats';
+import { stealthDisadvantageArmor } from '../../../logic/attack-effects';
 import { allSkillBreakdowns, effectiveSkillTraining, getSkillTraining } from '../../../logic/skills';
 import { allSavingThrowBreakdowns, savingThrowProficiency } from '../../../logic/saving-throws';
 import { resolveAbilityTooltip, resolveSaveTooltip, resolveSkillTooltip } from '../../../logic/tooltip-content';
@@ -51,6 +52,7 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
   const roller = useD20Roller((roll, info) => setResultText(`${info.key}: ${describeRoll(roll)}`));
   const effective = effectiveAbilityScores(character);
   const skillBreakdowns = allSkillBreakdowns(character);
+  const stealthArmor = stealthDisadvantageArmor(character);
   const saveBreakdowns = allSavingThrowBreakdowns(character);
   // Roll modifiers exclude Exhaustion: the roll adds it once (the displayed totals above include it).
   const saveRollMods = allSavingThrowBreakdowns(character, { exhaustion: false });
@@ -247,6 +249,12 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
                   </MaybeContentTooltip>
                   <span className={styles.ability}> ({ABILITY_ABBR[skill.ability]})</span>
                   {editing && granted && <span className={styles.source}>from {training.sourceLabel}</span>}
+                  {/* PHB 2024 p.219 Armor table: Stealth column. */}
+                  {skill.id === 'stealth' && stealthArmor && (
+                    <span className={styles.source} data-testid="stealth-disadvantage-note">
+                      {' '}Disadvantage: {stealthArmor}
+                    </span>
+                  )}
                 </span>
                 {editing ? (
                   <span className={styles.ticks}>
