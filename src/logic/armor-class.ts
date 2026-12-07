@@ -44,12 +44,13 @@
 
 import type { AbilityScores, Ability, Character } from '../types/character';
 import { ABILITY_NAMES } from '../types/character';
-import type { ArmorData } from '../data/armor';
+import type { ArmorCategory, ArmorData } from '../data/armor';
 import { getArmor } from '../data/armor';
+import { parseInvocationEntry } from './class-choices';
 import { abilityModifier } from './abilities';
 import type { Breakdown } from './breakdown';
 import { resolveClasses } from './classes';
-import { effectiveAbilityScores } from './feats';
+import { armorTrainings, characterFeats, effectiveAbilityScores } from './feats';
 
 /** Unarmored base AC: 10 + Dexterity modifier (PHB 2024 "Armor Class"). */
 export function baseArmorClass(dexMod: number): number {
@@ -169,6 +170,27 @@ export interface ArmorClassOptions {
    * total or components, only the explanatory note.
    */
   wornArmorIgnoredName?: string;
+  /**
+   * The armor training the character has ('light' | 'medium' | 'heavy' |
+   * 'shield'), from `armorTrainings(character)`. PHB 2024 "Armor Training"
+   * (p.219): "You gain the Armor Class benefit of a Shield only if you have
+   * training with it", so an untrained Shield adds nothing to AC. Untrained
+   * Light/Medium/Heavy armor still sets its base AC in the book (the penalty is
+   * Disadvantage on Str/Dex D20 Tests and no spellcasting), so only a note is
+   * added for it. Absent = training is not checked (every item counts).
+   */
+  trainings?: ReadonlySet<ArmorCategory>;
+  /**
+   * The Defense Fighting Style feat is held. PHB 2024 "Defense": while you wear
+   * Light, Medium or Heavy armor, +1 bonus to AC.
+   */
+  defense?: boolean;
+  /**
+   * Source label of a feature that casts Mage Armor at will (Warlock "Armor of
+   * Shadows"). PHB 2024 "Mage Armor": the target's base AC becomes 13 + Dex
+   * while it isn't wearing armor. Absent = no such feature.
+   */
+  mageArmorSource?: string;
 }
 
 /**
@@ -193,23 +215,35 @@ export function armorClassBreakdown(
   options: ArmorClassOptions = {},
 ): Breakdown {
   const dexMod = abilityModifier(scores.dex);
-  const { armor, shield } = options;
-  // The shield bonus is only added when a Shield is actually equipped (PHB
-  // "One at a Time"); its stored baseAc is the +2 bonus.
-  const shieldBonus = shield !== undefined ? shield.baseAc : 0;
+  const { armor, shield, trainings } = options;
+  // PHB 2024 "Armor Training" (p.219, Shield): the Shield's AC counts only with
+  // training. An untrained Shield adds nothing and is NOT treated as wielded for
+  // Monk Unarmored Defense (interpretation: the book does not say; the user
+  // chose that an AC-less Shield should not turn the Monk feature off).
+  const shieldUntrained =
+    shield !== undefined && trainings !== undefined && !trainings.has('shield');
+  const shieldWielded = shield !== undefined && !shieldUntrained;
+  // The shield bonus is only added when a trained Shield is actually equipped
+  // (PHB "One at a Time"); its stored baseAc is the +2 bonus.
+  const shieldBonus = shieldWielded && shield !== undefined ? shield.baseAc : 0;
+  const trainingNotes: string[] = [];
+  if (shield !== undefined && shieldUntrained) {
+    trainingNotes.push(
+      `${shield.name} adds no AC because you lack Shield training (PHB "Armor Training")`,
+    );
+  }
+  if (armor !== undefined && trainings !== undefined && !trainings.has(armor.category)) {
+    trainingNotes.push(
+      `You lack ${armor.category} armor training: Disadvantage on Strength and Dexterity D20 Tests and no spellcasting while wearing ${armor.name} (PHB "Armor Training"); its AC still applies`,
+    );
+  }
+  // PHB 2024 "Defense": +1 AC only while wearing Light, Medium or Heavy armor.
+  const defenseBonus = options.defense === true && armor !== undefined ? 1 : 0;
 
   // 1. Manual override supersedes everything (non-RAW sheet affordance).
   if (acOverride !== undefined && Number.isFinite(acOverride)) {
-    // The superseded value reflects whichever base would apply: worn armour,
-    // an active Unarmored Defense (A5e), else plain 10 + Dex.
-    const ud = options.unarmoredDefense;
-    const udActiveForNote =
-      !armor && ud !== undefined && (ud.shieldAllowed || shield === undefined);
-    const computed = armor
-      ? armor.baseAc + appliedDexForArmor(armor, dexMod) + shieldBonus
-      : udActiveForNote && ud !== undefined
-        ? baseArmorClass(dexMod) + abilityModifier(scores[ud.ability]) + shieldBonus
-        : baseArmorClass(dexMod) + shieldBonus;
+    // The superseded value is whatever the rules would compute without it.
+    const computed = armorClassBreakdown(scores, undefined, options).total;
     return {
       total: acOverride,
       components: [{ label: 'Manual override', value: acOverride }],
@@ -220,12 +254,12 @@ export function armorClassBreakdown(
   // 2. Armored.
   if (armor) {
     const appliedDex = appliedDexForArmor(armor, dexMod);
-    const total = armor.baseAc + appliedDex + shieldBonus;
+    const total = armor.baseAc + appliedDex + shieldBonus + defenseBonus;
 
     // Dex component label + note make any cap / heavy-armor-zeroing legible
     // (calculated-totals rule 7): show the APPLIED value, explain it in note.
     let dexLabel: string;
-    const notes: string[] = [];
+    const notes: string[] = [...trainingNotes];
     if (!armor.addsDex) {
       dexLabel = 'Dex mod';
       notes.push(`${armor.name} is heavy armor — the Dexterity modifier does not apply to AC`);
@@ -244,6 +278,7 @@ export function armorClassBreakdown(
         { label: `Armor base (${armor.name})`, value: armor.baseAc },
         { label: dexLabel, value: appliedDex },
         { label: 'Shield', value: shieldBonus },
+        ...(options.defense === true ? [{ label: 'Defense (Fighting Style)', value: defenseBonus }] : []),
         { label: 'Other', value: 0 },
       ],
       note: notes.length > 0 ? notes.join('; ') : undefined,
@@ -255,7 +290,14 @@ export function armorClassBreakdown(
   // Barbarian/Monk "Unarmored Defense"), which is exactly this branch. Monk
   // loses it while wielding a Shield; Barbarian keeps it with a Shield.
   const ud = options.unarmoredDefense;
-  const notes: string[] = [];
+  const notes: string[] = [...trainingNotes];
+  // Defense applies only in armor (PHB "Defense"); shown as 0 here so the
+  // held feat stays visible and the reason is explained.
+  const defenseRow =
+    options.defense === true ? [{ label: 'Defense (Fighting Style)', value: 0 }] : [];
+  if (options.defense === true) {
+    notes.push('Defense gives +1 AC only while wearing armor (PHB "Defense")');
+  }
   if (options.wornArmorIgnoredName !== undefined) {
     notes.push(
       `${options.wornArmorIgnoredName} is worn but has no catalog stats, so it does not change AC (no armour value is invented); the character is treated as unarmored.`,
@@ -264,11 +306,37 @@ export function armorClassBreakdown(
 
   // Monk Unarmored Defense is unavailable while a Shield is wielded; fall back
   // to the plain 10 + Dex base (the Shield's +2 still applies on top).
-  const udActive = ud !== undefined && (ud.shieldAllowed || shield === undefined);
+  const udActive = ud !== undefined && (ud.shieldAllowed || !shieldWielded);
   if (ud !== undefined && !udActive) {
     notes.push(
       `${ud.sourceLabel} is unavailable while wielding a Shield; the base AC is 10 + Dex mod.`,
     );
+  }
+  if (ud !== undefined && udActive && shieldUntrained) {
+    notes.push(
+      `The untrained ${shield?.name ?? 'Shield'} does not count as wielded, so ${ud.sourceLabel} still applies`,
+    );
+  }
+
+  // PHB 2024 "Mage Armor" (Warlock "Armor of Shadows" casts it at will): while no
+  // armor is worn the base AC becomes 13 + Dex. "Only One Base AC": use it only
+  // when it beats the Unarmored Defense (or plain 10 + Dex) base.
+  const otherBase = udActive && ud !== undefined ? 10 + abilityModifier(scores[ud.ability]) : 10;
+  if (options.mageArmorSource !== undefined && 13 > otherBase) {
+    notes.push(
+      `Mage Armor (${options.mageArmorSource}) sets the base AC to 13 + Dex while no armor is worn and ends if you don armor (PHB "Mage Armor"); only one base AC applies`,
+    );
+    return {
+      total: 13 + dexMod + shieldBonus,
+      components: [
+        { label: `Base (Mage Armor, ${options.mageArmorSource})`, value: 13 },
+        { label: 'Dex mod', value: dexMod },
+        { label: 'Shield', value: shieldBonus },
+        ...defenseRow,
+        { label: 'Other', value: 0 },
+      ],
+      note: notes.join('; '),
+    };
   }
 
   if (udActive && ud !== undefined) {
@@ -289,6 +357,7 @@ export function armorClassBreakdown(
         { label: 'Dex mod', value: dexMod },
         { label: `${abilityLabel} mod`, value: udMod },
         { label: 'Shield', value: shieldBonus },
+        ...defenseRow,
         { label: 'Other', value: 0 },
       ],
       note: notes.length > 0 ? notes.join('; ') : undefined,
@@ -303,6 +372,7 @@ export function armorClassBreakdown(
       { label: 'Base', value: 10 },
       { label: 'Dex mod', value: dexMod },
       { label: 'Shield', value: shieldBonus },
+      ...defenseRow,
       { label: 'Other', value: 0 },
     ],
     note: notes.length > 0 ? notes.join('; ') : undefined,
@@ -338,5 +408,14 @@ export function characterArmorClassBreakdown(character: Character): Breakdown {
     shield,
     wornArmorIgnoredName,
     unarmoredDefense: unarmoredDefenseFor(character),
+    trainings: armorTrainings(character),
+    // PHB 2024 "Defense" Fighting Style feat (level-0 grant or ASI feat).
+    defense: characterFeats(character).some((f) => f.featId === 'defense'),
+    // PHB 2024 Warlock "Armor of Shadows" (p.155, L6916): Mage Armor at will.
+    mageArmorSource: (character.classChoices?.['warlock.invocations'] ?? []).some(
+      (e) => parseInvocationEntry(e).id === 'armor-of-shadows',
+    )
+      ? 'Armor of Shadows'
+      : undefined,
   });
 }

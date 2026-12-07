@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Character, FeatSelection } from '../../types/character';
 import { BLANK_CHARACTER } from '../../types/character';
+import { characterArmorClassBreakdown } from '../armor-class';
 import { carryingCapacityBreakdown } from '../encumbrance';
 import { characterHitPointMaxBreakdown } from '../hit-points-state';
 import { alertInitiativeBonus, initiativeBreakdown } from '../initiative';
@@ -94,5 +95,106 @@ describe('Goliath Powerful Build (SPEC-06)', () => {
   it('other species stay at Str x 15', () => {
     const human = { ...FARMER_BASE, abilities: str, species: { id: 'human' } } as Character;
     expect(carryingCapacityBreakdown(human).total).toBe(240);
+  });
+});
+
+/** A character with the named catalog armor/shield worn. */
+function wearing(c: Character, armorId?: string, shieldId?: string): Character {
+  const inventory = [
+    ...(armorId ? [{ id: 'worn-armor', kind: 'armor' as const, catalogId: armorId, quantity: 1 }] : []),
+    ...(shieldId ? [{ id: 'worn-shield', kind: 'armor' as const, catalogId: shieldId, quantity: 1 }] : []),
+  ];
+  return {
+    ...c,
+    inventory,
+    equipped: {
+      ...(armorId ? { armorItemId: 'worn-armor' } : {}),
+      ...(shieldId ? { shieldItemId: 'worn-shield' } : {}),
+    },
+  };
+}
+
+const FIGHTER: Character = {
+  ...FARMER_BASE,
+  abilities: { str: 15, dex: 14, con: 13, int: 10, wis: 10, cha: 10 },
+};
+
+describe('Defense (FIGH-07 AC part)', () => {
+  it('Fighter in Chain Mail is AC 16, 17 with Defense', () => {
+    const chain = wearing(FIGHTER, 'chain-mail');
+    expect(characterArmorClassBreakdown(chain).total).toBe(16);
+    const defense = withFeat(chain, 'defense');
+    const bd = characterArmorClassBreakdown(defense);
+    expect(bd.total).toBe(17);
+    expect(bd.components).toContainEqual({ label: 'Defense (Fighting Style)', value: 1 });
+    expect(bd.components.reduce((s, c) => s + c.value, 0)).toBe(bd.total);
+  });
+
+  it('gives nothing while unarmored and says why', () => {
+    const bd = characterArmorClassBreakdown(withFeat(FIGHTER, 'defense'));
+    expect(bd.total).toBe(12);
+    expect(bd.components).toContainEqual({ label: 'Defense (Fighting Style)', value: 0 });
+    expect(bd.note).toContain('only while wearing armor');
+  });
+});
+
+describe('Armor of Shadows (WARL-10)', () => {
+  const warlock: Character = {
+    ...FARMER_BASE,
+    abilities: { str: 8, dex: 14, con: 13, int: 10, wis: 12, cha: 15 },
+    classes: [{ id: 'warlock', level: 1 }],
+    classChoices: { 'warlock.invocations': ['armor-of-shadows'] },
+  };
+
+  it('unarmored AC is 13 + Dex', () => {
+    const bd = characterArmorClassBreakdown(warlock);
+    expect(bd.total).toBe(15);
+    expect(bd.components[0]).toEqual({ label: 'Base (Mage Armor, Armor of Shadows)', value: 13 });
+    expect(bd.components.reduce((s, c) => s + c.value, 0)).toBe(bd.total);
+  });
+
+  it('without the invocation stays 10 + Dex', () => {
+    expect(characterArmorClassBreakdown({ ...warlock, classChoices: {} }).total).toBe(12);
+  });
+
+  it('ends while armor is worn (Leather 11 + Dex 2)', () => {
+    expect(characterArmorClassBreakdown(wearing(warlock, 'leather-armor')).total).toBe(13);
+  });
+});
+
+describe('Untrained armor and Shield (DRUI-18, MONK-08)', () => {
+  const wizard: Character = {
+    ...FARMER_BASE,
+    classes: [{ id: 'wizard', level: 1 }],
+  };
+
+  it('an untrained Shield adds nothing and says why', () => {
+    const bd = characterArmorClassBreakdown(wearing(wizard, undefined, 'shield'));
+    expect(bd.total).toBe(12);
+    expect(bd.components).toContainEqual({ label: 'Shield', value: 0 });
+    expect(bd.note).toContain('lack Shield training');
+  });
+
+  it('a trained Shield still adds +2', () => {
+    const fighter = wearing({ ...FIGHTER, classes: [{ id: 'fighter', level: 1 }] }, undefined, 'shield');
+    expect(characterArmorClassBreakdown(fighter).total).toBe(14);
+  });
+
+  it('untrained armor keeps its AC (PHB gives Disadvantage and no spellcasting, not 0 AC) with a note', () => {
+    const bd = characterArmorClassBreakdown(wearing(wizard, 'chain-mail'));
+    expect(bd.total).toBe(16);
+    expect(bd.note).toContain('lack heavy armor training');
+  });
+
+  it('an untrained Shield does not turn off Monk Unarmored Defense', () => {
+    const monk: Character = {
+      ...FARMER_BASE,
+      abilities: { str: 10, dex: 14, con: 10, int: 10, wis: 16, cha: 10 },
+      classes: [{ id: 'monk', level: 1 }],
+    };
+    // Monks have no Shield training: 10 + Dex 2 + Wis 3 = 15, Shield adds 0.
+    const bd = characterArmorClassBreakdown(wearing(monk, undefined, 'shield'));
+    expect(bd.total).toBe(15);
+    expect(bd.note).toContain('does not count as wielded');
   });
 });
