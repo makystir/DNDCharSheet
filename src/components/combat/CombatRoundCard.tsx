@@ -3,7 +3,7 @@ import { Swords } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { characterInitiativeModifier, initiativeRollMode } from '../../logic/initiative-roll';
 import { exhaustionLevelOf } from '../../logic/conditions';
-import { initiativeBreakdown } from '../../logic/initiative';
+import { alertInitiativeBonus, initiativeBreakdown } from '../../logic/initiative';
 import { effectiveAbilityScores } from '../../logic/feats';
 import { formatSigned } from '../../logic/breakdown';
 import { CalculatedValue } from '../shared/CalculatedValue';
@@ -55,6 +55,7 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
     effectiveAbilityScores(character),
     character.initiativeBonus,
     exhaustionLevelOf(character),
+    alertInitiativeBonus(character),
   );
 
   const handleNextRound = () => {

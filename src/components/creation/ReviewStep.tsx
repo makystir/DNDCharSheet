@@ -17,7 +17,7 @@ import { savingThrowProficiency } from '../../logic/saving-throws';
 import { effectiveSkillTraining } from '../../logic/skills';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { characterHitPointMaxBreakdown, hitPointMaxOf } from '../../logic/hit-points-state';
-import { initiativeBreakdown } from '../../logic/initiative';
+import { alertInitiativeBonus, initiativeBreakdown } from '../../logic/initiative';
 import { passivePerceptionBreakdown } from '../../logic/passive-checks';
 import { speedBreakdown } from '../../logic/species';
 import { knownLanguages } from '../../logic/languages';
@@ -114,7 +114,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: Rev
   const hasHp = hitPointMaxOf(character) !== undefined;
   const ac = characterArmorClassBreakdown(character);
   const speed = speedBreakdown(character);
-  const init = initiativeBreakdown(scores, character.initiativeBonus);
+  const init = initiativeBreakdown(scores, character.initiativeBonus, undefined, alertInitiativeBonus(character));
   const pp = passivePerceptionBreakdown(character);
   const pb = proficiencyBonusBreakdown(character.level);
   const purse = character.coins ? formatCopper(purseToCopper(character.coins)) : '0 GP';

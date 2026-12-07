@@ -30,7 +30,7 @@ import { getFeat } from '../../data/feats';
 import { getBackground } from '../../data/backgrounds';
 import { getSpell } from '../../data/spells';
 import { characterHitPointMaxBreakdown, effectiveHp, effectiveTempHp } from '../../logic/hit-points-state';
-import { initiativeBreakdown } from '../../logic/initiative';
+import { alertInitiativeBonus, initiativeBreakdown } from '../../logic/initiative';
 import { passivePerceptionBreakdown } from '../../logic/passive-checks';
 import { speedBreakdown, resolveSpecies, speciesTraits, darkvisionBreakdown } from '../../logic/species';
 import { allSavingThrowBreakdowns, savingThrowProficiency } from '../../logic/saving-throws';
@@ -293,7 +293,7 @@ export function buildCoreStats(character: Character): CoreStat[] {
   const hpMax = characterHitPointMaxBreakdown(character);
   const currentHp = effectiveHp(character);
   const speed = speedBreakdown(character);
-  const initiative = initiativeBreakdown(effScores, character.initiativeBonus, exhaustionLevelOf(character));
+  const initiative = initiativeBreakdown(effScores, character.initiativeBonus, exhaustionLevelOf(character), alertInitiativeBonus(character));
   const passivePerception = passivePerceptionBreakdown(character);
 
   const hpValue =

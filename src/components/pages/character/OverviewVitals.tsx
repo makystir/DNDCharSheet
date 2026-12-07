@@ -15,7 +15,7 @@ import {
   isBloodied,
 } from '../../../logic/hit-points-state';
 import { hitDiceByDieType, hitDiceTotal } from '../../../logic/classes';
-import { initiativeBreakdown } from '../../../logic/initiative';
+import { alertInitiativeBonus, initiativeBreakdown } from '../../../logic/initiative';
 import { passivePerceptionBreakdown, passiveSkillBreakdown } from '../../../logic/passive-checks';
 import { darkvisionBreakdown, speedBreakdown } from '../../../logic/species';
 import { Card } from '../../shared/Card';
@@ -89,7 +89,7 @@ export function OverviewVitals({ character, onChange }: OverviewVitalsProps) {
   const currentBd = currentHpBreakdown(character);
   const currentHp = effectiveHp(character);
   const tempHp = effectiveTempHp(character);
-  const initiative = initiativeBreakdown(scores, character.initiativeBonus);
+  const initiative = initiativeBreakdown(scores, character.initiativeBonus, undefined, alertInitiativeBonus(character));
   const speed = speedBreakdown(character);
   const passivePerception = passivePerceptionBreakdown(character);
   // PHB 2024 "Passive Checks" (Docs/PlayersHandbook.md L1914-1918): 10 + the check modifier, same as Perception.
