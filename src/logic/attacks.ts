@@ -57,6 +57,7 @@ import { effectiveConditionIds } from './hit-points-state';
 import type { RNG } from './random';
 import { resolveWeapon } from './weapons';
 import { setItemQuantity } from './ammunition';
+import { hasPactOfTheBlade } from './pact-tome';
 import { choiceGrantsMartialWeapons } from './class-choice-effects';
 import {
   activeRageDamage,
@@ -81,7 +82,7 @@ export function classProficientWithWeapon(rule: WeaponProficiencyRule, weapon: W
   return (rule.martialWithAnyOf ?? []).some((property) => weapon.properties.includes(property));
 }
 
-export type ProficiencySource = 'override' | 'class' | 'no-class' | 'unknown-weapon';
+export type ProficiencySource = 'override' | 'class' | 'no-class' | 'unknown-weapon' | 'pact';
 
 export interface WeaponProficiencyResult {
   proficient: boolean;
@@ -210,10 +211,15 @@ export interface AttackBonusInput {
   martialArts?: boolean;
   /** The Archery Fighting Style feat is held: +2 to attack rolls with Ranged weapons (PHB p.209). */
   archery?: boolean;
+  /**
+   * Pact of the Blade (PHB 2024 p.156): the bonded weapon attacks with this Charisma modifier instead of
+   * Strength or Dexterity.
+   */
+  pactCharisma?: number;
 }
 
 export interface AttackBonus {
-  ability: MeleeRangedAbility;
+  ability: MeleeRangedAbility | 'cha';
   abilityMod: number;
   /** Ability modifier + Proficiency (if proficient) + Magic / other. */
   breakdown: Breakdown;
@@ -221,7 +227,9 @@ export interface AttackBonus {
 
 /** Attack bonus = ability modifier + Proficiency Bonus if proficient + magic/other. PHB L436-453. */
 export function attackBonusBreakdown(input: AttackBonusInput): AttackBonus {
-  const { ability, mod } = attackAbility(input.weapon, input.scores, input.abilityChoice, input.martialArts === true);
+  const base = attackAbility(input.weapon, input.scores, input.abilityChoice, input.martialArts === true);
+  const ability: MeleeRangedAbility | 'cha' = input.pactCharisma !== undefined ? 'cha' : base.ability;
+  const mod = input.pactCharisma ?? base.mod;
   const components: BreakdownComponent[] = [
     { label: `${ABILITY_NAMES[ability]} mod`, value: mod },
     { label: input.proficient ? 'Proficiency' : 'Proficiency (not proficient)', value: input.proficient ? input.pb : 0 },
@@ -798,6 +806,8 @@ export function equippedWeapons(character: Character): EquippedWeapon[] {
 }
 
 export interface WeaponAttackOptions {
+  /** Treat the weapon as the Pact of the Blade weapon (default: whether it is the stored bonded weapon). */
+  pact?: boolean;
   abilityChoice?: MeleeRangedAbility;
   twoHanded?: boolean;
   thrown?: boolean;
@@ -815,6 +825,16 @@ export interface WeaponAttackProfile {
   exhaustion: number;
 }
 
+/**
+ * Whether a weapon attacks as the Pact of the Blade weapon. PHB 2024 p.156: the bonded weapon is a Simple or
+ * Martial Melee weapon, you are proficient with it, and you can use your Charisma modifier for its attack and
+ * damage rolls. The bond is made in play, so it is the item stored at `equipped.pactWeaponItemId`.
+ */
+export function pactBladeApplies(character: Character, item: InventoryItem, weapon: WeaponData, override?: boolean): boolean {
+  if (!hasPactOfTheBlade(character) || weapon.range !== 'melee') return false;
+  return override ?? character.equipped?.pactWeaponItemId === item.id;
+}
+
 /** Attack bonus, damage and crit dice for one inventory weapon, from the character's own numbers. */
 export function weaponAttackProfile(
   character: Character,
@@ -823,7 +843,10 @@ export function weaponAttackProfile(
 ): WeaponAttackProfile | undefined {
   const weapon = resolveWeapon(item);
   if (!weapon) return undefined;
-  const proficiency = weaponProficiency(character, item);
+  const pact = pactBladeApplies(character, item, weapon, options.pact);
+  const proficiency: WeaponProficiencyResult = pact
+    ? { proficient: true, source: 'pact', reason: 'Pact of the Blade: you have proficiency with your pact weapon.' }
+    : weaponProficiency(character, item);
   const martial = martialArtsStatus(character);
   const martialArts = martial.active && isMonkWeapon(weapon);
   const attack = attackBonusBreakdown({
@@ -835,8 +858,9 @@ export function weaponAttackProfile(
     abilityChoice: options.abilityChoice,
     martialArts,
     archery: hasFeat(character, 'archery'),
+    ...(pact ? { pactCharisma: abilityModifier(effectiveAbilityScores(character).cha) } : {}),
   });
-  const { components: extraComponents, notes: extraNotes } = weaponDamageEffects(character, item, weapon, attack.ability, options);
+  const { components: extraComponents, notes: extraNotes } = weaponDamageEffects(character, item, weapon, attack.ability, options, pact);
   const damage = weaponDamage({
     weapon,
     mod: attack.abilityMod,
@@ -865,8 +889,9 @@ function weaponDamageEffects(
   character: Character,
   item: InventoryItem,
   weapon: WeaponData,
-  ability: MeleeRangedAbility,
+  ability: MeleeRangedAbility | 'cha',
   options: WeaponAttackOptions,
+  pact: boolean,
 ): { components: BreakdownComponent[]; notes: string[] } {
   const components: BreakdownComponent[] = [];
   const notes: string[] = [];
@@ -895,6 +920,9 @@ function weaponDamageEffects(
   }
   if (hasFeat(character, 'two-weapon-fighting') && weapon.properties.includes('light')) {
     notes.push('Two-Weapon Fighting: the Light extra attack adds your ability modifier to damage.');
+  }
+  if (pact) {
+    notes.push('Pact of the Blade: you can deal Necrotic, Psychic or Radiant damage instead of its normal damage type.');
   }
   if (hasFeat(character, 'savage-attacker')) {
     notes.push('Savage Attacker: once per turn you can roll the damage dice twice and use either roll.');

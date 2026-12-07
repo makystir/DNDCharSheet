@@ -796,6 +796,11 @@ export interface EquippedState {
   shieldItemId?: string;
   /** InventoryItem ids of readied/wielded weapons. */
   weaponItemIds?: string[];
+  /**
+   * Warlock with Pact of the Blade: the InventoryItem id of the bonded pact weapon, a Simple or
+   * Martial Melee weapon (PHB 2024 p.156). It attacks with Charisma and you are proficient with it.
+   */
+  pactWeaponItemId?: string;
 }
 
 /**

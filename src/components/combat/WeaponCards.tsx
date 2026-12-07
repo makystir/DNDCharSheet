@@ -31,6 +31,7 @@ import { ContentTooltip } from '../shared/ContentTooltip';
 import { ViewModeToggle } from '../shared/ViewModeToggle';
 import { PinButton } from '../shared/PinButton';
 import { isPinned, pinnedFirst, togglePinnedWeapon } from '../../logic/pins';
+import { hasPactOfTheBlade, setPactWeapon } from '../../logic/pact-tome';
 import { AttackRollControls } from './AttackRollControls';
 import styles from './WeaponCards.module.css';
 
@@ -227,6 +228,17 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
               onChange={(e) => setTwoHanded((prev) => ({ ...prev, [item.id]: e.target.checked }))}
             />
             Two-handed ({weapon.versatileDice})
+          </label>
+        )}
+        {onChange && hasPactOfTheBlade(character) && weapon.range === 'melee' && (
+          <label className={styles.versatile}>
+            <input
+              type="checkbox"
+              checked={character.equipped?.pactWeaponItemId === item.id}
+              aria-label={`Use ${weapon.name} as my Pact of the Blade weapon`}
+              onChange={(e) => onChange(setPactWeapon(character, e.target.checked ? item.id : undefined))}
+            />
+            Pact weapon (Charisma)
           </label>
         )}
       </>

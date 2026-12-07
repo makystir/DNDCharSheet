@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createCharacter } from '../../storage/character-store';
 import { importFromJSON } from '../../storage/export-import';
-import type { Character } from '../../types/character';
+import type { Character, InventoryItem } from '../../types/character';
+import { weaponAttackProfile } from '../attacks';
 import { castSpellAsRitual, canCastAsRitual } from '../cast-spell';
 import { classAlwaysPreparedSpells } from '../spellcasting';
 import { grantedSpellSources } from '../granted-spells';
@@ -15,6 +16,7 @@ import {
   pactTomePicks,
   pactTomeRitualPool,
   sanitizePactTome,
+  setPactWeapon,
 } from '../pact-tome';
 
 /** A level 1 Warlock with the given invocations and Book of Shadows picks (PHB 2024 p.156). */
@@ -135,5 +137,48 @@ describe('saved data stays compatible', () => {
     const plain = { byClass: {} };
     sanitizePactTome(plain);
     expect(plain).toEqual({ byClass: {} });
+  });
+});
+
+describe('Pact of the Blade (PHB 2024 p.156)', () => {
+  const sword: InventoryItem = { id: 'sw', kind: 'weapon', catalogId: 'longsword', quantity: 1 };
+  const bow: InventoryItem = { id: 'bw', kind: 'weapon', catalogId: 'shortbow', quantity: 1 };
+  /** Str 8, Dex 14, Cha 16: Charisma is the best melee modifier, and a Warlock has no Martial proficiency. */
+  const blade = (invocations: string[], bonded?: string): Character => {
+    const c = warlock(invocations);
+    return {
+      ...c,
+      abilities: { str: 8, dex: 14, con: 12, int: 10, wis: 10, cha: 16 },
+      inventory: [sword, bow],
+      equipped: { weaponItemIds: ['sw', 'bw'], ...(bonded ? { pactWeaponItemId: bonded } : {}) },
+    } as Character;
+  };
+
+  it('attacks and damages with Charisma and is proficient with the bonded melee weapon', () => {
+    const p = weaponAttackProfile(blade(['pact-of-the-blade'], 'sw'), sword)!;
+    expect(p.attack.ability).toBe('cha');
+    expect(p.proficiency).toMatchObject({ proficient: true, source: 'pact' });
+    // Cha +3 and Proficiency +2.
+    expect(p.attack.breakdown.total).toBe(5);
+    expect(p.attack.breakdown.components.map((c) => c.label)).toContain('Charisma mod');
+    expect(p.damage.flat).toBe(3);
+    expect(p.damage.breakdown.note).toContain('Necrotic, Psychic or Radiant');
+  });
+
+  it('changes nothing without the bond, without the invocation or for a ranged weapon', () => {
+    const plain = weaponAttackProfile(blade(['pact-of-the-blade']), sword)!;
+    expect(plain.attack.ability).toBe('str');
+    expect(plain.proficiency.proficient).toBe(false);
+    expect(weaponAttackProfile(blade(['pact-of-the-chain'], 'sw'), sword)!.attack.ability).toBe('str');
+    expect(weaponAttackProfile(blade(['pact-of-the-blade'], 'bw'), bow)!.attack.ability).toBe('dex');
+  });
+
+  it('bonds one weapon at a time and unbonds cleanly', () => {
+    const c = blade(['pact-of-the-blade']);
+    const one = setPactWeapon(c, 'sw');
+    expect(one.equipped?.pactWeaponItemId).toBe('sw');
+    expect(setPactWeapon(one, 'bw').equipped?.pactWeaponItemId).toBe('bw');
+    const none = setPactWeapon(one, undefined);
+    expect(none.equipped).toEqual({ weaponItemIds: ['sw', 'bw'] });
   });
 });

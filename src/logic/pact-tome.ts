@@ -39,6 +39,16 @@ export const hasPactOfTheTome = (character: Character): boolean => hasInvocation
 export const hasPactOfTheChain = (character: Character): boolean => hasInvocation(character, 'pact-of-the-chain');
 export const hasPactOfTheBlade = (character: Character): boolean => hasInvocation(character, 'pact-of-the-blade');
 
+/**
+ * Bond (or unbond with `undefined`) the Pact of the Blade weapon. PHB 2024 p.156: one pact weapon at a
+ * time, since using the Bonus Action again ends the earlier bond.
+ */
+export function setPactWeapon(character: Character, itemId: string | undefined): Character {
+  const { pactWeaponItemId: _previous, ...rest } = character.equipped ?? {};
+  const equipped = itemId === undefined ? rest : { ...rest, pactWeaponItemId: itemId };
+  return { ...character, equipped };
+}
+
 /** Every cantrip, from any class list (a spell of level 0). */
 export function pactTomeCantripPool(): typeof SPELL_CATALOG[number][] {
   return SPELL_CATALOG.filter((s) => s.level === 0 && s.classes.length > 0);
