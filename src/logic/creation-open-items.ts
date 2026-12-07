@@ -1,0 +1,242 @@
+/**
+ * Everything the character creation wizard still needs from the player, in one
+ * model. The wizard (Next on Species, Finish, inline step warnings), the Review
+ * "Still open" list and the Overview "Finish setting up" card all read it, so
+ * they always agree.
+ *
+ * Nothing here is a game rule: each count comes from the logic module that owns
+ * it (species data, class choices, weapon mastery, starting choices, starting
+ * equipment). What the model adds is the split between items that block Finish
+ * (`required`) and items that only warn (`warning`).
+ *
+ * PHB 2024 "Creating a Character" (steps 1-5): every choice a class, species and
+ * background offers is made at creation, so a missing one is required. Spells and
+ * equipment picks are warnings only (decision Q1: spell and equipment-choice gaps
+ * do not block, they stay visible).
+ */
+
+import type { Character } from '../types/character';
+import { getBackground } from '../data/backgrounds';
+import { getSpecies } from '../data/species';
+import type { SpeciesChoiceSpec } from '../data/species';
+import { pendingCreationChoices } from './class-choices';
+import { fightingStyleSlots } from './feats';
+import { CREATION_LANGUAGE_CHOICES } from './languages';
+import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
+import type { ClassOptionId } from './starting-equipment';
+import { classEquipmentOptions, resolveOptionItems } from './starting-equipment';
+import { masteryChoices } from './weapon-mastery';
+
+/** The wizard steps an open item can send the player back to. */
+export type ReviewEditTarget =
+  | 'class'
+  | 'background'
+  | 'species'
+  | 'skills'
+  | 'features'
+  | 'abilities'
+  | 'spells'
+  | 'details'
+  | 'equipment';
+
+export interface CreationOpenItem {
+  /** Stable id, unique within one result (used as a React key and a test id). */
+  id: string;
+  /** `required` blocks Finish; `warning` is shown but never blocks. */
+  kind: 'required' | 'warning';
+  /** Short name of the open choice, e.g. "Elven Lineage". */
+  label: string;
+  /** What to do, in words that complete "To finish: ...". */
+  reason: string;
+  /** The wizard step that owns the choice (the Edit button target). */
+  editTarget: ReviewEditTarget;
+  /** Picks made and picks owed, for counted items. */
+  have?: number;
+  need?: number;
+  /**
+   * Where the same choice can be made on the sheet once the character exists.
+   * Absent for choices that can only be made in the wizard (creation languages,
+   * a background's tool).
+   */
+  sheetHref?: string;
+}
+
+/** Wizard-only state the built character does not show yet. */
+export interface CreationDraftExtras {
+  /** The class equipment option chosen on the Equipment step. */
+  classOption?: ClassOptionId;
+  /** The picks made for "choose a type" entries of that option, keyed by entry. */
+  classPicks?: Record<string, string>;
+}
+
+/** The Species step's own required items: every sub-choice and the creation languages. */
+export function speciesOpenItems(
+  speciesId: string | undefined,
+  chosen: Readonly<Record<string, string | undefined>>,
+  creationLanguages: readonly string[],
+): CreationOpenItem[] {
+  const species = getSpecies(speciesId);
+  if (!species) return [];
+  const items: CreationOpenItem[] = [];
+  for (const spec of species.choices ?? ([] as SpeciesChoiceSpec[])) {
+    if (chosen[spec.field]) continue;
+    items.push({
+      id: `species-${spec.field}`,
+      kind: 'required',
+      label: spec.label,
+      reason: `choose your ${spec.label.toLowerCase()}`,
+      editTarget: 'species',
+      sheetHref: '#character/identity',
+    });
+  }
+  // PHB 2024 "Choose Languages": Common plus exactly two more.
+  const picked = new Set(creationLanguages).size;
+  if (picked < CREATION_LANGUAGE_CHOICES) {
+    const left = CREATION_LANGUAGE_CHOICES - picked;
+    items.push({
+      id: 'creation-languages',
+      kind: 'required',
+      label: 'Languages',
+      reason: `choose ${left} more ${left === 1 ? 'language' : 'languages'} (Common plus ${CREATION_LANGUAGE_CHOICES})`,
+      editTarget: 'species',
+      have: picked,
+      need: CREATION_LANGUAGE_CHOICES,
+    });
+  }
+  return items;
+}
+
+/** The Background step's required item: the tool, when the background lets the player pick its kind. */
+export function backgroundOpenItems(backgroundId: string | undefined, toolProficiency: string | undefined): CreationOpenItem[] {
+  const background = getBackground(backgroundId);
+  // PHB 2024 "Backgrounds": Artisan, Entertainer, Guard, Noble and Soldier give a tool of the player's choice.
+  if (!background?.tool.category || toolProficiency) return [];
+  return [
+    {
+      id: 'background-tool',
+      kind: 'required',
+      label: 'Background tool',
+      reason: `choose your tool proficiency (${background.tool.label})`,
+      editTarget: 'background',
+    },
+  ];
+}
+
+/**
+ * Every open item for a character as the wizard would create it now. Required
+ * items come first, in step order; warnings follow.
+ */
+export function creationOpenItems(character: Character, extras: CreationDraftExtras = {}): CreationOpenItem[] {
+  const required: CreationOpenItem[] = [];
+  const warnings: CreationOpenItem[] = [];
+
+  required.push(
+    ...backgroundOpenItems(character.backgroundSelection?.id, character.backgroundSelection?.toolProficiency),
+  );
+  required.push(
+    ...speciesOpenItems(
+      character.species?.id,
+      (character.species ?? {}) as unknown as Record<string, string | undefined>,
+      character.languages?.chosen ?? [],
+    ),
+  );
+
+  const setup = pendingSetupChoices(character);
+  for (const item of setup) {
+    if (item.kind === 'class-skills') {
+      required.push({
+        id: `class-skills-${item.classId ?? ''}`,
+        kind: 'required',
+        label: 'Class skills',
+        reason: `pick ${item.need - item.have} more class ${item.need - item.have === 1 ? 'skill' : 'skills'}`,
+        editTarget: 'skills',
+        have: item.have,
+        need: item.need,
+      });
+    }
+  }
+
+  // Class features (PHB 2024 level 1 features): Fighting Style, Divine / Primal Order, Invocations.
+  for (const slot of fightingStyleSlots(character).filter((s) => s.filled === undefined)) {
+    required.push({
+      id: `fighting-style-${slot.key}`,
+      kind: 'required',
+      label: 'Fighting Style',
+      reason: `choose a ${slot.className} Fighting Style`,
+      editTarget: 'features',
+      have: 0,
+      need: 1,
+    });
+  }
+  for (const choice of pendingCreationChoices(character)) {
+    required.push({
+      id: `choice-${choice.key}`,
+      kind: 'required',
+      label: choice.label,
+      reason: `pick ${choice.remaining} more ${choice.label}`,
+      editTarget: 'features',
+      have: choice.chosen,
+      need: choice.owed,
+    });
+  }
+  const mastery = masteryChoices(character);
+  if (mastery.cap > 0 && mastery.chosen.length < mastery.cap) {
+    const left = mastery.cap - mastery.chosen.length;
+    required.push({
+      id: 'weapon-mastery',
+      kind: 'required',
+      label: 'Weapon Mastery',
+      reason: `pick ${left} more Weapon Mastery ${left === 1 ? 'weapon' : 'weapons'}`,
+      editTarget: 'features',
+      have: mastery.chosen.length,
+      need: mastery.cap,
+      sheetHref: '#character/build',
+    });
+  }
+  for (const pick of pendingFeaturePicks(character)) {
+    const left = pick.need - pick.have;
+    required.push({
+      id: `feature-${pick.kind}-${pick.classId ?? ''}`,
+      kind: 'required',
+      label: pick.kind === 'expertise' ? 'Expertise' : 'Feature languages',
+      reason:
+        pick.kind === 'expertise'
+          ? `pick ${left} more ${left === 1 ? 'skill' : 'skills'} for Expertise`
+          : `pick ${left} more feature ${left === 1 ? 'language' : 'languages'}`,
+      editTarget: 'features',
+      have: pick.have,
+      need: pick.need,
+    });
+  }
+
+  // Warnings: spells and equipment choices never block (decision Q1).
+  const spellLabel = { cantrips: 'cantrips', spellbook: 'spellbook spells', prepared: 'prepared spells' } as const;
+  for (const item of setup) {
+    if (item.kind === 'class-skills') continue;
+    warnings.push({
+      id: `${item.kind}-${item.classId ?? ''}`,
+      kind: 'warning',
+      label: `${item.className ? `${item.className} ` : ''}${spellLabel[item.kind]}`,
+      reason: `${item.have} of ${item.need} ${spellLabel[item.kind]} chosen`,
+      editTarget: 'spells',
+      have: item.have,
+      need: item.need,
+    });
+  }
+  const classId = character.classes?.[0]?.id;
+  if (classId && extras.classOption) {
+    const option = classEquipmentOptions(classId).find((o) => o.id === extras.classOption);
+    if (option) {
+      for (const entry of resolveOptionItems(option, extras.classPicks ?? {}).missing) {
+        warnings.push({
+          id: `equipment-${entry}`,
+          kind: 'warning',
+          label: entry,
+          reason: `you have not picked your ${entry} (you would start without it)`,
+          editTarget: 'equipment',
+        });
+      }
+    }
+  }
+  return [...required, ...warnings];
+}
