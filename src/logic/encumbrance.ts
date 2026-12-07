@@ -23,6 +23,7 @@ import type { Breakdown } from './breakdown';
 import type { CurrencyAmount } from './currency';
 import { ZERO_CURRENCY } from './currency';
 import { effectiveAbilityScores } from './feats';
+import { resolveSpecies } from './species';
 
 /**
  * Catalog getters the carried-weight math needs, injected so the function stays
@@ -62,23 +63,17 @@ export const CARRY_MULTIPLIER = {
 export type CarrySize = keyof typeof CARRY_MULTIPLIER;
 
 /**
- * The carry multiplier for a character.
+ * The carry size for a character.
  *
- * The current species model (src/data/species.ts: CreatureSize = 'small' |
- * 'medium') only ever yields a ×15 creature, so Small/Medium is the only
- * reachable value today. The larger/smaller rows and the Goliath "Powerful
- * Build" one-size-larger rule (PHB 2024 L8202) are NOT reachable from the
- * current data — they are FLAGGED, not implemented, to avoid inventing a value
- * the data cannot supply (rules-compliance rule 1). The multiplier is still
- * parameterised so a future species-size/Powerful-Build pass can feed it.
+ * The species model only yields Small/Medium (both x15). The Goliath's
+ * "Powerful Build" (PHB 2024 "Goliath Traits: Powerful Build", L8202) says you
+ * count as one size larger when determining carrying capacity, so a Medium
+ * Goliath uses Large (Str x 30). No other shipped species has the trait.
  */
-// PHB 2024 "Carrying Capacity" (L20786-20800): Small/Medium use ×15.
-export function carrySizeFor(_character: Character): CarrySize {
-  // Species data today exposes only small/medium, both ×15. When species size
-  // widens (and Powerful Build is modelled), resolve the size here.
-  return 'medium';
+// PHB 2024 "Carrying Capacity" (L20786-20800) + Goliath "Powerful Build" (L8202).
+export function carrySizeFor(character: Character): CarrySize {
+  return resolveSpecies(character)?.id === 'goliath' ? 'large' : 'medium';
 }
-
 /**
  * Carrying capacity in pounds = Strength score × size multiplier.
  * PHB 2024 "Carrying Capacity" (L20757): "Your size and Strength score
@@ -95,7 +90,12 @@ export function carryingCapacityBreakdown(character: Character): Breakdown {
   const size = carrySizeFor(character);
   const multiplier = CARRY_MULTIPLIER[size];
   const total = str * multiplier;
-  const sizeLabel = size === 'small' || size === 'medium' ? 'Small/Medium' : capitalize(size);
+  const sizeLabel =
+    size === 'small' || size === 'medium'
+      ? 'Small/Medium'
+      : size === 'large' && resolveSpecies(character)?.id === 'goliath'
+        ? 'Large - Goliath Powerful Build counts as one size larger'
+        : capitalize(size);
 
   return {
     total,
