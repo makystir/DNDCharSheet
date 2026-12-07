@@ -1,6 +1,11 @@
 import { getClass } from '../data/classes';
 import { getBackground } from '../data/backgrounds';
 import { getSpecies } from '../data/species';
+import { BACKGROUND_OPTION_B_GOLD } from '../data/backgrounds';
+import type { SkillId } from '../types/character';
+import { standardArray } from './ability-score-generation';
+import { dropDuplicateSkillPicks } from './skill-picks';
+import { classEquipmentOptions, startingBudgetCopper, trimCartToBudget } from './starting-equipment';
 
 /**
  * A saved, unfinished character-creation wizard, so closing or reloading the
@@ -149,6 +154,63 @@ export function resolveDraftStep(draft: WizardDraft, stepIds: string[]): { step:
     return at >= 0 ? at : Math.min(legacyIndex, last);
   };
   return { step: locate(draft.stepId, draft.step), furthest: locate(draft.furthestId, draft.furthest) };
+}
+
+/** Keep only assignment entries that point at a distinct, existing pool index. */
+function clampAssignment(assignment: Record<string, number>, poolSize: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  const used = new Set<number>();
+  for (const [ability, idx] of Object.entries(assignment)) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= poolSize || used.has(idx)) continue;
+    used.add(idx);
+    out[ability] = idx;
+  }
+  return out;
+}
+
+/**
+ * Make a well-formed draft safe to resume (FLOW-20). `isWizardDraft` checks the
+ * shapes; this checks the values against the content they point at:
+ * - `classOption` must be one of the class's starting-equipment options (else 'A');
+ * - ability-score assignment indexes must exist in the pool and be used once;
+ * - the cart is trimmed to the starting gold (class option gold + background gold,
+ *   PHB 2024 "Choose Starting Equipment"), so a hand-edited or stale draft cannot overspend;
+ * - class or species skill picks that duplicate the background are dropped, and
+ *   duplicate class picks collapse (see skill-picks.ts).
+ * Valid drafts come back unchanged.
+ */
+export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
+  const options = classEquipmentOptions(d.classId);
+  const option = options.find((o) => o.id === d.classOption);
+  const classOption = option ? d.classOption : 'A';
+  const classGold = (option ?? options.find((o) => o.id === 'A'))?.goldGp ?? 0;
+  const background = getBackground(d.backgroundId || undefined);
+  const backgroundGold = !background
+    ? 0
+    : d.equipmentChoice === 'A'
+      ? background.equipment.packageGold
+      : BACKGROUND_OPTION_B_GOLD;
+  const wholeCart = Object.fromEntries(Object.entries(d.cart).filter(([, n]) => Number.isInteger(n) && n > 0));
+  const cart = trimCartToBudget(wholeCart, startingBudgetCopper(classGold, backgroundGold));
+  const picks = dropDuplicateSkillPicks({
+    backgroundId: d.backgroundId,
+    speciesId: d.speciesId,
+    speciesChoices: d.speciesChoices,
+    classSkills: d.skillChoices as SkillId[],
+  });
+  const classList = getClass(d.classId);
+  const classSkills = classList
+    ? picks.classSkills.filter((s) => classList.skillChoices.from === 'any' || classList.skillChoices.from.includes(s))
+    : [];
+  return {
+    ...d,
+    classOption,
+    cart,
+    arrayAssignment: clampAssignment(d.arrayAssignment, standardArray().length),
+    rolledAssignment: clampAssignment(d.rolledAssignment, d.rolledPool?.length ?? 0),
+    skillChoices: classSkills.slice(0, classList?.skillChoices.count ?? 0),
+    speciesChoices: picks.speciesChoices,
+  };
 }
 
 /** Whether a draft holds anything worth resuming (a class or a name). */

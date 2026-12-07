@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { cartCopper, shopCatalog, startingBudgetCopper } from '../starting-equipment';
 import {
   WIZARD_DRAFT_KEY,
   clearWizardDraft,
@@ -6,6 +7,7 @@ import {
   isWizardDraft,
   loadWizardDraft,
   resolveDraftStep,
+  sanitizeWizardDraft,
   saveWizardDraft,
   type WizardDraft,
 } from '../wizard-draft';
@@ -123,5 +125,84 @@ describe('wizard draft step ids', () => {
     expect(isWizardDraft(draft({ stepId: 'equipment', furthestId: 'review' }))).toBe(true);
     expect(isWizardDraft({ ...draft(), stepId: 3 })).toBe(false);
     expect(isWizardDraft({ ...draft(), furthestId: 3 })).toBe(false);
+  });
+});
+
+describe('sanitizeWizardDraft (resume validation)', () => {
+  // Soldier grants Athletics + Intimidation, so a Fighter's own picks must avoid them.
+  const valid = (over: Partial<WizardDraft> = {}) => draft({ skillChoices: ['history', 'survival'], ...over });
+
+  it('returns a valid draft unchanged', () => {
+    expect(sanitizeWizardDraft(valid())).toEqual(valid());
+  });
+
+  it('keeps an old draft that has no optional fields', () => {
+    const old = valid();
+    expect('features' in old).toBe(false);
+    expect(sanitizeWizardDraft(old)).toEqual(old);
+  });
+
+  it('clamps an unknown classOption to A', () => {
+    expect(sanitizeWizardDraft(valid({ classOption: 'Z' })).classOption).toBe('A');
+    expect(sanitizeWizardDraft(valid({ classId: '', classOption: 'B' })).classOption).toBe('A');
+  });
+
+  it('keeps a classOption the class offers', () => {
+    expect(sanitizeWizardDraft(valid({ classOption: 'B' })).classOption).toBe('B');
+  });
+
+  it('drops assignment indexes outside the pool and repeated ones', () => {
+    const out = sanitizeWizardDraft(
+      valid({
+        arrayAssignment: { str: 0, dex: 6, con: -1, int: 0, wis: 1.5, cha: 5 },
+        rolledPool: [15, 14, 13],
+        rolledAssignment: { str: 2, dex: 3, con: 2 },
+      }),
+    );
+    expect(out.arrayAssignment).toEqual({ str: 0, cha: 5 });
+    expect(out.rolledAssignment).toEqual({ str: 2 });
+  });
+
+  it('treats every rolled index as invalid when no roll was stored', () => {
+    expect(sanitizeWizardDraft(valid({ rolledPool: null, rolledAssignment: { str: 0 } })).rolledAssignment).toEqual({});
+  });
+
+  it('trims an overspent cart to the starting gold and drops bad quantities', () => {
+    const out = sanitizeWizardDraft(valid({ cart: { 'gear:rope': 1, 'gear:bad': -2, 'gear:half': 0.5 } }));
+    expect(out.cart).toEqual({ 'gear:rope': 1 });
+    const key = shopCatalog().find((e) => e.costGp > 0)!.key;
+    const huge = sanitizeWizardDraft(valid({ cart: { [key]: 100000 } }));
+    expect(cartCopper(huge.cart)).toBeLessThanOrEqual(startingBudgetCopper(0, 0) + 100 * 100);
+    expect(huge.cart[key]).toBeLessThan(100000);
+  });
+
+  it('drops class skill picks the background now grants, or the class list lacks', () => {
+    const out = sanitizeWizardDraft(valid({ skillChoices: ['athletics', 'history', 'arcana', 'history', 'survival'] }));
+    // Athletics: Soldier background. Arcana: not a Fighter skill. History repeated. Count capped at 2.
+    expect(out.skillChoices).toEqual(['history', 'survival']);
+  });
+
+  it('drops a species skill choice the background grants', () => {
+    const out = sanitizeWizardDraft(
+      valid({ speciesId: 'human', speciesChoices: { skillfulSkill: 'athletics', size: 'medium' } }),
+    );
+    expect(out.speciesChoices).toEqual({ size: 'medium' });
+  });
+
+  it('survives a malformed but well-typed draft', () => {
+    const out = sanitizeWizardDraft(
+      valid({
+        classOption: '',
+        arrayAssignment: { str: Number.MAX_SAFE_INTEGER },
+        rolledPool: [],
+        rolledAssignment: { str: 0 },
+        cart: { '': 3 },
+        skillChoices: ['not-a-skill' as never],
+      }),
+    );
+    expect(out.classOption).toBe('A');
+    expect(out.arrayAssignment).toEqual({});
+    expect(out.rolledAssignment).toEqual({});
+    expect(out.skillChoices).toEqual([]);
   });
 });
