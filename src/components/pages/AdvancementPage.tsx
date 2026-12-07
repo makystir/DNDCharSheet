@@ -58,7 +58,7 @@ import {
 } from './advancement/ClassChoicesPending';
 import { spellPickLabel } from '../../logic/spell-picks-pending';
 import { pendingChoices } from '../../logic/pending-choices';
-import { SpellNameList } from '../shared/SpellName';
+import { SpellName, SpellNameList } from '../shared/SpellName';
 import { useXpAward } from './useXpAward';
 import styles from './AdvancementPage.module.css';
 
@@ -612,7 +612,13 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                 {preview.features.map((f) => (
                   <li key={f}>{f}</li>
                 ))}
+                {preview.speciesSpells.map((id) => (
+                  <li key={`species-${id}`}>
+                    Species spell: <SpellName id={id} /> (always prepared)
+                  </li>
+                ))}
                 {preview.features.length === 0 &&
+                  preview.speciesSpells.length === 0 &&
                   !preview.subclassChoice &&
                   !preview.featSlotOpens &&
                   preview.proficiencyBonusChangesTo === undefined && <li>No new features</li>}

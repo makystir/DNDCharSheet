@@ -37,6 +37,8 @@ import { characterHitPointMaxBreakdown } from './hit-points-state';
 import { reconcileSpellcastingForLevel, shouldResetSpellcasting } from './spellcasting';
 import { bonusFeatSlotLevels } from './bonus-feats';
 import { clampResourcesSpent } from './resources';
+import { grantedSpellSources } from './granted-spells';
+import type { SpellId } from '../data/spells';
 
 // ─── XP thresholds (Character Advancement table, PHB 2024 L1982-2003) ────────
 
@@ -239,6 +241,11 @@ export interface NextLevelPreview {
   proficiencyBonusChangesTo?: number;
   /** The feature names gained at the next level (text from the class data). */
   features: string[];
+  /**
+   * Species spells learned at the next character level (PHB 2024 p.190 Elven Lineage and
+   * p.197 Fiendish Legacy: a spell at levels 3 and 5). Empty when none.
+   */
+  speciesSpells: SpellId[];
 }
 
 /**
@@ -266,6 +273,10 @@ export function nextLevelPreview(character: Character): NextLevelPreview | null 
     featSlotOpens,
     subclassChoice,
     features: atNext.map((f) => f.name),
+    speciesSpells: grantedSpellSources(character)
+      .flatMap((s) => (s.origin === 'species' ? s.upcoming : []))
+      .filter((u) => u.minLevel === nextLevel)
+      .map((u) => u.spellId),
   };
   // PHB 2024 "Character Advancement" table: PB only at certain levels.
   if (nextPb !== currentPb) preview.proficiencyBonusChangesTo = nextPb;
