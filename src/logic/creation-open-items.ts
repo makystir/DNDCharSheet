@@ -21,6 +21,7 @@ import { getFeat } from '../data/feats';
 import { getSpecies } from '../data/species';
 import type { SpeciesChoiceSpec } from '../data/species';
 import { pendingCreationChoices } from './class-choices';
+import { BACKGROUND_PICK_PREFIX, backgroundPickEntries } from './backgrounds';
 import { fightingStyleSlots } from './feats';
 import { CREATION_LANGUAGE_CHOICES } from './languages';
 import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
@@ -319,6 +320,21 @@ export function creationOpenItems(character: Character, extras: CreationDraftExt
           editTarget: 'equipment',
         });
       }
+    }
+  }
+  // A background package entry that offers a pick (Acolyte Holy Symbol, Wayfarer Gaming Set).
+  const bgSel = character.backgroundSelection;
+  const bg = getBackground(bgSel?.id);
+  if (bg && bgSel?.equipmentChoice === 'A') {
+    for (const entry of backgroundPickEntries(bg)) {
+      if (extras.classPicks?.[BACKGROUND_PICK_PREFIX + entry]) continue;
+      warnings.push({
+        id: `background-equipment-${entry}`,
+        kind: 'warning',
+        label: entry,
+        reason: `you have not picked your ${entry} (you would start without it)`,
+        editTarget: 'equipment',
+      });
     }
   }
   return [...required, ...warnings];

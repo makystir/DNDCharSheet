@@ -113,6 +113,9 @@ const GENERIC_CHOICE_MAP: Record<string, () => string[]> = {
   'Druidic Focus': () => namesByIdPrefix('druidic-focus-'),
   'Arcane Focus': () => namesByIdPrefix('arcane-focus-'),
   'Musical Instrument': () => namesByIdPrefix('instrument-'),
+  // PHB 2024 p.221 Gaming Set variants: Dice, Dragonchess, Playing Cards, Three-Dragon Ante.
+  'Gaming Set': () => namesByIdPrefix('gaming-set-'),
+  'Gaming Set (any)': () => namesByIdPrefix('gaming-set-'),
   "Artisan's Tools": () => artisansToolsNames(),
 };
 
@@ -154,11 +157,38 @@ export const NAME_NORMALISATION: Record<string, string> = {
   // Wizard grants "Arcane Focus (Quarterstaff)" — the catalog's Staff variant IS
   // a Quarterstaff (PHB "Arcane Focuses": Staff). Druid's "Druidic Focus
   // (Quarterstaff)" maps to the catalog's "Wooden Staff" (also a Quarterstaff).
-  'Arcane Focus (Quarterstaff)': 'Arcane Focus (Staff)',
-  'Druidic Focus (Quarterstaff)': 'Druidic Focus (Wooden Staff)',
+  // WIZA-07 / DRUI-06: both resolve to a Quarterstaff WEAPON item (see FOCUS_STAFF_NOTE), so the
+  // attack row exists and the same item serves as the focus (PHB 2024 pp.222-223: the Arcane
+  // Focus Staff and the Druidic Focus wooden staff are also Quarterstaffs).
+  'Arcane Focus (Quarterstaff)': 'Quarterstaff',
+  'Druidic Focus (Quarterstaff)': 'Quarterstaff',
+  // RANG-06: Core Ranger Traits grants a sprig of mistletoe (PHB 2024 p.119).
+  'Druidic Focus (sprig of mistletoe)': 'Druidic Focus (Sprig of Mistletoe)',
+  // BG-13: background package names as printed (PHB 2024 pp.178-185) to the table names (p.223).
+  'Hooded Lantern': 'Lantern, Hooded',
+  'Fine Clothes': 'Clothes, Fine',
+  "Traveler's Clothes": "Clothes, Traveler's",
+  'Iron Pot': 'Pot, Iron',
+  Costumes: 'Costume',
+  Pouches: 'Pouch',
+  'Book (prayers)': 'Book',
+  'Book (philosophy)': 'Book',
+  'Book (history)': 'Book',
   // Warlock grants "Book (occult lore)" — a flavored Book; normalise to Book.
   'Book (occult lore)': 'Book',
 };
+
+/** Note put on the Quarterstaff a Druid or Wizard receives as their focus (DRUI-06, WIZA-07). */
+const FOCUS_STAFF_NOTE: Record<string, string> = {
+  'Arcane Focus (Quarterstaff)': 'Also your Arcane Focus',
+  'Druidic Focus (Quarterstaff)': 'Also your Druidic Focus',
+};
+
+/**
+ * A parenthesised count on a background entry, e.g. 'Oil (3 flasks)' or 'Parchment (10 sheets)'
+ * (PHB 2024 pp.178-185), read as a quantity of the base item (BG-13).
+ */
+const COUNT_PHRASE = /^(.+?) \((\d+) (?:flasks|sheets)\)$/;
 
 /**
  * Compound entries that resolve to MULTIPLE concrete items. Checked as a whole
@@ -249,7 +279,8 @@ function resolvePart(part: string): ResolvedItem {
 
   // A quantity phrase may prefix a name ("4 Handaxes"); parse it first so both
   // the whole string AND the post-quantity base name can be normalised.
-  const parsedWhole = parseQuantity(trimmed);
+  const counted = COUNT_PHRASE.exec(trimmed);
+  const parsedWhole = counted ? { name: counted[1], quantity: parseInt(counted[2], 10) } : parseQuantity(trimmed);
   const quantity = parsedWhole.quantity;
 
   // The base name after quantity might itself be a generic category ("2 Simple
@@ -271,7 +302,8 @@ function resolvePart(part: string): ResolvedItem {
   // Exact weapon match → weapon inventory item (quantity from the phrase).
   const weapon = findWeapon(name);
   if (weapon) {
-    return { kind: 'weapon', item: { ...toWeaponItem(weapon), quantity } };
+    const note = Object.prototype.hasOwnProperty.call(FOCUS_STAFF_NOTE, trimmed) ? FOCUS_STAFF_NOTE[trimmed] : undefined;
+    return { kind: 'weapon', item: { ...toWeaponItem(weapon), quantity, ...(note ? { notes: note } : {}) } };
   }
 
   // Exact armor match → armor inventory item.

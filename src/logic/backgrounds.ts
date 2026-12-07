@@ -97,7 +97,25 @@ export interface BackgroundChoices {
    * granted inventory (the UI resolves them separately).
    */
   rng?: RNG;
+  /**
+   * The player's pick for each package entry that offers one, keyed by the entry as
+   * printed (Acolyte 'Holy Symbol', Wayfarer 'Gaming Set (any)'). Entries marked
+   * 'same as above' (Artisan's Tools, Musical Instrument, Gaming Set) use the tool
+   * the player picked instead.
+   */
+  equipmentPicks?: Record<string, string>;
 }
+
+/**
+ * Package entries the PHB prints as '(same as above)': the item is the tool picked for the
+ * background's tool proficiency. PHB 2024 Artisan p.178, Entertainer p.180, Guard p.181,
+ * Noble p.183, Soldier p.185.
+ */
+const SAME_AS_ABOVE: Record<string, NonNullable<BackgroundData['tool']['category']>> = {
+  "Artisan's Tools": 'artisans-tools',
+  'Musical Instrument': 'musical-instrument',
+  'Gaming Set': 'gaming-set',
+};
 
 /**
  * The tool a background grants, by display name. A specific-tool background
@@ -112,6 +130,35 @@ export function backgroundToolName(bg: BackgroundData, chosen: string | undefine
 export function backgroundToolDisplayName(stored: string): string {
   const bg = Object.values(BACKGROUND_CATALOG).find((b) => (b as BackgroundData).tool.id === stored);
   return bg ? (bg as BackgroundData).tool.label : stored;
+}
+
+/** Whether a package entry is one the PHB prints as '(same as above)' for this background's tool. */
+export function isSameAsAbove(bg: BackgroundData, entry: string): boolean {
+  return SAME_AS_ABOVE[entry] !== undefined && SAME_AS_ABOVE[entry] === bg.tool.category;
+}
+
+/** Key prefix under which the wizard stores a background package pick (beside the class picks). */
+export const BACKGROUND_PICK_PREFIX = 'Background: ';
+
+/**
+ * The package entries of a background that still need a player pick: a generic choice that is
+ * not a '(same as above)' entry (Acolyte 'Holy Symbol', Wayfarer 'Gaming Set (any)').
+ */
+export function backgroundPickEntries(bg: BackgroundData): string[] {
+  return bg.equipment.packageItems.filter(
+    (entry) =>
+      !isSameAsAbove(bg, entry) &&
+      resolveEquipment(entry).some((r) => r.kind === 'choice'),
+  );
+}
+
+/** The background package picks held in a wizard pick record (keys carry BACKGROUND_PICK_PREFIX). */
+export function backgroundEquipmentPicks(picks: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(picks)) {
+    if (key.startsWith(BACKGROUND_PICK_PREFIX) && value) out[key.slice(BACKGROUND_PICK_PREFIX.length)] = value;
+  }
+  return out;
 }
 
 /** Option B's flat gold. PHB 2024 "Parts of a Background" (L7820). */
@@ -197,7 +244,16 @@ export function applyBackground(
   } else {
     const resolve = (entry: string): ResolvedItem[] =>
       choices.rng ? resolveEquipmentRandom(entry, choices.rng) : resolveEquipment(entry);
-    const resolved = bg.equipment.packageItems.flatMap(resolve);
+    // BG-11 / BG-12: a 'same as above' entry is the tool the player picked; any other entry that
+    // offers a choice uses the stored pick.
+    const resolveEntry = (entry: string): ResolvedItem[] => {
+      if (toolName && SAME_AS_ABOVE[entry] !== undefined && SAME_AS_ABOVE[entry] === bg.tool.category) {
+        return resolveEquipment(toolName);
+      }
+      const picked = choices.equipmentPicks?.[entry];
+      return picked ? resolveEquipment(picked) : resolve(entry);
+    };
+    const resolved = bg.equipment.packageItems.flatMap(resolveEntry);
     const granted = resolved
       .filter((r) => r.kind !== 'choice')
       .map((r) => (r as Exclude<ResolvedItem, { kind: 'choice' }>).item);
