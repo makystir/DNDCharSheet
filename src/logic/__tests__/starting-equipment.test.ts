@@ -138,6 +138,23 @@ describe('purchaseWarnings', () => {
     expect(purchaseWarnings('fighter', shopEntry('weapon:greatsword'), { str: 15 })).toEqual([]);
   });
 
+  // PHB 2024 Cleric Divine Order (Protector: Martial weapons, Heavy armor) and Druid Primal Order
+  // (Warden: Martial weapons, Medium armor).
+  it('does not warn a Protector about Plate or a martial weapon, but still warns a Thaumaturge', () => {
+    const protector = { armor: ['Heavy armor'], weapons: ['Martial weapons'] };
+    expect(purchaseWarnings('cleric', shopEntry('armor:plate-armor'), { str: 15 }, protector)).toEqual([]);
+    expect(purchaseWarnings('cleric', shopEntry('weapon:longsword'), undefined, protector)).toEqual([]);
+    expect(purchaseWarnings('cleric', shopEntry('armor:plate-armor'), { str: 15 }, { armor: [], weapons: [] }).join(' ')).toMatch(
+      /isn't trained with heavy armor/,
+    );
+  });
+
+  it('does not warn a Warden about Medium armor, but still warns about Heavy', () => {
+    const warden = { armor: ['Medium armor'], weapons: ['Martial weapons'] };
+    expect(purchaseWarnings('druid', shopEntry('armor:breastplate'), { str: 10 }, warden)).toEqual([]);
+    expect(purchaseWarnings('druid', shopEntry('armor:plate-armor'), { str: 15 }, warden).join(' ')).toMatch(/heavy armor/);
+  });
+
   it('flags nothing for gear', () => {
     expect(purchaseWarnings('wizard', shopEntry('equipment:rope'))).toEqual([]);
   });
@@ -169,6 +186,22 @@ describe('grantStartingEquipment', () => {
     expect(granted.equipped?.armorItemId).toBe(armor?.id);
   });
 
+  it('wears the Plate a Protector is trained for, and the Breastplate a Warden is trained for', () => {
+    const plate = cartItems({ [shopEntry('armor:plate-armor').key]: 1 }, () => 'p1');
+    expect(autoEquipChoices('cleric', plate).armorItemId).toBeUndefined();
+    expect(autoEquipChoices('cleric', plate, { armor: ['Heavy armor'], weapons: [] }).armorItemId).toBe('p1');
+    const breastplate = cartItems({ [shopEntry('armor:breastplate').key]: 1 }, () => 'b1');
+    expect(autoEquipChoices('druid', breastplate).armorItemId).toBeUndefined();
+    expect(autoEquipChoices('druid', breastplate, { armor: ['Medium armor'], weapons: [] }).armorItemId).toBe('b1');
+  });
+  it('grantStartingEquipment reads the Divine Order already on the character', () => {
+    const plate = cartItems({ [shopEntry('armor:plate-armor').key]: 1 }, () => 'p1');
+    const cleric = { ...createCharacter('C'), classes: [{ id: 'cleric' as const, level: 1 }] };
+    const plain = grantStartingEquipment(cleric, { items: plate, goldGp: 0, spentCopper: 0 });
+    expect(plain.equipped?.armorItemId).toBeUndefined();
+    const protector = { ...cleric, classChoices: { 'cleric.divineOrder': ['protector'] } };
+    expect(grantStartingEquipment(protector, { items: plate, goldGp: 0, spentCopper: 0 }).equipped?.armorItemId).toBe('p1');
+  });
   it('does not equip armor the class is not trained for', () => {
     const items = cartItems({ [shopEntry('armor:plate-armor').key]: 1 }, () => 'p1');
     expect(autoEquipChoices('wizard', items)).toEqual({ armorItemId: undefined, shieldItemId: undefined });

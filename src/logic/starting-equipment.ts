@@ -31,6 +31,7 @@ import {
 import { EQUIPMENT_LIST, type EquipmentData } from '../data/equipment';
 import { trinketForRoll } from '../data/trinkets';
 import { classProficientWithWeapon } from './attacks';
+import { choiceGrantedProficiencies } from './class-choice-effects';
 import { resolveEquipment, resolveEquipmentRandom } from './equipment-resolver';
 import type { RNG } from './random';
 import { ZERO_CURRENCY, type CurrencyAmount } from './currency';
@@ -288,6 +289,17 @@ const ARMOR_TRAINING_LABEL: Record<ArmorData['category'], string> = {
   shield: 'Shields',
 };
 
+/** Training a class-feature choice adds to the class's own (display labels, as in classProficiencies). */
+export interface GrantedTraining {
+  armor: readonly string[];
+  weapons: readonly string[];
+}
+
+/** Whether a granted weapon training (Martial weapons) covers this weapon. */
+function grantedWeapon(weapon: WeaponData, granted: GrantedTraining | undefined): boolean {
+  return weapon.category === 'martial' && (granted?.weapons ?? []).includes('Martial weapons');
+}
+
 /**
  * Plain-language warnings for a purchase the class is probably not trained for.
  * Advice only: buying is never blocked (a feat, species trait or house game can
@@ -297,11 +309,17 @@ const ARMOR_TRAINING_LABEL: Record<ArmorData['category'], string> = {
  * Rules: PHB 2024 Armor Training (armor.ts ARMOR_TRAINING_TEXT), Shield training,
  * the Armor table "Strength" column, the Weapon "Heavy" property, and class
  * Weapon Proficiencies (attacks.ts classProficientWithWeapon).
+ *
+ * granted is the training a level 1 class-feature choice adds on top of the class's
+ * own: Cleric Protector (Martial weapons, Heavy armor) and Druid Warden (Martial
+ * weapons, Medium armor), PHB 2024 Divine Order and Primal Order. Without it a
+ * Protector or Warden would be told they are not trained.
  */
 export function purchaseWarnings(
   classId: string,
   entry: ShopEntry,
   scores?: Partial<Record<Ability, number>>,
+  granted?: GrantedTraining,
 ): string[] {
   const cls = getClass(classId);
   if (!cls) return [];
@@ -310,7 +328,7 @@ export function purchaseWarnings(
   if (entry.kind === 'weapon') {
     const weapon = WEAPON_LIST.find((w) => w.id === entry.catalogId);
     if (!weapon) return [];
-    if (!classProficientWithWeapon(cls.weaponProficiency, weapon)) {
+    if (!classProficientWithWeapon(cls.weaponProficiency, weapon) && !grantedWeapon(weapon, granted)) {
       warnings.push(
         `A ${cls.name} isn't trained with this weapon, so you wouldn't add your Proficiency Bonus to its attack rolls.`,
       );
@@ -328,7 +346,9 @@ export function purchaseWarnings(
   if (entry.kind === 'armor') {
     const armor = ARMOR_LIST.find((a) => a.id === entry.catalogId);
     if (!armor) return [];
-    const trained = cls.armorTraining.includes(ARMOR_TRAINING_LABEL[armor.category]);
+    const trained =
+      cls.armorTraining.includes(ARMOR_TRAINING_LABEL[armor.category]) ||
+      (granted?.armor ?? []).includes(ARMOR_TRAINING_LABEL[armor.category]);
     if (!trained) {
       warnings.push(
         armor.category === 'shield'
@@ -349,11 +369,13 @@ export function purchaseWarnings(
 /**
  * Which armor and shield from a set of starting items the class is trained to
  * wear, picked for automatic equipping: the highest base-AC trained armor and the
- * first trained shield. Returns inventory-item ids.
+ * first trained shield. Returns inventory-item ids. granted adds the training a
+ * Divine Order or Primal Order gives (see {@link purchaseWarnings}).
  */
 export function autoEquipChoices(
   classId: string,
   items: InventoryItem[],
+  granted?: GrantedTraining,
 ): { armorItemId?: string; shieldItemId?: string } {
   const cls = getClass(classId);
   if (!cls) return {};
@@ -363,7 +385,9 @@ export function autoEquipChoices(
   for (const item of items) {
     if (item.kind !== 'armor' || !item.catalogId) continue;
     const armor = ARMOR_LIST.find((a) => a.id === item.catalogId);
-    if (!armor || !cls.armorTraining.includes(ARMOR_TRAINING_LABEL[armor.category])) continue;
+    if (!armor) continue;
+    const label = ARMOR_TRAINING_LABEL[armor.category];
+    if (!cls.armorTraining.includes(label) && !(granted?.armor ?? []).includes(label)) continue;
     if (armor.category === 'shield') {
       shieldItemId ??= item.id;
     } else if (armor.baseAc > armorAc) {
@@ -386,7 +410,8 @@ export function grantStartingEquipment(
   );
   const inventory = [...(character.inventory ?? []), ...grant.items];
   const classId = character.classes?.[0]?.id ?? '';
-  const equip = autoEquipChoices(classId, inventory);
+  // A Divine / Primal Order already on the character (Protector, Warden) adds training.
+  const equip = autoEquipChoices(classId, inventory, choiceGrantedProficiencies(character));
   const equipped = {
     ...(character.equipped ?? {}),
     ...(equip.armorItemId && !character.equipped?.armorItemId ? { armorItemId: equip.armorItemId } : {}),
