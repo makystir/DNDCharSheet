@@ -249,6 +249,46 @@ describe('CreationWizard Spells step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText(/Always prepared \(from class features, not counted\)/)).toHaveTextContent(/Find Familiar/);
   });
+  it.each([
+    ['bard', 'Dancing Lights', 'Charm Person'],
+    ['cleric', 'Guidance', 'Bless'],
+    ['druid', 'Druidcraft', 'Animal Friendship'],
+    ['sorcerer', 'Light', 'Burning Hands'],
+    ['warlock', 'Eldritch Blast', 'Hex'],
+  ])('%s: Recommended tags mark the PHB suggestions in the cantrip and prepared pickers', (classId, cantrip, spell) => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toSkills(classId);
+    toAfterAbilities(0);
+    expect(screen.getByText(/The Player's Handbook recommends some spells for a new/)).toBeInTheDocument();
+    const rowOf = (g: HTMLElement, name: string) => within(g).getByRole('checkbox', { name: new RegExp(`^${name}`) }).closest('li')!;
+    expect(within(rowOf(group(/cantrips: choose/), cantrip)).getByText('Recommended')).toBeInTheDocument();
+    expect(within(rowOf(group(/Prepared spells: choose/), spell)).getByText('Recommended')).toBeInTheDocument();
+    // Only the book's picks are tagged: a few, not the whole list.
+    const tagged = within(group(/Prepared spells: choose/)).getAllByText('Recommended');
+    expect(tagged.length).toBeGreaterThan(0);
+    expect(tagged.length).toBeLessThanOrEqual(4);
+  });
+
+  it.each([
+    ['paladin', 'Heroism'],
+    ['ranger', 'Ensnaring Strike'],
+  ])('%s: Recommended tags mark the PHB suggestions in the prepared picker', (classId, spell) => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toSkills(classId);
+    toAfterAbilities(0);
+    const row = within(group(/Prepared spells: choose/)).getByRole('checkbox', { name: new RegExp(`^${spell}`) }).closest('li')!;
+    expect(within(row).getByText('Recommended')).toBeInTheDocument();
+    expect(within(group(/Prepared spells: choose/)).getAllByText('Recommended')).toHaveLength(2);
+  });
+
+  it('a Wizard sees the recommended cantrips and spellbook spells tagged', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toSkills('wizard');
+    toAfterAbilities(0);
+    expect(within(group(/cantrips: choose/)).getAllByText('Recommended')).toHaveLength(3);
+    expect(within(group(/Spellbook: choose/)).getAllByText('Recommended')).toHaveLength(6);
+  });
+
   it('goes Back from Spells to Equipment', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     toSkills('wizard');

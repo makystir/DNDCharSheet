@@ -11,6 +11,7 @@ import {
 } from '../../logic/pact-tome';
 import { startingChoicesFor } from '../../logic/starting-choices';
 import { startingSpellPools } from '../../logic/starting-spells';
+import { recommendedSpellsFor } from '../../data/recommended-spells';
 import { SpellPickList } from '../shared/SpellPickList';
 import { SpellNameList } from '../shared/SpellName';
 import { CalculatedValue } from '../shared/CalculatedValue';
@@ -59,6 +60,8 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
   };
 
   const usesBook = choices.spellbook !== null;
+  // PHB 2024 class descriptions recommend starting spells; they are tagged, never required.
+  const recommended = recommendedSpellsFor(classId);
   const tomeCantrips = value.pactTome?.cantrips ?? [];
   const tomeRituals = value.pactTome?.rituals ?? [];
   const required = pools.required;
@@ -152,6 +155,7 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
         Casters prepare a list of spells.{' '}
         {usesBook ? 'You prepare from your spellbook. ' : ''}
         You can change your prepared spells after a Long Rest on the Spells page.
+        {recommended ? ` The Player's Handbook recommends some spells for a new ${className}: they are tagged Recommended.` : ''}
       </p>
 
       {choices.cantrips > 0 && (
@@ -177,6 +181,8 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
             lockedIds={required}
             onToggle={toggleCantrip}
             showDetails
+            recommendedIds={recommended?.cantrips}
+            recommendedSource={recommended?.source}
           />
         </fieldset>
       )}
@@ -191,6 +197,8 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
             atCap={book.length >= (choices.spellbook ?? 0)}
             onToggle={toggleBook}
             showDetails
+            recommendedIds={recommended?.level1}
+            recommendedSource={recommended?.source}
           />
         </fieldset>
       )}
@@ -219,6 +227,9 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
               lockedLabel="always prepared"
               onToggle={togglePrepared}
               showDetails
+              // A Wizard's recommended spells are for the spellbook, tagged there.
+              recommendedIds={usesBook ? undefined : recommended?.level1}
+              recommendedSource={recommended?.source}
             />
           )}
         </fieldset>

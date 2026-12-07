@@ -46,6 +46,10 @@ export interface SpellPickListProps {
   filterable?: boolean;
   /** Appended to the filter controls' aria-labels when several lists share a page. */
   filterLabel?: string;
+  /** Spells the Player's Handbook recommends for this pick; each row shows a "Recommended" tag. */
+  recommendedIds?: readonly SpellId[];
+  /** Where the book recommends them, shown in the tag's tooltip. */
+  recommendedSource?: string;
 }
 
 /** A checkbox list of spells, disabling unchecked rows once the cap is reached. */
@@ -63,6 +67,8 @@ export function SpellPickList({
   showDetails,
   filterable,
   filterLabel,
+  recommendedIds = [],
+  recommendedSource,
 }: SpellPickListProps) {
   const [filter, setFilter] = useState<SpellFilterState>(EMPTY_SPELL_FILTER);
   if (spells.length === 0) {
@@ -99,6 +105,16 @@ export function SpellPickList({
               <span className={styles.pickName}>
                 <SpellName id={s.id} />
                 {locked && <span className={styles.pickLevel}> · {lockedLabel}</span>}
+                {recommendedIds.includes(s.id) && (
+                  <ContentTooltip
+                    content={{
+                      title: 'Recommended',
+                      sections: [{ label: 'Why', text: `${recommendedSource ?? "Player's Handbook"}: ${s.name} is recommended for a new character.` }],
+                    }}
+                  >
+                    <span className={styles.tag}>Recommended</span>
+                  </ContentTooltip>
+                )}
                 {/* Cross-pool castability (PHB 2024 L2168): only annotated when
                     a castableIds set is supplied (multiclass per-class picker)
                     and the spell is prepared. A leveled spell with no available
