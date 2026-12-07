@@ -409,8 +409,12 @@ export function grantStartingEquipment(
     0,
     purseToCopper(existing) + gpToCopper(grant.goldGp) - grant.spentCopper,
   );
-  const inventory = [...(character.inventory ?? []), ...grant.items];
   const classId = character.classes?.[0]?.id ?? '';
+  const inventory = [...(character.inventory ?? []), ...grant.items];
+  // WIZA-06: every Wizard has a Spellbook (PHB 2024 Wizard Spellcasting, p.165), but only option A lists it.
+  if (classId === 'wizard' && !inventory.some((i) => i.catalogId === 'spellbook')) {
+    inventory.push({ id: newItemId(), kind: 'equipment', catalogId: 'spellbook', quantity: 1 });
+  }
   // A Divine / Primal Order already on the character (Protector, Warden) adds training.
   const equip = autoEquipChoices(classId, inventory, choiceGrantedProficiencies(character));
   const equipped = {

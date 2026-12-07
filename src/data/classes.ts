@@ -3589,7 +3589,7 @@ export const CLASS_CATALOG = {
     weaponProficiency: { simple: true, martial: true }, // structured form of the line above (Stage A5d)
     toolProficiencies: [],
     startingEquipment:
-      "(A) Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus, Explorer's Pack, 7 GP; or (B) 150 GP", // PHB 2024 "Core Ranger Traits" (line ~5334).
+      "(A) Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer's Pack, 7 GP; or (B) 150 GP", // PHB 2024 "Core Ranger Traits" (line ~5334).
     subclassLevel: 3, // PHB 2024 "Ranger: Ranger Subclass" at level 3 (line ~5424).
     source: 'PHB 2024 "Core Ranger Traits" / "Ranger Features"',
     // PHB 2024 p.118: Ranger features by level (features table line ~5379; descriptions line ~5329).
