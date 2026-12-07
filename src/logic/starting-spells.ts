@@ -106,3 +106,14 @@ export function pickStartingSpells(classId: string, rng: RNG): ClassSpellcasting
   }
   return result;
 }
+
+/**
+ * The cantrip picks kept under the class's cap (PHB 2024 class table plus the
+ * Thaumaturge / Magician extra cantrip, CLER-09). Required cantrips always stay
+ * and count toward the cap; the rest keep their pick order and the overflow is
+ * dropped, so changing the Divine / Primal Order trims the stored list.
+ */
+export function capCantripPicks(picked: SpellId[], required: SpellId[], cap: number): SpellId[] {
+  let room = cap - required.length;
+  return picked.filter((id) => required.includes(id) || room-- > 0);
+}

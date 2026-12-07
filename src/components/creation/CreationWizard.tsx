@@ -155,7 +155,7 @@ import { ClassFeaturesStep } from './ClassFeaturesStep';
 import { OpenItemsNotice } from './OpenItemsNotice';
 import { getWeapon } from '../../data/weapons';
 import { choiceGrantedProficiencies, extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
-import { startingSpellPools } from '../../logic/starting-spells';
+import { capCantripPicks, startingSpellPools } from '../../logic/starting-spells';
 import styles from './CreationWizard.module.css';
 
 export interface CreationWizardProps {
@@ -502,6 +502,17 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   if (features.expertise && features.expertise.length > 0 && classId !== '') {
     const pruned = pruneExpertise(buildCharacter(), features);
     if (pruned !== features) setFeatures(pruned);
+  }
+  // Cantrip picks never exceed the class cap plus the Thaumaturge / Magician extra:
+  // switching the Divine / Primal Order away from it trims the picks (CLER-09).
+  const pickedCantrips = spellPicks.cantrips ?? [];
+  if (classId !== '' && hasSpellsStep && pickedCantrips.length > 0) {
+    const cap =
+      (startingChoicesFor(classId)?.spells?.cantrips ?? 0) + extraCantrips(buildCharacter(), classId);
+    if (pickedCantrips.length > cap) {
+      const required = startingSpellPools(classId)?.required ?? [];
+      setSpellPicks({ ...spellPicks, cantrips: capCantripPicks(pickedCantrips, required, cap) });
+    }
   }
   const missing = missingForStep();
   const canProceed = (): boolean => missing.length === 0;
@@ -969,8 +980,15 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       // in the book (picks are reset on a class change, this is the last guard).
       const cantripIds = new Set(pools?.cantrips.map((s) => s.id) ?? []);
       const leveledIds = new Set(pools?.leveled.map((s) => s.id) ?? []);
-      const stored = (spellPicks.cantrips ?? []).filter((id) => cantripIds.has(id));
-      const cantrips = [...required.filter((id) => !stored.includes(id)), ...stored];
+      // Cap at the class's cantrips (PHB 2024 class table) plus the Thaumaturge /
+      // Magician extra cantrip, so switching the order trims the stored picks
+      // (CLER-09). The required cantrips count toward the cap.
+      const cantripCap =
+        (startingChoicesFor(classId)?.spells?.cantrips ?? 0) + extraCantrips(character, classId);
+      const picked = (spellPicks.cantrips ?? []).filter((id) => cantripIds.has(id));
+      const missingRequired = required.filter((id) => !picked.includes(id));
+      const stored = capCantripPicks(picked, required, cantripCap);
+      const cantrips = [...missingRequired, ...stored];
       const spellbook = (spellPicks.spellbook ?? []).filter((id) => leveledIds.has(id));
       const prepared = (spellPicks.prepared ?? []).filter(
         (id) =>
