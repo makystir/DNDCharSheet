@@ -1,7 +1,7 @@
 /**
- * Post-creation feature-language picks (Rogue L1 "Thieves' Cant": one language of
+ * Feature-language picks (Rogue L1 "Thieves' Cant": one language of
  * choice; Ranger L2 "Deft Explorer": two languages of choice — PHB 2024,
- * Docs/PlayersHandbook.md L5873-5898 and L5411-5419; "Choose Languages" L1627:
+ * Rogue text printed pp.129-131, Docs/PlayersHandbook.md L5873-5898 and L5411-5419. The creation wizard collects the Rogue's level 1 pick (grantedLanguages, ROGU-16); the Advancement page lists any pick still owed; "Choose Languages" L1627:
  * "Your class and other features might also give you languages").
  *
  * SINGLE SOURCE OF TRUTH for how many feature-language picks are owed. The

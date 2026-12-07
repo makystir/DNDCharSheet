@@ -66,7 +66,7 @@ describe('slot grids are 1-indexed by level with a placeholder at 0', () => {
   });
 
   it('third caster has no slots at levels 1-2 and reaches spell level 4 at levels 19-20', () => {
-    // PHB 2024 Eldritch Knight Spellcasting table (~p.52): the printed table has
+    // PHB 2024 Eldritch Knight Spellcasting table (pp.97-98): the printed table has
     // a 4th-level column (1 slot at Fighter levels 19-20). Vectors are 5 wide
     // (index 0 placeholder + spell levels 1-4).
     expect(THIRD_CASTER_SLOTS.length).toBe(21);

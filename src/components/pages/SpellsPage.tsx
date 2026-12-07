@@ -425,7 +425,7 @@ export function SpellsPage({
   );
 
   // Cantrips the character must know and cannot replace (Arcane Trickster's
-  // Mage Hand, PHB 2024 ~p.123). They are always treated as chosen: locked in
+  // Mage Hand, PHB 2024 pp.132-133). They are always treated as chosen: locked in
   // the picker (cannot be unchecked) and counted against the cantrip cap, even
   // before the user makes any selection — without forcing a write on mount.
   const required = useMemo(() => requiredCantrips(character), [character]);

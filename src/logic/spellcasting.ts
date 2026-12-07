@@ -67,7 +67,7 @@ function descriptorFor(character: Character): SpellcastingDescriptor | undefined
  * casting subclass AND reached the subclass's spellcasting level (3 in 2024).
  *
  * PHB 2024: a class with the Spellcasting / Pact Magic feature casts from level
- * 1; the Eldritch Knight (Fighter ~p.52) and Arcane Trickster (Rogue ~p.123)
+ * 1; the Eldritch Knight (Fighter pp.97-98) and Arcane Trickster (Rogue pp.132-133)
  * subclasses gain Spellcasting at class level 3.
  */
 export function isSpellcaster(character: Character): boolean {
@@ -364,7 +364,7 @@ export function cantripListClassIds(character: Character): string[] {
 /**
  * Cantrip ids the character is REQUIRED to know and cannot replace, or [] when
  * there are none. PHB 2024: an Arcane Trickster always knows Mage Hand and
- * cannot replace it ("Arcane Trickster: Spellcasting" ~p.123 — "you can replace
+ * cannot replace it ("Arcane Trickster: Spellcasting" pp.132-133 — "you can replace
  * one of your cantrips, except Mage Hand"). The required cantrip still counts
  * against the cantrips-known total.
  */
@@ -387,10 +387,10 @@ export function requiredCantrips(character: Character): SpellId[] {
  * a spell id present in the catalog (guarded by getSpell so a missing catalog
  * entry is simply omitted rather than crashing). Sources per feature:
  *   - Druid: "Druidic" (L1) — always have Speak with Animals prepared. PHB 2024 ~p.85.
- *   - Paladin: "Paladin's Smite" (L2) — always have Divine Smite prepared. PHB 2024 ~p.111.
- *   - Paladin: "Faithful Steed" (L5) — always have Find Steed prepared. PHB 2024 ~p.111.
- *   - Ranger: "Favored Enemy" (L1) — always have Hunter's Mark prepared. PHB 2024 ~p.120.
- *   - Warlock: "Contact Patron" (L9) — always have Contact Other Plane prepared. PHB 2024 ~p.155.
+ *   - Paladin: "Paladin's Smite" (L2) — always have Divine Smite prepared. PHB 2024 p.110.
+ *   - Paladin: "Faithful Steed" (L5) — always have Find Steed prepared. PHB 2024 p.110.
+ *   - Ranger: "Favored Enemy" (L1) — always have Hunter's Mark prepared. PHB 2024 p.119.
+ *   - Warlock: "Contact Patron" (L9) — always have Contact Other Plane prepared. PHB 2024 p.154.
  *   - Bard: "Words of Creation" (L20) — always have Power Word Heal and Power Word Kill prepared. PHB 2024 ~p.61.
  * The "always prepared … don't count against the number in the Prepared Spells
  * column" rule is the per-class spellcasting text (PHB 2024 Bard p.57, Druid
@@ -541,8 +541,8 @@ export function spellcastingFocusOptions(character: Character): string[] {
     wizard: ['Arcane Focus', 'Spellbook'],
     paladin: ['Holy Symbol'],
     ranger: ['Druidic Focus'],
-    fighter: ['Arcane Focus'], // Eldritch Knight (PHB 2024 ~p.52).
-    rogue: ['Arcane Focus'], // Arcane Trickster (PHB 2024 ~p.123).
+    fighter: ['Arcane Focus'], // Eldritch Knight (PHB 2024 pp.97-98).
+    rogue: ['Arcane Focus'], // Arcane Trickster (PHB 2024 pp.132-133).
   };
   return byClass[cls.id] ?? [];
 }
@@ -690,7 +690,7 @@ function descriptorForEntry(entry: ClassEntry): SpellcastingDescriptor | undefin
  * (which gates on the primary class). A subclass caster (Eldritch Knight /
  * Arcane Trickster) is active only once it has the casting subclass AND has
  * reached the subclass's casting level (3 in 2024); base-class casters cast
- * from level 1 (PHB 2024 "Eldritch Knight" ~p.52 / "Arcane Trickster" ~p.123).
+ * from level 1 (PHB 2024 "Eldritch Knight" pp.97-98 / "Arcane Trickster" pp.132-133).
  */
 export function entryIsSpellcaster(entry: ClassEntry): boolean {
   const descriptor = descriptorForEntry(entry);
@@ -994,8 +994,8 @@ export function classSpellcastingFocusOptions(entry: ClassEntry): string[] {
     wizard: ['Arcane Focus', 'Spellbook'],
     paladin: ['Holy Symbol'],
     ranger: ['Druidic Focus'],
-    fighter: ['Arcane Focus'], // Eldritch Knight (PHB 2024 ~p.52).
-    rogue: ['Arcane Focus'], // Arcane Trickster (PHB 2024 ~p.123).
+    fighter: ['Arcane Focus'], // Eldritch Knight (PHB 2024 pp.97-98).
+    rogue: ['Arcane Focus'], // Arcane Trickster (PHB 2024 pp.132-133).
   };
   return byClass[entry.id] ?? [];
 }
@@ -1091,7 +1091,7 @@ export function classCantripListClassIds(entry: ClassEntry): string[] {
 
 /**
  * Cantrip ids a given class entry is REQUIRED to know (Arcane Trickster's Mage
- * Hand — PHB 2024 ~p.123). Per-class analogue of {@link requiredCantrips}.
+ * Hand — PHB 2024 pp.132-133). Per-class analogue of {@link requiredCantrips}.
  */
 export function classRequiredCantrips(entry: ClassEntry): SpellId[] {
   if (!entryIsSpellcaster(entry)) return [];

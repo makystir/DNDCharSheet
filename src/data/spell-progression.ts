@@ -65,8 +65,8 @@ export interface SpellcastingDescriptor {
    * restriction. PHB 2024 REMOVED the 2014 EK (Abjuration/Evocation) and AT
    * (Enchantment/Illusion) school limits: the 2024 Eldritch Knight and Arcane
    * Trickster Spellcasting features let you prepare any Wizard spell with no
-   * school restriction (PHB 2024 "Eldritch Knight: Spellcasting" ~p.52;
-   * "Arcane Trickster: Spellcasting" ~p.123). So this is undefined for both.
+   * school restriction (PHB 2024 "Eldritch Knight: Spellcasting" pp.97-98;
+   * "Arcane Trickster: Spellcasting" pp.132-133). So this is undefined for both.
    */
   allowedSchools?: readonly string[];
 }
@@ -89,11 +89,11 @@ export const SPELLCASTING_DESCRIPTORS: Partial<Record<ClassId, SpellcastingDescr
   warlock: { ability: 'cha', kind: 'pact', ritual: false, usesSpellbook: false },
   // PHB 2024 "Wizard: Spellcasting" (~p.166): Int, full caster, Ritual casting, spellbook.
   wizard: { ability: 'int', kind: 'full', ritual: true, usesSpellbook: true },
-  // PHB 2024 "Paladin: Spellcasting" (~p.106): Cha, half caster, no cantrips.
+  // PHB 2024 "Paladin: Spellcasting" (p.109): Cha, half caster, no cantrips.
   paladin: { ability: 'cha', kind: 'half', ritual: false, usesSpellbook: false },
-  // PHB 2024 "Ranger: Spellcasting" (~p.129): Wis, half caster, no cantrips.
+  // PHB 2024 "Ranger: Spellcasting" (p.119): Wis, half caster, no cantrips.
   ranger: { ability: 'wis', kind: 'half', ritual: false, usesSpellbook: false },
-  // PHB 2024 "Eldritch Knight: Spellcasting" (~p.52): Int, third caster via the
+  // PHB 2024 "Eldritch Knight: Spellcasting" (pp.97-98): Int, third caster via the
   // Eldritch Knight Fighter subclass, casting begins at Fighter level 3; draws
   // from the Wizard spell list with NO school restriction (2024 change).
   fighter: {
@@ -105,7 +105,7 @@ export const SPELLCASTING_DESCRIPTORS: Partial<Record<ClassId, SpellcastingDescr
     subclassId: 'eldritchKnight',
     spellListClassId: 'wizard',
   },
-  // PHB 2024 "Arcane Trickster: Spellcasting" (~p.123): Int, third caster via
+  // PHB 2024 "Arcane Trickster: Spellcasting" (pp.132-133): Int, third caster via
   // the Arcane Trickster Rogue subclass, casting begins at Rogue level 3; draws
   // from the Wizard spell list with NO school restriction (2024 change).
   rogue: {
@@ -149,7 +149,7 @@ export const FULL_CASTER_SLOTS: readonly SlotVector[] = [
 ];
 
 // ── Half-caster spell-slot grid (Paladin, Ranger) ──────────────────────────
-// PHB 2024 Paladin Features table (~p.106) and Ranger Features table (~p.129) —
+// PHB 2024 Paladin Features table (p.110) and Ranger Features table (p.120) —
 // identical grid. Transcribed rows (NOT computed from half-level). Max spell
 // level reached is 5. Index 0 placeholder; index = char level.
 export const HALF_CASTER_SLOTS: readonly SlotVector[] = [
@@ -177,8 +177,8 @@ export const HALF_CASTER_SLOTS: readonly SlotVector[] = [
 ];
 
 // ── Third-caster spell-slot grid (Eldritch Knight, Arcane Trickster) ───────
-// PHB 2024 Eldritch Knight Spellcasting table (~p.52) and Arcane Trickster
-// Spellcasting table (~p.123) — identical grid. Casting begins at class level
+// PHB 2024 Eldritch Knight Spellcasting table (pp.97-98) and Arcane Trickster
+// Spellcasting table (pp.132-133) — identical grid. Casting begins at class level
 // 3; levels 1-2 have no slots. Max spell level reached is 4 (the printed table
 // has a 4th-level column: 1 slot at levels 19-20). Transcribed rows (NOT
 // computed from third-level). Each vector is 1-indexed by spell level with a
@@ -279,8 +279,8 @@ export const MYSTIC_ARCANUM_LEVELS: readonly (readonly number[])[] = [
 // Transcribed from each caster's Features table. Paladin and Ranger have NO
 // cantrips (no "Cantrips" column in their tables), so they are absent here.
 // EK cantrips: 2 known at Fighter level 3, +1 at level 10 (PHB 2024 "Eldritch
-// Knight" ~p.52). AT cantrips: 3 known at Rogue level 3 (Mage Hand + 2), +1 at
-// level 10 (PHB 2024 "Arcane Trickster" ~p.123).
+// Knight" pp.97-98). AT cantrips: 3 known at Rogue level 3 (Mage Hand + 2), +1 at
+// level 10 (PHB 2024 "Arcane Trickster" pp.132-133).
 export const CANTRIPS_KNOWN: Partial<Record<ClassId, readonly number[]>> = {
   // PHB 2024 Bard Features (~p.59): 2 (L1-3), 3 (L4-9), 4 (L10+).
   bard: [0, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
@@ -294,9 +294,9 @@ export const CANTRIPS_KNOWN: Partial<Record<ClassId, readonly number[]>> = {
   warlock: [0, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
   // PHB 2024 Wizard Features (~p.166): 3 (L1-3), 4 (L4-9), 5 (L10+).
   wizard: [0, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
-  // PHB 2024 Eldritch Knight (~p.52): 2 at Fighter L3, 3 at L10.
+  // PHB 2024 Eldritch Knight (pp.97-98): 2 at Fighter L3, 3 at L10.
   fighter: [0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
-  // PHB 2024 Arcane Trickster (~p.123): 3 at Rogue L3, 4 at L10.
+  // PHB 2024 Arcane Trickster (pp.132-133): 3 at Rogue L3, 4 at L10.
   rogue: [0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
 };
 
@@ -317,13 +317,13 @@ export const PREPARED_COUNT: Partial<Record<ClassId, readonly number[]>> = {
   warlock: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
   // PHB 2024 Wizard Features (~p.166).
   wizard: [0, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25],
-  // PHB 2024 Paladin Features (~p.106).
+  // PHB 2024 Paladin Features (p.110).
   paladin: [0, 2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15],
-  // PHB 2024 Ranger Features (~p.129).
+  // PHB 2024 Ranger Features (p.120).
   ranger: [0, 2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15],
-  // PHB 2024 Eldritch Knight Spellcasting (~p.52): starts at Fighter L3.
+  // PHB 2024 Eldritch Knight Spellcasting (pp.97-98): starts at Fighter L3.
   fighter: [0, 0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13],
-  // PHB 2024 Arcane Trickster Spellcasting (~p.123): starts at Rogue L3.
+  // PHB 2024 Arcane Trickster Spellcasting (pp.132-133): starts at Rogue L3.
   rogue: [0, 0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13],
 };
 
