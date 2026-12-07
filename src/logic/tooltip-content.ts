@@ -838,6 +838,10 @@ export function resolveResourceTooltip(character: Character, state: ResourceStat
     const featId = state.ownerKey.slice('feat:'.length).replace(/@\d+$/, '');
     return resolveFeatTooltip(featId);
   }
+  if (state.sourceKind === 'species') {
+    // Species spell free casts (`species.<spellId>`): the spell's own full text.
+    return resolveSpellTooltip(state.id.slice('species.'.length));
+  }
   if (state.sourceKind === 'invocation') {
     const id = state.id.slice('warlock.invocation-'.length).replace(/#\d+$/, '');
     const inv = getInvocation(id);

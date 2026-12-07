@@ -11,6 +11,7 @@ import { formatSigned } from '../../logic/breakdown';
 import { primaryClass, allClasses, resolveClass } from '../../logic/classes';
 import {
   alwaysPreparedSpells,
+  anySpellcaster,
   casterKind,
   cantripListClassIds,
   cantripsKnown,
@@ -71,6 +72,7 @@ import { SpellName, SpellNameList } from '../shared/SpellName';
 import { SpellText } from '../shared/SpellText';
 import { SPELL_SOURCE_NOTE } from '../../logic/spell-source';
 import { KnownSpellsCard } from './spells/KnownSpellsCard';
+import { GrantedSpellsCard } from './spells/GrantedSpellsCard';
 import { SCHOOL_LABELS } from '../shared/spellSchoolLabels';
 import { SubTabBar } from '../shared/SubTabBar';
 import { useTabOrder } from '../../hooks/useTabOrder';
@@ -624,6 +626,16 @@ export function SpellsPage({
           topSpellLevel,
         };
 
+  // A character with no class spellcasting reaches this page only for species or feat spells
+  // (Magic Initiate, Elf lineage, ...): show just those (PHB 2024 pp.186-201).
+  if (!anySpellcaster(character)) {
+    return (
+      <div className={styles.page}>
+        <GrantedSpellsCard character={character} onChange={onChange} onNotify={onNotify} />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
       <SubTabBar
@@ -946,6 +958,9 @@ export function SpellsPage({
       )}
 
       {/* Everything the character has: known cantrips and prepared spells. */}
+      {activeSubTab === 'summary' && (
+        <GrantedSpellsCard character={character} onChange={onChange} onNotify={onNotify} />
+      )}
       {activeSubTab === 'summary' && (
         <KnownSpellsCard
                 character={character}

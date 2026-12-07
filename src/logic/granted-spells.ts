@@ -38,6 +38,7 @@ import type { Breakdown } from './breakdown';
 import { exhaustionLevelOf, withExhaustion } from './conditions';
 import { characterFeats, effectiveAbilityScores } from './feats';
 import { magicInitiateList } from './origin-feats';
+import { anySpellcaster } from './spellcasting';
 
 /** A spell that is part of a source but not unlocked yet (a lineage spell above the character's level). */
 export interface UpcomingGrantedSpell {
@@ -133,7 +134,7 @@ function speciesSource(character: Character): GrantedSpellSource | undefined {
     alwaysPrepared: true,
     freeCasts: unlocked
       .filter((g) => g.freeCast !== undefined && (getSpell(g.spellId)?.level ?? 0) > 0)
-      .map((g) => ({ spellId: g.spellId, per: g.freeCast as GrantedFreeCast['per'] })),
+      .map((g) => ({ spellId: g.spellId, per: g.freeCast as GrantedFreeCast['per'], resource: `species.${g.spellId}` })),
     upcoming,
     ...(swappable ? { swappableCantrip: swappable } : {}),
   };
@@ -172,6 +173,14 @@ function featSources(character: Character): GrantedSpellSource[] {
 export function grantedSpellSources(character: Character): GrantedSpellSource[] {
   const species = speciesSource(character);
   return [...(species ? [species] : []), ...featSources(character)];
+}
+
+/**
+ * Whether the Spells page is shown: a class caster, or a character with species or feat
+ * spells (a Tiefling Fighter, an Acolyte Barbarian), who sees only those spells there.
+ */
+export function hasSpellsPage(character: Character): boolean {
+  return anySpellcaster(character) || grantedSpellSources(character).length > 0;
 }
 
 /** The spell ids of one source (cantrips then leveled spells). */

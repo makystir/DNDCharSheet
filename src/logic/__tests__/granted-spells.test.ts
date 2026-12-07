@@ -57,7 +57,7 @@ describe('species spell sources (PHB 2024 pp.186-197)', () => {
     const src = grantedSpellSources(withSpecies({ id: 'gnome', gnomishLineage: lineage, spellcastingAbility: 'int' }))[0];
     expect(src.cantrips).toEqual(cantrips);
     expect(src.spells).toEqual(spells);
-    if (lineage === 'forest') expect(src.freeCasts).toEqual([{ spellId: 'speak-with-animals', per: 'proficiency-bonus' }]);
+    if (lineage === 'forest') expect(src.freeCasts).toEqual([{ spellId: 'speak-with-animals', per: 'proficiency-bonus', resource: 'species.speak-with-animals' }]);
   });
 
   it.each([

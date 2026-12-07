@@ -50,6 +50,8 @@ import { abilityModifier, proficiencyBonus } from './abilities';
 import { entrySubclass, resolveClasses } from './classes';
 import { parseInvocationEntry } from './class-choices';
 import { characterFeats, effectiveAbilityScores } from './feats';
+import { grantedSpellSources } from './granted-spells';
+import { getSpell } from '../data/spells';
 
 // ─── Public types ────────────────────────────────────────────────────────────
 
@@ -67,7 +69,7 @@ export interface TrackerDef {
   name: string;
   /** Names of all reached features sharing the pool (for content tooltips). */
   featureNames: string[];
-  sourceKind: 'class' | 'subclass' | 'feat' | 'invocation';
+  sourceKind: 'class' | 'subclass' | 'feat' | 'invocation' | 'species';
   subclassName?: string;
   /** Owner class level at which the tracker appears (0 for feats and invocations). */
   sourceLevel: number;
@@ -284,6 +286,31 @@ export function resourceTrackers(character: Character): TrackerDef[] {
     }
   }
 
+  // Species spells cast without a spell slot (PHB 2024 p.190 Elven Lineage and p.197 Fiendish
+  // Legacy: once per Long Rest each; p.191 Forest Gnome Speak with Animals: Proficiency Bonus
+  // times per Long Rest). Tracker id species.<spellId>.
+  const speciesSource = grantedSpellSources(character).find((s) => s.origin === 'species');
+  for (const free of speciesSource?.freeCasts ?? []) {
+    const spellName = getSpell(free.spellId)?.name ?? free.spellId;
+    result.push(
+      ...expand({
+        baseId: `species.${free.spellId}`,
+        baseName: `${spellName} (no spell slot)`,
+        ownerKey: 'species',
+        ownerName: speciesSource!.label,
+        featureNames: [spellName],
+        sourceKind: 'species',
+        sourceLevel: 0,
+        uses: {
+          count: free.per === 'proficiency-bonus' ? { by: 'proficiency-bonus' } : 1,
+          recharge: 'long-rest',
+          unit: ['cast', 'casts'],
+        },
+        spendsFeatures: [],
+        ownerLevel: character.level,
+      }),
+    );
+  }
   // Eldritch Invocations: only a Warlock has them (the choice list may outlive the class).
   const warlock = resolveClasses(character).find(({ data }) => data.id === 'warlock');
   if (warlock) {

@@ -1,7 +1,7 @@
 import { User, Swords, Sparkles, Settings, Backpack, TrendingUp, PawPrint } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Character } from '../../types/character';
-import { anySpellcaster } from '../../logic/spellcasting';
+import { hasSpellsPage } from '../../logic/granted-spells';
 import { pendingChoiceCount } from '../../logic/pending-choices';
 
 /**
@@ -87,7 +87,8 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Sparkles,
     shortcut: '4',
     subTabHint: 'Summary · Prepared · Browse',
-    predicate: anySpellcaster,
+    // Also shown for species or feat spells only (FEAT-007: Elf lineage, Magic Initiate ...).
+    predicate: hasSpellsPage,
   },
   // Advancement: an UNCONDITIONAL top-level tab (every character can level up, so
   // no predicate). Keyed '6' — the next free number key — so every existing tab

@@ -83,7 +83,7 @@ const AdvancementPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./components/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
-import { anySpellcaster } from './logic/spellcasting';
+import { hasSpellsPage } from './logic/granted-spells';
 import { Toast } from './components/shared/Toast';
 import type { ToastProps } from './components/shared/Toast';
 import { SaveStatusBanner } from './components/shared/SaveStatusBanner';
@@ -808,8 +808,8 @@ function App() {
                   </PageLoader>
                 )}
                 {/* Belt-and-braces with the route guard: only render Spells for a
-                    spellcaster (the guard rewrites the hash, this gates the view). */}
-                {page === 'spells' && anySpellcaster(character) && (
+                    spellcaster or a species/feat spell user (the guard rewrites the hash, this gates the view). */}
+                {page === 'spells' && hasSpellsPage(character) && (
                   <PageLoader skeleton={<SpellsSkeleton />}>
                     <SpellsPage
                       character={character}

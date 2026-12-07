@@ -16,6 +16,7 @@ import { appendEvent } from './event-log';
 import { knownSpellsByClass } from './known-spells';
 import { parseSpellDuration } from './spell-duration';
 import { planCast, spendForCast, type CastPlan, type SlotCastPlan } from './spell-slot-spend';
+import { characterResources, spendResource } from './resources';
 
 export interface CastOutcome {
   character: Character;
@@ -82,6 +83,34 @@ export function castSpellAsRitual(character: Character, spellId: string): CastOu
     type: 'spell-ritual',
     summary: `Cast ${spell.name} as a Ritual (+10 minutes, no spell slot).`,
     payload: { spellId },
+  });
+  return { character: next, message, track: trackOfferFor(spellId) };
+}
+
+/**
+ * Cast a species or feat spell without a spell slot, spending one use of its tracker
+ * (`resourceId`, see resources.ts). PHB 2024 p.190 / p.197 (lineage and legacy spells: once per
+ * Long Rest), p.191 (Forest Gnome Speak with Animals: Proficiency Bonus times) and p.201 (Magic
+ * Initiate level 1 spell: once per Long Rest). Starts Concentration like any cast and logs it.
+ * Returns null when the spell is unknown or no use is left.
+ */
+export function castSpellWithoutSlot(character: Character, spellId: string, resourceId: string): CastOutcome | null {
+  const spell = getSpell(spellId);
+  if (!spell) return null;
+  const state = characterResources(character).find((s) => s.id === resourceId);
+  if (!state || state.remaining <= 0) return null;
+  let next = spendResource(character, resourceId);
+  let message = `Cast ${spell.name} without a spell slot (${state.remaining - 1} of ${state.max} left until a Long Rest).`;
+  if (spell.concentration) {
+    const out = setConcentrating(next, spellId as SpellId, true);
+    next = out.character;
+    message = `${message} ${out.message}`;
+  }
+  next = appendEvent(next, {
+    category: 'combat',
+    type: 'spell-free-cast',
+    summary: `Cast ${spell.name} without a spell slot.`,
+    payload: { spellId, resourceId },
   });
   return { character: next, message, track: trackOfferFor(spellId) };
 }
