@@ -119,7 +119,7 @@ const SAME_AS_ABOVE: Record<string, NonNullable<BackgroundData['tool']['category
 
 /**
  * The tool a background grants, by display name. A specific-tool background
- * stores its name (older saves stored the catalog id; ackgroundToolDisplayName${nl} * reads both); a category background stores the player's choice as picked.
+ * stores its name (older saves stored the catalog id, and this reads both); a category background stores the player's choice as picked.
  */
 export function backgroundToolName(bg: BackgroundData, chosen: string | undefined): string | undefined {
   if (chosen === undefined || chosen === '') return undefined;
