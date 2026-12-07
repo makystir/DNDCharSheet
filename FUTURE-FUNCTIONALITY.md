@@ -92,3 +92,18 @@ Full status for every id is in .agents/tasks/player-gap-analysis/resolution.md.
 - **Extract the Loot card Spend UI (O15).** The Buy dialog reuses its logic but not the component.
 - **Text size at Larger (O24).** Non-font px layouts were not browser-checked; fixed-width layouts may be tight.
 - **Hit Die rolls in the roll log** (listed under the final step of the earlier UX program) is now done: level-up, Short Rest and weapon and spell damage rolls are logged.
+## Wizard audit fixes: deferred items (final log)
+Full status for every id is in .agents/tasks/wizard-audit/resolution.md.
+- **Pact of the Tome picks after creation (WARL-07).** The three cantrips and two Ritual spells are chosen only in the wizard. A Warlock who takes Pact of the Tome at level up has no picker, and the Book of Shadows swap after a new book is conjured is not modelled.
+- **Magic Initiate on the sheet (FEAT-05).** The Spell Change option when gaining a level (PHB p.201) and editing the picks after creation have no UI; the sheet shows the picks read-only. The High Elf cantrip swap after a Long Rest is offered only in the wizard.
+- **Find Familiar through Pact of the Chain (WARL-08).** Casting it as a Magic action without a slot has no free-cast tracker, and the special familiar forms are not listed.
+- **Pact of the Blade bond (WARL-09).** The bonding action, its 1-minute and 5-foot rules and the attunement checks are not modelled; only the Charisma attack and damage are.
+- **Sorcery Incarnate (SORC-13).** Activating Innate Sorcery for 2 Sorcery Points with no uses left is only described in the effect note.
+- **Blessed Warrior and Druidic Warrior recommendations (PALA-15, RANG-15).** Guidance and Sacred Flame (p.110) and Guidance and Starry Wisp (p.120) belong to level 2 Fighting Style feats, not to the creation Spells step. The Recommended tag is also missing from the Spells page pickers, and the Eldritch Knight and Arcane Trickster table is data only until a level 3 picker exists.
+- **Arcane Recovery slot math (WIZA-15).** Choosing slots to recover stays a manual step.
+- **Ritual Caster feat (DRUI-16, PALA-14, RANG-14).** Always-prepared level 1 Ritual spells are still not modelled (already listed under O06).
+- **Dwarf Poison and Goliath Powerful Build save advantage (SPEC-05).** There is no advantage engine to apply them.
+- **Random character path (CLER-08, DRUI-11).** personal-details-generation.ts grants gear before it applies the Divine or Primal Order, so a random Protector does not wear Plate or a Warden Medium armor (the final proficiencies are right).
+- **Species and feat spells outside the Spells page (SPEC-03).** The Combat spellcasting quick card, Overview spellcasting, Overview Now and the print layout still read class spells only.
+- **Starting level (FLOW-33), alignment prompt (FLOW-30) and appearance tables (FLOW-31).** FLOW-30 and FLOW-31 were skipped by the user. Starting level is deferred app-wide.
+- **Other citation comments.** The ~p. comments for Sorcerer, Wizard and Warlock in spellcasting.ts and spell-progression.ts were not re-verified.
