@@ -943,6 +943,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       if (picks && originFeatHasPicks(versatileFeat)) speciesSelection.versatileFeatChoices = picks;
     }
     character = { ...character, species: speciesSelection };
+    // Human Resourceful (PHB 2024 p.194): Heroic Inspiration, then again after every Long Rest (rests.ts).
+    if (speciesId === 'human') character = { ...character, heroicInspiration: true };
 
     // Base ability scores from the chosen method.
     character = { ...character, abilities: { ...resolvedScores }, abilityGenMethod: abilityMethod };

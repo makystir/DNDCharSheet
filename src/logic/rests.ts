@@ -333,6 +333,8 @@ export function longRest(character: Character, options: LongRestOptions = {}): R
   next = longRecharge.character;
   // Stage E: a completed Long Rest ends "until a Short/Long Rest" durations.
   next = expireOnRest(next, 'long');
+  // Human Resourceful (PHB 2024 p.194): "You gain Heroic Inspiration whenever you finish a Long Rest."
+  if (character.species?.id === 'human') next.heroicInspiration = true;
   const hpBefore = effectiveHp(character);
   const hpAfter = effectiveHp(next);
   const spentBefore = wholeNonNegative(character.hitDiceSpent);

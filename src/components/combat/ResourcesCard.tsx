@@ -27,6 +27,7 @@ function groupLabel(state: ResourceState): string {
   if (state.sourceKind === 'feat') return 'Feats';
   if (state.sourceKind === 'invocation') return 'Eldritch Invocations';
   if (state.sourceKind === 'species') return 'Species spells';
+  if (state.sourceKind === 'species-trait') return 'Species traits';
   return state.ownerName;
 }
 

@@ -29,6 +29,7 @@
 import type { Ability, SkillId } from '../types/character';
 import type { ReactionTag } from './classes';
 import type { SpellId } from './spells';
+import type { OwnUses } from './classes';
 
 /**
  * A spell a species trait, lineage or legacy grants (PHB 2024 pp.186-197).
@@ -72,6 +73,10 @@ export interface SpeciesTrait {
   };
   /** Line-anchored PHB citation this trait is transcribed from. */
   source: string;
+  /** Character level at which the trait is gained (absent = level 1). */
+  minLevel?: number;
+  /** Limited uses (resources.ts tracks them). Counts and recharge as the PHB prints them. */
+  uses?: OwnUses;
   /** True when this trait requires a player sub-choice (lineage/ancestry/…). */
   requiresChoice?: boolean;
 }
@@ -205,6 +210,7 @@ export const SPECIES_CATALOG = {
         effect:
           'Magic action to heal a touched creature, rolling d4s equal to your Proficiency Bonus; recharges on a Long Rest.',
         source: 'PHB 2024 "Aasimar Traits: Healing Hands"',
+        uses: { count: 1, recharge: 'long-rest' }, // PHB 2024 p.186: once used, not again until a Long Rest
       },
       {
         name: 'Light Bearer',
@@ -216,6 +222,8 @@ export const SPECIES_CATALOG = {
         effect:
           'At character level 3 you can transform as a Bonus Action (Heavenly Wings, Inner Radiance, or Necrotic Shroud), adding bonus damage once per turn.',
         source: 'PHB 2024 "Aasimar Traits: Celestial Revelation"',
+        minLevel: 3,
+        uses: { count: 1, recharge: 'long-rest' }, // PHB 2024 p.186
       },
     ],
     choices: [
@@ -251,6 +259,7 @@ export const SPECIES_CATALOG = {
         effect:
           'Replace one attack with a 15-ft Cone or 30-ft Line; targets make a Dex save (DC 8 + Con mod + PB) for 1d10 of your ancestry damage type (scales at levels 5/11/17).',
         source: 'PHB 2024 "Dragonborn Traits: Breath Weapon"',
+        uses: { count: { by: 'proficiency-bonus' }, recharge: 'long-rest' }, // PHB 2024 p.187
       },
       {
         name: 'Damage Resistance',
@@ -268,6 +277,8 @@ export const SPECIES_CATALOG = {
         effect:
           'At character level 5 you can sprout spectral wings as a Bonus Action for a Fly Speed equal to your Speed.',
         source: 'PHB 2024 "Dragonborn Traits: Draconic Flight"',
+        minLevel: 5,
+        uses: { count: 1, recharge: 'long-rest' }, // PHB 2024 p.187
       },
     ],
     choices: [
@@ -327,6 +338,7 @@ export const SPECIES_CATALOG = {
         effect:
           'Bonus Action to gain Tremorsense 60 ft for 10 minutes while on/touching stone; uses equal to your Proficiency Bonus, recharging on a Long Rest.',
         source: 'PHB 2024 "Dwarf Traits: Stonecunning"',
+        uses: { count: { by: 'proficiency-bonus' }, recharge: 'long-rest' }, // PHB 2024 p.188
       },
     ],
   },
@@ -514,6 +526,7 @@ export const SPECIES_CATALOG = {
         effect:
           'Choose one giant boon (Cloud/Fire/Hill/Frost/Stone/Storm); uses equal to your Proficiency Bonus, recharging on a Long Rest.',
         source: 'PHB 2024 "Goliath Traits: Giant Ancestry"',
+        uses: { count: { by: 'proficiency-bonus' }, recharge: 'long-rest' }, // PHB 2024 p.192
         requiresChoice: true,
       },
       {
@@ -521,6 +534,8 @@ export const SPECIES_CATALOG = {
         effect:
           'At character level 5 you can become Large as a Bonus Action for 10 minutes (Advantage on Strength checks, +10 ft Speed).',
         source: 'PHB 2024 "Goliath Traits: Large Form"',
+        minLevel: 5,
+        uses: { count: 1, recharge: 'long-rest' }, // PHB 2024 p.192
       },
       {
         name: 'Powerful Build',
@@ -661,6 +676,7 @@ export const SPECIES_CATALOG = {
         effect:
           'Dash as a Bonus Action and gain Temporary Hit Points equal to your Proficiency Bonus; uses equal to your Proficiency Bonus, recharging on a Short or Long Rest.',
         source: 'PHB 2024 "Orc Traits: Adrenaline Rush"',
+        uses: { count: { by: 'proficiency-bonus' }, recharge: 'short-or-long-rest' }, // PHB 2024 p.195
       },
       {
         name: 'Darkvision',
@@ -673,6 +689,7 @@ export const SPECIES_CATALOG = {
         effect:
           'When reduced to 0 HP but not killed outright, drop to 1 HP instead; recharges on a Long Rest.',
         source: 'PHB 2024 "Orc Traits: Relentless Endurance"',
+        uses: { count: 1, recharge: 'long-rest' }, // PHB 2024 p.195
       },
     ],
   },

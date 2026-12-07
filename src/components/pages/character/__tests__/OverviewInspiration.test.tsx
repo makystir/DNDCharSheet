@@ -37,12 +37,12 @@ describe('OverviewInspiration', () => {
     expect((onChange.mock.calls[1][0] as Character).heroicInspiration).toBe(false);
   });
 
-  it('shows the rule note about manual setting', () => {
+  it('shows the rule note about manual setting and Human Resourceful', () => {
     render(<OverviewInspiration character={createCharacter('T')} onChange={vi.fn()} />);
     expect(
-      screen.getByText(/Some features grant it \(e\.g\. Human Resourceful, Musician\)/),
+      screen.getByText(/Some features grant it \(e\.g\. Musician\)/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/does not change it automatically/)).toBeInTheDocument();
+    expect(screen.getByText(/the sheet does that for you/)).toBeInTheDocument();
   });
 
   it('prints a read-only Heroic Inspiration line', () => {

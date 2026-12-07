@@ -14,9 +14,9 @@ export interface OverviewInspirationProps {
  * L498-501): with it, you can expend it to reroll any die right after rolling it
  * and must use the new roll; you can never have more than one; the DM awards it.
  *
- * MANUAL ONLY: the sheet never changes it on rests or any other event. This is a
- * deliberate, documented exception to the one-editor rule: it is edited here on
- * the Overview and nowhere else (Print and the share viewer show it read-only).
+ * MANUAL, except Human Resourceful (PHB 2024 p.194): a Long Rest (logic/rests.ts) and character
+ * creation set it for a Human. Otherwise the sheet never changes it. It is edited here on
+ * the Overview and nowhere else (a documented exception to the one-editor rule) (Print and the share viewer show it read-only).
  */
 export function OverviewInspiration({ character, onChange }: OverviewInspirationProps) {
   const has = character.heroicInspiration === true;
@@ -37,8 +37,7 @@ export function OverviewInspiration({ character, onChange }: OverviewInspiration
         can never have more than one.
       </p>
       <p className={styles.note}>
-        Some features grant it (e.g. Human Resourceful, Musician) — set it yourself;
-        the sheet does not change it automatically.
+        Some features grant it (e.g. Musician): set it yourself. A Human gets it back after every Long Rest (Resourceful), and the sheet does that for you.
       </p>
     </Card>
   );

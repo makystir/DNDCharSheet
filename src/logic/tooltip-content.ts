@@ -52,6 +52,7 @@ import { effectiveSkillTraining } from './skills';
 import { savingThrowProficiency } from './saving-throws';
 import type { ClassFeature } from '../data/classes';
 import type { SpeciesTrait } from '../data/species';
+import { getSpecies } from '../data/species';
 import { CREATURE_CATALOG } from '../data/creatures';
 import { SIDEKICK_CLASS_IDS, getSidekickClass } from '../data/sidekicks';
 import type { SidekickClassId } from '../data/sidekicks';
@@ -841,6 +842,12 @@ export function resolveResourceTooltip(character: Character, state: ResourceStat
   if (state.sourceKind === 'species') {
     // Species spell free casts (`species.<spellId>`): the spell's own full text.
     return resolveSpellTooltip(state.id.slice('species.'.length));
+  }
+  if (state.sourceKind === 'species-trait') {
+    // Species trait uses (species-trait.<slug>): the trait's own text.
+    const species = getSpecies(character.species?.id);
+    const trait = species?.traits.find((t) => t.name === state.featureNames[0]);
+    return trait && species ? resolveSpeciesTraitTooltip(trait, species.name) : null;
   }
   if (state.sourceKind === 'invocation') {
     const id = state.id.slice('warlock.invocation-'.length).replace(/#\d+$/, '');

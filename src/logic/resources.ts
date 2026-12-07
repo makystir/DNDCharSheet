@@ -52,6 +52,7 @@ import { parseInvocationEntry } from './class-choices';
 import { characterFeats, effectiveAbilityScores } from './feats';
 import { grantedSpellSources } from './granted-spells';
 import { getSpell } from '../data/spells';
+import { getSpecies } from '../data/species';
 
 // ─── Public types ────────────────────────────────────────────────────────────
 
@@ -69,7 +70,7 @@ export interface TrackerDef {
   name: string;
   /** Names of all reached features sharing the pool (for content tooltips). */
   featureNames: string[];
-  sourceKind: 'class' | 'subclass' | 'feat' | 'invocation' | 'species';
+  sourceKind: 'class' | 'subclass' | 'feat' | 'invocation' | 'species' | 'species-trait';
   subclassName?: string;
   /** Owner class level at which the tracker appears (0 for feats and invocations). */
   sourceLevel: number;
@@ -306,6 +307,27 @@ export function resourceTrackers(character: Character): TrackerDef[] {
           recharge: 'long-rest',
           unit: ['cast', 'casts'],
         },
+        spendsFeatures: [],
+        ownerLevel: character.level,
+      }),
+    );
+  }
+  // Species traits with limited uses (PHB 2024 pp.186-195): Healing Hands, Breath Weapon, Stonecunning,
+  // Giant Ancestry, Adrenaline Rush, Relentless Endurance and the level 3 and 5 traits. Tracker id
+  // species-trait.<slug of the trait name>. The Forest Gnome's Speak with Animals is tracked above.
+  const species = getSpecies(character.species?.id);
+  for (const trait of species?.traits ?? []) {
+    if (!trait.uses || (trait.minLevel ?? 1) > character.level) continue;
+    result.push(
+      ...expand({
+        baseId: `species-trait.${slug(trait.name)}`,
+        baseName: trait.name,
+        ownerKey: 'species-trait',
+        ownerName: species!.name,
+        featureNames: [trait.name],
+        sourceKind: 'species-trait',
+        sourceLevel: trait.minLevel ?? 1,
+        uses: trait.uses,
         spendsFeatures: [],
         ownerLevel: character.level,
       }),
