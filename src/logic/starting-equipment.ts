@@ -20,6 +20,7 @@
  */
 
 import type { Ability, Character, InventoryItem } from '../types/character';
+import type { Breakdown } from './breakdown';
 import { getClass } from '../data/classes';
 import { WEAPON_LIST, type WeaponData } from '../data/weapons';
 import {
@@ -430,6 +431,27 @@ export function grantStartingEquipment(
 /** Copper the player can spend: the class option's gold plus the background's gold. */
 export function startingBudgetCopper(classGoldGp: number, backgroundGoldGp: number): number {
   return gpToCopper(classGoldGp) + gpToCopper(backgroundGoldGp);
+}
+
+/**
+ * The starting purse as a breakdown in GP: class option gold + background gold
+ * - purchases (PHB 2024 "Choose Starting Equipment"; PHB "Coins": 1 GP = 100 CP).
+ * Zero parts are kept so every source shows. Never below 0, like grantStartingEquipment.
+ */
+export function startingCoinsBreakdown(classGoldGp: number, backgroundGoldGp: number, spentCopper: number): Breakdown {
+  const gp = (copper: number) => Math.round(copper) / 100;
+  const classGold = gp(gpToCopper(classGoldGp));
+  const backgroundGold = gp(gpToCopper(backgroundGoldGp));
+  const spent = -gp(spentCopper);
+  const total = Math.max(0, gp(startingBudgetCopper(classGoldGp, backgroundGoldGp) - spentCopper));
+  return {
+    total,
+    components: [
+      { label: 'Class starting gold (GP)', value: classGold },
+      { label: 'Background gold (GP)', value: backgroundGold },
+      { label: 'Spent on purchases (GP)', value: spent === 0 ? 0 : spent },
+    ],
+  };
 }
 
 /**

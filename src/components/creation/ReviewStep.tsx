@@ -53,6 +53,8 @@ export interface ReviewStepProps {
    * the wizard passes its own so equipment-choice warnings are included.
    */
   openItems?: CreationOpenItem[];
+  /** How the starting coins add up (class gold + background gold - spent), for the Coins tooltip. */
+  coinsBreakdown?: Breakdown;
   /** Jump back to the step that owns a section. Omitted, no Edit links show. */
   onEdit?: (target: ReviewEditTarget) => void;
 }
@@ -77,7 +79,7 @@ const itemTooltip = (item: InventoryItem) =>
  * has an Edit link back to the step that owns it. "Still open" lists required
  * choices (the wizard blocks Finish on them) and warnings, each with an Edit button.
  */
-export function ReviewStep({ character, openItems, onEdit }: ReviewStepProps) {
+export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: ReviewStepProps) {
   const cls = getClass(primaryClass(character)?.id);
   const species = getSpecies(character.species?.id);
   const background = getBackground(character.backgroundSelection?.id);
@@ -394,7 +396,14 @@ export function ReviewStep({ character, openItems, onEdit }: ReviewStepProps) {
         'equipment',
         <>
           <p className={styles.hint} data-testid="review-gold">
-            Coins: {purse}
+            Coins:{' '}
+            {coinsBreakdown ? (
+              <CalculatedValue label="Coins" breakdown={coinsBreakdown}>
+                {purse}
+              </CalculatedValue>
+            ) : (
+              purse
+            )}
           </p>
           <ul className={styles.grantedList} aria-label="Equipment">
             {inventory.length === 0 && <li>None</li>}

@@ -14,6 +14,8 @@ import {
   shopCatalog,
   startingBudgetCopper,
   trimCartToBudget,
+  purseToCopper,
+  startingCoinsBreakdown,
 } from '../starting-equipment';
 import { createCharacter } from '../../storage/character-store';
 import { WEAPON_LIST } from '../../data/weapons';
@@ -219,5 +221,25 @@ describe('budget', () => {
     const trimmed = trimCartToBudget(cart, 205);
     expect(cartCopper(trimmed)).toBeLessThanOrEqual(205);
     expect(trimmed['weapon:dagger']).toBe(1);
+  });
+});
+
+describe('startingCoinsBreakdown (FLOW-23)', () => {
+  it('shows class gold + background gold - spent, zero parts included', () => {
+    const b = startingCoinsBreakdown(15, 50, 2550);
+    expect(b.components.map((c) => c.value)).toEqual([15, 50, -25.5]);
+    expect(b.total).toBe(39.5);
+    expect(b.components.reduce((s, c) => s + c.value, 0)).toBeCloseTo(b.total, 10);
+  });
+
+  it('keeps zero values visible', () => {
+    const b = startingCoinsBreakdown(0, 0, 0);
+    expect(b.components.map((c) => c.value)).toEqual([0, 0, 0]);
+    expect(b.total).toBe(0);
+  });
+
+  it('agrees with grantStartingEquipment for the purse', () => {
+    const character = grantStartingEquipment(createCharacter('T'), { items: [], goldGp: 15, spentCopper: 300 });
+    expect(startingCoinsBreakdown(15, 0, 300).total).toBe(purseToCopper(character.coins!) / 100);
   });
 });
