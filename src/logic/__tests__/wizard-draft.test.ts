@@ -308,3 +308,31 @@ describe('Pact of the Tome picks in a draft (FEAT-008)', () => {
     expect(out.spellPicks).toEqual({});
   });
 });
+
+describe('roll variant in the draft (FLOW-12)', () => {
+  it('loads an older draft with no roll block unchanged', () => {
+    const old = draft({ abilityMethod: 'roll', rolledPool: [15, 14, 13, 12, 10, 8] });
+    expect(isWizardDraft(old)).toBe(true);
+    expect('roll' in sanitizeWizardDraft(old)).toBe(false);
+    const storage = memoryStorage();
+    saveWizardDraft(old, storage);
+    expect(loadWizardDraft(storage)).toEqual(old);
+  });
+
+  it('keeps a valid roll block through save, load and sanitize', () => {
+    const roll = { variant: '3d6-twelve-keep-six', info: { kind: 'twelve' as const, rolls: [10, 11, 12, 13, 14, 15, 9, 8, 7, 6, 5, 4] } };
+    const withRoll = draft({ abilityMethod: 'roll', rolledPool: [15, 14, 13, 12, 11, 10], roll });
+    const storage = memoryStorage();
+    saveWizardDraft(withRoll, storage);
+    expect(sanitizeWizardDraft(loadWizardDraft(storage)!).roll).toEqual(roll);
+  });
+
+  it('drops an unknown variant or malformed grid instead of resuming with it', () => {
+    const bad = draft({ roll: { variant: 'nonsense' } });
+    expect(isWizardDraft(bad)).toBe(true);
+    expect(sanitizeWizardDraft(bad).roll).toBeUndefined();
+    const badGrid = draft({ roll: { variant: 'grid-3d6', gridCells: [1, 2, 3], gridLineId: 'row-1' } });
+    expect(sanitizeWizardDraft(badGrid).roll).toEqual({ variant: 'grid-3d6' });
+    expect(isWizardDraft({ ...draft(), roll: 'x' })).toBe(false);
+  });
+});

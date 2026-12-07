@@ -62,6 +62,40 @@ export const LANGUAGES: string[] = [
 ];
 
 /**
+ * The Standard Languages table (PHB 2024 p.37 "Choose Languages", read from the page image). Common
+ * has no die value ("-"), so only the nine others can be rolled. Each row is [low, high, id].
+ */
+export const STANDARD_LANGUAGE_D12: ReadonlyArray<readonly [number, number, string]> = [
+  [1, 1, 'common-sign-language'],
+  [2, 2, 'draconic'],
+  [3, 4, 'dwarvish'],
+  [5, 6, 'elvish'],
+  [7, 7, 'giant'],
+  [8, 8, 'gnomish'],
+  [9, 9, 'goblin'],
+  [10, 11, 'halfling'],
+  [12, 12, 'orc'],
+];
+
+/** The language a d12 result gives on the Standard Languages table, or undefined for a value off the die. */
+export function standardLanguageForRoll(d12: number): string | undefined {
+  return STANDARD_LANGUAGE_D12.find(([low, high]) => d12 >= low && d12 <= high)?.[2];
+}
+
+/**
+ * Roll a language: a d12 on the Standard Languages table. A result the character already has is rolled
+ * again, because the book asks for two different languages ("two languages you roll or choose").
+ * `rng` returns a float in [0, 1).
+ */
+export function rollStandardLanguage(rng: () => number, exclude: readonly string[]): { roll: number; language: string } | undefined {
+  if (STANDARD_LANGUAGE_D12.every(([, , id]) => exclude.includes(id))) return undefined;
+  for (;;) {
+    const roll = Math.floor(rng() * 12) + 1;
+    const language = standardLanguageForRoll(roll);
+    if (language !== undefined && !exclude.includes(language)) return { roll, language };
+  }
+}
+/**
  * Resolve the set of known languages: Common first (always, never duplicated),
  * then the union of `chosen` and any `granted` languages, de-duplicated while
  * preserving first-seen order. Comparison is case-insensitive on the stored

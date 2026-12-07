@@ -109,6 +109,17 @@ describe('Background and Species steps: species, tools, increases and languages'
     expect(screen.getByRole('checkbox', { name: 'Elvish' })).not.toBeChecked();
   });
 
+  it('rolls a language on the Standard Languages d12 table, never above the two allowed (FLOW-06)', () => {
+    start();
+    toSpecies();
+    const roll = screen.getByRole('button', { name: /Roll a language/ });
+    fireEvent.click(roll);
+    expect(screen.getByTestId('wiz-language-roll')).toHaveTextContent(/Rolled \d+ on the d12/);
+    expect(screen.getAllByRole('checkbox').filter((b) => (b as HTMLInputElement).checked && /^(Common Sign Language|Draconic|Dwarvish|Elvish|Giant|Gnomish|Goblin|Halfling|Orc)$/.test(b.getAttribute('aria-label') ?? ''))).toHaveLength(1);
+    fireEvent.click(roll);
+    expect(screen.getByText(/2 of 2 chosen/)).toBeInTheDocument();
+    expect(roll).toBeDisabled();
+  });
   it("suggests the class's spellcasting ability for a species spell trait", () => {
     start();
     toSpecies('wizard');

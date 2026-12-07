@@ -62,6 +62,19 @@ export interface WizardDraft {
   };
   /** Origin feat picks (background feat, Human Versatile). Optional: older drafts have none. */
   origin?: DraftOriginPicks;
+  /** The ability score roll variant and its grid / roll details (FLOW-12). Optional: older drafts have none (standard 4d6). */
+  roll?: DraftRoll;
+}
+
+/** Roll variants the Ability Scores step offers (PHB 2024 p.38 is the standard 4d6; the rest are house rules). */
+export const DRAFT_ROLL_VARIANTS = ['standard', '2d6-plus-6', '4d6-reroll-ones', '5d6-drop-two', 'grid-3d6', 'grid-4d6', 'min-total-70', '3d6-twelve-keep-six'] as const;
+
+/** The roll variant a draft was using, with the grid and the extra roll details the step shows. */
+export interface DraftRoll {
+  variant: string;
+  gridCells?: number[];
+  gridLineId?: string;
+  info?: { kind: 'twelve'; rolls: number[] } | { kind: 'min-total'; attempts: number };
 }
 
 /** The proficiency picks of one Origin feat, as a draft stores them. */
@@ -170,7 +183,8 @@ export function isWizardDraft(value: unknown): value is WizardDraft {
     isNumRecord(d.cart) &&
     (d.trinketRoll === null || (isInt(d.trinketRoll, 1) && (d.trinketRoll as number) <= 100)) &&
     isFeatures(d.features) &&
-    isOrigin(d.origin)
+    isOrigin(d.origin) &&
+    (d.roll === undefined || isObj(d.roll))
   );
 }
 
@@ -207,6 +221,25 @@ export function resolveDraftStep(draft: WizardDraft, stepIds: string[]): { step:
     return at >= 0 ? at : Math.min(legacyIndex, last);
   };
   return { step: locate(draft.stepId, draft.step), furthest: locate(draft.furthestId, draft.furthest) };
+}
+
+/** The draft's roll block, cleaned: a known variant, grid cells that are dice totals, plain roll info. Undefined when nothing valid is left. */
+function sanitizeRoll(value: unknown): DraftRoll | undefined {
+  if (!isObj(value) || typeof value.variant !== 'string' || !(DRAFT_ROLL_VARIANTS as readonly string[]).includes(value.variant)) return undefined;
+  const out: DraftRoll = { variant: value.variant };
+  const scores = (v: unknown, size?: number): number[] | undefined =>
+    Array.isArray(v) && v.every((x) => isInt(x, 1) && (x as number) <= 99) && (size === undefined || v.length === size) ? (v as number[]) : undefined;
+  const cells = scores(value.gridCells, 36);
+  if (cells) out.gridCells = cells;
+  if (cells && typeof value.gridLineId === 'string' && value.gridLineId.length <= 20) out.gridLineId = value.gridLineId;
+  const info = value.info;
+  if (isObj(info) && info.kind === 'twelve') {
+    const rolls = scores(info.rolls, 12);
+    if (rolls) out.info = { kind: 'twelve', rolls };
+  } else if (isObj(info) && info.kind === 'min-total' && isInt(info.attempts, 1)) {
+    out.info = { kind: 'min-total', attempts: info.attempts as number };
+  }
+  return out;
 }
 
 /** Keep only assignment entries that point at a distinct, existing pool index. */
@@ -325,6 +358,7 @@ export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
     skillChoices: classSkills.slice(0, classList?.skillChoices.count ?? 0),
     speciesChoices: picks.speciesChoices,
     origin,
+    ...(d.roll === undefined ? {} : { roll: sanitizeRoll(d.roll) }),
   };
 }
 

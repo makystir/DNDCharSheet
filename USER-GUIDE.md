@@ -132,7 +132,7 @@ If the wizard shows a note that some backgrounds suit your class, that is only a
 
 **Species.** Pick your character's people. In the 2024 rules your species doesn't change your ability scores, so choose the one you'd enjoy playing. The selected species shows a short description, its size, Speed, Darkvision and traits (tap a trait to read it), and **Compare all species** lists them side by side. Some species ask for an extra choice (for example a size, a skill, a lineage, or the ability their spells use). The wizard shows these when they apply, with a hint: for a spellcasting ability it suggests the one your class casts with. **Next** stays unavailable until you have made every one of them. A species skill (Human Skillful, Elf Keen Senses) can't be a skill your background already gives, so those choices are greyed out and say so. **Humans** also choose an Origin feat for **Versatile**. It can't be the same feat your background gives, unless the feat is Repeatable (Skilled is), and a feat that asks for picks (Crafter, Musician, Skilled, Magic Initiate) shows them right below. A **High Elf** may also swap Prestidigitation for another Wizard cantrip (optional). The book lets a High Elf change it after a Long Rest; the app asks only in the wizard.
 
-**Languages.** Pick exactly two besides Common. **Next** stays unavailable until you have picked both. Tap a language to see who speaks it. If your species has a language of its own (Dwarvish for a dwarf, for example), the wizard points it out.
+**Languages.** Pick exactly two besides Common. **Next** stays unavailable until you have picked both. Tap a language to see who speaks it. **Roll a language** rolls a d12 on the Player's Handbook Standard Languages table and ticks the result (a language you already have is rolled again; Common is always known and is not on the die). If your species has a language of its own (Dwarvish for a dwarf, for example), the wizard points it out.
 
 ### Step 4: Skills
 
@@ -152,7 +152,7 @@ Your six ability scores come from one of three methods:
 
 - **Standard Array:** you get a fixed set of numbers (15, 14, 13, 12, 10, 8) and assign each to an ability. **This is the simplest option for new players.**
 - **Point Buy:** you have a budget of points to spend, with higher scores costing more.
-- **Rolling:** you roll 4d6 for each score and drop the lowest die, six times (the 2024 Player's Handbook method). **Place my rolls for my class** then puts your highest roll where your class needs it most, following the PHB's suggested order; you can still move any of them.
+- **Rolling:** you roll 4d6 for each score and drop the lowest die, six times (the 2024 Player's Handbook method). **Place my rolls for my class** then puts your highest roll where your class needs it most, following the PHB's suggested order; you can still move any of them. The rolling method you used, and any grid or extra rolls it showed, are saved with your unfinished character, so resuming it later shows the same result. You can roll as often as you like; the Player's Handbook does not limit re-rolls.
 
 The wizard explains the method you pick, and you can tap an ability's name to see what it does.
 

@@ -53,6 +53,7 @@ import {
   featureLanguageGrants,
   LANGUAGES,
   CREATION_LANGUAGE_CHOICES,
+  rollStandardLanguage,
 } from '../../logic/languages';
 import {
   generateName,
@@ -701,6 +702,14 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     reconcileSkillPicks({ speciesId: id, speciesChoices: {} });
   };
 
+  // FLOW-06: roll a language on the PHB Standard Languages d12 table (logic/languages.ts).
+  const [languageRoll, setLanguageRoll] = useState<{ roll: number; language: string } | null>(null);
+  const rollLanguage = () => {
+    const result = rollStandardLanguage(createDefaultRng(), chosenLanguages);
+    if (!result || chosenLanguages.length >= CREATION_LANGUAGE_CHOICES) return;
+    setLanguageRoll(result);
+    setChosenLanguages((prev) => (prev.length >= CREATION_LANGUAGE_CHOICES ? prev : [...prev, result.language]));
+  };
   const toggleLanguage = (lang: string) => {
     setChosenLanguages((prev) => {
       if (prev.includes(lang)) return prev.filter((l) => l !== lang);
@@ -1122,6 +1131,11 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setPointBuyScores({ ...EMPTY_SCORES, ...(d.pointBuyScores as Partial<Record<Ability, number>>) });
     setRolledPool(d.rolledPool);
     setRolledAssignment(d.rolledAssignment as Partial<Record<Ability, number>>);
+    // FLOW-12: the roll variant, grid and extra roll details (older drafts have none: standard 4d6).
+    setRollVariantChoice((d.roll?.variant as RollVariant | undefined) ?? 'standard');
+    setGridCells(d.roll?.gridCells ?? null);
+    setGridLineId(d.roll?.gridLineId ?? null);
+    setRollInfo(d.roll?.info ?? null);
     setGender(d.gender);
     setAlignment(d.alignment);
     setDetails((prev) => ({ ...prev, ...d.details }));
@@ -1183,6 +1197,16 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       cart,
       trinketRoll,
       features: features as WizardDraft['features'],
+      ...(abilityMethod === 'roll'
+        ? {
+            roll: {
+              variant: rollVariant,
+              ...(gridCells ? { gridCells } : {}),
+              ...(gridLineId ? { gridLineId } : {}),
+              ...(rollInfo ? { info: rollInfo } : {}),
+            },
+          }
+        : {}),
       origin: {
         backgroundPicks: originPicks,
         versatileFeat,
@@ -1194,6 +1218,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     chosenLanguages, grantedLanguages, toolProficiency, skillChoices, spellPicks, abilityMethod,
     arrayAssignment, pointBuyScores, rolledPool, rolledAssignment, gender, alignment, details,
     equipmentChoice, classOption, classPicks, cart, trinketRoll, features, originPicks, versatileFeat, versatilePicks,
+    rollVariant, gridCells, gridLineId, rollInfo,
   ]);
 
   // On a step change, scroll the new step's heading into view and move focus to
@@ -1651,6 +1676,14 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
           </p>
         )}
         <p className={styles.hint}>Hover or tap a language to see who speaks it.</p>
+        <button type="button" className={styles.rollBtn} disabled={chosenLanguages.length >= CREATION_LANGUAGE_CHOICES} onClick={rollLanguage}>
+          Roll a language (d12)
+        </button>
+        {languageRoll && (
+          <p className={styles.hint} data-testid="wiz-language-roll" aria-live="polite">
+            Rolled {languageRoll.roll} on the d12 Standard Languages table: {formatLanguage(languageRoll.language)}.
+          </p>
+        )}
         <div className={styles.langGrid}>
           {LANGUAGES.map((lang) => {
             const selected = chosenLanguages.includes(lang);
