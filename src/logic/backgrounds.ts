@@ -15,8 +15,8 @@
  * abilities by 2 and another by 1, OR increase all three by 1; none above 20.
  */
 
-import type { Ability, Character, FeatSelection } from '../types/character';
-import { getBackground, type BackgroundId } from '../data/backgrounds';
+import type { Ability, Character, FeatSelection, SkillId } from '../types/character';
+import { BACKGROUND_CATALOG, getBackground, type BackgroundData, type BackgroundId } from '../data/backgrounds';
 import { applyFeat, effectiveAbilityScores } from './feats';
 import { resolveEquipment, resolveEquipmentRandom, type ResolvedItem } from './equipment-resolver';
 import { applyCurrencyDelta, ZERO_CURRENCY, type CurrencyAmount } from './currency';
@@ -85,12 +85,33 @@ export interface BackgroundChoices {
   /** Equipment option: 'A' = the package (+ its GP), 'B' = 50 GP. PHB 2024 L7820. */
   equipmentChoice: 'A' | 'B';
   /**
+   * The picks the background's Origin feat asks for (Crafter or Musician tools,
+   * Skilled skills and tools; PHB 2024 ch.5). Stored on the level 0 feat
+   * selection beside the background's own skills and tool.
+   */
+  featChoices?: { skills?: SkillId[]; tools?: string[] };
+  /**
    * When provided, choice-bearing package entries (e.g. "Gaming Set (any)") are
    * resolved to concrete items via this RNG (resolveEquipmentRandom); otherwise
    * the default resolver is used and unresolved choices are dropped from the
    * granted inventory (the UI resolves them separately).
    */
   rng?: RNG;
+}
+
+/**
+ * The tool a background grants, by display name. A specific-tool background
+ * stores its name (older saves stored the catalog id; ackgroundToolDisplayName${nl} * reads both); a category background stores the player's choice as picked.
+ */
+export function backgroundToolName(bg: BackgroundData, chosen: string | undefined): string | undefined {
+  if (chosen === undefined || chosen === '') return undefined;
+  return bg.tool.id !== undefined && chosen === bg.tool.id ? bg.tool.label : chosen;
+}
+
+/** A stored background tool as a display name: an older save's catalog id becomes its tool's name. */
+export function backgroundToolDisplayName(stored: string): string {
+  const bg = Object.values(BACKGROUND_CATALOG).find((b) => (b as BackgroundData).tool.id === stored);
+  return bg ? (bg as BackgroundData).tool.label : stored;
 }
 
 /** Option B's flat gold. PHB 2024 "Parts of a Background" (L7820). */
@@ -125,13 +146,17 @@ export function applyBackground(
   for (const { ability, amount } of choices.abilityAllocation) {
     abilityIncreases[ability] = (abilityIncreases[ability] ?? 0) + amount;
   }
+  // One stored form for the tool (BG-08): its display name, never a catalog id.
+  const toolName = backgroundToolName(bg, choices.toolProficiency);
+  const featTools = choices.featChoices?.tools ?? [];
+  const toolList = [...(toolName ? [toolName] : []), ...featTools];
   const selection: FeatSelection = {
     featId: bg.originFeatId,
     level: 0, // sentinel: background feat occupies no asi-marker slot.
     abilityIncreases,
     choices: {
-      skills: [...bg.skills],
-      tools: choices.toolProficiency ? [choices.toolProficiency] : undefined,
+      skills: [...bg.skills, ...(choices.featChoices?.skills ?? [])],
+      tools: toolList.length > 0 ? toolList : undefined,
       notes: `Background: ${bg.name}`,
     },
   };
@@ -157,7 +182,7 @@ export function applyBackground(
     backgroundSelection: {
       id: backgroundId,
       abilities: choices.abilityAllocation.map((a) => ({ ...a })),
-      toolProficiency: choices.toolProficiency,
+      toolProficiency: toolName,
       equipmentChoice: choices.equipmentChoice,
     },
   };

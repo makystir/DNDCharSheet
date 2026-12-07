@@ -1,0 +1,217 @@
+/**
+ * Origin feat picks at character creation (PHB 2024 chapter 5 "Origin Feats").
+ *
+ * Three Origin feats ask the player for proficiencies when they are gained:
+ *  - Crafter: three different Artisan's Tools from the Fast Crafting table (L8474).
+ *  - Musician: three Musical Instruments (L8520).
+ *  - Skilled: any combination of three skills or tools (L8532).
+ * (Magic Initiate's spells are collected by a later step; its picks are not
+ * counted here.) The picks are stored in `FeatSelection.choices`: `tools` and
+ * `skills`. A background's level 0 selection also holds the background's own two
+ * skills and its tool there, so the readers below take those out again.
+ *
+ * Duplicate rule: PHB 2024 "Parts of a Feat" (L8364): "A feat can be taken only
+ * once unless its description states otherwise in a 'Repeatable' subsection."
+ * Skilled (L8536) and the Magic Initiate feats (L8518, a different spell list
+ * each time) are repeatable; every other Origin feat is not. So Human Versatile
+ * may not repeat the background's Origin feat unless that feat is repeatable.
+ *
+ * Pure: no React, no storage. Imports data only (feats.ts imports this module).
+ */
+
+import type { Character, FeatSelection, SkillId, SpeciesSelection } from '../types/character';
+import { SKILLS } from '../types/character';
+import { getBackground } from '../data/backgrounds';
+import { EQUIPMENT_LIST } from '../data/equipment';
+import { allFeats, getFeat, type FeatData } from '../data/feats';
+import { getSpell, type SpellId } from '../data/spells';
+
+/** Fast Crafting Artisan's Tools (PHB 2024 "Crafter", Fast Crafting table L8476). */
+export const FAST_CRAFTING_TOOLS: readonly string[] = [
+  "Carpenter's Tools",
+  "Leatherworker's Tools",
+  "Mason's Tools",
+  "Potter's Tools",
+  "Smith's Tools",
+  "Tinker's Tools",
+  "Weaver's Tools",
+  "Woodcarver's Tools",
+];
+
+/** The Musical Instruments (PHB 2024 "Musical Instrument" L9896), by catalog name. */
+export const INSTRUMENT_NAMES: readonly string[] = EQUIPMENT_LIST.filter((e) => e.id.startsWith('instrument-')).map(
+  (e) => e.name,
+);
+
+/** Every tool in the equipment catalog, by name, for a Skilled tool pick. */
+export const TOOL_NAMES: readonly string[] = [
+  ...new Set(EQUIPMENT_LIST.filter((e) => e.kind === 'tool').map((e) => e.name)),
+].sort();
+
+const SKILL_IDS: readonly string[] = SKILLS.map((s) => s.id);
+
+/** What an Origin feat asks the player to pick. */
+export interface OriginFeatNeeds {
+  /** Tools or instruments to pick (Crafter, Musician), from `toolOptions`. */
+  tools: number;
+  /** The names the tool picks may be. */
+  toolOptions: readonly string[];
+  /** Picks that may each be a skill or a tool (Skilled). */
+  skillsOrTools: number;
+  /** True for Magic Initiate: its spells are collected in a later step. */
+  spellsLater: boolean;
+}
+
+/** The picks an Origin feat needs; all zero for a feat with none (Alert, Lucky, ...). */
+export function originFeatNeeds(featId: string | undefined): OriginFeatNeeds {
+  const feat = featId ? getFeat(featId) : undefined;
+  const grants = feat?.mechanics.grants;
+  const toolsFrom = feat?.mechanics.toolsFrom;
+  return {
+    tools: grants?.tools ?? 0,
+    toolOptions: toolsFrom === 'musical-instruments' ? INSTRUMENT_NAMES : toolsFrom ? FAST_CRAFTING_TOOLS : TOOL_NAMES,
+    skillsOrTools: grants?.skillsOrTools ?? 0,
+    spellsLater: feat?.mechanics.choices.some((c) => c.key === 'cantrip') ?? false,
+  };
+}
+
+/** Whether the feat asks for any proficiency pick. */
+export function originFeatHasPicks(featId: string | undefined): boolean {
+  const n = originFeatNeeds(featId);
+  return n.tools > 0 || n.skillsOrTools > 0;
+}
+
+/** The Origin feats a Human may take with Versatile, in catalog order. */
+export function versatileFeatOptions(): FeatData[] {
+  return allFeats().filter((f) => f.category === 'origin');
+}
+
+/**
+ * Whether a Human may take `featId` with Versatile, given the background's Origin
+ * feat (PHB 2024 "Parts of a Feat" L8364: only a Repeatable feat can be taken twice).
+ */
+export function versatileFeatAllowed(featId: string, backgroundFeatId: string | undefined): boolean {
+  const feat = getFeat(featId);
+  if (!feat || feat.category !== 'origin') return false;
+  return featId !== backgroundFeatId || feat.repeatable === true;
+}
+
+/** Picks made and picks owed for one feat's choices. */
+export interface OriginFeatProgress {
+  have: number;
+  need: number;
+}
+
+/**
+ * Picks made and owed for an Origin feat. `choices` holds ONLY the feat's own
+ * picks (see `featOwnChoices` for a background selection).
+ */
+export function originFeatProgress(featId: string | undefined, choices: FeatSelection['choices'] | undefined): OriginFeatProgress {
+  const n = originFeatNeeds(featId);
+  const tools = new Set(choices?.tools ?? []);
+  const skills = new Set(choices?.skills ?? []);
+  if (n.skillsOrTools > 0) return { have: Math.min(n.skillsOrTools, tools.size + skills.size), need: n.skillsOrTools };
+  if (n.tools > 0) return { have: Math.min(n.tools, [...tools].filter((t) => n.toolOptions.includes(t)).length), need: n.tools };
+  return { have: 0, need: 0 };
+}
+
+/**
+ * The feat's own picks out of a level 0 BACKGROUND selection: the background's
+ * two skills and its tool are removed from `choices.skills` and `choices.tools`.
+ */
+export function backgroundFeatOwnChoices(character: Character): FeatSelection['choices'] | undefined {
+  const bg = getBackground(character.backgroundSelection?.id);
+  const selection = (character.advancement?.feats ?? []).find(
+    (f) => f.level === 0 && f.grantedBy === undefined && f.featId === bg?.originFeatId,
+  );
+  if (!selection?.choices) return undefined;
+  const bgTool = character.backgroundSelection?.toolProficiency;
+  const skills = (selection.choices.skills ?? []).filter((s) => !(bg?.skills as readonly string[] | undefined)?.includes(s));
+  const tools = (selection.choices.tools ?? []).filter((t) => t !== bgTool);
+  const out: NonNullable<FeatSelection['choices']> = {};
+  if (skills.length > 0) out.skills = skills;
+  if (tools.length > 0) out.tools = tools;
+  if (selection.choices.spells) out.spells = selection.choices.spells;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+// ─── Sanitising untrusted saves, drafts and share codes ──────────────────────
+
+const MAX_NAME = 64;
+
+/** Distinct, bounded strings from an unknown value (empty or absent when none). */
+function strings(value: unknown, allow?: (s: string) => boolean): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const v of value) {
+    if (typeof v !== 'string' || v.length === 0 || v.length > MAX_NAME || out.includes(v)) continue;
+    if (allow && !allow(v)) continue;
+    out.push(v);
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+/** Feat choices from an untrusted value: skills must be real skill ids; the rest is bounded strings. */
+export function sanitizeFeatChoices(value: unknown): FeatSelection['choices'] | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const out: NonNullable<FeatSelection['choices']> = {};
+  const skills = strings(raw.skills, (s) => SKILL_IDS.includes(s)) as SkillId[];
+  const expertise = strings(raw.expertise, (s) => SKILL_IDS.includes(s)) as SkillId[];
+  const tools = strings(raw.tools);
+  if (skills.length > 0) out.skills = skills;
+  if (expertise.length > 0) out.expertise = expertise;
+  if (tools.length > 0) out.tools = tools;
+  if (typeof raw.notes === 'string' && raw.notes.length <= 200) out.notes = raw.notes;
+  const spells = raw.spells;
+  if (spells && typeof spells === 'object' && !Array.isArray(spells)) {
+    const s = spells as Record<string, unknown>;
+    const ability = s.ability;
+    if (['int', 'wis', 'cha'].includes(ability as string)) {
+      out.spells = {
+        cantrips: strings(s.cantrips, (id) => getSpell(id) !== undefined) as SpellId[],
+        level1: strings(s.level1, (id) => getSpell(id) !== undefined) as SpellId[],
+        ability: ability as 'int' | 'wis' | 'cha',
+      };
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * Normalise the optional Versatile fields of an untrusted species object, in
+ * place: an unknown or non-Origin feat id, or a wrong-typed value, drops both
+ * fields. Old saves (no Versatile fields) come back untouched.
+ */
+export function sanitizeVersatile(species: unknown): void {
+  if (!species || typeof species !== 'object' || Array.isArray(species)) return;
+  const s = species as Record<string, unknown>;
+  if (!('versatileFeat' in s) && !('versatileFeatChoices' in s)) return;
+  const feat = typeof s.versatileFeat === 'string' ? getFeat(s.versatileFeat) : undefined;
+  if (!feat || feat.category !== 'origin') {
+    delete s.versatileFeat;
+    delete s.versatileFeatChoices;
+    return;
+  }
+  const choices = sanitizeFeatChoices(s.versatileFeatChoices);
+  if (choices) s.versatileFeatChoices = choices;
+  else delete s.versatileFeatChoices;
+}
+
+/**
+ * The Human Versatile feat as a level 0 feat selection, or undefined (not a
+ * Human, none chosen, or an unusable id). Defensive: a species object that
+ * came from an untrusted source is read, never trusted.
+ */
+export function versatileSelection(species: SpeciesSelection | undefined): FeatSelection | undefined {
+  if (species?.id !== 'human' || typeof species.versatileFeat !== 'string') return undefined;
+  const feat = getFeat(species.versatileFeat);
+  if (!feat || feat.category !== 'origin') return undefined;
+  const choices = sanitizeFeatChoices(species.versatileFeatChoices);
+  return {
+    featId: feat.id,
+    level: 0,
+    choices: { ...(choices ?? {}), notes: 'Species: Human (Versatile)' },
+  };
+}

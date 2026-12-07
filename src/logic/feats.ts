@@ -24,16 +24,28 @@ import type { Ability, AbilityScores, Character, FeatSelection, SkillId } from '
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../types/character';
 import { FEAT_CATALOG, allFeats, getFeat, type FeatArmorTraining, type FeatData } from '../data/feats';
 import { getClass } from '../data/classes';
+import { getBackground } from '../data/backgrounds';
 import type { Breakdown, BreakdownComponent } from './breakdown';
 import { clampLevel } from './abilities';
 import { allClasses, classProficiencies, entrySubclass } from './classes';
 import { anySpellcaster, spellcastingClasses } from './spellcasting';
+import { versatileSelection } from './origin-feats';
 
 // ─── The feat increases recorded on a character ─────────────────────────────
 
 /** The feats/ASIs taken, in the order chosen (absent = none). */
-export function characterFeats(character: Character): FeatSelection[] {
+export function storedFeats(character: Character): FeatSelection[] {
   return character.advancement?.feats ?? [];
+}
+
+/**
+ * Every feat the character has: the stored selections plus the Human Versatile
+ * Origin feat, which lives on the species (PHB 2024 "Human": Versatile) and is
+ * read as a level 0 selection. Use `storedFeats` to change `advancement.feats`.
+ */
+export function characterFeats(character: Character): FeatSelection[] {
+  const versatile = versatileSelection(character.species);
+  return versatile ? [...storedFeats(character), versatile] : storedFeats(character);
 }
 
 /** A per-increase cap for a feat: 30 for Epic Boon, otherwise 20 (General/ASI). */
@@ -447,7 +459,7 @@ export function featSlotAssignments(
   character: Character,
   slotLevels: number[],
 ): FeatSlotAssignment[] {
-  const feats = characterFeats(character);
+  const feats = storedFeats(character);
   const used = new Set<number>();
   return [...slotLevels]
     .sort((a, b) => a - b)
@@ -473,7 +485,7 @@ export function applyFeat(
   selection: FeatSelection,
   timestamp: number,
 ): Character {
-  const existing = characterFeats(character);
+  const existing = storedFeats(character);
   const feats = [...existing, selection];
   const feat = getFeat(selection.featId);
   const name = feat?.name ?? selection.featId;
@@ -539,7 +551,7 @@ export function removeFeat(
   timestamp: number,
   featId?: string,
 ): Character {
-  const existing = characterFeats(character);
+  const existing = storedFeats(character);
   const idx = existing.findIndex(
     (f) => f.level === slotLevel && (featId === undefined || f.featId === featId),
   );
@@ -597,15 +609,39 @@ function formatIncreases(
  */
 export function featGrantedSkills(character: Character): Partial<Record<SkillId, string>> {
   const result: Partial<Record<SkillId, string>> = {};
+  // A level 0 selection (the background's feat, or Human Versatile) lists the
+  // background's own skills too; those are already on character.skills, so only
+  // the feat's own picks (Skilled) count here.
+  const backgroundSkills: readonly string[] = getBackground(character.backgroundSelection?.id)?.skills ?? [];
   for (const selection of characterFeats(character)) {
-    if (selection.level === 0) continue;
     const feat = getFeat(selection.featId);
     const label = `${feat?.name ?? selection.featId} (feat)`;
-    if (feat?.mechanics.grants.allSkills) {
+    if (selection.level !== 0 && feat?.mechanics.grants.allSkills) {
       for (const skill of SKILLS) if (result[skill.id] === undefined) result[skill.id] = label;
     }
     for (const id of selection.choices?.skills ?? []) {
+      if (selection.level === 0 && backgroundSkills.includes(id)) continue;
       if (result[id] === undefined) result[id] = label;
+    }
+  }
+  return result;
+}
+
+/**
+ * Tool and instrument proficiencies granted by feats (Crafter, Musician, Skilled,
+ * and a tool a level 4+ feat granted), by name with the feat as source. A level 0
+ * selection also lists the background's tool; that one is reported with the
+ * background (tool-proficiencies.ts), so it is left out here.
+ */
+export function featGrantedTools(character: Character): Record<string, string> {
+  const result: Record<string, string> = {};
+  const backgroundTool = character.backgroundSelection?.toolProficiency;
+  for (const selection of characterFeats(character)) {
+    const feat = getFeat(selection.featId);
+    const label = `${feat?.name ?? selection.featId} (feat)`;
+    for (const name of selection.choices?.tools ?? []) {
+      if (selection.level === 0 && name === backgroundTool) continue;
+      if (result[name] === undefined) result[name] = label;
     }
   }
   return result;

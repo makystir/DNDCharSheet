@@ -174,6 +174,15 @@ export interface SpeciesSelection {
   keenSensesSkill?: Extract<SkillId, 'insight' | 'perception' | 'survival'>;
   /** Human Skillful skill proficiency choice (any single skill). */
   skillfulSkill?: SkillId;
+  /**
+   * Human Versatile: the Origin feat of the player's choice (PHB 2024 "Human":
+   * "Versatile. You gain an Origin feat of your choice"). Optional: absent =
+   * none chosen. Read through characterFeats (logic/feats.ts), never stored on
+   * advancement.feats, so the species stays the one place that owns it.
+   */
+  versatileFeat?: FeatId;
+  /** The picks that feat needs (Crafter/Musician tools, Skilled picks, Magic Initiate spells). */
+  versatileFeatChoices?: FeatSelection['choices'];
 }
 
 /** A class-feature choice group (see {@link ClassChoices}). */
@@ -839,7 +848,17 @@ export interface FeatSelection {
    */
   abilityIncreases?: Partial<Record<Ability, number>>;
   /** Feat-granted skill/expertise/tool choices, for auditability (A6b: simple grants). */
-  choices?: { skills?: SkillId[]; expertise?: SkillId[]; tools?: string[]; notes?: string };
+  choices?: {
+    skills?: SkillId[];
+    expertise?: SkillId[];
+    tools?: string[];
+    notes?: string;
+    /**
+     * Magic Initiate picks (two cantrips, one level 1 spell, and the spellcasting
+     * ability). Type only for now: collected and used from FEAT-007. Optional.
+     */
+    spells?: { cantrips: SpellId[]; level1: SpellId[]; ability: Ability };
+  };
   /**
    * The class id whose Fighting Style feature granted this feat (Fighter,
    * Paladin, Ranger). Such a selection is stored at `level: 0` (no ASI slot).

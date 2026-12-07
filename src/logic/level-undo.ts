@@ -4,7 +4,7 @@ import { getFeat } from '../data/feats';
 import { getSpell } from '../data/spells';
 import { allClasses } from './classes';
 import { CLASS_CHOICE_GRANTS, choiceOwed, choiceStatus } from './class-choices';
-import { characterFeats, featSlotAssignments, fightingStyleSlots } from './feats';
+import { characterFeats, featSlotAssignments, fightingStyleSlots, storedFeats } from './feats';
 import { featSlotLevels } from './advancement';
 import { reconcileSpellcastingForLevel } from './spellcasting';
 import { clampResourcesSpent } from './resources';
@@ -200,7 +200,7 @@ export function undoLastLevel(character: Character, timestamp: number, classId?:
   }
   if (lostFeats.length > 0) {
     const lost = new Set(lostFeats);
-    next = { ...next, advancement: { ...next.advancement, feats: characterFeats(next).filter((f) => !lost.has(f)) } };
+    next = { ...next, advancement: { ...next.advancement, feats: storedFeats(next).filter((f) => !lost.has(f)) } };
   }
 
   // 5a. Class-feature choices for features no longer held at all.

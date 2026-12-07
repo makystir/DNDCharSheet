@@ -24,6 +24,7 @@ import type { AbilityScores, Character } from '../types/character';
 import { ABILITIES, BLANK_CHARACTER } from '../types/character';
 import { importFromJSON } from '../storage/export-import';
 import { sanitizeClassChoices } from './class-choices';
+import { sanitizeVersatile } from './origin-feats';
 import { sanitizeResourcesSpent } from './resources';
 import { sanitizeCompanionsState } from './companions-sanitize';
 import { sanitizePlayerBastion } from './bastion-sanitize';
@@ -127,6 +128,9 @@ export function validateSharedPayload(json: string): ValidateResult {
   const choices = sanitizeClassChoices(c.classChoices);
   if (choices) c.classChoices = choices;
   else delete c.classChoices;
+
+  // Human Versatile feat fields: an unknown or non-Origin feat drops them.
+  sanitizeVersatile(c.species);
 
   // resourcesSpent: bounded integer counts only; remove the field if empty.
   const spent = sanitizeResourcesSpent(c.resourcesSpent);

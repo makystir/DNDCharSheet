@@ -23,6 +23,7 @@
 import type { Character } from '../types/character';
 import { BLANK_CHARACTER, CURRENT_VERSION } from '../types/character';
 import { sanitizeClassChoices } from '../logic/class-choices';
+import { sanitizeVersatile } from '../logic/origin-feats';
 import { sanitizeResourcesSpent } from '../logic/resources';
 import { sanitizeCompanionsState } from '../logic/companions-sanitize';
 import { isConcentrating, sanitizeConditionDurations } from '../logic/condition-duration';
@@ -218,6 +219,8 @@ export function importFromJSON(json: string): ImportResult {
   const sanitizedChoices = sanitizeClassChoices(migrated.character.classChoices);
   if (sanitizedChoices) migrated.character.classChoices = sanitizedChoices;
   else delete migrated.character.classChoices;
+  // Human Versatile (additive-optional, untrusted): an unknown or non-Origin feat drops the fields.
+  sanitizeVersatile(migrated.character.species);
   // resourcesSpent (D1) is additive-optional and untrusted: bounded integers only.
   const sanitizedResources = sanitizeResourcesSpent(migrated.character.resourcesSpent);
   if (sanitizedResources) migrated.character.resourcesSpent = sanitizedResources;

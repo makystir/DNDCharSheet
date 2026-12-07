@@ -103,13 +103,16 @@ describe('feat-granted skills, Expertise and saves are derived', () => {
     expect(savingThrowProficiency(taken, 'str').proficient).toBe(false);
   });
 
-  it('ignores the level-0 background feat selection for skills', () => {
+  it("counts the picks of a level-0 background feat but not the background's own skills", () => {
+    // Level 0 holds the background feat. Its two background skills are already on character.skills,
+    // so only the feat's own picks (Skilled) are derived (FEAT-005).
+    const base = make('fighter', 1);
     const c = applyFeat(
-      make('fighter', 1),
-      { featId: 'skilled', level: 0, choices: { skills: ['arcana'] } },
+      { ...base, backgroundSelection: { id: 'scribe' } },
+      { featId: 'skilled', level: 0, choices: { skills: ['investigation', 'perception', 'arcana'] } },
       1,
     );
-    expect(featGrantedSkills(c)).toEqual({});
+    expect(featGrantedSkills(c)).toEqual({ arcana: 'Skilled (feat)' });
   });
 });
 
