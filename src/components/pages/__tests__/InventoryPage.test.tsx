@@ -180,10 +180,13 @@ describe('InventoryPage', () => {
 });
 
 describe('Inventory → Combat armour→AC integration', () => {
-  /** A character wearing chain-shirt (medium, base 13, Dex max +2) + a shield. */
+  /** A Fighter (trained with Medium armor and Shields) wearing chain-shirt (medium, base 13, Dex max +2) + a shield. */
   function armoredCharacter(): Character {
     return {
       ...createCharacter('Armored'),
+      // A Shield's AC needs training (PHB 2024 "Armor Training"), so give the class.
+      level: 1,
+      classes: [{ id: 'fighter', level: 1 }],
       abilities: { str: 10, dex: 16, con: 10, int: 10, wis: 10, cha: 10 }, // Dex +3
       inventory: [
         { id: 'a1', kind: 'armor', catalogId: 'chain-shirt', quantity: 1 },

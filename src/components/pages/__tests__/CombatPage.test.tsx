@@ -295,8 +295,9 @@ describe('CombatPage — Unarmored Defense and Speed reflect the new logic', () 
   });
 
   it('a Monk loses Unarmored Defense when wielding a Shield', () => {
-    // Monk, Dex 14 (+2), Wis 16 (+3). With a Shield, UD is unavailable → plain
-    // 10 + Dex (+2) + Shield (+2) = 14 (NOT 10 + 2 + 3 + 2 = 17).
+    // Monk, Dex 14 (+2), Wis 16 (+3), trained with Shields via Lightly Armored.
+    // With a Shield, UD is unavailable: plain 10 + Dex (+2) + Shield (+2) = 14
+    // (NOT 10 + 2 + 3 + 2 = 17).
     const shieldItem = {
       id: 'shield-1',
       kind: 'armor' as const,
@@ -307,11 +308,26 @@ describe('CombatPage — Unarmored Defense and Speed reflect the new logic', () 
       level: 1,
       abilities: { str: 10, dex: 14, con: 10, int: 10, wis: 16, cha: 10 },
       classes: [{ id: 'monk', level: 1 }],
+      advancement: { feats: [{ featId: 'lightly-armored', level: 4 }] },
       inventory: [shieldItem],
       equipped: { shieldItemId: 'shield-1' },
     });
     const ac = within(defensePanel()).getByRole('button', { name: /Armor Class/ });
     expect(ac).toHaveTextContent('14');
+  });
+
+  it('an untrained Shield adds no AC and leaves Monk Unarmored Defense on', () => {
+    // No Shield training: the Shield is not counted (PHB 2024 "Armor Training"),
+    // so 10 + Dex (+2) + Wis (+3) = 15.
+    renderPage({
+      level: 1,
+      abilities: { str: 10, dex: 14, con: 10, int: 10, wis: 16, cha: 10 },
+      classes: [{ id: 'monk', level: 1 }],
+      inventory: [{ id: 'shield-1', kind: 'armor' as const, catalogId: 'shield', quantity: 1 }],
+      equipped: { shieldItemId: 'shield-1' },
+    });
+    const ac = within(defensePanel()).getByRole('button', { name: /Armor Class/ });
+    expect(ac).toHaveTextContent('15');
   });
 
   it('Plate armor with low Strength shows the -10 Speed penalty in the readout', () => {
