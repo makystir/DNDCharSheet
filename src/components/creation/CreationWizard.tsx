@@ -162,7 +162,7 @@ import {
   versatileFeatAllowed,
   versatileFeatOptions,
 } from '../../logic/origin-feats';
-import { backgroundToolName } from '../../logic/backgrounds';
+import { BACKGROUND_PICK_PREFIX, backgroundEquipmentPicks, backgroundToolName } from '../../logic/backgrounds';
 import { OpenItemsNotice } from './OpenItemsNotice';
 import { getWeapon } from '../../data/weapons';
 import { choiceGrantedProficiencies, extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
@@ -571,7 +571,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     const out: string[] = [];
     if (skillChoices.length > 0) out.push('your class skill picks');
     if (Object.values(spellPicks).some((v) => (v ?? []).length > 0)) out.push('your spell picks');
-    if (classOption !== 'A' || Object.keys(classPicks).length > 0 || Object.keys(cart).length > 0)
+    if (classOption !== 'A' || Object.keys(classPicks).some((k) => !k.startsWith(BACKGROUND_PICK_PREFIX)) || Object.keys(cart).length > 0)
       out.push('your class equipment choices and purchases');
     if (grantedLanguages.length > 0) out.push('your class feature languages');
     if (Object.keys(features).length > 0) out.push('your class feature picks');
@@ -618,7 +618,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setFeatures({});
     // Starting equipment belongs to the class too.
     setClassOption('A');
-    setClassPicks({});
+    // Background package picks (Holy Symbol, Gaming Set) belong to the background, so they stay.
+    setClassPicks((p) => Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith(BACKGROUND_PICK_PREFIX))));
     setCart({});
   };
 
@@ -978,6 +979,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         abilityAllocation: allocationList,
         toolProficiency: toolProficiency || background?.tool.id,
         equipmentChoice,
+        equipmentPicks: backgroundEquipmentPicks(classPicks),
         ...(background && originFeatHasPicks(background.originFeatId) ? { featChoices: picksAsChoices(originPicks) } : {}),
       },
       character.createdAt,
@@ -2254,6 +2256,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         onClassOption={chooseClassOption}
         classPicks={classPicks}
         onClassPick={(entry, name) => setClassPicks((p) => ({ ...p, [entry]: name }))}
+        backgroundTool={toolProficiency}
+        carriedCharacter={buildCharacter()}
         backgroundChoice={equipmentChoice}
         onBackgroundChoice={chooseBackgroundEquipment}
         cart={cart}

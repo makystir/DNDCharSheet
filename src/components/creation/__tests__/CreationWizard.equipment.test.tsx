@@ -153,4 +153,15 @@ describe('CreationWizard equipment step', () => {
       ),
     ).toBe(true);
   });
+  it('shows carried weight against capacity on the Equipment step and Review, and a Holy Symbol pick for an Acolyte (FEAT-006)', () => {
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toEquipment('fighter');
+    const carried = screen.getByTestId('equip-carried');
+    expect(carried).toHaveTextContent(/Carried .* lb \/ capacity .* lb/);
+    const holy = screen.getByLabelText('Choose Holy Symbol') as HTMLSelectElement;
+    fireEvent.change(holy, { target: { value: 'Holy Symbol (Amulet)' } });
+    expect(holy.value).toBe('Holy Symbol (Amulet)');
+    toReview();
+    expect(screen.getByTestId('review-carried')).toHaveTextContent(/Carried .* lb \/ capacity .* lb/);
+  });
 });

@@ -23,6 +23,7 @@ import { passivePerceptionBreakdown } from '../../logic/passive-checks';
 import { speedBreakdown } from '../../logic/species';
 import { knownLanguages } from '../../logic/languages';
 import { formatCopper, purseToCopper } from '../../logic/starting-equipment';
+import { CarriedWeight } from './CarriedWeight';
 import { creationOpenItems } from '../../logic/creation-open-items';
 import type { CreationOpenItem, ReviewEditTarget } from '../../logic/creation-open-items';
 import { CREATION_CHOICE_KEYS, choiceStatus, parseInvocationEntry } from '../../logic/class-choices';
@@ -411,6 +412,9 @@ export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: Rev
             ) : (
               purse
             )}
+          </p>
+          <p className={styles.hint} data-testid="review-carried">
+            <CarriedWeight character={character} />
           </p>
           <ul className={styles.grantedList} aria-label="Equipment">
             {inventory.length === 0 && <li>None</li>}

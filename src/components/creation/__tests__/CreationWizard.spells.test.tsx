@@ -58,6 +58,10 @@ function toAfterAbilities(skills: number) {
     });
   });
   next(); // Ability Scores -> Equipment (the default package is enough)
+  // The Acolyte background's Holy Symbol is a package pick (FEAT-006); take the first one.
+  for (const holySymbol of screen.queryAllByLabelText('Choose Holy Symbol')) {
+    fireEvent.change(holySymbol, { target: { value: 'Holy Symbol (Amulet)' } });
+  }
   next(); // Equipment -> (Class Features, stepped over) -> Spells or Details
 }
 

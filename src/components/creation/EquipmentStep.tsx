@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import type { Ability } from '../../types/character';
+import type { Ability, Character } from '../../types/character';
 import { getClass } from '../../data/classes';
 import { TRINKETS, rollTrinket } from '../../data/trinkets';
 import { createDefaultRng } from '../../logic/random';
 import { BACKGROUND_OPTION_B_GOLD } from '../../data/backgrounds';
 import type { BackgroundData } from '../../data/backgrounds';
+import { BACKGROUND_PICK_PREFIX, backgroundPickEntries, isSameAsAbove } from '../../logic/backgrounds';
+import { CarriedWeight } from './CarriedWeight';
 import type { Breakdown } from '../../logic/breakdown';
 import type { TooltipContent } from '../../logic/tooltip-content';
 import { resolveArmorTooltip, resolveItemTooltip, resolveWeaponTooltip } from '../../logic/tooltip-content';
@@ -36,6 +38,10 @@ export interface EquipmentStepProps {
   /** Player picks for "choose a type" entries, keyed by the entry as printed. */
   classPicks: Record<string, string>;
   onClassPick: (entry: string, name: string) => void;
+  /** The tool picked for the background's tool proficiency, used for its '(same as above)' package entries. */
+  backgroundTool?: string;
+  /** The character as it would be built now, for the carried weight line. */
+  carriedCharacter?: Character;
   backgroundChoice: BackgroundEquipmentChoice;
   onBackgroundChoice: (choice: BackgroundEquipmentChoice) => void;
   cart: Cart;
@@ -94,6 +100,8 @@ export function EquipmentStep({
   onClassOption,
   classPicks,
   onClassPick,
+  backgroundTool,
+  carriedCharacter,
   backgroundChoice,
   onBackgroundChoice,
   cart,
@@ -128,6 +136,7 @@ export function EquipmentStep({
     ],
   };
 
+  const pickEntries = backgroundPickEntries(background);
   const catalog = shopCatalog();
   const byKey = new Map(catalog.map((e) => [e.key, e]));
   const needle = query.trim().toLowerCase();
@@ -249,11 +258,42 @@ export function EquipmentStep({
         />
         {backgroundChoice === 'A' ? (
           <ul className={styles.pkgList}>
-            {background.equipment.packageItems.map((item) => (
-              <li key={item}>
-                <EntryText entry={item} />
-              </li>
-            ))}
+            {background.equipment.packageItems.map((item) => {
+              if (pickEntries.includes(item)) {
+                return (
+                  <li key={item}>
+                    <label>
+                      {item}:{' '}
+                      <select
+                        className={styles.selectSmall}
+                        aria-label={`Choose ${item}`}
+                        value={classPicks[BACKGROUND_PICK_PREFIX + item] ?? ''}
+                        onChange={(e) => onClassPick(BACKGROUND_PICK_PREFIX + item, e.target.value)}
+                      >
+                        <option value="">Choose one…</option>
+                        {(entryChoiceOptions(item) ?? []).map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </li>
+                );
+              }
+              if (isSameAsAbove(background, item)) {
+                return (
+                  <li key={item}>
+                    {backgroundTool ? <EntryText entry={backgroundTool} /> : `Your chosen ${item} (pick it on the Background step)`}
+                  </li>
+                );
+              }
+              return (
+                <li key={item}>
+                  <EntryText entry={item} />
+                </li>
+              );
+            })}
             <li>{background.equipment.packageGold} GP</li>
           </ul>
         ) : (
@@ -315,6 +355,12 @@ export function EquipmentStep({
             of {gpText(budgetCopper)} (spent {gpText(spentCopper)})
           </span>
         </p>
+
+        {carriedCharacter && (
+          <p className={styles.budget} data-testid="equip-carried">
+            <CarriedWeight character={carriedCharacter} />
+          </p>
+        )}
 
         {flagged.length > 0 && (
           <div className={styles.warnPanel} role="alert" aria-label="Purchases you may not be able to use well">
