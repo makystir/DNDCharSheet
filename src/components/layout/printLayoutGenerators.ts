@@ -63,7 +63,7 @@ import { masteryChoices } from '../../logic/weapon-mastery';
 import { characterXp, levelingMode } from '../../logic/advancement';
 import { knownLanguages } from '../../logic/languages';
 import { activeConditionIds, exhaustionLevelOf, withExhaustion } from '../../logic/conditions';
-import { equippedWeapons, weaponAttackProfile, unarmedStrike } from '../../logic/attacks';
+import { equippedWeapons, weaponAttackProfile, characterUnarmedStrike } from '../../logic/attacks';
 import {
   carryingCapacityBreakdown,
   carriedWeightBreakdown,
@@ -415,11 +415,12 @@ export function buildAttacks(character: Character): AttackRow[] {
     });
   }
   // Unarmed Strike — always available (PHB 2024). Bind to the A5 helper's totals.
-  const unarmed = unarmedStrike(effectiveAbilityScores(character), proficiencyBonus(character.level));
+  const unarmed = characterUnarmedStrike(character);
+  const unarmedFlat = unarmed.damage.total;
   rows.push({
     name: 'Unarmed Strike',
     attackBonus: withExhaustion(unarmed.attack, exhaustionLevelOf(character)).total,
-    damage: `${unarmed.damage.total} bludgeoning`,
+    damage: `${unarmed.dice === undefined ? unarmedFlat : unarmedFlat === 0 ? unarmed.dice : `${unarmed.dice} ${signed(unarmedFlat)}`} bludgeoning`,
     proficient: true,
   });
   return rows;

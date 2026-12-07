@@ -64,11 +64,9 @@ describe('weapon damage riders (O34)', () => {
     expect(screen.getByTestId('attack-result-Dagger').textContent).toContain('1d4+3 piercing + 3d6 Sneak Attack');
   });
 
-  it('the Rage rider is disabled with its reason until Rage is active', () => {
+  it('Rage Damage is no longer a tick: the weapon damage already includes it (FEAT-004)', () => {
     const barbarian: Character = { ...createCharacter('Barb'), level: 3, classes: [{ id: 'barbarian', level: 3 }] };
     renderControls(barbarian);
-    const box = screen.getByRole('checkbox', { name: 'Add +2 Rage Damage to Dagger damage' }) as HTMLInputElement;
-    expect(box.disabled).toBe(true);
-    expect(screen.getByText(/Start Rage first/)).toBeDefined();
+    expect(screen.queryByRole('checkbox', { name: /Rage Damage/ })).toBeNull();
   });
 });

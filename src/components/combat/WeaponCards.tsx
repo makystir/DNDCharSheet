@@ -3,7 +3,6 @@ import { Lock, Swords, Target } from 'lucide-react';
 import type { Character } from '../../types/character';
 import type { MasteryProperty } from '../../data/weapons';
 import { proficiencyBonus } from '../../logic/abilities';
-import { effectiveAbilityScores } from '../../logic/feats';
 import { formatSigned } from '../../logic/breakdown';
 import { exhaustionLevelOf, withExhaustion } from '../../logic/conditions';
 import { getCondition } from '../../data/conditions';
@@ -12,10 +11,11 @@ import {
   equippedWeapons,
   fireAmmo,
   matchingAmmunition,
-  unarmedStrike,
+  characterUnarmedStrike,
   weaponAttackProfile,
   type EquippedWeapon,
 } from '../../logic/attacks';
+import { fightingStyleNotes, savageAttackerState, toggleSavageAttackerUsed } from '../../logic/attack-effects';
 import { getEquipment } from '../../data/equipment';
 import { grazeDamage, itemMasteryStatus, toppleDc } from '../../logic/weapon-mastery';
 import {
@@ -40,6 +40,12 @@ export interface WeaponCardsProps {
   onChange?: (next: Character) => void;
   /** Told which ammunition stack lost a piece (feeds the Ammunition card's 'fired' count). */
   onAmmoFired?: (ammoItemId: string) => void;
+}
+
+function newEffectId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `effect-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 const titleCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -71,6 +77,8 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
   // Pinned weapons are listed first (UX report P18).
   const weapons = pinnedFirst(equippedWeapons(character), (e) => e.item.id, character.pinnedWeapons);
   const pb = proficiencyBonus(character.level);
+  const styleNotes = fightingStyleNotes(character).filter((n) => !n.startsWith('Two-Weapon Fighting'));
+  const savage = savageAttackerState(character);
   const unresolved = (character.equipped?.weaponItemIds ?? []).length - weapons.length;
   // Advantage / Disadvantage your own conditions suggest (PHB 2024 "Conditions"):
   // a reminder only, the roll toggles stay manual.
@@ -281,7 +289,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
   };
 
   // Unarmed Strike (PHB 2024 "Unarmed Strike"): attack, damage, grapple and shove DCs.
-  const strike = unarmedStrike(effectiveAbilityScores(character), pb);
+  const strike = characterUnarmedStrike(character);
   // Static attack bonus is a D20 Test total: show the Exhaustion penalty (PHB 2024 L21024).
   const strikeAttack = withExhaustion(strike.attack, exhaustionLevelOf(character));
   const unarmedRow = (
@@ -301,7 +309,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         <span className={styles.stat}>
           <span className={styles.statLabel}>Damage</span>
           <CalculatedValue label="Unarmed Strike damage" breakdown={strike.damage} className={styles.valueBtn}>
-            {strike.damage.total} bludgeoning
+            {strike.dice === undefined ? strike.damage.total : damageText(strike.dice, strike.damage.total)} bludgeoning
           </CalculatedValue>
         </span>
         <span className={styles.stat}>
@@ -316,7 +324,11 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
           character={character}
           name="Unarmed Strike"
           attackModifiers={strike.attack.components}
-          damage={{ dice: String(strike.damage.total), flat: 0, breakdown: strike.damage, damageType: 'bludgeoning' }}
+          damage={
+            strike.dice === undefined
+              ? { dice: String(strike.damage.total), flat: 0, breakdown: strike.damage, damageType: 'bludgeoning' }
+              : { dice: strike.dice, flat: strike.damage.total, breakdown: strike.damage, damageType: 'bludgeoning' }
+          }
         />
       </div>
     </li>
@@ -340,6 +352,22 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         <p className={styles.conditionHint} role="note" data-testid="attack-condition-hint">
           Your conditions: {conditionLines.join('; ')}. Rolls use the suggested mode; tap Adv or Dis after rolling to reroll.
         </p>
+      )}
+      {styleNotes.map((note) => (
+        <p key={note} className={styles.note} data-testid="fighting-style-note">
+          {note}
+        </p>
+      ))}
+      {savage.held && onChange && (
+        <label className={styles.versatile}>
+          <input
+            type="checkbox"
+            checked={savage.used}
+            aria-label="Savage Attacker used this turn"
+            onChange={() => onChange(toggleSavageAttackerUsed(character, newEffectId()))}
+          />
+          Savage Attacker used this turn (roll the damage dice twice, use either)
+        </label>
       )}
       <ul
         className={viewMode === 'list' ? styles.list : styles.cardGrid}

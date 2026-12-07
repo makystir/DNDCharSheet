@@ -6,6 +6,7 @@
  * Nothing is applied to a target or to hit points.
  *
  * Not listed, with the reason:
+ *  - Rage Damage: the Barbarian's weapon and Unarmed Strike damage already include it while Rage is active (logic/attack-effects.ts, FEAT-004).
  *  - Divine Smite: a spell cast with a spell slot; its damage is rolled from the cast ("Roll damage",
  *    data/spell-damage.ts), not added to a weapon roll.
  *  - Frenzy (Path of the Berserker): the die size of "a number of dice equal to your Rage Damage bonus" is not
@@ -73,18 +74,6 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     condition: 'Only when your Sneak Attack hits during the first round of a combat.',
     oncePerTurn: false,
     cite: 'PHB L6082',
-  },
-  {
-    id: 'barbarian/rage-damage',
-    label: 'Rage Damage',
-    classId: 'barbarian',
-    featureName: 'Rage',
-    amount: { kind: 'flat', byLevel: [[1, 2], [9, 3], [16, 4]] },
-    damageType: 'added to the damage you deal',
-    condition: 'A Strength-based attack (weapon or Unarmed Strike) that deals damage, while your Rage is active.',
-    oncePerTurn: false,
-    requires: { featureId: 'barbarian/rage', hint: 'Start Rage first (Combat > Start a feature).' },
-    cite: 'PHB L2430, Barbarian Features table L2451-2473',
   },
   {
     id: 'barbarian/brutal-strike',

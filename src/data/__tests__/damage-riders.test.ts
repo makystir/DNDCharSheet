@@ -4,7 +4,6 @@ import type { RiderAmount } from '../damage-riders';
 import { getClass } from '../classes';
 import type { ClassFeature } from '../classes';
 import { getSpell } from '../spells';
-import { FEATURE_ACTIVE } from '../feature-active';
 
 function valueAt(amount: RiderAmount, level: number): string | number | undefined {
   if (amount.kind === 'class-level') return level;
@@ -42,22 +41,11 @@ describe('DAMAGE_RIDERS golden (O34)', () => {
     },
   );
 
-  it('the Rage rider requires a Rage feature effect that exists', () => {
-    const rage = DAMAGE_RIDERS.find((r) => r.id === 'barbarian/rage-damage')!;
-    expect(FEATURE_ACTIVE.some((e) => e.featureId === rage.requires?.featureId)).toBe(true);
-  });
-
   // PHB Rogue Features table (L5907-5930) and Barbarian Features table (L2451-2473).
   it('Sneak Attack dice follow the Rogue Features table', () => {
     const rider = DAMAGE_RIDERS.find((r) => r.id === 'rogue/sneak-attack')!;
     const expected = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10];
     expected.forEach((n, i) => expect(valueAt(rider.amount, i + 1)).toBe(`${n}d6`));
-  });
-
-  it('Rage Damage follows the Barbarian Features table', () => {
-    const rider = DAMAGE_RIDERS.find((r) => r.id === 'barbarian/rage-damage')!;
-    const expected = [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4];
-    expected.forEach((n, i) => expect(valueAt(rider.amount, i + 1)).toBe(n));
   });
 
   it('the other scaling riders match the printed feature text', () => {

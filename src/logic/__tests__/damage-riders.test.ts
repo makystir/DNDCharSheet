@@ -4,7 +4,6 @@ import type { ClassId, SubclassId } from '../../data/classes';
 import { createCharacter } from '../../storage/character-store';
 import { addEffect } from '../combat-effects';
 import { riderOptions, riderRollText, rollWeaponDamageWithRiders } from '../damage-riders';
-import { startFeatureEffect } from '../feature-active';
 import type { WeaponDamage } from '../attacks';
 
 function make(classId: ClassId, level: number, subclassId?: SubclassId): Character {
@@ -43,15 +42,6 @@ describe('damage riders (O34)', () => {
     expect(surprising).toMatchObject({ dice: '', flat: 5, text: '+5 Surprising Strikes' });
   });
 
-  it('Rage Damage is listed but disabled until Rage is active', () => {
-    const c = make('barbarian', 9);
-    const rage = riderOptions(c).find((o) => o.rider.id === 'barbarian/rage-damage')!;
-    expect(rage.flat).toBe(3);
-    expect(rage.disabledReason).toMatch(/Start Rage/);
-    const started = startFeatureEffect(c, 'barbarian/rage', 'e1').character;
-    expect(riderOptions(started).find((o) => o.rider.id === 'barbarian/rage-damage')!.disabledReason).toBeUndefined();
-  });
-
   it('Hex and Hunter\'s Mark appear only while a tracked effect has their spell id', () => {
     const c = make('warlock', 3);
     expect(riderOptions(c).some((o) => o.rider.id === 'spell/hex')).toBe(false);
@@ -72,13 +62,10 @@ describe('damage riders (O34)', () => {
   });
 
   it('a Critical Hit doubles rider dice but not a flat rider', () => {
-    const rage = riderOptions(startFeatureEffect(make('barbarian', 1), 'barbarian/rage', 'e1').character).find(
-      (o) => o.rider.id === 'barbarian/rage-damage',
-    )!;
-    const sneak = riderOptions(make('rogue', 5))[0]!;
-    const crit = rollWeaponDamageWithRiders('Dagger', dagger, true, [sneak, rage], maxRng);
-    // 2d4 max 8 + 3 + 6d6 max 36 + 2 flat
-    expect(crit.total).toBe(8 + 3 + 36 + 2);
+    const [sneak, surprising] = riderOptions(make('rogue', 5, 'assassin'));
+    const crit = rollWeaponDamageWithRiders('Dagger', dagger, true, [sneak!, surprising!], maxRng);
+    // 2d4 max 8 + 3 + 6d6 max 36 + 5 flat (Surprising Strikes)
+    expect(crit.total).toBe(8 + 3 + 36 + 5);
     expect(crit.breakdown.components.reduce((s, c) => s + c.value, 0)).toBe(crit.total);
   });
 

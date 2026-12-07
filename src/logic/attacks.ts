@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Weapon attacks, damage, cover, Advantage/Disadvantage suggestions, Unarmed Strike,
  * ammunition and the Light extra attack (Stage A5d, logic only).
  *
@@ -23,9 +23,11 @@
  *    "Ranged Attacks in Close Combat" (L1011-1014).
  *  - "Unarmed Strike" (L21683-21690) and "Exhaustion" (D20 Tests, L21024; decision D1).
  *
- * Not modelled here (out of scope for A5d): Extra Attack, Sneak Attack, Smite, Rage,
- * Fighting Styles and feats (including the Two-Weapon Fighting feat, L9110, which is
- * why the Light extra attack must NOT add the modifier by itself), monsters and target HP.
+ * Fighting Style feats, Martial Arts, Rage Damage and Tavern Brawler are read through
+ * attack-effects.ts (FEAT-004). The Light extra attack adds no modifier unless the
+ * Two-Weapon Fighting feat is held (L9110).
+ *
+ * Not modelled here: Extra Attack, Sneak Attack, Smite, monsters and target HP.
  */
 import {
   ABILITY_NAMES,
@@ -56,6 +58,14 @@ import type { RNG } from './random';
 import { resolveWeapon } from './weapons';
 import { setItemQuantity } from './ammunition';
 import { choiceGrantsMartialWeapons } from './class-choice-effects';
+import {
+  activeRageDamage,
+  barbarianLevel,
+  hasFeat,
+  isMonkWeapon,
+  martialArtsStatus,
+  rageActive,
+} from './attack-effects';
 
 // ─── Proficiency ─────────────────────────────────────────────────────────────
 
@@ -172,11 +182,13 @@ export function attackAbility(
   weapon: WeaponData,
   scores: Pick<AbilityScores, 'str' | 'dex'>,
   abilityChoice?: MeleeRangedAbility,
+  /** Martial Arts applies to this Monk weapon: Dexterous Attacks lets Dex replace Str (PHB p.101). */
+  martialArts = false,
 ): AttackAbilityResult {
   const str = abilityModifier(scores.str);
   const dex = abilityModifier(scores.dex);
   let ability: MeleeRangedAbility;
-  if (weapon.properties.includes('finesse')) {
+  if (weapon.properties.includes('finesse') || martialArts) {
     ability = abilityChoice ?? (dex > str ? 'dex' : 'str');
   } else {
     ability = weapon.range === 'ranged' ? 'dex' : 'str';
@@ -194,6 +206,10 @@ export interface AttackBonusInput {
   attackBonus?: number;
   /** Finesse weapons only: use this ability instead of the higher modifier. */
   abilityChoice?: MeleeRangedAbility;
+  /** Martial Arts applies to this weapon (Monk weapon, no armor or Shield): Dex may replace Str. */
+  martialArts?: boolean;
+  /** The Archery Fighting Style feat is held: +2 to attack rolls with Ranged weapons (PHB p.209). */
+  archery?: boolean;
 }
 
 export interface AttackBonus {
@@ -205,12 +221,16 @@ export interface AttackBonus {
 
 /** Attack bonus = ability modifier + Proficiency Bonus if proficient + magic/other. PHB L436-453. */
 export function attackBonusBreakdown(input: AttackBonusInput): AttackBonus {
-  const { ability, mod } = attackAbility(input.weapon, input.scores, input.abilityChoice);
+  const { ability, mod } = attackAbility(input.weapon, input.scores, input.abilityChoice, input.martialArts === true);
   const components: BreakdownComponent[] = [
     { label: `${ABILITY_NAMES[ability]} mod`, value: mod },
     { label: input.proficient ? 'Proficiency' : 'Proficiency (not proficient)', value: input.proficient ? input.pb : 0 },
-    { label: 'Magic / other', value: input.attackBonus ?? 0 },
   ];
+  // PHB 2024 "Archery" (p.209): +2 to attack rolls made with Ranged weapons.
+  if (input.archery === true) {
+    components.push({ label: 'Archery (Fighting Style)', value: input.weapon.range === 'ranged' ? 2 : 0 });
+  }
+  components.push({ label: 'Magic / other', value: input.attackBonus ?? 0 });
   return { ability, abilityMod: mod, breakdown: sum(components) };
 }
 
@@ -236,6 +256,14 @@ export interface WeaponDamageInput {
   kind?: AttackKind;
   /** Magic or other flat bonus to damage. */
   damageBonus?: number;
+  /** Extra labelled damage components (Dueling, Thrown Weapon Fighting, Rage Damage), zeros included. */
+  extraComponents?: BreakdownComponent[];
+  /** Explanatory notes appended to the breakdown note. */
+  extraNotes?: string[];
+  /** Two-Weapon Fighting feat: the Light extra attack keeps its ability modifier (PHB p.209). */
+  twoWeaponFighting?: boolean;
+  /** Martial Arts die size when Martial Arts applies to this Monk weapon (PHB p.101). */
+  martialArtsDie?: number;
 }
 
 export interface WeaponDamage {
@@ -261,14 +289,22 @@ export function weaponDamage(input: WeaponDamageInput): WeaponDamage {
   const kind = input.kind ?? 'normal';
   const useVersatile =
     input.twoHanded === true && input.thrown !== true && weapon.properties.includes('versatile') && weapon.versatileDice !== undefined;
-  const dice = useVersatile ? (weapon.versatileDice as string) : weapon.damageDice;
+  let dice = useVersatile ? (weapon.versatileDice as string) : weapon.damageDice;
+  const notes: string[] = [];
+  // PHB 2024 Monk "Martial Arts Die" (p.101): roll the die in place of the normal damage.
+  const single = /^1d(\d+)$/.exec(dice);
+  if (input.martialArtsDie !== undefined && single && input.martialArtsDie > Number(single[1])) {
+    dice = `1d${input.martialArtsDie}`;
+    notes.push(`Martial Arts die (d${input.martialArtsDie}) replaces the weapon's normal damage.`);
+  }
   const fixed = FIXED_DAMAGE.test(dice);
 
   let modValue = input.mod;
-  const notes: string[] = [];
   if (fixed) {
     modValue = 0;
     notes.push('A fixed damage amount gets no ability modifier.');
+  } else if (kind === 'light-extra' && input.twoWeaponFighting === true && input.mod > 0) {
+    notes.push('Two-Weapon Fighting adds the ability modifier to the Light extra attack.');
   } else if (kind !== 'normal' && input.mod > 0) {
     modValue = 0;
     notes.push(
@@ -281,7 +317,9 @@ export function weaponDamage(input: WeaponDamageInput): WeaponDamage {
   const components: BreakdownComponent[] = [
     { label: abilityLabel, value: modValue },
     { label: 'Magic / other', value: input.damageBonus ?? 0 },
+    ...(input.extraComponents ?? []),
   ];
+  notes.push(...(input.extraNotes ?? []));
   const breakdown = sum(components);
   if (notes.length > 0) breakdown.note = notes.join(' ');
   return { dice, flat: breakdown.total, breakdown, damageType: weapon.damageType };
@@ -537,29 +575,105 @@ export function attackerConditionSuggestions(character: Character): AttackCondit
 // ─── Unarmed Strike ──────────────────────────────────────────────────────────
 
 export interface UnarmedStrike {
-  /** Strength modifier + Proficiency Bonus (always proficient). */
+  /** Ability modifier (Strength, or Dexterity with Martial Arts) + Proficiency Bonus (always proficient). */
   attack: Breakdown;
-  /** Bludgeoning damage on a hit: 1 + Strength modifier, never below 0. */
+  /**
+   * Bludgeoning damage on a hit. Without `dice` this is the whole fixed damage: 1 + the
+   * ability modifier, never below 0. With `dice` it is the flat part added to the dice.
+   */
   damage: Breakdown;
-  /** Grapple save DC: 8 + Strength modifier + Proficiency Bonus. */
+  /** Dice rolled for the damage (Martial Arts die, Tavern Brawler, Unarmed Fighting); absent = fixed damage. */
+  dice?: string;
+  /** Grapple save DC: 8 + ability modifier + Proficiency Bonus. */
   grappleDc: Breakdown;
-  /** Shove save DC: 8 + Strength modifier + Proficiency Bonus. */
+  /** Shove save DC: 8 + ability modifier + Proficiency Bonus. */
   shoveDc: Breakdown;
 }
 
-/** Unarmed Strike numbers. PHB 2024 "Unarmed Strike" (L21683-21690). */
-export function unarmedStrike(scores: Pick<AbilityScores, 'str'>, pb: number): UnarmedStrike {
-  const mod = abilityModifier(scores.str);
-  const strMod: BreakdownComponent = { label: 'Strength mod', value: mod };
+export interface UnarmedStrikeOptions {
+  /** Martial Arts die size (6/8/10/12) when Martial Arts applies; also unlocks Dex (PHB p.101). */
+  martialArtsDie?: number;
+  /** Tavern Brawler (PHB p.202): 1d4 + Strength modifier instead of normal damage, reroll 1s. */
+  tavernBrawler?: boolean;
+  /** Unarmed Fighting (PHB p.210): 1d6 + Str, or 1d8 when holding no weapons or Shield. */
+  unarmedFightingDie?: 6 | 8;
+  /** Rage Damage bonus in force, applied only when the Strength modifier is used (PHB p.51). */
+  rageDamage?: number;
+  /** The character is a Barbarian, so the Rage Damage row is shown even at 0. */
+  rageHeld?: boolean;
+}
+
+/**
+ * Unarmed Strike numbers. PHB 2024 "Unarmed Strike" (L21683-21690); Monk "Martial Arts"
+ * (p.101: Dexterous Attacks, Martial Arts die, Grapple/Shove DC with Dex); Tavern Brawler
+ * (p.202); Unarmed Fighting (p.210); Barbarian "Rage Damage" (p.51). Where several dice
+ * are offered the largest replaces the normal damage (each says "instead of the normal
+ * damage"). The Strength-based options use the same modifier as the attack, which is
+ * Dexterity when Martial Arts is active and Dex is higher (Dexterous Attacks, interpretation).
+ */
+export function unarmedStrike(
+  scores: Pick<AbilityScores, 'str'> & { dex?: number },
+  pb: number,
+  options: UnarmedStrikeOptions = {},
+): UnarmedStrike {
+  const strMod = abilityModifier(scores.str);
+  const dexMod = scores.dex === undefined ? Number.NEGATIVE_INFINITY : abilityModifier(scores.dex);
+  const useDex = options.martialArtsDie !== undefined && options.martialArtsDie > 0 && dexMod > strMod;
+  const mod = useDex ? dexMod : strMod;
+  const abilityName = useDex ? 'Dexterity' : 'Strength';
+  const modComponent = (): BreakdownComponent => ({ label: `${abilityName} mod`, value: mod });
   const pbc: BreakdownComponent = { label: 'Proficiency', value: pb };
-  const raw = 1 + mod;
-  const damage = sum([
-    { label: 'Base damage', value: 1 },
-    strMod,
-    { label: 'Cannot go below 0', value: raw < 0 ? -raw : 0 },
-  ]);
-  const dc = (): Breakdown => sum([{ label: 'Base', value: 8 }, { ...strMod }, { ...pbc }]);
-  return { attack: sum([{ ...strMod }, { ...pbc }]), damage, grappleDc: dc(), shoveDc: dc() };
+
+  const sources: { size: number; label: string }[] = [];
+  if (options.martialArtsDie) sources.push({ size: options.martialArtsDie, label: 'Martial Arts die' });
+  if (options.tavernBrawler) sources.push({ size: 4, label: 'Tavern Brawler' });
+  if (options.unarmedFightingDie) sources.push({ size: options.unarmedFightingDie, label: 'Unarmed Fighting' });
+  const best = sources.reduce<{ size: number; label: string } | undefined>(
+    (top, s) => (top === undefined || s.size > top.size ? s : top),
+    undefined,
+  );
+
+  const rageRow: BreakdownComponent[] =
+    options.rageHeld === true
+      ? [{ label: 'Rage Damage', value: !useDex && options.rageDamage ? options.rageDamage : 0 }]
+      : [];
+  const rageNote = options.rageHeld === true && useDex ? 'Rage Damage needs an attack made using Strength.' : undefined;
+
+  let damage: Breakdown;
+  let dice: string | undefined;
+  if (best) {
+    dice = `1d${best.size}`;
+    damage = sum([modComponent(), ...rageRow]);
+    const notes = [`Roll 1d${best.size} (${best.label}) in place of the normal damage, plus this.`];
+    if (options.tavernBrawler) notes.push('Tavern Brawler: reroll a 1 on the damage die and use the new roll.');
+    if (rageNote) notes.push(rageNote);
+    damage.note = notes.join(' ');
+  } else {
+    const raw = 1 + mod + rageRow.reduce((total, c) => total + c.value, 0);
+    damage = sum([
+      { label: 'Base damage', value: 1 },
+      modComponent(),
+      ...rageRow,
+      { label: 'Cannot go below 0', value: raw < 0 ? -raw : 0 },
+    ]);
+    if (rageNote) damage.note = rageNote;
+  }
+  const dc = (): Breakdown => sum([{ label: 'Base', value: 8 }, modComponent(), { ...pbc }]);
+  return { attack: sum([modComponent(), { ...pbc }]), damage, dice, grappleDc: dc(), shoveDc: dc() };
+}
+
+/** Unarmed Strike numbers for a character: Martial Arts, Tavern Brawler, Unarmed Fighting and Rage Damage read from their state. */
+export function characterUnarmedStrike(character: Character): UnarmedStrike {
+  const martialArts = martialArtsStatus(character);
+  const holdingNothing =
+    equippedWeapons(character).length === 0 && !character.equipped?.shieldItemId;
+  return unarmedStrike(effectiveAbilityScores(character), proficiencyBonus(character.level), {
+    martialArtsDie: martialArts.active ? martialArts.die : undefined,
+    tavernBrawler: hasFeat(character, 'tavern-brawler'),
+    unarmedFightingDie: hasFeat(character, 'unarmed-fighting') ? (holdingNothing ? 8 : 6) : undefined,
+    rageDamage: activeRageDamage(character),
+    rageHeld: barbarianLevel(character) > 0,
+  });
 }
 
 // ─── Ammunition ──────────────────────────────────────────────────────────────
@@ -710,6 +824,8 @@ export function weaponAttackProfile(
   const weapon = resolveWeapon(item);
   if (!weapon) return undefined;
   const proficiency = weaponProficiency(character, item);
+  const martial = martialArtsStatus(character);
+  const martialArts = martial.active && isMonkWeapon(weapon);
   const attack = attackBonusBreakdown({
     weapon,
     scores: effectiveAbilityScores(character),
@@ -717,7 +833,10 @@ export function weaponAttackProfile(
     pb: proficiencyBonus(character.level),
     attackBonus: item.attackBonus,
     abilityChoice: options.abilityChoice,
+    martialArts,
+    archery: hasFeat(character, 'archery'),
   });
+  const { components: extraComponents, notes: extraNotes } = weaponDamageEffects(character, item, weapon, attack.ability, options);
   const damage = weaponDamage({
     weapon,
     mod: attack.abilityMod,
@@ -726,8 +845,61 @@ export function weaponAttackProfile(
     thrown: options.thrown,
     kind: options.kind,
     damageBonus: item.damageBonus,
+    extraComponents,
+    extraNotes,
+    twoWeaponFighting: hasFeat(character, 'two-weapon-fighting'),
+    martialArtsDie: martialArts ? martial.die : undefined,
   });
   return { weapon, proficiency, attack, damage, criticalDice: doubleDice(damage.dice), exhaustion: exhaustionLevelOf(character) };
+}
+
+// ─── Feat and Rage effects on weapon damage ──────────────────────────────────
+
+/**
+ * Labelled damage components and notes from Fighting Style feats and Rage for one weapon
+ * attack. Held effects are listed even at 0 so the reason is visible (calculated-totals).
+ * PHB 2024: Dueling (p.209), Thrown Weapon Fighting (p.209), Great Weapon Fighting (p.209),
+ * Two-Weapon Fighting (p.209), Barbarian Rage Damage (p.51).
+ */
+function weaponDamageEffects(
+  character: Character,
+  item: InventoryItem,
+  weapon: WeaponData,
+  ability: MeleeRangedAbility,
+  options: WeaponAttackOptions,
+): { components: BreakdownComponent[]; notes: string[] } {
+  const components: BreakdownComponent[] = [];
+  const notes: string[] = [];
+  const twoHandedGrip = weapon.properties.includes('two-handed') || options.twoHanded === true;
+
+  if (hasFeat(character, 'dueling')) {
+    const others = (character.equipped?.weaponItemIds ?? []).filter((id) => id !== item.id).length;
+    const applies = weapon.range === 'melee' && !twoHandedGrip && options.thrown !== true && others === 0;
+    components.push({ label: 'Dueling (Fighting Style)', value: applies ? 2 : 0 });
+    if (!applies) notes.push('Dueling needs a Melee weapon held in one hand and no other weapons.');
+  }
+  if (hasFeat(character, 'thrown-weapon-fighting')) {
+    const applies = weapon.properties.includes('thrown') && (weapon.range === 'ranged' || options.thrown === true);
+    components.push({ label: 'Thrown Weapon Fighting (Fighting Style)', value: applies ? 2 : 0 });
+    if (!applies) notes.push('Thrown Weapon Fighting needs a ranged attack with a Thrown weapon.');
+  }
+  if (barbarianLevel(character) > 0) {
+    const raging = rageActive(character);
+    const strength = ability === 'str';
+    components.push({ label: 'Rage Damage', value: raging && strength ? activeRageDamage(character) : 0 });
+    if (raging && !strength) notes.push('Rage Damage needs an attack made using Strength.');
+  }
+  if (hasFeat(character, 'great-weapon-fighting') && weapon.range === 'melee' && twoHandedGrip &&
+    (weapon.properties.includes('two-handed') || weapon.properties.includes('versatile'))) {
+    notes.push('Great Weapon Fighting: you can treat a 1 or 2 on a damage die as a 3.');
+  }
+  if (hasFeat(character, 'two-weapon-fighting') && weapon.properties.includes('light')) {
+    notes.push('Two-Weapon Fighting: the Light extra attack adds your ability modifier to damage.');
+  }
+  if (hasFeat(character, 'savage-attacker')) {
+    notes.push('Savage Attacker: once per turn you can roll the damage dice twice and use either roll.');
+  }
+  return { components, notes };
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

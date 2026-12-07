@@ -3226,7 +3226,7 @@ export const CLASS_CATALOG = {
       {
         name: 'Martial Arts',
         level: 1,
-        effect: 'While unarmed or wielding only Monk weapons and no armor/shield: make a Bonus Action Unarmed Strike, use Dex for attacks, and roll a Martial Arts die for damage. The die grows per the table.',
+        effect: 'Unarmed or with only Monk weapons (Simple Melee, or Light Martial Melee), no armor or Shield: Bonus Action Unarmed Strike; Martial Arts die in place of normal damage; Dex instead of Str for attack, damage and Grapple/Shove save DC. The die grows per the table.',
         mechanics: { die: 'd6', dieAt5: 'd8', dieAt11: 'd10', dieAt17: 'd12' },
         source: 'PHB 2024 "Monk: Martial Arts" (line ~4515)',
       },
