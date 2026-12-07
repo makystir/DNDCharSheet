@@ -11,6 +11,7 @@ import {
   lifeStatus,
   type DamageRequest,
 } from '../../logic/hit-points-state';
+import { speciesResistances } from '../../logic/species';
 import { resolveHitPointRuleTooltip } from '../../logic/tooltip-content';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
@@ -49,7 +50,9 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
   const [amountRaw, setAmountRaw] = useState('');
   const [flatRaw, setFlatRaw] = useState('');
   const [damageType, setDamageType] = useState('');
-  const [resistance, setResistance] = useState(false);
+  // null = follow the species: Resistance is pre-ticked when the chosen damage type is one the
+  // species resists (PHB 2024 pp.186-197); ticking or unticking it overrides that for this hit.
+  const [resistanceOverride, setResistanceOverride] = useState<boolean | null>(null);
   const [vulnerability, setVulnerability] = useState(false);
   const [immune, setImmune] = useState(false);
   const [crit, setCrit] = useState(false);
@@ -75,6 +78,8 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
   const dead = lifeStatus(character) === 'dead';
   const disabled = max === undefined || dead;
 
+  const speciesResistance = speciesResistances(character).find((r) => r.type === damageType);
+  const resistance = resistanceOverride ?? speciesResistance !== undefined;
   const amount = parseNumberInput(amountRaw, true) ?? 0;
   const flat = parseNumberInput(flatRaw, false) ?? 0;
   const request: DamageRequest = {
@@ -98,7 +103,7 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
     setAmountRaw('');
     setFlatRaw('');
     setDamageType('');
-    setResistance(false);
+    setResistanceOverride(null);
     setVulnerability(false);
     setImmune(false);
     setCrit(false);
@@ -210,9 +215,12 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
               type="checkbox"
               checked={resistance}
               disabled={disabled}
-              onChange={(e) => setResistance(e.target.checked)}
+              onChange={(e) => setResistanceOverride(e.target.checked)}
             />
-            <span>Resistance</span>
+            <span>
+              Resistance
+              {speciesResistance && resistanceOverride === null ? ` (${speciesResistance.speciesName}: ${speciesResistance.traitName})` : ''}
+            </span>
           </label>
           <label className={styles.toggleChip}>
             <input

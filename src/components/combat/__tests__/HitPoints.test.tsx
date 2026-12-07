@@ -232,6 +232,26 @@ describe('Take Damage preview', () => {
     expect(screen.getByTestId('damage-status')).toHaveTextContent('Took 5 Fire damage.');
   });
 
+  it('pre-ticks Resistance for a damage type the species resists, and lets the player untick it (SPEC-05)', () => {
+    renderPage({ species: { id: 'dwarf' } });
+    type('Damage amount', '10');
+    // Untyped and non-resisted types stay at full damage.
+    expect(screen.getByRole('button', { name: 'Apply 10 damage' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Damage type'), { target: { value: 'Fire' } });
+    expect(screen.getByRole('button', { name: 'Apply 10 damage' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Damage type'), { target: { value: 'Poison' } });
+    expect(screen.getByRole('checkbox', { name: /^Resistance/ })).toBeChecked();
+    expect(screen.getByText(/Dwarf: Dwarven Resilience/)).toBeInTheDocument();
+    click('Apply 5 damage');
+    expect(latest.currentHp).toBe(15);
+    // The tick clears with the form, so the next hit is back to the species default.
+    type('Damage amount', '10');
+    fireEvent.change(screen.getByLabelText('Damage type'), { target: { value: 'Poison' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Resistance/ }));
+    expect(screen.getByRole('checkbox', { name: /^Resistance/ })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Apply 10 damage' })).toBeInTheDocument();
+  });
+
   it('D4 toggle (default off): damage fully absorbed by Temp HP at 0 HP still adds a failure; on, it does not', () => {
     renderPage({ currentHp: 0, tempHp: 5 });
     type('Damage amount', '3');

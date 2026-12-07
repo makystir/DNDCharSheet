@@ -22,6 +22,8 @@ import type { Breakdown, BreakdownComponent } from './breakdown';
 import type { CreatureSize, SpeciesData, SpeciesTrait } from '../data/species';
 import { getSpecies } from '../data/species';
 import { getArmor } from '../data/armor';
+import { DAMAGE_TYPES } from '../data/damage-types';
+import type { DamageType } from '../data/damage-types';
 import { exhaustionLevelOf } from './conditions';
 import { owlAspectActive } from './class-choice-effects';
 import { effectiveAbilityScores } from './feats';
@@ -294,6 +296,58 @@ export function speciesTraits(character: Character): SpeciesTrait[] {
   const species = resolveSpecies(character);
   if (!species) return [];
   return species.traits.map((trait) => resolveTraitText(species, character, trait));
+}
+
+/** A damage type the species grants Resistance to, with the trait that grants it. */
+export interface SpeciesResistance {
+  type: DamageType;
+  /** The species trait that grants it, e.g. 'Celestial Resistance'. */
+  traitName: string;
+  speciesName: string;
+}
+
+/**
+ * Tiefling legacy to resistance type. PHB 2024 p.197 "Fiendish Legacies" table, Level 1 column:
+ * Abyssal Poison, Chthonic Necrotic, Infernal Fire.
+ */
+const TIEFLING_LEGACY_RESISTANCE: Record<string, DamageType> = {
+  abyssal: 'Poison',
+  chthonic: 'Necrotic',
+  infernal: 'Fire',
+};
+
+function asDamageType(value: string | undefined): DamageType | undefined {
+  return DAMAGE_TYPES.find((t) => t === value);
+}
+
+/**
+ * Damage types the character's species gives Resistance to (PHB 2024 pp.186-197): Aasimar Celestial
+ * Resistance (Necrotic, Radiant, p.186), Dragonborn Damage Resistance (the Draconic Ancestors
+ * table damage type, p.187), Dwarf Dwarven Resilience (Poison, p.188), Tiefling Fiendish Legacy
+ * (p.197). A Dragonborn without an ancestry or a Tiefling without a legacy has none yet.
+ */
+export function speciesResistances(character: Character): SpeciesResistance[] {
+  const species = resolveSpecies(character);
+  if (!species) return [];
+  const make = (type: DamageType | undefined, traitName: string): SpeciesResistance[] =>
+    type ? [{ type, traitName, speciesName: species.name }] : [];
+  switch (species.id) {
+    case 'aasimar':
+    case 'dwarf':
+      return species.traits.flatMap((trait) =>
+        (trait.mechanics?.resistances ?? []).flatMap((r) => make(asDamageType(r), trait.name)),
+      );
+    case 'dragonborn': {
+      const chosen = resolveChoiceOption(species, 'draconicAncestry', character.species?.draconicAncestry);
+      return make(asDamageType(chosen?.note), 'Damage Resistance');
+    }
+    case 'tiefling': {
+      const legacy = character.species?.fiendishLegacy;
+      return make(legacy ? TIEFLING_LEGACY_RESISTANCE[legacy] : undefined, 'Fiendish Legacy');
+    }
+    default:
+      return [];
+  }
 }
 
 /** Resolves a chosen option's label/note from a species' choice spec. */

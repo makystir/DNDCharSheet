@@ -106,6 +106,15 @@ describe('OverviewTraits', () => {
     );
   });
 
+  it('lists the damage resistances the species grants (SPEC-05)', () => {
+    render(<OverviewTraits character={make({ species: { id: 'dragonborn', draconicAncestry: 'gold' } })} />);
+    expect(screen.getByTestId('overview-resistances')).toHaveTextContent('Resistances');
+    expect(screen.getByTestId('overview-resistances')).toHaveTextContent('Fire');
+  });
+  it('shows no resistances line for a species without any', () => {
+    render(<OverviewTraits character={make({ species: { id: 'human', size: 'medium' } })} />);
+    expect(screen.queryByTestId('overview-resistances')).toBeNull();
+  });
   it('expands a clamped line with a keyboard-accessible toggle', () => {
     render(<OverviewTraits character={withFeats} />);
     const toggle = screen.getAllByRole('button', { name: 'Show more' })[0];
