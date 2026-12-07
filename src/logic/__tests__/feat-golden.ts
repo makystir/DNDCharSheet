@@ -199,3 +199,31 @@ export const ABILITY_BREAKDOWN_CASES: AbilityBreakdownCase[] = [
   // +1 (not +2) so components still sum to the total, and the note explains the clamp.
   { name: 'Base 19 + ASI (+2 requested, clamped to +1) = 20, with a cap note', cite: 'ASI feats; cannot exceed 20', ability: 'str', base: 19, sources: [{ label: 'Ability Score Improvement (capped at 20)', value: 1 }], expectTotal: 20 },
 ];
+
+// ─── Magic Initiate from a background (FEAT-007, FEAT-05) ────────────────────
+/**
+ * PHB 2024 p.201 "Magic Initiate": two cantrips and one level 1 spell from the chosen
+ * list, Int/Wis/Cha spellcasting ability chosen with the feat, the level 1 spell always
+ * prepared and cast once per Long Rest without a slot. Acolyte (p.178) gives the Cleric
+ * list, Guide (p.181) the Druid list, Sage (p.183) the Wizard list. DC = 8 + PB + mod,
+ * attack = PB + mod (PHB 2024 ch.7 "Spellcasting"); level 1, PB 2.
+ */
+export interface MagicInitiateCase {
+  background: 'acolyte' | 'guide' | 'sage';
+  featId: string;
+  list: 'cleric' | 'druid' | 'wizard';
+  cantrips: [string, string];
+  level1: string;
+  ability: 'int' | 'wis' | 'cha';
+  /** The chosen ability's score. */
+  score: number;
+  dc: number;
+  attack: number;
+  /** The free-cast tracker id (resources.ts). */
+  freeCastResource: string;
+}
+export const MAGIC_INITIATE_CASES: MagicInitiateCase[] = [
+  { background: 'acolyte', featId: 'magic-initiate-cleric', list: 'cleric', cantrips: ['guidance', 'sacred-flame'], level1: 'bless', ability: 'wis', score: 16, dc: 13, attack: 5, freeCastResource: 'feat:magic-initiate-cleric.free-cast' },
+  { background: 'guide', featId: 'magic-initiate-druid', list: 'druid', cantrips: ['druidcraft', 'produce-flame'], level1: 'goodberry', ability: 'wis', score: 14, dc: 12, attack: 4, freeCastResource: 'feat:magic-initiate-druid.free-cast' },
+  { background: 'sage', featId: 'magic-initiate-wizard', list: 'wizard', cantrips: ['fire-bolt', 'mage-hand'], level1: 'magic-missile', ability: 'int', score: 17, dc: 13, attack: 5, freeCastResource: 'feat:magic-initiate-wizard.free-cast' },
+];

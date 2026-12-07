@@ -46,7 +46,13 @@ import {
   PREREQ_CASES,
   type AbilityBreakdownCase,
   type EffectiveScoreCase,
+  MAGIC_INITIATE_CASES,
 } from './feat-golden';
+import { applyBackground } from '../backgrounds';
+import { creationOpenItems } from '../creation-open-items';
+import { grantedAttackBreakdown, grantedSaveDcBreakdown, grantedSpellSources } from '../granted-spells';
+import { characterResources } from '../resources';
+import type { SpellId } from '../../data/spells';
 
 // ─── Shared helpers ──────────────────────────────────────────────────────────
 
@@ -439,4 +445,38 @@ describe('helper consistency', () => {
       expect(abilityModifier(scoreForMod(mod))).toBe(mod);
     }
   });
+});
+
+// FEAT-007 (FEAT-05): Magic Initiate from the Acolyte, Guide and Sage backgrounds (PHB 2024 p.201).
+const MI_ALLOCATION = {
+  acolyte: [{ ability: 'int', amount: 2 }, { ability: 'cha', amount: 1 }],
+  guide: [{ ability: 'dex', amount: 2 }, { ability: 'con', amount: 1 }],
+  sage: [{ ability: 'con', amount: 2 }, { ability: 'wis', amount: 1 }],
+} as const;
+describe('Magic Initiate golden rows (FEAT-05)', () => {
+  for (const row of MAGIC_INITIATE_CASES) {
+    it(`${row.background}: ${row.featId} stores and shows 2 cantrips, 1 level 1 spell, the ability and a free cast`, () => {
+      const base: Character = {
+        ...createCharacter('MI'),
+        classes: [{ id: 'fighter', level: 1 }],
+        abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, [row.ability]: row.score },
+      };
+      const allocation = MI_ALLOCATION[row.background].map((a) => ({ ...a }));
+      // Without the picks the background owes a required open item (blocks Finish).
+      const bare = applyBackground(base, row.background, { abilityAllocation: allocation, equipmentChoice: 'B' }, 0);
+      expect(creationOpenItems(bare).find((i) => i.id === 'background-feat-picks')?.kind).toBe('required');
+      const spells = { cantrips: [...row.cantrips] as SpellId[], level1: [row.level1 as SpellId], ability: row.ability };
+      const c = applyBackground(base, row.background, { abilityAllocation: allocation, equipmentChoice: 'B', featChoices: { spells } }, 0);
+      expect(c.advancement?.feats?.[0]).toMatchObject({ featId: row.featId, choices: { spells } });
+      expect(creationOpenItems(c).some((i) => i.id === 'background-feat-picks')).toBe(false);
+      const src = grantedSpellSources(c).find((s) => s.origin === 'feat')!;
+      expect(src.cantrips).toEqual(row.cantrips);
+      expect(src.spells).toEqual([row.level1]);
+      expect(src.ability).toBe(row.ability);
+      expect(grantedSaveDcBreakdown(c, src)?.total).toBe(row.dc);
+      expect(grantedAttackBreakdown(c, src)?.total).toBe(row.attack);
+      const free = characterResources(c).find((r) => r.id === row.freeCastResource);
+      expect(free).toMatchObject({ max: 1, recharge: 'long-rest' });
+    });
+  }
 });

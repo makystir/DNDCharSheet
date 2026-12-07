@@ -217,3 +217,38 @@ describe('Human Versatile and background picks end to end', () => {
     expect(c.backgroundSelection?.toolProficiency).toBe('Forgery Kit');
   });
 });
+
+describe('Magic Initiate and species spells end to end (FEAT-007)', () => {
+  it('stores the Acolyte Magic Initiate picks and the High Elf cantrip swap on the character', () => {
+    const onComplete = vi.fn();
+    render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'fighter' } });
+    fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Pip' } });
+    next();
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
+    pick('Magic Initiate (Cleric) spellcasting ability (background)', 'wis');
+    const box = screen.getByTestId('origin-feat-background');
+    const [cantrips, level1] = within(box).getAllByRole('list', { name: 'Spell choices' });
+    fireEvent.click(within(cantrips).getByRole('checkbox', { name: 'Guidance' }));
+    fireEvent.click(within(cantrips).getByRole('checkbox', { name: 'Sacred Flame' }));
+    fireEvent.click(within(level1).getByRole('checkbox', { name: 'Bless' }));
+    next();
+    chooseSpecies('elf');
+    pick('Elven Lineage', 'highElf');
+    pick('High Elf cantrip', 'fire-bolt');
+    next(); // Skills
+    pickClassSkills();
+    next(); // Ability Scores
+    ABILITIES.forEach((a, i) => pick(`${NAMES[a]} score assignment`, String(i)));
+    next(); // Class Features
+    completeFeatures();
+    for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: /Review/ }); i++) next();
+    next(); // Finish
+    const built = onComplete.mock.calls[0][0] as Character;
+    expect(built.species).toMatchObject({ id: 'elf', elvenLineage: 'highElf', highElfCantrip: 'fire-bolt' });
+    const feat = built.advancement?.feats?.find((f) => f.featId === 'magic-initiate-cleric');
+    expect(feat?.choices?.spells).toEqual({ cantrips: ['guidance', 'sacred-flame'], level1: ['bless'], ability: 'wis' });
+  });
+});
