@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup, within } from '@testing-library/rea
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import type { Character } from '../../../types/character';
-import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
+import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground } from './wizard-test-helpers';
 
 const NAMES: Record<string, string> = {
   str: 'Strength',
@@ -24,7 +24,7 @@ function toBackground(classId: string, backgroundId: string, abilities: [string,
   fireEvent.change(screen.getByLabelText('Class'), { target: { value: classId } });
   fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Pip' } });
   next();
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: backgroundId } });
+  chooseBackground(backgroundId);
   fireEvent.change(screen.getByLabelText(`${NAMES[abilities[0]]} background increase`), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText(`${NAMES[abilities[1]]} background increase`), { target: { value: '1' } });
 }
@@ -89,18 +89,33 @@ describe('Background feat picks (FEAT-02, FEAT-06, FEAT-08)', () => {
     toSpecies('fighter', 'scribe', ['dex', 'int']);
     pick('Skilled pick 1 (background)', 'skill:stealth');
     // Switching background asks first, because the picks belong to the old feat.
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     expect(screen.getByText(/This clears.*your background feat picks/)).toBeInTheDocument();
   });
 
-  it('keeps Magic Initiate free of blocking picks, with a note', () => {
+  it('blocks Next until Magic Initiate has two cantrips, a level 1 spell and an ability (FEAT-05)', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
-    toSpecies('fighter', 'acolyte', ['int', 'wis']);
-    expect(screen.getByText(/spells for Magic Initiate/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'fighter' } });
+    fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Pip' } });
+    next();
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
+    expect(nextBtn()).toBeDisabled();
+    expect(missing()).toHaveTextContent(/pick 2 cleric cantrips, 1 level 1 cleric spell, the spellcasting ability for Magic Initiate \(Cleric\)/);
+    pick('Magic Initiate (Cleric) spellcasting ability (background)', 'wis');
+    const box = screen.getByTestId('origin-feat-background');
+    const [cantrips, level1] = within(box).getAllByRole('list', { name: 'Spell choices' });
+    fireEvent.click(within(cantrips).getAllByRole('checkbox')[0]);
+    expect(nextBtn()).toBeDisabled();
+    fireEvent.click(within(cantrips).getAllByRole('checkbox')[1]);
+    // A third cantrip cannot be ticked once two are chosen.
+    expect(within(cantrips).getAllByRole('checkbox')[2]).toBeDisabled();
+    expect(missing()).toHaveTextContent(/pick 1 level 1 cleric spell/);
+    fireEvent.click(within(level1).getAllByRole('checkbox')[0]);
     expect(nextBtn()).toBeEnabled();
   });
 });
-
 describe('Human Versatile (SPEC-02, FEAT-12)', () => {
   const toHuman = (backgroundId = 'acolyte', abilities: [string, string] = ['int', 'wis'], tool?: string) => {
     toBackground('fighter', backgroundId, abilities);
@@ -137,7 +152,7 @@ describe('Human Versatile (SPEC-02, FEAT-12)', () => {
     fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'fighter' } });
     fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Pip' } });
     next();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'scribe' } });
+    chooseBackground('scribe');
     fireEvent.change(screen.getByLabelText('Dexterity background increase'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '1' } });
     pick('Skilled pick 1 (background)', 'skill:stealth');
@@ -169,7 +184,7 @@ describe('Human Versatile and background picks end to end', () => {
     fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'fighter' } });
     fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Pip' } });
     next();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'charlatan' } });
+    chooseBackground('charlatan');
     fireEvent.change(screen.getByLabelText('Dexterity background increase'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Constitution background increase'), { target: { value: '1' } });
     pick('Skilled pick 1 (background)', 'skill:stealth');

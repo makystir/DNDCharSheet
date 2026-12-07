@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within, cleanup } from '@testing-library/rea
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import { WIZARD_DRAFT_KEY } from '../../../logic/wizard-draft';
-import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
+import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
@@ -30,7 +30,7 @@ function throughSpecies(classId = 'fighter') {
   fireEvent.change(screen.getByLabelText('Class'), { target: { value: classId } });
   fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Tess' } });
   next();
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+  chooseBackground('acolyte');
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next();

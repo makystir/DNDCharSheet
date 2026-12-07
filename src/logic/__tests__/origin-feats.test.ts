@@ -28,7 +28,8 @@ describe('origin feat picks (PHB 2024 ch.5 Origin feats)', () => {
     expect(originFeatNeeds('musician')).toMatchObject({ tools: 3 });
     expect(originFeatNeeds('musician').toolOptions).toHaveLength(10);
     expect(originFeatNeeds('skilled')).toMatchObject({ skillsOrTools: 3, tools: 0 });
-    expect(originFeatNeeds('magic-initiate-wizard').spellsLater).toBe(true);
+    expect(originFeatNeeds('magic-initiate-wizard').spellList).toBe('wizard');
+    expect(originFeatNeeds('alert').spellList).toBeUndefined();
     expect(originFeatHasPicks('alert')).toBe(false);
     expect(originFeatHasPicks('skilled')).toBe(true);
   });

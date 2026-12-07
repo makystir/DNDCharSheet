@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
-import { chooseSpecies } from './wizard-test-helpers';
+import { chooseSpecies, chooseBackground } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -21,7 +21,7 @@ describe('CreationWizard help: backgrounds and class skills', () => {
   it('shows the selected background description and grants', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     toOrigin();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     const panel = screen.getByRole('region', { name: 'Acolyte background details' });
     expect(within(panel).getByText(/Served in a temple/)).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'About Insight' })).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('CreationWizard help: backgrounds and class skills', () => {
   it('opens a class skill tooltip without toggling the checkbox', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     toOrigin();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), {
       target: { value: '2' },
     });

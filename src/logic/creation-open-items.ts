@@ -94,6 +94,26 @@ function originFeatPickItem(
   if (have >= need) return [];
   const feat = getFeat(featId);
   const needs = originFeatNeeds(featId);
+  if (needs.spellList) {
+    // Magic Initiate (PHB 2024 p.201): two cantrips, one level 1 spell, a spellcasting ability.
+    const s = picks?.spells;
+    const missing: string[] = [];
+    const cantrips = 2 - Math.min(2, s?.cantrips.length ?? 0);
+    if (cantrips > 0) missing.push(`${cantrips} ${needs.spellList} ${cantrips === 1 ? 'cantrip' : 'cantrips'}`);
+    if ((s?.level1.length ?? 0) < 1) missing.push(`1 level 1 ${needs.spellList} spell`);
+    if (!s?.ability) missing.push('the spellcasting ability');
+    return [
+      {
+        id,
+        kind: 'required',
+        label: `${feat?.name ?? featId} (${source})`,
+        reason: `pick ${missing.join(', ')} for ${feat?.name ?? featId}`,
+        editTarget,
+        have,
+        need,
+      },
+    ];
+  }
   const kind =
     needs.skillsOrTools > 0 ? 'skills or tools' : featId === 'musician' ? 'Musical Instruments' : "Artisan's Tools";
   return [

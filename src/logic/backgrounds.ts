@@ -89,7 +89,7 @@ export interface BackgroundChoices {
    * Skilled skills and tools; PHB 2024 ch.5). Stored on the level 0 feat
    * selection beside the background's own skills and tool.
    */
-  featChoices?: { skills?: SkillId[]; tools?: string[] };
+  featChoices?: { skills?: SkillId[]; tools?: string[]; spells?: NonNullable<FeatSelection['choices']>['spells'] };
   /**
    * When provided, choice-bearing package entries (e.g. "Gaming Set (any)") are
    * resolved to concrete items via this RNG (resolveEquipmentRandom); otherwise
@@ -204,6 +204,8 @@ export function applyBackground(
     choices: {
       skills: [...bg.skills, ...(choices.featChoices?.skills ?? [])],
       tools: toolList.length > 0 ? toolList : undefined,
+      // Magic Initiate (Acolyte, Guide, Sage): its spell picks (PHB 2024 p.201).
+      ...(choices.featChoices?.spells ? { spells: choices.featChoices.spells } : {}),
       notes: `Background: ${bg.name}`,
     },
   };

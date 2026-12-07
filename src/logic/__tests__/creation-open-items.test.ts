@@ -133,7 +133,8 @@ describe('backgroundOpenItems', () => {
   });
 
   it('asks nothing of a background with a fixed tool', () => {
-    expect(backgroundOpenItems('acolyte', undefined)).toEqual([]);
+    // Acolyte owes only its Magic Initiate picks (PHB 2024 p.201), never a tool.
+    expect(backgroundOpenItems('acolyte', undefined).map((i) => i.id)).toEqual(['background-feat-picks']);
   });
 
   it('is read from a built character: the tool is missing until applyBackground stores it', () => {
@@ -175,8 +176,16 @@ describe('origin feat picks as open items (FEAT-13)', () => {
     expect(backgroundOpenItems('scribe', undefined, { skills: ['stealth'], tools: ["Thieves' Tools", 'Dice Set'] })).toEqual([]);
     expect(backgroundOpenItems('scribe', undefined, { skills: ['stealth'] })[0]).toMatchObject({ have: 1, need: 3 });
   });
+  it('requires the Magic Initiate spells and ability (FEAT-05, PHB 2024 p.201)', () => {
+    const item = (spells?: { cantrips: string[]; level1: string[]; ability?: 'int' | 'wis' | 'cha' }) =>
+      backgroundOpenItems('sage', undefined, spells ? ({ spells } as never) : undefined);
+    expect(item()[0]).toMatchObject({ id: 'background-feat-picks', kind: 'required', have: 0, need: 4 });
+    expect(item()[0].reason).toBe('pick 2 wizard cantrips, 1 level 1 wizard spell, the spellcasting ability for Magic Initiate (Wizard)');
+    expect(item({ cantrips: ['fire-bolt'], level1: ['magic-missile'] })[0].reason).toBe('pick 1 wizard cantrip, the spellcasting ability for Magic Initiate (Wizard)');
+    expect(item({ cantrips: ['fire-bolt', 'light'], level1: ['magic-missile'], ability: 'int' })).toEqual([]);
+  });
   it('asks nothing of a background whose feat has no picks', () => {
-    expect(backgroundOpenItems('acolyte', undefined).map((i) => i.id)).toEqual([]);
+    expect(backgroundOpenItems('farmer', undefined).map((i) => i.id)).toEqual([]);
     expect(backgroundOpenItems('soldier', 'Dice Set').map((i) => i.id)).toEqual([]);
   });
   it('requires a Versatile feat of a Human, a different one than the background gives, and its picks', () => {

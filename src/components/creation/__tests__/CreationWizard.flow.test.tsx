@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import type { Character } from '../../../types/character';
-import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
+import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
@@ -30,7 +30,7 @@ function goTo(heading: RegExp) {
 }
 
 function origin() {
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+  chooseBackground('acolyte');
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
@@ -46,7 +46,7 @@ describe('Wizard flow: names, blockers and focus', () => {
     expect(nextBtn()).toBeEnabled();
     next();
     expect(screen.getByTestId('wizard-missing')).toHaveTextContent('To continue: choose a background.');
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     expect(screen.getByTestId('wizard-missing')).toHaveTextContent('set your background ability increases');
   });
 
@@ -123,8 +123,9 @@ describe('Wizard flow: warnings before clearing picks', () => {
     next();
     origin();
     fireEvent.click(screen.getByRole('button', { name: 'Back' })); // Species -> Background
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'sage' } });
-    expect(screen.getByRole('dialog')).toHaveTextContent('This clears your background ability increases.');
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'sage' } }); // asks first
+    // Acolyte's Magic Initiate picks (made in origin()) are lost too.
+    expect(screen.getByRole('dialog')).toHaveTextContent('This clears your background ability increases and your background feat picks.');
   });
 });
 

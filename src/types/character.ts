@@ -181,6 +181,12 @@ export interface SpeciesSelection {
    * advancement.feats, so the species stays the one place that owns it.
    */
   versatileFeat?: FeatId;
+  /**
+   * High Elf: the cantrip that replaces Prestidigitation, from the Wizard cantrip list
+   * (PHB 2024 p.190: "Whenever you finish a Long Rest, you can replace that cantrip with
+   * a different cantrip from the Wizard spell list"). Absent = Prestidigitation.
+   */
+  highElfCantrip?: SpellId;
   /** The picks that feat needs (Crafter/Musician tools, Skilled picks, Magic Initiate spells). */
   versatileFeatChoices?: FeatSelection['choices'];
 }
@@ -857,9 +863,9 @@ export interface FeatSelection {
     notes?: string;
     /**
      * Magic Initiate picks (two cantrips, one level 1 spell, and the spellcasting
-     * ability). Type only for now: collected and used from FEAT-007. Optional.
+     * ability; PHB 2024 p.201). Optional; `ability` is absent until the player picks it.
      */
-    spells?: { cantrips: SpellId[]; level1: SpellId[]; ability: Ability };
+    spells?: { cantrips: SpellId[]; level1: SpellId[]; ability?: Ability };
   };
   /**
    * The class id whose Fighting Style feature granted this feat (Fighter,

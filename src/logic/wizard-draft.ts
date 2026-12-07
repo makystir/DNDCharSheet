@@ -1,6 +1,7 @@
 import { getClass } from '../data/classes';
 import { getBackground } from '../data/backgrounds';
 import { getSpecies } from '../data/species';
+import { spellsForClass } from '../data/spells';
 import { BACKGROUND_OPTION_B_GOLD } from '../data/backgrounds';
 import type { SkillId } from '../types/character';
 import { standardArray } from './ability-score-generation';
@@ -65,6 +66,8 @@ export interface WizardDraft {
 export interface DraftFeatPicks {
   skills?: string[];
   tools?: string[];
+  /** Magic Initiate picks (cantrips, level 1 spell, ability). Optional: older drafts have none. */
+  spells?: { cantrips?: string[]; level1?: string[]; ability?: string };
 }
 
 export interface DraftOriginPicks {
@@ -75,8 +78,17 @@ export interface DraftOriginPicks {
   versatilePicks?: DraftFeatPicks;
 }
 
+function isSpellPicks(v: unknown): boolean {
+  return (
+    isObj(v) &&
+    (v.cantrips === undefined || isStrArr(v.cantrips)) &&
+    (v.level1 === undefined || isStrArr(v.level1)) &&
+    (v.ability === undefined || typeof v.ability === 'string')
+  );
+}
+
 function isFeatPicks(v: unknown): boolean {
-  return v === undefined || (isObj(v) && (v.skills === undefined || isStrArr(v.skills)) && (v.tools === undefined || isStrArr(v.tools)));
+  return v === undefined || (isObj(v) && (v.skills === undefined || isStrArr(v.skills)) && (v.tools === undefined || isStrArr(v.tools)) && (v.spells === undefined || isSpellPicks(v.spells)));
 }
 
 /** A well-formed (optional) Origin picks block. */
@@ -214,6 +226,15 @@ function sanitizeOrigin(d: WizardDraft): DraftOriginPicks | undefined {
   const clean = (featId: string | undefined, picks: DraftFeatPicks | undefined): DraftFeatPicks | undefined => {
     if (!featId || !picks) return undefined;
     const needs = originFeatNeeds(featId);
+    // Magic Initiate: keep only real spells of the feat's list, at most 2 cantrips and 1 level 1 spell.
+    if (needs.spellList) {
+      const choices = sanitizeFeatChoices({ spells: picks.spells });
+      const list = new Set(spellsForClass(needs.spellList).map((s) => s.id as string));
+      const s = choices?.spells;
+      if (!s) return undefined;
+      const spells = { cantrips: s.cantrips.filter((id) => list.has(id)), level1: s.level1.filter((id) => list.has(id)), ...(s.ability ? { ability: s.ability } : {}) };
+      return spells.cantrips.length + spells.level1.length > 0 || spells.ability ? { spells } : undefined;
+    }
     const cap = needs.tools > 0 ? needs.tools : needs.skillsOrTools;
     if (cap === 0) return undefined;
     const choices = sanitizeFeatChoices(picks);

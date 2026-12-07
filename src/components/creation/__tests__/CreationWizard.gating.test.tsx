@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
-import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
+import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground } from './wizard-test-helpers';
 
 const NAMES: Record<string, string> = {
   str: 'Strength',
@@ -20,7 +20,7 @@ function toSpecies(classId = 'wizard', background = 'acolyte') {
   fireEvent.change(screen.getByLabelText('Class'), { target: { value: classId } });
   fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Tess' } });
   next();
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: background } });
+  chooseBackground(background);
 }
 function allocateAcolyte() {
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });

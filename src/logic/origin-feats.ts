@@ -53,6 +53,15 @@ const SKILL_IDS: readonly string[] = SKILLS.map((s) => s.id);
 /** No Origin feat picks made (the wizard's starting state). */
 export const EMPTY_ORIGIN_PICKS: { skills: SkillId[]; tools: string[] } = { skills: [], tools: [] };
 
+/** The spell lists Magic Initiate offers (PHB 2024 p.201). */
+export type MagicInitiateList = 'cleric' | 'druid' | 'wizard';
+
+/** The list of a Magic Initiate feat id, or undefined for any other feat. */
+export function magicInitiateList(featId: string | undefined): MagicInitiateList | undefined {
+  const m = /^magic-initiate-(cleric|druid|wizard)$/.exec(featId ?? '');
+  return m ? (m[1] as MagicInitiateList) : undefined;
+}
+
 /** What an Origin feat asks the player to pick. */
 export interface OriginFeatNeeds {
   /** Tools or instruments to pick (Crafter, Musician), from `toolOptions`. */
@@ -61,8 +70,8 @@ export interface OriginFeatNeeds {
   toolOptions: readonly string[];
   /** Picks that may each be a skill or a tool (Skilled). */
   skillsOrTools: number;
-  /** True for Magic Initiate: its spells are collected in a later step. */
-  spellsLater: boolean;
+  /** Magic Initiate: the spell list its cantrips and level 1 spell come from (PHB 2024 p.201). */
+  spellList?: MagicInitiateList;
 }
 
 /** The picks an Origin feat needs; all zero for a feat with none (Alert, Lucky, ...). */
@@ -74,14 +83,14 @@ export function originFeatNeeds(featId: string | undefined): OriginFeatNeeds {
     tools: grants?.tools ?? 0,
     toolOptions: toolsFrom === 'musical-instruments' ? INSTRUMENT_NAMES : toolsFrom ? FAST_CRAFTING_TOOLS : TOOL_NAMES,
     skillsOrTools: grants?.skillsOrTools ?? 0,
-    spellsLater: feat?.mechanics.choices.some((c) => c.key === 'cantrip') ?? false,
+    ...(magicInitiateList(featId) ? { spellList: magicInitiateList(featId) } : {}),
   };
 }
 
 /** Whether the feat asks for any proficiency pick. */
 export function originFeatHasPicks(featId: string | undefined): boolean {
   const n = originFeatNeeds(featId);
-  return n.tools > 0 || n.skillsOrTools > 0;
+  return n.tools > 0 || n.skillsOrTools > 0 || n.spellList !== undefined;
 }
 
 /** The Origin feats a Human may take with Versatile, in catalog order. */
@@ -111,6 +120,14 @@ export interface OriginFeatProgress {
  */
 export function originFeatProgress(featId: string | undefined, choices: FeatSelection['choices'] | undefined): OriginFeatProgress {
   const n = originFeatNeeds(featId);
+  // Magic Initiate (PHB 2024 p.201): two cantrips, one level 1 spell, and the spellcasting ability.
+  if (n.spellList) {
+    const s = choices?.spells;
+    return {
+      have: Math.min(2, s?.cantrips.length ?? 0) + Math.min(1, s?.level1.length ?? 0) + (s?.ability ? 1 : 0),
+      need: 4,
+    };
+  }
   const tools = new Set(choices?.tools ?? []);
   const skills = new Set(choices?.skills ?? []);
   if (n.skillsOrTools > 0) return { have: Math.min(n.skillsOrTools, tools.size + skills.size), need: n.skillsOrTools };
@@ -171,12 +188,12 @@ export function sanitizeFeatChoices(value: unknown): FeatSelection['choices'] | 
   if (spells && typeof spells === 'object' && !Array.isArray(spells)) {
     const s = spells as Record<string, unknown>;
     const ability = s.ability;
-    if (['int', 'wis', 'cha'].includes(ability as string)) {
-      out.spells = {
-        cantrips: strings(s.cantrips, (id) => getSpell(id) !== undefined) as SpellId[],
-        level1: strings(s.level1, (id) => getSpell(id) !== undefined) as SpellId[],
-        ability: ability as 'int' | 'wis' | 'cha',
-      };
+    const cantrips = strings(s.cantrips, (id) => getSpell(id)?.level === 0).slice(0, 2) as SpellId[];
+    const level1 = strings(s.level1, (id) => getSpell(id)?.level === 1).slice(0, 1) as SpellId[];
+    const validAbility = ['int', 'wis', 'cha'].includes(ability as string);
+    // Keep the block while any pick is made; the ability is optional until chosen.
+    if (cantrips.length > 0 || level1.length > 0 || validAbility) {
+      out.spells = { cantrips, level1, ...(validAbility ? { ability: ability as 'int' | 'wis' | 'cha' } : {}) };
     }
   }
   return Object.keys(out).length > 0 ? out : undefined;

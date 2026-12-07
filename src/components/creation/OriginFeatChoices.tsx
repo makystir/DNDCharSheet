@@ -1,15 +1,19 @@
-import type { SkillId } from '../../types/character';
-import { SKILLS } from '../../types/character';
+import type { Ability, SkillId } from '../../types/character';
+import { ABILITY_NAMES, SKILLS } from '../../types/character';
+import { spellsForClass, type SpellId } from '../../data/spells';
 import { getFeat } from '../../data/feats';
 import { originFeatNeeds, TOOL_NAMES } from '../../logic/origin-feats';
 import { resolveFeatTooltip } from '../../logic/tooltip-content';
 import { ContentTooltip } from '../shared/ContentTooltip';
+import { SpellPickList } from '../shared/SpellPickList';
 import styles from './CreationWizard.module.css';
 
 /** The proficiency picks an Origin feat asks for, as the wizard holds them. */
 export interface OriginFeatPicks {
   skills: SkillId[];
   tools: string[];
+  /** Magic Initiate: two cantrips, one level 1 spell, and the spellcasting ability (PHB 2024 p.201). */
+  spells?: { cantrips: SpellId[]; level1: SpellId[]; ability?: Ability };
 }
 
 export interface OriginFeatChoicesProps {
@@ -33,8 +37,9 @@ const TOOL_PREFIX = 'tool:';
  * background's feat) and the Species step (Human Versatile): Crafter picks three
  * different Artisan's Tools from the Fast Crafting table (PHB 2024 L8474),
  * Musician three Musical Instruments (L8520), Skilled any three skills or tools
- * (L8536). Skills already granted are disabled with the reason. Magic Initiate's
- * spell picks are not collected here yet, so it shows a note instead.
+ * (L8536). Skills already granted are disabled with the reason. Magic Initiate
+ * (PHB 2024 p.201) takes two cantrips and one level 1 spell from its list plus a
+ * spellcasting ability (Int, Wis or Cha).
  *
  * No rule is computed here: the counts and lists come from logic/origin-feats.
  */
@@ -48,7 +53,7 @@ export function OriginFeatChoices({
 }: OriginFeatChoicesProps) {
   const feat = getFeat(featId);
   const needs = originFeatNeeds(featId);
-  if (!feat || (needs.tools === 0 && needs.skillsOrTools === 0 && !needs.spellsLater)) return null;
+  if (!feat || (needs.tools === 0 && needs.skillsOrTools === 0 && !needs.spellList)) return null;
 
   const tip = resolveFeatTooltip(feat.id);
   const name = tip ? <ContentTooltip content={tip}>{feat.name}</ContentTooltip> : feat.name;
@@ -77,11 +82,62 @@ export function OriginFeatChoices({
         {name} ({source} feat)
       </legend>
       <p className={styles.hint}>{feat.effect}</p>
-      {needs.spellsLater && (
-        <p className={styles.hint} role="note">
-          The spells for {feat.name} are not chosen in this step yet.
-        </p>
-      )}
+      {needs.spellList && (() => {
+        const spells = picks.spells ?? { cantrips: [], level1: [] };
+        const list = needs.spellList!;
+        const listName = list.charAt(0).toUpperCase() + list.slice(1);
+        const pool = spellsForClass(list);
+        const set = (next: Partial<NonNullable<OriginFeatPicks['spells']>>) => onChange({ ...picks, spells: { ...spells, ...next } });
+        const toggle = (ids: SpellId[], id: SpellId, on: boolean) => (on ? [...ids, id] : ids.filter((x) => x !== id));
+        return (
+          <>
+            <p className={styles.hint}>
+              Choose 2 {listName} cantrips, 1 level 1 {listName} spell and a spellcasting ability. {spells.cantrips.length} of 2
+              cantrips, {spells.level1.length} of 1 spell chosen.
+            </p>
+            <label className={styles.fieldLabel} htmlFor={`mi-ability-${source}`}>
+              {feat.name} spellcasting ability
+            </label>
+            <select
+              id={`mi-ability-${source}`}
+              className={styles.select}
+              value={spells.ability ?? ''}
+              aria-label={`${feat.name} spellcasting ability (${source})`}
+              onChange={(e) => {
+                const { ability: _drop, ...rest } = spells;
+                onChange({ ...picks, spells: e.target.value ? { ...rest, ability: e.target.value as Ability } : rest });
+              }}
+            >
+              <option value="">— Choose —</option>
+              {(['int', 'wis', 'cha'] as const).map((a) => (
+                <option key={a} value={a}>
+                  {ABILITY_NAMES[a]}
+                </option>
+              ))}
+            </select>
+            <h4 className={styles.fieldLabel}>{listName} cantrips ({source})</h4>
+            <SpellPickList
+              spells={pool.filter((s) => s.level === 0)}
+              selectedIds={spells.cantrips}
+              atCap={spells.cantrips.length >= 2}
+              showDetails
+              filterable
+              filterLabel={`${feat.name} cantrips (${source})`}
+              onToggle={(id, on) => set({ cantrips: toggle(spells.cantrips, id, on) })}
+            />
+            <h4 className={styles.fieldLabel}>{listName} level 1 spell ({source})</h4>
+            <SpellPickList
+              spells={pool.filter((s) => s.level === 1)}
+              selectedIds={spells.level1}
+              atCap={spells.level1.length >= 1}
+              showDetails
+              filterable
+              filterLabel={`${feat.name} level 1 spells (${source})`}
+              onToggle={(id, on) => set({ level1: toggle(spells.level1, id, on) })}
+            />
+          </>
+        );
+      })()}
       {needs.tools > 0 && (
         <>
           <p className={styles.hint}>

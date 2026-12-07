@@ -135,8 +135,11 @@ import {
   resolveDraftStep,
   sanitizeWizardDraft,
   saveWizardDraft,
+  type DraftFeatPicks,
   type WizardDraft,
 } from '../../logic/wizard-draft';
+import { getSpell, type SpellId } from '../../data/spells';
+import { highElfSwapOptions } from '../../logic/granted-spells';
 import { startingChoicesFor } from '../../logic/starting-choices';
 import {
   backgroundOpenItems,
@@ -158,7 +161,6 @@ import { OriginFeatChoices, type OriginFeatPicks } from './OriginFeatChoices';
 import {
   EMPTY_ORIGIN_PICKS,
   originFeatHasPicks,
-  originFeatNeeds,
   versatileFeatAllowed,
   versatileFeatOptions,
 } from '../../logic/origin-feats';
@@ -247,8 +249,13 @@ const GRID_LINES = gridLines();
 
 /** The Origin feat picks as feat choices (undefined when none), for the open-items model and the built character. */
 function picksAsChoices(p: OriginFeatPicks): FeatSelection['choices'] | undefined {
-  if (p.skills.length === 0 && p.tools.length === 0) return undefined;
-  return { ...(p.skills.length > 0 ? { skills: [...p.skills] } : {}), ...(p.tools.length > 0 ? { tools: [...p.tools] } : {}) };
+  const spells = p.spells && (p.spells.cantrips.length > 0 || p.spells.level1.length > 0 || p.spells.ability) ? p.spells : undefined;
+  if (p.skills.length === 0 && p.tools.length === 0 && !spells) return undefined;
+  return {
+    ...(p.skills.length > 0 ? { skills: [...p.skills] } : {}),
+    ...(p.tools.length > 0 ? { tools: [...p.tools] } : {}),
+    ...(spells ? { spells: { cantrips: [...spells.cantrips], level1: [...spells.level1], ...(spells.ability ? { ability: spells.ability } : {}) } } : {}),
+  };
 }
 
 const GENDERS: { value: NameGender; label: string }[] = [
@@ -595,7 +602,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     const lost: string[] = [];
     if (Object.keys(allocation).length > 0) lost.push('your background ability increases');
     if (toolProficiency) lost.push('your tool choice');
-    if (originPicks.skills.length + originPicks.tools.length > 0) lost.push('your background feat picks');
+    if (picksAsChoices(originPicks)) lost.push('your background feat picks');
     if (lost.length === 0) {
       selectBackground(id);
       return;
@@ -923,6 +930,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     // Species + required sub-choices.
     const speciesSelection: NonNullable<Character['species']> = { id: speciesId as SpeciesId };
     for (const [field, value] of Object.entries(speciesChoices)) {
+      // The High Elf cantrip only counts for a High Elf (PHB 2024 p.190).
+      if (field === 'highElfCantrip' && !(speciesId === 'elf' && speciesChoices.elvenLineage === 'highElf')) continue;
       if (value) (speciesSelection as unknown as Record<string, unknown>)[field] = value;
     }
     // Human Versatile (PHB 2024 "Human"): an Origin feat of the player's choice.
@@ -1073,9 +1082,18 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setChosenLanguages(d.chosenLanguages);
     setGrantedLanguages(d.grantedLanguages);
     setToolProficiency(d.toolProficiency);
-    const asPicks = (p?: { skills?: string[]; tools?: string[] }): OriginFeatPicks => ({
+    const asPicks = (p?: DraftFeatPicks): OriginFeatPicks => ({
       skills: (p?.skills ?? []) as SkillId[],
       tools: p?.tools ?? [],
+      ...(p?.spells
+        ? {
+            spells: {
+              cantrips: (p.spells.cantrips ?? []) as SpellId[],
+              level1: (p.spells.level1 ?? []) as SpellId[],
+              ...(p.spells.ability ? { ability: p.spells.ability as Ability } : {}),
+            },
+          }
+        : {}),
     });
     setOriginPicks(asPicks(d.origin?.backgroundPicks));
     setVersatileFeat(d.origin?.versatileFeat ?? '');
@@ -1521,6 +1539,31 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         </div>
       ))}
 
+      {speciesId === 'elf' && speciesChoices.elvenLineage === 'highElf' && (
+        <div className={styles.speciesChoiceRow}>
+          <label className={styles.speciesChoiceLabel} htmlFor="wiz-species-highElfCantrip">
+            High Elf cantrip
+          </label>
+          <select
+            id="wiz-species-highElfCantrip"
+            className={`${styles.selectSmall} ${styles.speciesChoiceSelect}`}
+            value={speciesChoices.highElfCantrip ?? ''}
+            aria-label="High Elf cantrip"
+            onChange={(e) => setSpeciesChoices((prev) => ({ ...prev, highElfCantrip: e.target.value }))}
+          >
+            <option value="">Prestidigitation (default)</option>
+            {highElfSwapOptions().map((id) => (
+              <option key={id} value={id}>
+                {getSpell(id)?.name ?? id}
+              </option>
+            ))}
+          </select>
+          <span className={styles.hint}>
+            Optional. A High Elf can replace Prestidigitation with a Wizard cantrip after a Long Rest (PHB 2024 p.190).
+          </span>
+        </div>
+      )}
+
       {speciesId === 'human' && (
         <>
           <div className={styles.speciesChoiceRow}>
@@ -1551,7 +1594,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             </select>
             <span className={styles.hint}>Human Versatile: Skilled is recommended.</span>
           </div>
-          {versatileFeat !== '' && !originFeatHasPicks(versatileFeat) && !originFeatNeeds(versatileFeat).spellsLater && (
+          {versatileFeat !== '' && !originFeatHasPicks(versatileFeat) && (
             <p className={styles.hint} data-testid="versatile-feat-effect">
               {getFeat(versatileFeat)?.effect}
             </p>

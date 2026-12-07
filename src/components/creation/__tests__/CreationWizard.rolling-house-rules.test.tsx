@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ROLLING_HOUSE_RULES_KEY } from '../../../hooks/useRollingHouseRules';
-import { chooseSpecies } from './wizard-test-helpers';
+import { chooseSpecies, chooseBackground } from './wizard-test-helpers';
 
 const next = () => fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
 
@@ -10,7 +10,7 @@ function goToAbilities() {
   fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'fighter' } });
   fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Tess' } });
   next();
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+  chooseBackground('acolyte');
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next();

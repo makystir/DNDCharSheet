@@ -28,6 +28,22 @@
 
 import type { Ability, SkillId } from '../types/character';
 import type { ReactionTag } from './classes';
+import type { SpellId } from './spells';
+
+/**
+ * A spell a species trait, lineage or legacy grants (PHB 2024 pp.186-197).
+ * A cantrip is known from `minLevel` 1; a leveled spell is always prepared from
+ * `minLevel` (the lineage and legacy tables list it at character level 3 or 5).
+ */
+export interface SpeciesSpellGrant {
+  spellId: SpellId;
+  /** Character level at which the spell is gained (1 for cantrips and Speak with Animals). */
+  minLevel: number;
+  /** How often it can be cast without a spell slot, when the book says so. */
+  freeCast?: 'long-rest' | 'proficiency-bonus';
+  /** High Elf: this cantrip can be replaced after a Long Rest (PHB 2024 p.190). */
+  swappable?: boolean;
+}
 
 /** A creature's size category. Only Small/Medium appear among PHB species. */
 export type CreatureSize = 'small' | 'medium';
@@ -67,6 +83,8 @@ export interface SpeciesChoiceOption {
   note?: string;
   /** Set when choosing this option grants a Reaction (Overview Reactions card); explicit, never derived from `note`. */
   reaction?: ReactionTag;
+  /** Spells this lineage or legacy grants (level 1 cantrips, then the level 3 and 5 spells). */
+  spells?: SpeciesSpellGrant[];
 }
 
 /**
@@ -121,6 +139,13 @@ export interface SpeciesData {
   traits: SpeciesTrait[];
   /** Sub-choices this species requires (drives the selection UI). */
   choices?: SpeciesChoiceSpec[];
+  /** Spells every member of the species has (Aasimar Light, Tiefling Thaumaturgy). */
+  spells?: SpeciesSpellGrant[];
+  /**
+   * The spellcasting ability when the book fixes it (Aasimar Light Bearer: Charisma,
+   * PHB 2024 p.186). Absent when the player chooses Int, Wis or Cha with the lineage.
+   */
+  fixedSpellAbility?: Ability;
   /** Line-anchored PHB citation this entry is transcribed from. */
   source: string;
 }
@@ -158,6 +183,10 @@ export const SPECIES_CATALOG = {
     darkvisionFt: 60,
     grantedLanguages: [],
     source: 'PHB 2024 "Aasimar Traits"',
+    // PHB 2024 p.186 Light Bearer: you know Light; Charisma is the spellcasting ability for it.
+    // (Celestial Revelation at level 3 is a transformation, not a spell.)
+    spells: [{ spellId: 'light', minLevel: 1 }],
+    fixedSpellAbility: 'cha',
     traits: [
       {
         name: 'Celestial Resistance',
@@ -351,9 +380,37 @@ export const SPECIES_CATALOG = {
         label: 'Elven Lineage',
         // PHB 2024 "Elven Lineages" table.
         options: [
-          { id: 'drow', label: 'Drow', note: 'Darkvision 120 ft; Dancing Lights' },
-          { id: 'highElf', label: 'High Elf', note: 'Prestidigitation (swappable)' },
-          { id: 'woodElf', label: 'Wood Elf', note: 'Speed 35 ft; Druidcraft' },
+          {
+            id: 'drow',
+            label: 'Drow',
+            note: 'Darkvision 120 ft; Dancing Lights; Faerie Fire (3), Darkness (5)',
+            // PHB 2024 p.190 "Elven Lineages".
+            spells: [
+              { spellId: 'dancing-lights', minLevel: 1 },
+              { spellId: 'faerie-fire', minLevel: 3, freeCast: 'long-rest' },
+              { spellId: 'darkness', minLevel: 5, freeCast: 'long-rest' },
+            ],
+          },
+          {
+            id: 'highElf',
+            label: 'High Elf',
+            note: 'Prestidigitation (swappable); Detect Magic (3), Misty Step (5)',
+            spells: [
+              { spellId: 'prestidigitation', minLevel: 1, swappable: true },
+              { spellId: 'detect-magic', minLevel: 3, freeCast: 'long-rest' },
+              { spellId: 'misty-step', minLevel: 5, freeCast: 'long-rest' },
+            ],
+          },
+          {
+            id: 'woodElf',
+            label: 'Wood Elf',
+            note: 'Speed 35 ft; Druidcraft; Longstrider (3), Pass without Trace (5)',
+            spells: [
+              { spellId: 'druidcraft', minLevel: 1 },
+              { spellId: 'longstrider', minLevel: 3, freeCast: 'long-rest' },
+              { spellId: 'pass-without-trace', minLevel: 5, freeCast: 'long-rest' },
+            ],
+          },
         ],
       },
       {
@@ -411,8 +468,25 @@ export const SPECIES_CATALOG = {
         field: 'gnomishLineage',
         label: 'Gnomish Lineage',
         options: [
-          { id: 'forest', label: 'Forest Gnome', note: 'Minor Illusion; Speak with Animals' },
-          { id: 'rock', label: 'Rock Gnome', note: 'Mending; Prestidigitation; clockwork device' },
+          {
+            id: 'forest',
+            label: 'Forest Gnome',
+            note: 'Minor Illusion; Speak with Animals',
+            // PHB 2024 p.191: Speak with Animals always prepared, free casts = Proficiency Bonus per Long Rest.
+            spells: [
+              { spellId: 'minor-illusion', minLevel: 1 },
+              { spellId: 'speak-with-animals', minLevel: 1, freeCast: 'proficiency-bonus' },
+            ],
+          },
+          {
+            id: 'rock',
+            label: 'Rock Gnome',
+            note: 'Mending; Prestidigitation; clockwork device',
+            spells: [
+              { spellId: 'mending', minLevel: 1 },
+              { spellId: 'prestidigitation', minLevel: 1 },
+            ],
+          },
         ],
       },
       {
@@ -613,6 +687,8 @@ export const SPECIES_CATALOG = {
     darkvisionFt: 60,
     grantedLanguages: [],
     source: 'PHB 2024 "Tiefling Traits"',
+    // PHB 2024 p.197 Otherworldly Presence: you know Thaumaturgy (same ability as the legacy).
+    spells: [{ spellId: 'thaumaturgy', minLevel: 1 }],
     traits: [
       {
         name: 'Darkvision',
@@ -641,9 +717,37 @@ export const SPECIES_CATALOG = {
         label: 'Fiendish Legacy',
         // PHB 2024 "Fiendish Legacies" table (level-1 resistance + cantrip).
         options: [
-          { id: 'abyssal', label: 'Abyssal', note: 'Resist Poison; Poison Spray' },
-          { id: 'chthonic', label: 'Chthonic', note: 'Resist Necrotic; Chill Touch' },
-          { id: 'infernal', label: 'Infernal', note: 'Resist Fire; Fire Bolt' },
+          {
+            id: 'abyssal',
+            label: 'Abyssal',
+            note: 'Resist Poison; Poison Spray; Ray of Sickness (3), Hold Person (5)',
+            // PHB 2024 p.197 "Fiendish Legacies".
+            spells: [
+              { spellId: 'poison-spray', minLevel: 1 },
+              { spellId: 'ray-of-sickness', minLevel: 3, freeCast: 'long-rest' },
+              { spellId: 'hold-person', minLevel: 5, freeCast: 'long-rest' },
+            ],
+          },
+          {
+            id: 'chthonic',
+            label: 'Chthonic',
+            note: 'Resist Necrotic; Chill Touch; False Life (3), Ray of Enfeeblement (5)',
+            spells: [
+              { spellId: 'chill-touch', minLevel: 1 },
+              { spellId: 'false-life', minLevel: 3, freeCast: 'long-rest' },
+              { spellId: 'ray-of-enfeeblement', minLevel: 5, freeCast: 'long-rest' },
+            ],
+          },
+          {
+            id: 'infernal',
+            label: 'Infernal',
+            note: 'Resist Fire; Fire Bolt; Hellish Rebuke (3), Darkness (5)',
+            spells: [
+              { spellId: 'fire-bolt', minLevel: 1 },
+              { spellId: 'hellish-rebuke', minLevel: 3, freeCast: 'long-rest' },
+              { spellId: 'darkness', minLevel: 5, freeCast: 'long-rest' },
+            ],
+          },
         ],
       },
       {

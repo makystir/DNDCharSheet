@@ -7,7 +7,7 @@ import type { Character } from '../../../types/character';
 import type { ClassId } from '../../../data/classes';
 import { pendingSetupChoices } from '../../../logic/starting-choices';
 import { STARTING_CHOICES } from '../../../logic/__tests__/starting-choices-golden';
-import { chooseSpecies, completeFeatures } from './wizard-test-helpers';
+import { chooseSpecies, completeFeatures, chooseBackground } from './wizard-test-helpers';
 
 // Set by a test that finishes the wizard: next() then makes the Class Features picks
 // (Finish is blocked until they are made) instead of stepping over the step.
@@ -40,7 +40,7 @@ function toSkills(classId: string) {
   fireEvent.change(screen.getByLabelText('Class'), { target: { value: classId } });
   fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Tester' } });
   next();
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+  chooseBackground('acolyte');
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species

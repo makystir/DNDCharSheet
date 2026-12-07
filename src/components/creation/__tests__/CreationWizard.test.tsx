@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import { standardArray } from '../../../logic/ability-score-generation';
-import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
+import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground, completeOriginSpells } from './wizard-test-helpers';
 
 /** Advance to the next step. */
 function next() {
@@ -29,7 +29,7 @@ function completeStep1() {
 
 /** Fill the Background and Species steps (acolyte background +2/+1, species, no extra languages) and advance. */
 function completeOrigin() {
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+  chooseBackground('acolyte');
   // Acolyte abilities: int/wis/cha. Allocate +2 Int, +1 Wis.
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), {
     target: { value: '2' },
@@ -87,7 +87,7 @@ describe('CreationWizard', () => {
   it('gates the Background step until a valid ability allocation is chosen', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     completeStep1();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     // No allocation yet → Next disabled.
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), {
@@ -158,7 +158,7 @@ describe('CreationWizard', () => {
     fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'rogue' } });
     fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Shadow' } });
     next();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
     next(); // Background -> Species
@@ -274,7 +274,7 @@ describe('CreationWizard', () => {
     fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Shadow' } });
     next();
     // Background + ability allocation + species (reuse acolyte +2 Int/+1 Wis).
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), {
       target: { value: '2' },
     });
@@ -356,6 +356,7 @@ describe('CreationWizard Skills step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'sage' } });
     fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    completeOriginSpells(); // Sage's Magic Initiate (Wizard) picks
     fireEvent.change(screen.getByLabelText('Constitution background increase'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '1' } });
     next();
@@ -372,7 +373,7 @@ describe('CreationWizard Skills step', () => {
   it('disables species skill options the background already grants (Human Skillful, Elf Keen Senses)', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     completeStep1();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } }); // Insight + Religion
+    chooseBackground('acolyte'); // Insight + Religion
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
     next();
@@ -402,7 +403,7 @@ describe('CreationWizard Skills step', () => {
     fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'bard' } });
     fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Lyra' } });
     next();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
     next(); // Background -> Species

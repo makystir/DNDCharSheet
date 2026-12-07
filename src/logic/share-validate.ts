@@ -25,6 +25,7 @@ import { ABILITIES, BLANK_CHARACTER } from '../types/character';
 import { importFromJSON } from '../storage/export-import';
 import { sanitizeClassChoices } from './class-choices';
 import { sanitizeVersatile } from './origin-feats';
+import { sanitizeSpeciesSpells } from './granted-spells';
 import { sanitizeResourcesSpent } from './resources';
 import { sanitizeCompanionsState } from './companions-sanitize';
 import { sanitizePlayerBastion } from './bastion-sanitize';
@@ -131,6 +132,8 @@ export function validateSharedPayload(json: string): ValidateResult {
 
   // Human Versatile feat fields: an unknown or non-Origin feat drops them.
   sanitizeVersatile(c.species);
+  // High Elf swapped cantrip: only a Wizard cantrip on a High Elf survives.
+  sanitizeSpeciesSpells(c.species);
 
   // resourcesSpent: bounded integer counts only; remove the field if empty.
   const spent = sanitizeResourcesSpent(c.resourcesSpent);

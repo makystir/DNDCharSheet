@@ -65,3 +65,27 @@ export function completeFeatures(): void {
     }
   }
 }
+
+/**
+ * Finish a Magic Initiate pick (Acolyte, Guide, Sage): the spellcasting ability, two cantrips and one
+ * level 1 spell from the first rows of its lists (PHB 2024 p.201). Does nothing for other feats.
+ */
+export function completeOriginSpells(source = 'background'): void {
+  const box = document.querySelector<HTMLElement>(`[data-testid="origin-feat-${source}"]`);
+  if (!box) return;
+  const ability = within(box).queryByLabelText(/spellcasting ability/);
+  if (!ability) return;
+  fireEvent.change(ability, { target: { value: 'wis' } });
+  const lists = within(box).queryAllByRole('list', { name: 'Spell choices' });
+  [2, 1].forEach((count, i) => {
+    const list = lists[i];
+    if (!list) return;
+    for (const checkbox of within(list).queryAllByRole('checkbox').slice(0, count)) fireEvent.click(checkbox);
+  });
+}
+
+/** Choose a background and finish its Magic Initiate picks, when it has any. */
+export function chooseBackground(id: string): void {
+  fireEvent.change(screen.getByLabelText('Background'), { target: { value: id } });
+  completeOriginSpells();
+}

@@ -263,3 +263,25 @@ describe('Origin feat picks in a draft (FEAT-005)', () => {
     expect(out.skillChoices).toEqual(['acrobatics']);
   });
 });
+
+describe('Magic Initiate picks in a draft (FEAT-007)', () => {
+  it('keeps list spells and the ability, drops off-list or extra picks, and rejects a malformed block', () => {
+    const sage = draft({ backgroundId: 'sage', allocation: { int: 2, con: 1 } });
+    expect(isWizardDraft({ ...sage, origin: { backgroundPicks: { spells: { cantrips: [1] } } } })).toBe(false);
+    const out = sanitizeWizardDraft({
+      ...sage,
+      origin: {
+        backgroundPicks: {
+          // Guidance is not a Wizard cantrip; a third cantrip and a second level 1 spell are dropped.
+          spells: { cantrips: ['guidance', 'fire-bolt', 'light', 'mage-hand'], level1: ['magic-missile', 'shield'], ability: 'int' },
+        },
+      },
+    });
+    expect(out.origin?.backgroundPicks).toEqual({ spells: { cantrips: ['fire-bolt'], level1: ['magic-missile'], ability: 'int' } });
+  });
+
+  it('an older Acolyte draft with no spell picks sanitises to itself', () => {
+    const old = draft({ backgroundId: 'acolyte', allocation: { int: 2, wis: 1 } });
+    expect(sanitizeWizardDraft(old).origin).toBeUndefined();
+  });
+});

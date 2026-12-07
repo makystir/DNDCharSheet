@@ -33,4 +33,5 @@ export const BACKGROUNDS_GOLDEN: readonly GoldenBackground[] = [
   { id: 'wayfarer', abilities: ['dex', 'wis', 'cha'], feat: 'lucky', skills: ['insight', 'stealth'], tool: { fixed: "Thieves' Tools" }, gpA: 16 },
 ];
 /** Feats a background gives that ask for proficiency picks (Crafter, Musician, Skilled). */
-export const BACKGROUNDS_WITH_FEAT_PICKS = ['artisan', 'charlatan', 'entertainer', 'noble', 'scribe'] as const;
+// Crafter, Musician, Skilled (proficiency picks) and Magic Initiate (spell picks, PHB 2024 p.201: Acolyte, Guide, Sage).
+export const BACKGROUNDS_WITH_FEAT_PICKS = ['acolyte', 'artisan', 'charlatan', 'entertainer', 'guide', 'noble', 'sage', 'scribe'] as const;

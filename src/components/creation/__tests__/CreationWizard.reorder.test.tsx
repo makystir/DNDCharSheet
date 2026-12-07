@@ -5,7 +5,7 @@ import { ABILITIES } from '../../../types/character';
 import type { Character } from '../../../types/character';
 import { masteryChoices } from '../../../logic/weapon-mastery';
 import { WIZARD_DRAFT_KEY, type WizardDraft } from '../../../logic/wizard-draft';
-import { chooseSpecies, completeFeatures, pickClassSkills } from './wizard-test-helpers';
+import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground } from './wizard-test-helpers';
 
 // Step order: Class, Background, Species, Skills, Ability Scores, Class Features
 // (conditional), Equipment, Spells (conditional), Details, Review.
@@ -36,7 +36,7 @@ function toAbilities(classId: string) {
   fireEvent.change(screen.getByLabelText('Class'), { target: { value: classId } });
   fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Tess' } });
   next();
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+  chooseBackground('acolyte');
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
@@ -99,6 +99,8 @@ describe('wizard step order', () => {
       classId: 'fighter',
       backgroundId: 'acolyte',
       allocation: { int: 2, wis: 1 },
+      // Acolyte's Magic Initiate (Cleric) picks, saved with the background.
+      origin: { backgroundPicks: { spells: { cantrips: ['guidance', 'sacred-flame'], level1: ['bless'], ability: 'wis' } } },
       // A Dwarf has no sub-choices; an old Human draft would also owe the Versatile feat (PHB 2024 Human).
       speciesId: 'dwarf',
       speciesChoices: {},
@@ -212,7 +214,7 @@ describe('Class feature languages sit on Class Features, not Species', () => {
     fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'rogue' } });
     fireEvent.change(screen.getByLabelText('Character Name'), { target: { value: 'Shadow' } });
     next();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+    chooseBackground('acolyte');
     fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
     next();

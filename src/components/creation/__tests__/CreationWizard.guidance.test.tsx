@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
-import { chooseSpecies } from './wizard-test-helpers';
+import { chooseSpecies, chooseBackground } from './wizard-test-helpers';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -29,7 +29,7 @@ function toOrigin(classId = 'fighter') {
   next();
 }
 function completeOrigin(species = 'human') {
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+  chooseBackground('acolyte');
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next(); // Background -> Species
@@ -39,7 +39,7 @@ function completeOrigin(species = 'human') {
 /** Finish the Background step (Acolyte, +2 Int / +1 Wis) and move on to Species. */
 function toSpecies(classId = 'fighter') {
   toOrigin(classId);
-  fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'acolyte' } });
+  chooseBackground('acolyte');
   fireEvent.change(screen.getByLabelText('Intelligence background increase'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Wisdom background increase'), { target: { value: '1' } });
   next();
@@ -80,7 +80,7 @@ describe('Background and Species steps: species, tools, increases and languages'
   it('offers a real list of tools for a "choose a kind" tool, with what the tool does', () => {
     start();
     toOrigin();
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'artisan' } });
+    chooseBackground('artisan');
     const select = screen.getByLabelText('Tool proficiency choice') as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.value)).toContain("Smith's Tools");
     fireEvent.change(select, { target: { value: "Smith's Tools" } });
@@ -91,7 +91,7 @@ describe('Background and Species steps: species, tools, increases and languages'
     start();
     toOrigin('fighter');
     // Soldier: Strength, Dexterity, Constitution.
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'soldier' } });
+    chooseBackground('soldier');
     expect(screen.getByLabelText('Strength background increase')).toHaveValue('0');
     fireEvent.click(screen.getByRole('button', { name: 'Suggest for my class' }));
     expect(screen.getByLabelText('Strength background increase')).toHaveValue('2');
