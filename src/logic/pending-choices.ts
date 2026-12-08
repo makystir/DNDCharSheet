@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Everything the character still owes at the current level, in one place.
  *
  * The Advancement page renders these as its "Choices Pending" list, and the
@@ -8,7 +8,7 @@
  */
 
 import type { Character } from '../types/character';
-import { clampLevel } from './abilities';
+import { characterCompleteness, unrecordedHpLevels as unrecordedHp } from './completeness';
 import { subclassOwedEntries } from './classes';
 import { featSlotAssignments, fightingStyleSlots } from './feats';
 import { featSlotLevels } from './advancement';
@@ -42,26 +42,18 @@ export interface PendingChoices {
   pendingMulticlassCount: number;
   spellPicks: ReturnType<typeof pendingSpellPicks>;
   illegalSpells: ReturnType<typeof illegalSpellSelections>;
-  /** The number of owed items (what the page heading and the nav badge show). */
+  /** The number of badge items of the completeness model (what the nav badge shows). */
   total: number;
 }
 
 /** Collects every owed choice for a character. */
 export function pendingChoices(character: Character): PendingChoices {
-  const level = clampLevel(character.level);
-
   const unfilledFeatLevels = featSlotAssignments(character, featSlotLevels(character))
     .filter((a) => a.filled === undefined)
     .map((a) => a.level);
   // PHB 2024 "Multiclassing": each class gains its subclass at its OWN level.
   const subclassDue = subclassOwedEntries(character).map(({ data }) => data.id);
-  const recordedHpLevels = new Set(
-    (character.advancement?.levels ?? []).filter((l) => l.hp !== undefined).map((l) => l.level),
-  );
-  const unrecordedHpLevels: number[] = [];
-  for (let l = 2; l <= level; l += 1) {
-    if (!recordedHpLevels.has(l)) unrecordedHpLevels.push(l);
-  }
+  const unrecordedHpLevels = unrecordedHp(character);
   const hpCountsAsOwed = character.houseRules?.rolledHp === true;
   // Expertise owed by class features counts as one item (the picker is inline).
   const expertise = expertiseStatus(character);
@@ -79,17 +71,7 @@ export function pendingChoices(character: Character): PendingChoices {
   // A class with the Fighting Style feature that has not picked its feat yet.
   const unfilledFightingStyles = fightingStyleSlots(character).filter((s) => s.filled === undefined);
 
-  const total =
-    unfilledFightingStyles.length +
-    unfilledFeatLevels.length +
-    subclassDue.length +
-    (hpCountsAsOwed ? unrecordedHpLevels.length : 0) +
-    (expertise.remaining > 0 ? 1 : 0) +
-    (languagePicks.remaining > 0 ? 1 : 0) +
-    pendingClassChoiceCount +
-    pendingMulticlassCount +
-    spellPicks.length +
-    (illegalSpells.length > 0 ? 1 : 0);
+  const total = pendingChoiceCount(character);
 
   return {
     unfilledFightingStyles,
@@ -110,5 +92,5 @@ export function pendingChoices(character: Character): PendingChoices {
 
 /** Just the count of owed items, for the navigation badge. */
 export function pendingChoiceCount(character: Character): number {
-  return pendingChoices(character).total;
+  return characterCompleteness(character).filter((item) => item.countsInBadge).length;
 }

@@ -4,6 +4,7 @@ import App from '../../../App';
 import { _resetDbForTests, createCharacter, saveCharacter } from '../../../storage/character-store';
 import { indexedDB } from 'fake-indexeddb';
 import { pendingChoices, pendingChoiceCount } from '../../../logic/pending-choices';
+import { characterCompleteness } from '../../../logic/completeness';
 import type { Character } from '../../../types/character';
 
 /**
@@ -45,7 +46,11 @@ describe('Advancement tab choices badge', () => {
   });
 
   it('shows no badge when nothing is owed', async () => {
-    await seed({ level: 1, classes: [{ id: 'barbarian', level: 1 }] });
+    await seed({
+      level: 1,
+      classes: [{ id: 'barbarian', level: 1, skillChoices: ['athletics', 'perception'] }],
+      weaponMasteries: ['greataxe', 'handaxe'],
+    });
     render(<App />);
     const tab = await screen.findByRole('button', { name: /^Level Up/ });
     expect(within(tab).queryByTestId('nav-badge')).toBeNull();
@@ -54,24 +59,47 @@ describe('Advancement tab choices badge', () => {
 });
 
 describe('pendingChoices', () => {
-  it('total equals the sum of its parts', () => {
+  it('total, the badge count and the model agree (user decision 5)', () => {
     const c: Character = { ...createCharacter('x'), level: 5, classes: [{ id: 'wizard', level: 5 }] };
-    const p = pendingChoices(c);
-    const sum =
-      p.unfilledFightingStyles.length +
-      p.unfilledFeatLevels.length +
-      p.subclassDue.length +
-      (p.hpCountsAsOwed ? p.unrecordedHpLevels.length : 0) +
-      (p.expertise.remaining > 0 ? 1 : 0) +
-      (p.languagePicks.remaining > 0 ? 1 : 0) +
-      p.pendingClassChoiceCount +
-      p.pendingMulticlassCount +
-      p.spellPicks.length +
-      (p.illegalSpells.length > 0 ? 1 : 0);
-    expect(p.total).toBe(sum);
-    expect(pendingChoiceCount(c)).toBe(sum);
+    const count = characterCompleteness(c).filter((i) => i.countsInBadge).length;
+    expect(count).toBeGreaterThan(0);
+    expect(pendingChoices(c).total).toBe(count);
+    expect(pendingChoiceCount(c)).toBe(count);
   });
 
+  it('the Level Up badge number equals the number of countsInBadge items for several characters', () => {
+    const skills = ['athletics', 'perception'] as const;
+    const characters: Character[] = [
+      { ...createCharacter('a'), level: 1, classes: [{ id: 'fighter', level: 1 }] },
+      { ...createCharacter('b'), level: 4, classes: [{ id: 'fighter', level: 4, skillChoices: [...skills] }] },
+      { ...createCharacter('c'), level: 6, classes: [{ id: 'rogue', level: 6 }] },
+      { ...createCharacter('d'), level: 3, classes: [{ id: 'fighter', level: 1 }, { id: 'wizard', level: 2 }] },
+      { ...createCharacter('e'), level: 11, classes: [{ id: 'warlock', level: 11 }] },
+      { ...createCharacter('f'), level: 10, classes: [{ id: 'barbarian', level: 10 }], houseRules: { rolledHp: true } },
+    ];
+    for (const c of characters) {
+      const items = characterCompleteness(c);
+      expect(pendingChoiceCount(c), c.name).toBe(items.filter((i) => i.countsInBadge).length);
+      expect(items.filter((i) => i.severity === 'info').every((i) => !i.countsInBadge), c.name).toBe(true);
+    }
+  });
+
+  it('class skills and Weapon Mastery growth now count (AS-06, AS-07)', () => {
+    const base: Character = {
+      ...createCharacter('x'),
+      level: 1,
+      classes: [{ id: 'fighter', level: 1, skillChoices: ['athletics', 'perception'] }],
+      weaponMasteries: ['greatsword', 'longsword', 'handaxe'],
+      advancement: { feats: [{ featId: 'archery', level: 0, grantedBy: 'fighter' }] },
+    };
+    expect(pendingChoiceCount(base)).toBe(0);
+    expect(pendingChoiceCount({ ...base, classes: [{ id: 'fighter', level: 1 }] })).toBe(1);
+    const lvl4: Character = { ...base, level: 4, classes: [{ id: 'fighter', level: 4, skillChoices: ['athletics', 'perception'] }] };
+    // A fourth mastery, the level 4 feat slot and the Fighter subclass (due at level 3) are owed.
+    const owed = characterCompleteness(lvl4).filter((i) => i.countsInBadge).map((i) => i.id).sort();
+    expect(owed).toEqual(['mastery', 'slot:feat:4:fighter', 'subclass:fighter']);
+    expect(pendingChoiceCount(lvl4)).toBe(3);
+  });
   it('an imported level 5 Fighter with no HP records has no HP badge item unless rolled HP is on (AS-11)', () => {
     const imported: Character = {
       ...createCharacter('x'),

@@ -51,6 +51,9 @@ import { speciesGrantedSkills } from './skills';
 import { CREATION_LANGUAGE_CHOICES, LANGUAGES, featureLanguageGrants, knownLanguages } from './languages';
 import { speciesLanguageSuggestions, suggestedBackgroundIncrease, toolChoicesFor } from './creation-guidance';
 import { pickStartingSpells, startingSpellPools } from './starting-spells';
+import { originFeatHasPicks, originFeatNeeds, versatileFeatAllowed, versatileFeatOptions } from './origin-feats';
+import { SPELL_CATALOG } from '../data/spells';
+import type { FeatSelection } from '../types/character';
 
 /** Generated appearance fields (all NON-RAW flavor). */
 export interface GeneratedAppearance {
@@ -185,6 +188,46 @@ function pickGender(rng: RNG): NameGender {
   return 'neutral';
 }
 
+/** A stable 32-bit seed from text (FNV-1a), so a sub-generator never consumes the main RNG's draws. */
+function stableSeed(...parts: string[]): number {
+  let h = 2166136261;
+  for (const ch of parts.join('|')) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * The picks an Origin feat asks for (Crafter or Musician tools, Skilled tools or skills, Magic
+ * Initiate spells and ability), so a generated character owes none (PHB 2024 chapter 5 "Origin
+ * Feats", p.201 Magic Initiate). Tools are drawn away from voidTools (the background's own tool).
+ */
+function originFeatPicksFor(featId: string, rng: RNG, avoidTools: readonly string[]): FeatSelection['choices'] | undefined {
+  const needs = originFeatNeeds(featId);
+  if (needs.spellList) {
+    const list = needs.spellList;
+    const pool = (level: number) =>
+      SPELL_CATALOG.filter((s) => s.level === level && (s.classes as readonly string[]).includes(list)).map((s) => s.id);
+    const cantrips = pool(0);
+    const first = cantrips.splice(Math.floor(rng() * cantrips.length), 1)[0];
+    const second = cantrips.splice(Math.floor(rng() * cantrips.length), 1)[0];
+    const level1 = pool(1);
+    return {
+      spells: {
+        cantrips: [first, second],
+        level1: [level1[Math.floor(rng() * level1.length)]],
+        ability: pick(rng, ['int', 'wis', 'cha'] as Ability[]),
+      },
+    };
+  }
+  const count = needs.tools + needs.skillsOrTools;
+  if (count === 0) return undefined;
+  const options = needs.toolOptions.filter((t) => !avoidTools.includes(t));
+  const tools: string[] = [];
+  while (tools.length < count && options.length > 0) tools.push(options.splice(Math.floor(rng() * options.length), 1)[0]);
+  return { tools };
+}
 /** Fill any required species sub-choices with a legal value (first option). */
 function applySpeciesSubChoices(
   speciesId: SpeciesId,
@@ -317,10 +360,22 @@ export function generateRandomCharacter(
   // A "choose one kind of ..." tool is picked at random from the real options.
   const toolProficiency =
     bg.tool.id ?? (bg.tool.category ? pick(rng, toolChoicesFor(bg.tool.category)).name : undefined);
+  // The background's Origin feat may ask for picks (Crafter, Musician, Skilled, Magic Initiate). They are
+  // drawn from a sub-generator seeded from the inputs, so every main-RNG draw below is unchanged.
+  const subRng = createSeededRng(stableSeed(name, speciesId, classId, backgroundId));
+  const bgFeatPicks = originFeatHasPicks(bg.originFeatId)
+    ? originFeatPicksFor(bg.originFeatId, subRng, toolProficiency ? [toolProficiency] : [])
+    : undefined;
   character = applyBackground(
     character,
     backgroundId,
-    { abilityAllocation, toolProficiency, equipmentChoice: 'A', rng },
+    {
+      abilityAllocation,
+      toolProficiency,
+      equipmentChoice: 'A',
+      rng,
+      ...(bgFeatPicks ? { featChoices: bgFeatPicks } : {}),
+    },
     character.createdAt,
   );
 
@@ -369,6 +424,18 @@ export function generateRandomCharacter(
     ...character,
     languages: { chosen, ...(granted.length > 0 ? { granted } : {}) },
   };
+
+  // Human Versatile (PHB 2024 "Human": one Origin feat of the player's choice), never repeating the
+  // background's feat unless it is Repeatable, with its own picks.
+  if (character.species?.id === 'human') {
+    const options = versatileFeatOptions().filter((f) => versatileFeatAllowed(f.id, bg.originFeatId));
+    const feat = options[Math.floor(subRng() * options.length)];
+    const picks = originFeatHasPicks(feat.id) ? originFeatPicksFor(feat.id, subRng, toolProficiency ? [toolProficiency] : []) : undefined;
+    character = {
+      ...character,
+      species: { ...character.species, versatileFeat: feat.id, ...(picks ? { versatileFeatChoices: picks } : {}) },
+    };
+  }
 
   // Level 1 class-feature picks (Fighting Style, Divine / Primal Order,
   // Invocations, Expertise, Weapon Mastery), the very last draws so every
