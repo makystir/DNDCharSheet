@@ -96,6 +96,7 @@ import { AssistantPanel } from './components/assistant/AssistantPanel';
 import { useAssistantActions } from './components/assistant/useAssistantActions';
 import type { AssistantRollSeed } from './components/assistant/useAssistantActions';
 import { useAssistantDismissals } from './components/assistant/useAssistantDismissals';
+import { AssistantCountAnnouncer } from './components/assistant/AssistantCountAnnouncer';
 import { getSuggestions } from './logic/assistant/engine';
 import type { SuggestionContext } from './logic/assistant/types';
 import { getLastBackupAt } from './storage/backup-reminder';
@@ -912,6 +913,7 @@ function App() {
           {/* Announces the active page label to assistive tech on route change. */}
           <AriaLiveAnnouncer message={activeLabel} />
           <AriaLiveAnnouncer message={counterAnnouncement} />
+          <AssistantCountAnnouncer count={visibleAssistantSuggestions.length} />
 
           {/* Stage B4: PWA update + install affordances. The UpdateBanner reflects
               the single SWUpdateProvider handle (shown only when an update is

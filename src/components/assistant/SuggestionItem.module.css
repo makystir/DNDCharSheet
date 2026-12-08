@@ -108,7 +108,8 @@
 
 .dismissButton,
 .snoozeButton {
-  min-height: 36px;
+  /* ui-layout steering: 44px minimum touch target. */
+  min-height: 44px;
   padding: 0 10px;
   background: none;
   border: 1px solid var(--border);
