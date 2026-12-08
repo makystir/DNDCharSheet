@@ -18,6 +18,7 @@ import {
 } from './spellcasting';
 import { getClass } from '../data/classes';
 import { getSpell } from '../data/spells';
+import { alternativeCantripsForClass } from './fighting-style-alternative';
 import { pactTomePicks } from './pact-tome';
 import type { SpellId } from '../data/spells';
 
@@ -52,7 +53,9 @@ export function knownSpellsByClass(character: Character): KnownClassSpells[] {
       // Pact of the Tome (PHB 2024 p.156): the book's spells function as Warlock spells.
       const tome = entry.id === 'warlock' ? pactTomePicks(character) : { cantrips: [], rituals: [] };
       const storedCantrips = (bucket.cantrips ?? []).filter((id) => !illegalKeys.has(`cantrip:${id}`));
-      const cantrips = [...new Set([...required, ...storedCantrips, ...tome.cantrips])].filter((id) => getSpell(id));
+      // Blessed Warrior / Druidic Warrior (PHB 2024 pp.110 and 120): the cantrips count as Paladin / Ranger spells.
+      const styleCantrips = alternativeCantripsForClass(character, entry.id);
+      const cantrips = [...new Set([...required, ...storedCantrips, ...tome.cantrips, ...styleCantrips])].filter((id) => getSpell(id));
 
       const chosen = (bucket.prepared ?? []).filter(
         (id) => !always.includes(id) && !illegalKeys.has(`prepared:${id}`),

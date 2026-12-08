@@ -36,7 +36,8 @@ import { primalCompanionMissing } from './companion-play';
 import { backgroundOpenItems, speciesOpenItems } from './origin-open-items';
 import type { ReviewEditTarget } from './origin-open-items';
 import { expertiseStatus } from './expertise';
-import { fightingStyleSlots } from './feats';
+import { fightingStyleCantripsOwed, fightingStyleSlotOpen, fightingStyleSlots } from './feats';
+import { FIGHTING_STYLE_ALTERNATIVE_CANTRIPS } from './fighting-style-alternative';
 import { languagePicksStatus } from './language-picks';
 import { pendingMulticlassPicks } from './multiclass-picks';
 import { backgroundFeatOwnChoices } from './origin-feats';
@@ -243,7 +244,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
   }
 
   // Fighting Style (Fighter 1, Paladin 2, Ranger 2, Champion's extra style).
-  for (const slot of fightingStyleSlots(character).filter((s) => s.filled === undefined)) {
+  for (const slot of fightingStyleSlots(character).filter(fightingStyleSlotOpen)) {
     add({
       id: `fighting-style:${slot.key}`,
       area: 'class',
@@ -257,6 +258,25 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       fix: { ...FIX_LEVEL_UP, anchor: 'fighting-style' },
       ...blocking('features'),
       wizardId: `fighting-style-${slot.key}`,
+    });
+  }
+
+  // Blessed Warrior / Druidic Warrior chosen: the two cantrips are owed (PHB 2024 pp.110 and 120).
+  for (const slot of fightingStyleSlots(character)) {
+    const owed = fightingStyleCantripsOwed(slot);
+    if (!slot.alternative || owed === 0) continue;
+    const { def } = slot.alternative;
+    add({
+      id: `fighting-style-cantrips:${slot.key}`,
+      area: 'class',
+      severity: 'required',
+      label: `${def.name} cantrips`,
+      reason: `pick ${owed} more ${def.listName} ${plural(owed, 'cantrip', 'cantrips')} for ${def.name}`,
+      citation: `PHB 2024 "${slot.className}: Fighting Style" (${def.name}, p.${def.page})`,
+      have: slot.alternative.cantrips.length,
+      need: FIGHTING_STYLE_ALTERNATIVE_CANTRIPS,
+      classId: slot.classId,
+      fix: { ...FIX_LEVEL_UP, anchor: 'fighting-style' },
     });
   }
 

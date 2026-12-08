@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createCharacter } from '../../storage/character-store';
 import type { Character, ClassEntry, SkillId } from '../../types/character';
 import { SPELL_CATALOG } from '../../data/spells';
+import type { SpellId } from '../../data/spells';
 import { characterCompleteness } from '../completeness';
 import type { CompletenessItem, CompletenessOptions } from '../completeness';
 import { choiceOptionIds } from '../class-choices';
@@ -10,8 +11,7 @@ import { pactTomeCantripPool, pactTomeRitualPool } from '../pact-tome';
 /**
  * The 22 golden rows of the assistant audit (report.md section 6). Each row builds a
  * character with createCharacter plus overrides and names the items it expects.
- * Rows 9 (Blessed Warrior) and 22 (attunement, armour training) are todo: they need
- * state or rules the model does not read yet (owner noted on each).
+ * Row 22 (attunement, armour training) is todo until the dangling-state items land.
  */
 
 function make(classes: ClassEntry[], over: Partial<Character> = {}): Character {
@@ -95,7 +95,29 @@ describe('completeness golden rows', () => {
     expect(find(list, 'mastery')).toMatchObject({ have: 3, need: 4 });
   });
 
-  it.todo('9: Blessed Warrior Paladin owes no Fighting Style and two Cleric cantrips (owner: FEAT-005, AS-10)');
+  it('9: Blessed Warrior Paladin owes no Fighting Style and two Cleric cantrips (AS-10)', () => {
+    const paladin = (alt?: { kind: 'blessed-warrior'; cantrips: SpellId[] }): Character =>
+      make([{ id: 'paladin', level: 2, skillChoices: ['athletics', 'insight'] }], {
+        weaponMasteries: ['longsword', 'greatsword'],
+        ...(alt ? { fightingStyleAlternatives: { paladin: alt } } : {}),
+      });
+    // No choice: the Fighting Style is owed.
+    expect(find(items(paladin()), 'fighting-style:paladin')).toMatchObject({ severity: 'required' });
+    // Blessed Warrior chosen, no cantrips yet: no style item, two cantrips owed.
+    const none = items(paladin({ kind: 'blessed-warrior', cantrips: [] }));
+    expect(find(none, 'fighting-style:paladin')).toBeUndefined();
+    expect(find(none, 'fighting-style-cantrips:paladin')).toMatchObject({ have: 0, need: 2, severity: 'required', countsInBadge: true });
+    // One cantrip: one more owed.
+    const one = items(paladin({ kind: 'blessed-warrior', cantrips: ['guidance'] }));
+    expect(find(one, 'fighting-style-cantrips:paladin')).toMatchObject({ have: 1, need: 2 });
+    // A cantrip that is not on the Cleric list does not count.
+    const wrong = items(paladin({ kind: 'blessed-warrior', cantrips: ['guidance', 'fire-bolt'] }));
+    expect(find(wrong, 'fighting-style-cantrips:paladin')).toMatchObject({ have: 1, need: 2 });
+    // Both Cleric cantrips: nothing owed for the style.
+    const done = items(paladin({ kind: 'blessed-warrior', cantrips: ['guidance', 'sacred-flame'] }));
+    expect(find(done, 'fighting-style:paladin')).toBeUndefined();
+    expect(find(done, 'fighting-style-cantrips:paladin')).toBeUndefined();
+  });
 
   it('10: Wizard 5 with 12 spellbook spells owes 14', () => {
     const c = make([{ id: 'wizard', level: 5, skillChoices: ['arcana', 'history'] }], {

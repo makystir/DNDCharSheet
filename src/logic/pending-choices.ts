@@ -11,7 +11,7 @@ import type { Character } from '../types/character';
 import { characterCompleteness, unrecordedHpLevels as unrecordedHp } from './completeness';
 import type { CompletenessItem } from './completeness';
 import { subclassOwedEntries } from './classes';
-import { featSlotAssignments, fightingStyleSlots } from './feats';
+import { featSlotAssignments, fightingStyleSlotOpen, fightingStyleSlots } from './feats';
 import { featSlotLevels } from './advancement';
 import { expertiseStatus } from './expertise';
 import { languagePicksStatus } from './language-picks';
@@ -91,7 +91,7 @@ export function pendingChoices(character: Character): PendingChoices {
   // Stored spells that are not on the class's spell list (import / class change).
   const illegalSpells = illegalSpellSelections(character);
   // A class with the Fighting Style feature that has not picked its feat yet.
-  const unfilledFightingStyles = fightingStyleSlots(character).filter((s) => s.filled === undefined);
+  const unfilledFightingStyles = fightingStyleSlots(character).filter(fightingStyleSlotOpen);
 
   const badgeItems = characterCompleteness(character).filter((item) => item.countsInBadge);
   const total = badgeItems.length;

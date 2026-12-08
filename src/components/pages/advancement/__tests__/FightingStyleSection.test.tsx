@@ -96,3 +96,35 @@ describe('FightingStyleSection', () => {
     expect(within(dialog).getByText('Archery')).toBeInTheDocument();
   });
 });
+
+describe('FightingStyleSection alternatives (Blessed Warrior and Druidic Warrior)', () => {
+  it('lets a Paladin take Blessed Warrior and pick two Cleric cantrips', () => {
+    const { get } = renderSection({ level: 2, classes: [{ id: 'paladin', level: 2 }] });
+    fireEvent.click(screen.getByRole('button', { name: /Take Blessed Warrior for Paladin/ }));
+    expect(get().fightingStyleAlternatives).toEqual({ paladin: { kind: 'blessed-warrior', cantrips: [] } });
+    expect(screen.getByText(/0 of 2 chosen, 2 still owed/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Guidance/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Sacred Flame/ }));
+    expect(get().fightingStyleAlternatives?.paladin.cantrips).toEqual(['guidance', 'sacred-flame']);
+    expect(screen.getByText(/2 of 2 chosen\)/)).toBeInTheDocument();
+    // A Druid-only cantrip is not listed for a Paladin.
+    expect(screen.queryByRole('checkbox', { name: /Starry Wisp/ })).not.toBeInTheDocument();
+  });
+
+  it('lets a Ranger take Druidic Warrior and a feat replaces it', () => {
+    const { get } = renderSection({ level: 2, classes: [{ id: 'ranger', level: 2 }] });
+    fireEvent.click(screen.getByRole('button', { name: /Take Druidic Warrior for Ranger/ }));
+    expect(screen.getByRole('checkbox', { name: /Starry Wisp/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Choose a Fighting Style feat for Ranger instead of Druidic Warrior/ }));
+    const dialog = screen.getByRole('dialog', { name: /Fighting Style feat/ });
+    fireEvent.click(within(dialog).getByText('Archery'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Select Archery' }));
+    expect(get().fightingStyleAlternatives).toBeUndefined();
+    expect(get().advancement?.feats).toEqual([{ featId: 'archery', level: 0, grantedBy: 'ranger' }]);
+  });
+
+  it('offers no alternative to a Fighter', () => {
+    renderSection({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
+    expect(screen.queryByRole('button', { name: /Blessed Warrior|Druidic Warrior/ })).not.toBeInTheDocument();
+  });
+});

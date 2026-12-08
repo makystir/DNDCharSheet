@@ -1253,6 +1253,14 @@ export interface Character {
    * logic/class-choices.ts; over-allocation is a warning, never a block.
    */
   classChoices?: ClassChoices;
+  /**
+   * The Paladin "Blessed Warrior" and Ranger "Druidic Warrior" alternatives to a
+   * Fighting Style feat (PHB 2024 pp.110 and 120), keyed by the Fighting Style
+   * slot key (`fightingStyleSlots`). `cantrips` holds the two cantrips learned
+   * (Cleric list for Blessed Warrior, Druid list for Druidic Warrior). Absent =
+   * none. Additive-optional; no CURRENT_VERSION bump and no migration.
+   */
+  fightingStyleAlternatives?: Record<string, { kind: 'blessed-warrior' | 'druidic-warrior'; cantrips: SpellId[] }>;
 
   // ── Stage 7: Personal Details (identity / roleplay) ────────────────────────
   // Additive-optional, free-text identity fields. NONE is a game mechanic or

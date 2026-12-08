@@ -30,6 +30,15 @@ import { clampLevel } from './abilities';
 import { allClasses, classProficiencies, entrySubclass } from './classes';
 import { anySpellcaster, spellcastingClasses } from './spellcasting';
 import { versatileSelection } from './origin-feats';
+import type { SpellId } from '../data/spells';
+import {
+  FIGHTING_STYLE_ALTERNATIVE_CANTRIPS,
+  cleanAlternativeCantrips,
+  fightingStyleAlternativeFor,
+  recordedAlternative,
+  setFightingStyleAlternative,
+  type FightingStyleAlternativeChoice,
+} from './fighting-style-alternative';
 
 // ─── The feat increases recorded on a character ─────────────────────────────
 
@@ -302,6 +311,8 @@ export interface FightingStyleSlot {
   featureLevel: number;
   /** The Fighting Style selection recorded for this class, or undefined. */
   filled?: FeatSelection;
+  /** The Blessed Warrior or Druidic Warrior alternative recorded instead of a feat (Paladin and Ranger only). */
+  alternative?: FightingStyleAlternativeChoice;
 }
 
 /**
@@ -325,6 +336,8 @@ export function fightingStyleSlots(character: Character): FightingStyleSlot[] {
         key: entry.id,
         featureLevel: feature.level,
         filled: feats.find((f) => f.grantedBy === entry.id),
+        // PHB 2024 pp.110 and 120: Blessed Warrior / Druidic Warrior instead of the feat.
+        alternative: recordedAlternative(character, entry.id, entry.id),
       });
     }
     const extra = data
@@ -343,6 +356,20 @@ export function fightingStyleSlots(character: Character): FightingStyleSlot[] {
     }
   }
   return slots;
+}
+
+/**
+ * Whether a Fighting Style slot still needs a choice: neither a Fighting Style feat nor a
+ * recorded Blessed Warrior / Druidic Warrior alternative (PHB 2024 pp.110 and 120). The
+ * alternative's two cantrips are a separate owed pick (`fightingStyleCantripsOwed`).
+ */
+export function fightingStyleSlotOpen(slot: FightingStyleSlot): boolean {
+  return slot.filled === undefined && slot.alternative === undefined;
+}
+
+/** Cantrips still owed for a slot whose alternative is recorded (0 for a feat or no choice). */
+export function fightingStyleCantripsOwed(slot: FightingStyleSlot): number {
+  return slot.alternative ? Math.max(0, FIGHTING_STYLE_ALTERNATIVE_CANTRIPS - slot.alternative.cantrips.length) : 0;
 }
 
 /** Display label for a Fighting Style pick's `grantedBy` key (class or subclass slot). */
@@ -534,8 +561,53 @@ export function applyFightingStyle(
   const slot = fightingStyleSlots(character).find((s) => s.key === slotKey);
   const feat = getFeat(featId);
   if (!slot || feat?.category !== 'fighting-style') return character;
-  const base = slot.filled ? removeFeat(character, 0, timestamp, slot.filled.featId) : character;
+  const withoutFeat = slot.filled ? removeFeat(character, 0, timestamp, slot.filled.featId) : character;
+  // A feat replaces the Blessed Warrior / Druidic Warrior alternative (PHB 2024: "Instead of").
+  const base = character.fightingStyleAlternatives?.[slot.key]
+    ? setFightingStyleAlternative(withoutFeat, slot.key, undefined)
+    : withoutFeat;
   return applyFeat(base, { featId, level: 0, grantedBy: slot.key }, timestamp);
+}
+
+/**
+ * Take Blessed Warrior (Paladin) or Druidic Warrior (Ranger) instead of a Fighting Style feat
+ * (PHB 2024 pp.110 and 120). Drops any Fighting Style feat recorded for the slot. `cantrips` may
+ * hold fewer than two while the player is still choosing; extras and wrong-list spells are dropped.
+ * A slot that offers no alternative returns the character unchanged.
+ */
+export function applyFightingStyleAlternative(
+  character: Character,
+  slotKey: string,
+  cantrips: SpellId[],
+  timestamp: number,
+): Character {
+  const slot = fightingStyleSlots(character).find((s) => s.key === slotKey);
+  const def = slot ? fightingStyleAlternativeFor(slot.classId, slot.key) : undefined;
+  if (!slot || !def) return character;
+  const base = slot.filled ? removeFeat(character, 0, timestamp, slot.filled.featId) : character;
+  const next = setFightingStyleAlternative(base, slotKey, {
+    kind: def.kind,
+    cantrips: cleanAlternativeCantrips(def, cantrips),
+  });
+  if (slot.alternative) return next;
+  const log = next.advancement?.log ?? [];
+  return {
+    ...next,
+    advancement: {
+      ...next.advancement,
+      log: [
+        ...log,
+        { timestamp, kind: 'feat', level: character.level, detail: `Level ${character.level}: ${slot.className} Fighting Style: took ${def.name}` },
+      ],
+    },
+  };
+}
+
+/** Drop a recorded Blessed Warrior / Druidic Warrior choice (the slot becomes open again). */
+export function removeFightingStyleAlternative(character: Character, slotKey: string): Character {
+  return character.fightingStyleAlternatives?.[slotKey]
+    ? setFightingStyleAlternative(character, slotKey, undefined)
+    : character;
 }
 
 /**
