@@ -277,6 +277,10 @@ function spellsGranted(character: Character, excluding: readonly PickSource[]): 
     const tome = character.spellcasting?.pactTome;
     for (const id of [...(tome?.cantrips ?? []), ...(tome?.rituals ?? [])]) add(id, 'your Pact of the Tome picks');
   }
+  // PHB 2024 "Warlock: Mystic Arcanum": one Warlock spell per arcanum level, cast without a slot.
+  for (const [level, id] of Object.entries(character.spellcasting?.mysticArcana ?? {})) {
+    if (!skip.has(`mystic-arcanum:${level}`)) add(id, `your level ${level} Mystic Arcanum`);
+  }
   return out;
 }
 
@@ -566,6 +570,9 @@ export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
   }
   const tome = character.spellcasting?.pactTome;
   spellGroups.push({ source: 'pact-tome', label: 'your Pact of the Tome picks', items: [...(tome?.cantrips ?? []), ...(tome?.rituals ?? [])] });
+  for (const [level, id] of Object.entries(character.spellcasting?.mysticArcana ?? {})) {
+    spellGroups.push({ source: `mystic-arcanum:${level}`, label: `your level ${level} Mystic Arcanum`, items: id ? [id] : [] });
+  }
   out.push(...flagsForGroups(character, 'spell', spellGroups, spellName));
 
   const counts = new Map<string, number>();

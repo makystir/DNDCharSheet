@@ -307,8 +307,9 @@ export function maxSpellLevel(character: Character): number {
  * spell slot, recovering on a Long Rest (tracked outside Pact Magic slots).
  */
 export function mysticArcanumLevels(character: Character): number[] {
-  if (casterKind(character) !== 'pact') return [];
-  const levels = MYSTIC_ARCANUM_LEVELS[character.level];
+  // Keyed to the WARLOCK entry's own level, so a Fighter 5 / Warlock 11 has the level 6 arcanum.
+  const warlock = allClasses(character).find((e) => e.id === 'warlock');
+  const levels = warlock ? MYSTIC_ARCANUM_LEVELS[warlock.level] : undefined;
   return levels ? [...levels] : [];
 }
 

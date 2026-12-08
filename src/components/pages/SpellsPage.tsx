@@ -1,4 +1,4 @@
-﻿import { extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
+import { extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
 import { useEffect, useMemo, useState } from 'react';
 import { Sparkles, BookOpen } from 'lucide-react';
 import type {
@@ -17,7 +17,6 @@ import {
   cantripsKnown,
   cantripsKnownBreakdown,
   maxSpellLevel,
-  mysticArcanumLevels,
   pactMagicSlots,
   preparedCount,
   preparedCountBreakdown,
@@ -54,6 +53,7 @@ import {
 import { wizardSpellbookSize } from '../../logic/starting-choices';
 import type { IllegalSpellSelection } from '../../logic/spellcasting';
 import { proficienciesAlreadyGranted } from '../../logic/proficiency-granted';
+import { MysticArcanumCard } from './spells/MysticArcanumCard';
 import { getClass } from '../../data/classes';
 import { SPELLCASTING_DESCRIPTORS } from '../../data/spell-progression';
 import { getSpell, spellsForClass } from '../../data/spells';
@@ -533,24 +533,6 @@ export function SpellsPage({
     }
   };
 
-  // ── Mystic Arcanum (Warlock) ──────────────────────────────────────────────
-  // PHB 2024 "Warlock: Mystic Arcanum": one chosen Warlock spell per granted
-  // arcanum level (6/7/8/9), cast once per Long Rest WITHOUT a slot. Tracked
-  // separately from Pact Magic slots and the prepared cap (review finding).
-  const arcanumLevels = mysticArcanumLevels(character);
-  const chooseArcanum = (level: number, id: SpellId | '') => {
-    const nextArcana = { ...(sc.mysticArcana ?? {}) };
-    if (id === '') delete nextArcana[level];
-    else nextArcana[level] = id;
-    patchSpellcasting({ mysticArcana: nextArcana });
-  };
-  const toggleArcanumExpended = (level: number, expended: boolean) => {
-    const nextExpended = { ...(sc.mysticArcanaExpended ?? {}) };
-    if (expended) nextExpended[level] = true;
-    else delete nextExpended[level];
-    patchSpellcasting({ mysticArcanaExpended: nextExpended });
-  };
-
   // ── Browse filter state ───────────────────────────────────────────────────
   // Free-text search (name, effect text, material) plus level/school/ritual/
   // concentration filters, shared with the Prepared lists via SpellFilterBar.
@@ -909,55 +891,7 @@ export function SpellsPage({
         </Card>
       )}
 
-      {activeSubTab === 'summary' && arcanumLevels.length > 0 && (
-        <Card anchor="mystic-arcanum">
-          <CollapsibleSection
-            title="Mystic Arcanum"
-            storageKey="dnd-collapse-mystic-arcanum"
-          >
-            <p className={styles.capLabel}>
-              Choose one Warlock spell for each arcanum level. Each is cast once
-              without a spell slot and recovers on a Long Rest.
-            </p>
-            {arcanumLevels.map((lvl) => {
-              const options = classSpells.filter((s) => s.level === lvl);
-              const chosen = sc.mysticArcana?.[lvl] ?? '';
-              const expended = sc.mysticArcanaExpended?.[lvl] ?? false;
-              return (
-                <div key={lvl} className={styles.slotRow}>
-                  <span className={styles.slotLabel}>Level {lvl} Arcanum</span>
-                  <label className={styles.filterField}>
-                    <span className={styles.fieldLabel}>Spell</span>
-                    <select
-                      className={styles.filterSelect}
-                      value={chosen}
-                      aria-label={`Level ${lvl} Mystic Arcanum spell`}
-                      onChange={(e) => chooseArcanum(lvl, e.target.value as SpellId | '')}
-                    >
-                      <option value="">— choose —</option>
-                      {options.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={styles.filterCheck}>
-                    <input
-                      type="checkbox"
-                      checked={expended}
-                      disabled={chosen === ''}
-                      aria-label={`Level ${lvl} arcanum expended`}
-                      onChange={(e) => toggleArcanumExpended(lvl, e.target.checked)}
-                    />
-                    <span className={styles.checkboxText}>Expended</span>
-                  </label>
-                </div>
-              );
-            })}
-          </CollapsibleSection>
-        </Card>
-      )}
+      {activeSubTab === 'summary' && <MysticArcanumCard character={character} onChange={onChange} />}
 
       {/* Everything the character has: known cantrips and prepared spells. */}
       {activeSubTab === 'summary' && (
