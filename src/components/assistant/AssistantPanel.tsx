@@ -1,4 +1,4 @@
-import { useRef, useCallback, useMemo } from 'react';
+import { useRef, useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { Suggestion, SuggestionAction, SuggestionCategory } from '../../logic/assistant/types';
@@ -33,6 +33,9 @@ const CATEGORY_LABELS: Record<SuggestionCategory, string> = {
   advancement: 'Level Up',
   resource: 'Data & Backup',
 };
+
+/** The Finish-your-character group lists this many items before a Show more button (the panel stays lean). */
+const SETUP_VISIBLE_LIMIT = 5;
 
 /** Group the already-ordered suggestions by category, preserving their order. */
 function groupByCategory(
@@ -69,6 +72,7 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
   const panelRef = useRef<HTMLDivElement>(null);
 
   const groups = useMemo(() => groupByCategory(suggestions), [suggestions]);
+  const [setupExpanded, setSetupExpanded] = useState(false);
 
   // Lock body scroll while the drawer/sheet is open (dialog convention —
   // matches CommandPalette and every other overlay via useBodyScrollLock).
@@ -138,11 +142,18 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
           {suggestions.length === 0 ? (
             <div className={styles.emptyState}>No suggestions right now.</div>
           ) : (
-            groups.map((group) => (
+            groups.map((group) => {
+              // Required items sort first (ordering.ts), so the cut-off never hides a required item behind a recommended one.
+              const limited = group.category === 'setup' && !setupExpanded && group.items.length > SETUP_VISIBLE_LIMIT;
+              const shown = limited ? group.items.slice(0, SETUP_VISIBLE_LIMIT) : group.items;
+              return (
               <section key={group.category} className={styles.group}>
-                <h3 className={styles.groupHeading}>{CATEGORY_LABELS[group.category]}</h3>
+                <h3 className={styles.groupHeading}>
+                  {CATEGORY_LABELS[group.category]}
+                  {group.category === 'setup' ? ` (${group.items.length})` : ''}
+                </h3>
                 <ul className={styles.list}>
-                  {group.items.map((s) => (
+                  {shown.map((s) => (
                     <SuggestionItem
                       key={s.id}
                       suggestion={s}
@@ -152,8 +163,14 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
                     />
                   ))}
                 </ul>
+                {limited && (
+                  <button type="button" className={styles.showMore} onClick={() => setSetupExpanded(true)}>
+                    Show {group.items.length - SETUP_VISIBLE_LIMIT} more
+                  </button>
+                )}
               </section>
-            ))
+              );
+            })
           )}
         </div>
       </div>

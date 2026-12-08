@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import type { Suggestion } from '../../../logic/assistant/types';
 import { orderSuggestions } from '../../../logic/assistant/ordering';
 import { SuggestionItem } from '../SuggestionItem';
+import { AssistantProvider } from '../AssistantContext';
+import { useAssistantContext } from '../assistantContextValue';
+import { AssistantPanel } from '../AssistantPanel';
 
 afterEach(cleanup);
 
@@ -61,5 +64,57 @@ describe('ordering of the setup group', () => {
   it('puts setup after combat and health in combat', () => {
     const ids = orderSuggestions(raw, { inCombat: true }).map((s) => s.id);
     expect(ids.slice(0, 4)).toEqual(['combat:x', 'health:x', 'missing:z', 'missing:a']);
+  });
+});
+
+function Opener() {
+  const { open } = useAssistantContext();
+  return (
+    <button type="button" data-testid="open-trigger" onClick={open}>
+      open
+    </button>
+  );
+}
+
+function renderPanel(suggestions: Suggestion[]) {
+  render(
+    <AssistantProvider>
+      <Opener />
+      <AssistantPanel suggestions={suggestions} onAction={vi.fn()} onDismiss={vi.fn()} onSnooze={vi.fn()} />
+    </AssistantProvider>,
+  );
+  act(() => {
+    fireEvent.click(screen.getByTestId('open-trigger'));
+  });
+}
+
+describe('Finish your character group', () => {
+  const twelve: Suggestion[] = Array.from({ length: 12 }, (_, i) => ({
+    ...base,
+    id: `missing:item-${String(i).padStart(2, '0')}`,
+    title: `Item ${i}`,
+    priority: i < 3 ? 0 : 1,
+    dismissible: false,
+  }));
+
+  it('shows 5 of 12 items with a 44px-class Show 7 more button that reveals the rest', () => {
+    renderPanel(twelve);
+    expect(screen.getByRole('heading', { name: 'Finish your character (12)' })).toBeTruthy();
+    expect(screen.getAllByTestId(/^suggestion-missing:/)).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Show 7 more' }));
+    expect(screen.getAllByTestId(/^suggestion-missing:/)).toHaveLength(12);
+    expect(screen.queryByRole('button', { name: /Show \d+ more/ })).toBeNull();
+  });
+
+  it('shows no button when there are 5 or fewer items', () => {
+    renderPanel(twelve.slice(0, 5));
+    expect(screen.getAllByTestId(/^suggestion-missing:/)).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: /Show \d+ more/ })).toBeNull();
+  });
+
+  it('renders no Dismiss button for required items', () => {
+    renderPanel(twelve.slice(0, 2));
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Snooze' })).toHaveLength(2);
   });
 });

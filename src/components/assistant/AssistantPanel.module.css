@@ -123,3 +123,21 @@
   flex-direction: column;
   gap: 10px;
 }
+
+.showMore {
+  /* ui-layout steering: 44px minimum touch target. */
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.showMore:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
