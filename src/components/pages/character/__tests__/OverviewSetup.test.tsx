@@ -146,3 +146,46 @@ describe('OverviewSetup reads the creation open-items model', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('OverviewSetup rows the card did not show before (AS-12, AS-15, AS-07)', () => {
+  it('lists Expertise owed from level 2 (Bard)', () => {
+    const bard: Character = {
+      ...createCharacter('Bard'),
+      level: 2,
+      classes: [{ id: 'bard', level: 2, skillChoices: ['acrobatics', 'arcana', 'history'] }],
+      classChoices: { 'bard.instruments': ['lute', 'flute', 'drum'] },
+    };
+    render(<OverviewSetup character={bard} />);
+    const row = screen.getByTestId('overview-setup-expertise');
+    expect(row).toHaveTextContent('0 of 2');
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '#advancement');
+  });
+
+  it('lists Weapon Mastery growth (Fighter 4 with three of four)', () => {
+    const fighter: Character = {
+      ...createCharacter('Fighter'),
+      level: 4,
+      classes: [{ id: 'fighter', level: 4, skillChoices: ['athletics', 'acrobatics'] }],
+      advancement: { feats: [{ featId: 'archery', level: 0, grantedBy: 'fighter' }] },
+      weaponMasteries: ['greatsword', 'flail', 'javelin'],
+    };
+    render(<OverviewSetup character={fighter} />);
+    expect(screen.getByTestId('overview-setup-weapon-mastery')).toHaveTextContent('3 of 4');
+    // Level-area items (subclass, feat slot) stay on Level Up, not on this card.
+    expect(screen.queryByTestId('overview-setup-subclass:fighter')).toBeNull();
+    expect(screen.queryByTestId('overview-setup-slot:feat:4:fighter')).toBeNull();
+  });
+
+  it('lists Pact of the Tome with a link to Spells', () => {
+    const warlock: Character = {
+      ...createCharacter('Lock'),
+      level: 5,
+      classes: [{ id: 'warlock', level: 5, skillChoices: ['arcana', 'deception'] }],
+      classChoices: { 'warlock.invocations': ['pact-of-the-tome'] },
+    };
+    render(<OverviewSetup character={warlock} />);
+    const row = screen.getByTestId('overview-setup-pact-of-the-tome');
+    expect(row).toHaveTextContent('0 of 5');
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '#spells/prepared');
+  });
+});
