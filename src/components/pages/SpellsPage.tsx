@@ -127,7 +127,7 @@ function IllegalSpellsNotice({
 }) {
   const ids = [...new Set(selections.map((s) => s.id))];
   return (
-    <Card>
+    <Card anchor="illegal-spells">
       <p className={styles.capLabel} role="alert" data-testid="illegal-spells-notice">
         {selections.length} selected {selections.length === 1 ? 'spell is' : 'spells are'} not on your
         class&apos;s spell list and {selections.length === 1 ? "doesn't" : "don't"} count toward your picks:{' '}
@@ -909,7 +909,7 @@ export function SpellsPage({
       )}
 
       {activeSubTab === 'summary' && arcanumLevels.length > 0 && (
-        <Card>
+        <Card anchor="mystic-arcanum">
           <CollapsibleSection
             title="Mystic Arcanum"
             storageKey="dnd-collapse-mystic-arcanum"

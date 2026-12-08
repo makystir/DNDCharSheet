@@ -58,7 +58,7 @@ import {
   MulticlassPicksPending,
 } from './advancement/ClassChoicesPending';
 import { spellPickLabel } from '../../logic/spell-picks-pending';
-import { pendingChoices } from '../../logic/pending-choices';
+import { pendingChoices, choiceCountBreakdown } from '../../logic/pending-choices';
 import { SpellName, SpellNameList } from '../shared/SpellName';
 import { useXpAward } from './useXpAward';
 import styles from './AdvancementPage.module.css';
@@ -298,6 +298,11 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
           icon={owed ? TriangleAlert : ListChecks}
           titleId="adv-pending-title"
           title={owed ? `Action needed: Choices Pending (${pendingCount})` : `Choices Pending (${pendingCount})`}
+          action={
+            <CalculatedValue label="Choices pending" breakdown={choiceCountBreakdown(character)} className={styles.countBreakdown}>
+              How counted
+            </CalculatedValue>
+          }
         />
         {owed && (
           <p className={styles.pendingIntro}>

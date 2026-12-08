@@ -289,7 +289,7 @@ export function advisorSuggestions(character: Character): AdvisorSuggestion[] {
     if (nextPb > currentPb) {
       suggestions.push({
         id: 'pb-increases-next',
-      level: level + 1,
+        level: level + 1,
         title: `Next level raises your Proficiency Bonus (${formatSigned(currentPb)} \u2192 ${formatSigned(nextPb)})`,
         content: {
           title: 'Proficiency Bonus increase',

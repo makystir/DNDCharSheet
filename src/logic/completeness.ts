@@ -527,7 +527,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: pick.have,
       need: pick.need,
       classId: 'warlock',
-      fix: FIX_SPELLS,
+      fix: { ...FIX_SPELLS, subTab: 'summary', anchor: 'mystic-arcanum' },
     });
   }
   const illegal = illegalSpellSelections(character);
@@ -541,7 +541,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       citation: 'PHB 2024 "Spellcasting": class spell lists',
       have: 0,
       need: illegal.length,
-      fix: FIX_SPELLS,
+      fix: { ...FIX_SPELLS, anchor: 'illegal-spells' },
     });
   }
 

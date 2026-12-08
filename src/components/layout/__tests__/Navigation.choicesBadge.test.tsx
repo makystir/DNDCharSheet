@@ -3,7 +3,7 @@ import { render, screen, within, cleanup } from '@testing-library/react';
 import App from '../../../App';
 import { _resetDbForTests, createCharacter, saveCharacter } from '../../../storage/character-store';
 import { indexedDB } from 'fake-indexeddb';
-import { pendingChoices, pendingChoiceCount } from '../../../logic/pending-choices';
+import { pendingChoices, pendingChoiceCount, choiceCountBreakdown } from '../../../logic/pending-choices';
 import { characterCompleteness } from '../../../logic/completeness';
 import type { Character } from '../../../types/character';
 
@@ -67,6 +67,13 @@ describe('pendingChoices', () => {
     expect(pendingChoiceCount(c)).toBe(count);
   });
 
+  it('the count breakdown lists every area, including zeros, and sums to the badge number', () => {
+    const c: Character = { ...createCharacter('x'), level: 5, classes: [{ id: 'wizard', level: 5 }] };
+    const breakdown = choiceCountBreakdown(c);
+    expect(breakdown.total).toBe(pendingChoiceCount(c));
+    expect(breakdown.components).toHaveLength(6);
+    expect(breakdown.components.reduce((sum, part) => sum + part.value, 0)).toBe(breakdown.total);
+  });
   it('the Level Up badge number equals the number of countsInBadge items for several characters', () => {
     const skills = ['athletics', 'perception'] as const;
     const characters: Character[] = [

@@ -9,6 +9,8 @@
 
 import type { Character } from '../types/character';
 import { characterCompleteness, unrecordedHpLevels as unrecordedHp } from './completeness';
+import type { CompletenessArea } from './completeness';
+import type { Breakdown } from './breakdown';
 import type { CompletenessItem } from './completeness';
 import { subclassOwedEntries } from './classes';
 import { featSlotAssignments, fightingStyleSlotOpen, fightingStyleSlots } from './feats';
@@ -118,4 +120,22 @@ export function pendingChoices(character: Character): PendingChoices {
 /** Just the count of owed items, for the navigation badge. */
 export function pendingChoiceCount(character: Character): number {
   return characterCompleteness(character).filter((item) => item.countsInBadge).length;
+}
+const AREA_LABELS: Record<CompletenessArea, string> = {
+  origin: 'Species and background',
+  class: 'Class',
+  level: 'Level up',
+  spells: 'Spells',
+  proficiency: 'Proficiencies',
+  equipment: 'Equipment',
+};
+
+/** How the badge count is made up: one component per area, zero areas included (calculated-totals rule). */
+export function choiceCountBreakdown(character: Character): Breakdown {
+  const items = characterCompleteness(character).filter((item) => item.countsInBadge);
+  const components = (Object.keys(AREA_LABELS) as CompletenessArea[]).map((area) => ({
+    label: AREA_LABELS[area],
+    value: items.filter((item) => item.area === area).length,
+  }));
+  return { total: items.length, components };
 }
