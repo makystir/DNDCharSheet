@@ -38,11 +38,12 @@ import { standardArray } from './ability-score-generation';
 import {
   classEquipmentOptions,
   grantStartingEquipment,
+  wearTrainedStartingGear,
   resolveOptionItems,
   trinketItem,
 } from './starting-equipment';
 import { rollTrinket } from '../data/trinkets';
-import { applyBackground, type BackgroundAbilityAllocation } from './backgrounds';
+import { applyBackground, backgroundToolName, type BackgroundAbilityAllocation } from './backgrounds';
 import { createSeededRng, pick, type RNG } from './random';
 import { generateProfile, speciesLineage } from './character-description';
 import { applyWizardFeatures, autoPickFeatures } from './creation-features';
@@ -52,7 +53,15 @@ import { CREATION_LANGUAGE_CHOICES, LANGUAGES, featureLanguageGrants, knownLangu
 import { speciesLanguageSuggestions, suggestedBackgroundIncrease, toolChoicesFor } from './creation-guidance';
 import { pickStartingSpells, startingSpellPools } from './starting-spells';
 import { originFeatHasPicks, originFeatNeeds, versatileFeatAllowed, versatileFeatOptions } from './origin-feats';
-import { SPELL_CATALOG } from '../data/spells';
+import { SPELL_CATALOG, type SpellId } from '../data/spells';
+import {
+  PACT_TOME_CANTRIPS,
+  PACT_TOME_RITUALS,
+  hasPactOfTheTome,
+  pactTomeCantripPool,
+  pactTomeRitualPool,
+  warlockHeldSpells,
+} from './pact-tome';
 import type { FeatSelection } from '../types/character';
 
 /** Generated appearance fields (all NON-RAW flavor). */
@@ -363,8 +372,10 @@ export function generateRandomCharacter(
   // The background's Origin feat may ask for picks (Crafter, Musician, Skilled, Magic Initiate). They are
   // drawn from a sub-generator seeded from the inputs, so every main-RNG draw below is unchanged.
   const subRng = createSeededRng(stableSeed(name, speciesId, classId, backgroundId));
+  // The tool as it is stored (its display name, never a catalog id), so a feat pick never repeats it.
+  const toolName = backgroundToolName(bg, toolProficiency);
   const bgFeatPicks = originFeatHasPicks(bg.originFeatId)
-    ? originFeatPicksFor(bg.originFeatId, subRng, toolProficiency ? [toolProficiency] : [])
+    ? originFeatPicksFor(bg.originFeatId, subRng, toolName ? [toolName] : [])
     : undefined;
   character = applyBackground(
     character,
@@ -430,7 +441,7 @@ export function generateRandomCharacter(
   if (character.species?.id === 'human') {
     const options = versatileFeatOptions().filter((f) => versatileFeatAllowed(f.id, bg.originFeatId));
     const feat = options[Math.floor(subRng() * options.length)];
-    const picks = originFeatHasPicks(feat.id) ? originFeatPicksFor(feat.id, subRng, toolProficiency ? [toolProficiency] : []) : undefined;
+    const picks = originFeatHasPicks(feat.id) ? originFeatPicksFor(feat.id, subRng, toolName ? [toolName] : []) : undefined;
     character = {
       ...character,
       species: { ...character.species, versatileFeat: feat.id, ...(picks ? { versatileFeatChoices: picks } : {}) },
@@ -442,6 +453,9 @@ export function generateRandomCharacter(
   // earlier seeded result is unchanged. Leaves nothing owed.
   const features = autoPickFeatures(character, classId, (n) => Math.floor(rng() * n));
   character = applyWizardFeatures(character, classId, features, character.createdAt);
+  // The gear was granted before the Order existed: a Protector now wears Heavy armor and a Warden Medium,
+  // exactly as in the wizard, which applies Orders before gear. Draws are unchanged.
+  character = wearTrainedStartingGear(character);
   // An Order that grants extra cantrips (Thaumaturge / Magician) gets them now.
   const extra = extraCantrips(character, classId);
   const classSpells = character.spellcasting?.byClass?.[classId];
@@ -458,6 +472,21 @@ export function generateRandomCharacter(
         byClass: { ...character.spellcasting?.byClass, [classId]: { ...classSpells, cantrips: [...have, ...added] } },
       },
     };
+  }
+
+  // Pact of the Tome (PHB 2024 p.156): three cantrips and two level 1 Ritual spells from any class list,
+  // none the Warlock already has prepared. The very last draws, so every earlier seeded result is unchanged.
+  if (hasPactOfTheTome(character)) {
+    const held = warlockHeldSpells(character.spellcasting);
+    const draw = (pool: SpellId[], count: number): SpellId[] => {
+      const left = pool.filter((id) => !held.has(id));
+      const out: SpellId[] = [];
+      while (out.length < count && left.length > 0) out.push(left.splice(Math.floor(rng() * left.length), 1)[0]);
+      return out;
+    };
+    const cantrips = draw(pactTomeCantripPool().map((s) => s.id), PACT_TOME_CANTRIPS);
+    const rituals = draw(pactTomeRitualPool().map((s) => s.id), PACT_TOME_RITUALS);
+    character = { ...character, spellcasting: { ...(character.spellcasting ?? {}), pactTome: { cantrips, rituals } } };
   }
 
   return { ...character, abilityGenMethod: 'standard-array' };

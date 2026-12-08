@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createCharacter } from '../../storage/character-store';
 import type { Character } from '../../types/character';
+import type { ClassId } from '../../data/classes';
 import {
   applyFightingStyle,
   applyFightingStyleAlternative,
@@ -16,7 +17,7 @@ import { pendingChoiceCount } from '../pending-choices';
 
 /** Blessed Warrior and Druidic Warrior (PHB 2024 pp.110 and 120): storage, slots, spells, back-compat. */
 
-const make = (id: string, level: number, over: Partial<Character> = {}): Character => ({
+const make = (id: ClassId, level: number, over: Partial<Character> = {}): Character => ({
   ...createCharacter('T'),
   level,
   classes: [{ id, level }],

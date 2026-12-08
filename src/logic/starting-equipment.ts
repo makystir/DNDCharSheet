@@ -430,6 +430,23 @@ export function grantStartingEquipment(
   };
 }
 
+/**
+ * Wear the best trained armor and Shield already in the inventory when none is worn yet. For a
+ * character whose Divine Order (Protector: Heavy armor) or Primal Order (Warden: Medium armor) was
+ * picked AFTER the starting gear was granted, so the gear is worn exactly as if the Order had come
+ * first (the wizard applies Orders before gear). PHB 2024 Cleric and Druid, Divine / Primal Order.
+ */
+export function wearTrainedStartingGear(character: Character): Character {
+  const classId = character.classes?.[0]?.id ?? '';
+  const equip = autoEquipChoices(classId, character.inventory ?? [], choiceGrantedProficiencies(character));
+  const equipped = {
+    ...(character.equipped ?? {}),
+    ...(equip.armorItemId && !character.equipped?.armorItemId ? { armorItemId: equip.armorItemId } : {}),
+    ...(equip.shieldItemId && !character.equipped?.shieldItemId ? { shieldItemId: equip.shieldItemId } : {}),
+  };
+  return Object.keys(equipped).length > 0 ? { ...character, equipped } : character;
+}
+
 // --- Budget ------------------------------------------------------------------
 
 /** Copper the player can spend: the class option's gold plus the background's gold. */
