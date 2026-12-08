@@ -182,3 +182,8 @@ h3 {
     --danger: #8a2414;
   }
 }
+
+/* Assistant fix targets (fix-<anchor>): keep the scrolled-to section clear of the sticky vitals bar. */
+[id^='fix-'] {
+  scroll-margin-top: calc(var(--vitals-bar-height, 56px) + 16px);
+}

@@ -62,6 +62,10 @@ function buttonLabel(item: CompletenessItem): string {
   return 'Fix this';
 }
 
+/** The numbers an info item reports (levels, Hit Point counts, bonuses), so rewording its text never resurfaces a dismissed item. */
+function stateKeyOf(item: CompletenessItem): string {
+  return [item.id, (item.reason.match(/[+-]?\d+/g) ?? []).join(',')].join('|');
+}
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -88,7 +92,7 @@ export function completenessSuggestions(character: Character): Suggestion[] {
       citation: item.citation,
       dismissible: info,
       // An info item returns when what it reports changes.
-      ...(info ? { stateKey: item.reason } : {}),
+      ...(info ? { stateKey: stateKeyOf(item) } : {}),
     };
   });
 }
