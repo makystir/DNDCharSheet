@@ -12,6 +12,7 @@ import { RestoreLaunchHost } from './components/shared/RestoreLaunchHost';
 import { CharacterManagementSheet } from './components/shared/CharacterManagementSheet';
 import { CharacterNameHeader } from './components/shared/CharacterNameHeader';
 import { useHashRoute } from './hooks/useHashRoute';
+import { useScrollToAnchor } from './hooks/useScrollToAnchor';
 import { useViewRoute } from './hooks/useViewRoute';
 import { useDmRoute } from './hooks/useDmRoute';
 import { DmShell } from './components/dm/DmShell';
@@ -157,7 +158,8 @@ function App() {
   });
   // Applies the saved text-size class to <html> (player UX report O24).
   useTextSize();
-  const { page, subTab, navigate } = useHashRoute();
+  const { page, subTab, anchor, navSeq, navigate } = useHashRoute();
+  useScrollToAnchor(anchor, navSeq, page, subTab);
 
   // Dungeon Master mode: an app-level setting on this device. While it is on,
   // the DM workspace is the primary area and the player sheet is reached from
