@@ -24,3 +24,6 @@ export const DAMAGE_TYPES = [
 ] as const;
 
 export type DamageType = (typeof DAMAGE_TYPES)[number];
+
+/** The nine types Boon of Energy Resistance offers (PHB 2024 L9156). */
+export const BOON_RESISTANCE_TYPES: readonly DamageType[] = ['Acid', 'Cold', 'Fire', 'Lightning', 'Necrotic', 'Poison', 'Psychic', 'Radiant', 'Thunder'];

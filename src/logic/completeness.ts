@@ -52,6 +52,7 @@ import { illegalSpellSelections } from './spellcasting';
 import { masteryChoices } from './weapon-mastery';
 import { weaponMasterKindOf, weaponMasterSelection } from './weapon-master';
 import { elementalAdeptSelections, elementalAdeptTypeOf } from './elemental-adept';
+import { boonComplete, boonSelection, boonTypesOf, fiendishResilienceType, hasFiendishResilience } from './resistance-picks';
 
 export type CompletenessArea = 'origin' | 'class' | 'level' | 'spells' | 'proficiency' | 'equipment';
 
@@ -371,6 +372,35 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: 0,
       need: 1,
       fix: { ...FIX_BUILD, anchor: 'elemental-adept-type' },
+    });
+  }
+  // Boon of Energy Resistance (PHB 2024 L9156): two damage types are owed until chosen.
+  const boon = boonSelection(character);
+  if (boon && !boonComplete(boon)) {
+    add({
+      id: `boon-resistance:${boon.level}`,
+      area: 'class',
+      severity: 'required',
+      label: 'Boon of Energy Resistance types',
+      reason: 'choose the two damage types your Boon of Energy Resistance gives Resistance to',
+      citation: 'PHB 2024 "Boon of Energy Resistance" feat (Energy Resistances)',
+      have: boonTypesOf(boon).length,
+      need: 2,
+      fix: { ...FIX_BUILD, anchor: 'chosen-resistances' },
+    });
+  }
+  // Fiend Patron, Fiendish Resilience (PHB 2024 L7299): one damage type is owed until chosen.
+  if (hasFiendishResilience(character) && fiendishResilienceType(character) === undefined) {
+    add({
+      id: 'fiendish-resilience',
+      area: 'class',
+      severity: 'required',
+      label: 'Fiendish Resilience damage type',
+      reason: 'choose the damage type (other than Force) your Fiendish Resilience gives Resistance to',
+      citation: 'PHB 2024 "Fiend Patron: Fiendish Resilience"',
+      have: 0,
+      need: 1,
+      fix: { ...FIX_BUILD, anchor: 'chosen-resistances' },
     });
   }
   // Expertise (all levels) and feature languages: shared pools judged by their own modules.

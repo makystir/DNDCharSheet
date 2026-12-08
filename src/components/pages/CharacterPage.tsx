@@ -28,6 +28,8 @@ import { WeaponMasterKindCard } from '../combat/WeaponMasterKindCard';
 import { weaponMasterSelection } from '../../logic/weapon-master';
 import { ElementalAdeptCard } from '../combat/ElementalAdeptCard';
 import { elementalAdeptSelections } from '../../logic/elemental-adept';
+import { ChosenResistancesCard } from '../combat/ChosenResistancesCard';
+import { boonSelection, hasFiendishResilience } from '../../logic/resistance-picks';
 import { masteryChoices } from '../../logic/weapon-mastery';
 import { OverviewInspiration } from './character/OverviewInspiration';
 import { OverviewSpellcasting } from './character/OverviewSpellcasting';
@@ -594,6 +596,10 @@ export function CharacterPage({
       {/* Elemental Adept feat: Energy Mastery damage type per copy (PHB 2024 L8678-8688). */}
       {elementalAdeptSelections(character).length > 0 && (
         <ElementalAdeptCard character={character} onChange={onChange} />
+      )}
+      {/* Boon of Energy Resistance and Fiendish Resilience: chosen damage Resistances (PHB 2024 L9156, L7299). */}
+      {(boonSelection(character) !== undefined || hasFiendishResilience(character)) && (
+        <ChosenResistancesCard character={character} onChange={onChange} />
       )}
         </>
       )}

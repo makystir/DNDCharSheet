@@ -308,6 +308,18 @@ describe('class feature matrix sweep', () => {
     });
     expect(find(items(chosen), 'elemental-adept:4')).toBeUndefined();
   });
+  it('Boon of Energy Resistance owes two types and a Fiend Warlock owes Fiendish Resilience, none once chosen', () => {
+    const feats = [{ featId: 'boon-of-energy-resistance', level: 19, abilityIncreases: { int: 1 } }];
+    const owedChar = make([{ id: 'warlock', level: 19, subclassId: 'fiend' }], { advancement: { feats } });
+    expect(find(items(owedChar), 'boon-resistance:19')).toMatchObject({ area: 'class', severity: 'required', have: 0, need: 2, countsInBadge: true });
+    expect(find(items(owedChar), 'fiendish-resilience')).toMatchObject({ area: 'class', severity: 'required', have: 0, need: 1 });
+    const done = make([{ id: 'warlock', level: 19, subclassId: 'fiend' }], {
+      advancement: { feats: [{ ...feats[0], choices: { resistanceTypes: ['Fire', 'Cold'] } }] },
+      fiendishResilience: 'Acid',
+    });
+    expect(find(items(done), 'boon-resistance:19')).toBeUndefined();
+    expect(find(items(done), 'fiendish-resilience')).toBeUndefined();
+  });
   it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
     expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
   });

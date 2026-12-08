@@ -11,6 +11,7 @@ import { featNeedsSpellPicks, featSpellProgress, type FeatSpellPicks } from '../
 import { FeatSpellPickFields } from './FeatSpellPickFields';
 import { weaponMasterOptions, WEAPON_MASTER_FEAT_ID } from '../../logic/weapon-master';
 import { ELEMENTAL_ADEPT_FEAT_ID, elementalAdeptOptions } from '../../logic/elemental-adept';
+import { BOON_ENERGY_RESISTANCE_FEAT_ID, boonOptions } from '../../logic/resistance-picks';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import styles from './FeatAllocationDialog.module.css';
@@ -115,6 +116,10 @@ export function FeatAllocationDialog({
   const needsDamageType = feat.id === ELEMENTAL_ADEPT_FEAT_ID;
   const [damageType, setDamageType] = useState('');
   const damageTypeOptions = useMemo(() => (needsDamageType && character ? elementalAdeptOptions(character, slotLevel) : []), [needsDamageType, character, slotLevel]);
+  // Boon of Energy Resistance: two damage types (PHB 2024 L9156). A type another source resists is disabled with its source.
+  const needsBoonTypes = feat.id === BOON_ENERGY_RESISTANCE_FEAT_ID;
+  const [boonTypes, setBoonTypes] = useState<[string, string]>(['', '']);
+  const boonTypeOptions = useMemo(() => (needsBoonTypes && character ? boonOptions(character) : []), [needsBoonTypes, character]);
   const weaponKindOptions = useMemo(() => (needsWeaponKind && character ? weaponMasterOptions(character) : []), [needsWeaponKind, character]);
 
   // ── ASI toggle handler: cycle 0 → 2 for the first ability, else 0 → 1.
@@ -203,6 +208,7 @@ export function FeatAllocationDialog({
     spellsComplete &&
     (!needsWeaponKind || weaponKind !== '') &&
     (!needsDamageType || damageType !== '') &&
+    (!needsBoonTypes || (boonTypes[0] !== '' && boonTypes[1] !== '' && boonTypes[0] !== boonTypes[1])) &&
     skills.length === skillCount &&
     tools.length === toolCount &&
     mixed.length === mixedCount &&
@@ -239,6 +245,7 @@ export function FeatAllocationDialog({
     if (needsSpells) choices.spells = { cantrips: spellPicks.cantrips, level1: spellPicks.level1, ...(spellPicks.ability ? { ability: spellPicks.ability } : {}) };
     if (needsWeaponKind && weaponKind !== '') choices.weaponMastery = weaponKind;
     if (needsDamageType && damageType !== '') choices.damageType = damageType;
+    if (needsBoonTypes && boonTypes[0] !== '' && boonTypes[1] !== '') choices.resistanceTypes = [boonTypes[0], boonTypes[1]];
     if (Object.keys(choices).length > 0) selection.choices = choices;
     onConfirm(selection);
   };
@@ -385,6 +392,32 @@ export function FeatAllocationDialog({
           </fieldset>
         )}
 
+        {/* Boon of Energy Resistance: two different damage types. A type another source resists is disabled with its source. */}
+        {needsBoonTypes && (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>Choose two damage types to resist</legend>
+            {[0, 1].map((slot) => (
+              <select
+                key={slot}
+                className={styles.select}
+                value={boonTypes[slot]}
+                aria-label={`Resistance ${slot + 1}`}
+                onChange={(e) => setBoonTypes((prev) => (slot === 0 ? [e.target.value, prev[1]] : [prev[0], e.target.value]))}
+              >
+                <option value="">Choose a damage type</option>
+                {boonTypeOptions.map(({ type, blockedBy }) => {
+                  const other = boonTypes[slot === 0 ? 1 : 0] === type;
+                  return (
+                    <option key={type} value={type} disabled={blockedBy !== undefined || other}>
+                      {type}
+                      {blockedBy !== undefined ? ` (${alreadyGrantedText(blockedBy)})` : other ? ' (chosen above)' : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            ))}
+          </fieldset>
+        )}
         {/* Elemental Adept: Energy Mastery damage type. A type another copy holds is disabled with its source. */}
         {needsDamageType && (
           <fieldset className={styles.fieldset}>

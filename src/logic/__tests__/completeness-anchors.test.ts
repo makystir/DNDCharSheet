@@ -31,6 +31,7 @@ const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string
   { match: /^mystic-arcanum$/, file: 'pages/spells/MysticArcanumCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^feat-spell-picks$/, file: 'pages/spells/FeatSpellPicksCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^elemental-adept-type$/, file: 'combat/ElementalAdeptCard.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^chosen-resistances$/, file: 'combat/ChosenResistancesCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^weapon-master-kind$/, file: 'combat/WeaponMasterKindCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^pact-of-the-tome$/, file: 'pages/spells/PactTomeCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^primal-companion$/, file: 'companions/CreaturesTab.tsx', marker: (a) => `anchor="${a}"` },
@@ -77,6 +78,9 @@ describe('completeness fix anchors', () => {
     const adept = { ...bare('wizard', 4), advancement: { feats: [{ featId: 'elemental-adept', level: 4, abilityIncreases: { int: 1 } }] } } as unknown as Character;
     for (const item of characterCompleteness(adept)) if (item.fix.anchor) anchors.add(item.fix.anchor);
     expect(anchors).toContain('elemental-adept-type');
+    const boon = { ...bare('wizard', 19), advancement: { feats: [{ featId: 'boon-of-energy-resistance', level: 19, abilityIncreases: { int: 1 } }] } } as unknown as Character;
+    for (const item of characterCompleteness(boon)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    expect(anchors).toContain('chosen-resistances');
     expect(anchors.size).toBeGreaterThan(5);
     for (const anchor of anchors) {
       const target = TARGETS.find((t) => t.match.test(anchor));

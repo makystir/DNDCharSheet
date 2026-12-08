@@ -889,6 +889,13 @@ export interface FeatSelection {
      * for each copy (PHB 2024 L8688). Optional; absent until chosen.
      */
     damageType?: string;
+    /**
+     * Boon of Energy Resistance: the two damage types resisted (PHB 2024 L9156-9158), changeable after a Long Rest.
+     * Optional; absent until chosen.
+     */
+    resistanceTypes?: string[];
+    /** `Character.lastLongRestAt` (0 when none) when `resistanceTypes` was last chosen; a later rest unlocks a change. */
+    resistanceRestAt?: number;
   };
   /**
    * The class id whose Fighting Style feature granted this feat (Fighter,
@@ -1250,6 +1257,11 @@ export interface Character {
    */
   weaponMasteries?: string[];
   /**
+   * Fiend Patron, Fiendish Resilience (Warlock level 10): the damage type (other than Force) the Warlock resists,
+   * chosen after a Short or Long Rest (PHB 2024 L7299-7301). Additive-optional; no `_v` bump. Read through
+   * `fiendishResilienceType`, which ignores an invalid value.
+   */
+  fiendishResilience?: string;  /**
    * Advancement / level-up state (Stage A6a): per-level HP choices, the
    * leveling mode + XP, and a minimal audit log. Absent = milestone leveling,
    * no per-level records, HP computed as today (a valid prior state).

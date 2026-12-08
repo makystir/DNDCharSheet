@@ -26,6 +26,7 @@ import { EQUIPMENT_LIST } from '../data/equipment';
 import { allFeats, getFeat, type FeatData } from '../data/feats';
 import { getSpell, type SpellId } from '../data/spells';
 import { getWeapon } from '../data/weapons';
+import { BOON_RESISTANCE_TYPES } from '../data/damage-types';
 
 /** Fast Crafting Artisan's Tools (PHB 2024 "Crafter", Fast Crafting table L8476). */
 export const FAST_CRAFTING_TOOLS: readonly string[] = [
@@ -201,6 +202,16 @@ export function sanitizeFeatChoices(value: unknown): FeatSelection['choices'] | 
     out.weaponMastery = raw.weaponMastery;
     if (typeof raw.weaponMasteryRestAt === 'number' && Number.isFinite(raw.weaponMasteryRestAt) && raw.weaponMasteryRestAt >= 0) {
       out.weaponMasteryRestAt = raw.weaponMasteryRestAt;
+    }
+  }
+  if (Array.isArray(raw.resistanceTypes)) {
+    const types = raw.resistanceTypes.filter((t): t is string => typeof t === 'string' && BOON_RESISTANCE_TYPES.some((b) => b === t));
+    const distinct = Array.from(new Set(types)).slice(0, 2);
+    if (distinct.length > 0) {
+      out.resistanceTypes = distinct;
+      if (typeof raw.resistanceRestAt === 'number' && Number.isFinite(raw.resistanceRestAt) && raw.resistanceRestAt >= 0) {
+        out.resistanceRestAt = raw.resistanceRestAt;
+      }
     }
   }
   if (raw.damageType === 'acid' || raw.damageType === 'cold' || raw.damageType === 'fire' || raw.damageType === 'lightning' || raw.damageType === 'thunder') {

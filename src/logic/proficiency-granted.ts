@@ -27,6 +27,7 @@ import { ARTISANS_TOOLS, MUSICAL_INSTRUMENTS } from '../data/class-options';
 import { getFeat } from '../data/feats';
 import { getSpell } from '../data/spells';
 import { getWeapon } from '../data/weapons';
+import { resistanceDuplicateTexts, resistanceHeldElsewhere } from './resistance-picks';
 import { backgroundToolDisplayName } from './backgrounds';
 import { classProficiencies, resolveClasses } from './classes';
 import { choiceGrantedSkills } from './class-choice-effects';
@@ -405,7 +406,7 @@ export function expertiseAlreadyGranted(character: Character): Partial<Record<Sk
 
 /** A pick in a feat selection that another source already grants. */
 export interface FeatPickConflict {
-  kind: 'skill' | 'tool' | 'expertise' | 'spell' | 'mastery' | 'damage-type';
+  kind: 'skill' | 'tool' | 'expertise' | 'spell' | 'mastery' | 'damage-type' | 'resistance';
   item: string;
   /** What already grants it, in words. */
   source: string;
@@ -436,6 +437,11 @@ export function featSelectionConflicts(character: Character, selection: FeatSele
   if (featSpellRule(selection.featId)) {
     for (const id of [...(choices.spells?.cantrips ?? []), ...(choices.spells?.level1 ?? [])]) check('spell', id, spells[id]);
   }
+  // Boon of Energy Resistance (PHB 2024 L9156): a type another source already resists is not offered twice.
+  if (selection.featId === 'boon-of-energy-resistance') {
+    const held = resistanceHeldElsewhere(character, 'boon');
+    for (const t of choices.resistanceTypes ?? []) check('resistance', t, held[t]);
+  }
   // Elemental Adept (PHB 2024 L8688): a different damage type for each copy of the feat.
   if (selection.featId === 'elemental-adept' && choices.damageType !== undefined) {
     const other = characterFeats(character).find((f) => f.featId === 'elemental-adept' && f.level !== selection.level && f.choices?.damageType === choices.damageType);
@@ -453,7 +459,7 @@ export function featSelectionConflicts(character: Character, selection: FeatSele
 
 /** An existing duplicate on a character, shown as a notice. Nothing is removed: the player picks a replacement. */
 export interface DuplicateFlag {
-  kind: ProficiencyKind | 'feat' | 'mastery' | 'damage-type';
+  kind: ProficiencyKind | 'feat' | 'mastery' | 'damage-type' | 'resistance';
   /** Display name of the doubled pick. */
   item: string;
   /** The notice, naming both sources. */
@@ -600,6 +606,8 @@ export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
     const name = getWeapon(id)?.name ?? id;
     out.push({ kind: 'mastery', item: name, text: `${name} is picked in your Weapon Master feat but your class Weapon Mastery list already unlocks it. Choose a different weapon.` });
   }
+  // Chosen Resistances (Boon of Energy Resistance, Fiendish Resilience) another source already gives.
+  for (const d of resistanceDuplicateTexts(character)) out.push({ kind: 'resistance', item: d.item, text: d.text });
   // Elemental Adept copies that hold the same damage type (PHB 2024 L8688).
   const adepts = characterFeats(character).filter((f) => f.featId === 'elemental-adept' && typeof f.choices?.damageType === 'string');
   const seenTypes = new Set<string>();

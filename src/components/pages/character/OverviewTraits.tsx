@@ -6,7 +6,8 @@ import { getFeat } from '../../../data/feats';
 import { proficiencyBonusBreakdown } from '../../../logic/abilities';
 import { classFeaturesByLevelTagged } from '../../../logic/classes';
 import { characterFeats } from '../../../logic/feats';
-import { speciesResistances, speciesTraits } from '../../../logic/species';
+import { speciesTraits } from '../../../logic/species';
+import { allResistances } from '../../../logic/resistance-picks';
 import { knownLanguages } from '../../../logic/languages';
 import { formatLanguage } from '../sheet-helpers';
 import { Card } from '../../shared/Card';
@@ -73,7 +74,8 @@ export function OverviewTraits({ character }: OverviewTraitsProps) {
   const [expanded, toggle] = usePersistedExpanded('dnd-collapse-overview-traits');
   const titleId = useId();
   const traits = speciesTraits(character);
-  const resistances = speciesResistances(character);
+  // Species Resistances plus the damage types chosen for Boon of Energy Resistance and Fiendish Resilience (read-only).
+  const resistances = allResistances(character);
   // Common is always known, plus chosen and class-granted languages (PHB 2024
   // "Choose Languages"). Stored ids are lowercase; formatLanguage title-cases them.
   const languages = knownLanguages(character);
@@ -113,7 +115,7 @@ export function OverviewTraits({ character }: OverviewTraitsProps) {
               {resistances.map((r, i) => {
                 const trait = traits.find((t) => t.name === r.traitName);
                 return (
-                  <span key={r.type}>
+                  <span key={`-`}>
                     {i > 0 && ', '}
                     <MaybeContentTooltip content={trait ? resolveSpeciesTraitTooltip(trait, r.speciesName) : undefined}>
                       {r.type}

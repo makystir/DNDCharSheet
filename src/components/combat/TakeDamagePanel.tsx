@@ -11,7 +11,7 @@ import {
   lifeStatus,
   type DamageRequest,
 } from '../../logic/hit-points-state';
-import { speciesResistances } from '../../logic/species';
+import { allResistances } from '../../logic/resistance-picks';
 import { resolveHitPointRuleTooltip } from '../../logic/tooltip-content';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
@@ -78,7 +78,7 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
   const dead = lifeStatus(character) === 'dead';
   const disabled = max === undefined || dead;
 
-  const speciesResistance = speciesResistances(character).find((r) => r.type === damageType);
+  const speciesResistance = allResistances(character).find((r) => r.type === damageType);
   const resistance = resistanceOverride ?? speciesResistance !== undefined;
   const amount = parseNumberInput(amountRaw, true) ?? 0;
   const flat = parseNumberInput(flatRaw, false) ?? 0;
