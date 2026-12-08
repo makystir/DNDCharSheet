@@ -118,3 +118,31 @@ Slice d1 saw CreationWizard.equipment time out under load (54 s in a 34-file run
 - D2c High Elf cantrip swap: built, optional, never owed; locked until a Long Rest has finished since the last change (species.highElfCantripRestAt).
 - D2a Savant: the free school spells do NOT count toward the 6 + 2 per Wizard level spellbook allowance. Stored apart in spellcasting.savantSpells, shown on Spells > Prepared as Savant spells, preparable like spellbook spells, owed until chosen (count = highest Wizard slot level: 2 at level 3, one more at 5, 7, 9, 11, 13, 15, 17). Verified on the PDF text layer (Abjuration p.172, Divination p.173, Evocation p.174, Illusion p.175): same wording in all four. Flagged: the book does not say whether the 2nd-level slots gained at Wizard 3 also grant a third spell; the printed 'Choose two' is used.
 - D2b Lore Magical Discoveries: PHB 2024 printed p.66-67 (PDF 65-66) reads 'You always have the chosen spells prepared, and whenever you gain a Bard level, you can replace one of the spells with another spell that meets these requirements.' So option 2: two picks from the Cleric, Druid or Wizard lists (a cantrip or a spell of a level the Bard has slots for), always prepared, outside the prepared cap, replaceable on gaining a Bard level.
+
+## FINAL STATUS (final verification step)
+
+Every inventory row is built; none skipped. Commit hashes are from `git log --oneline`.
+
+| ID | Final status | Commit |
+|---|---|---|
+| A1 Magic Initiate (feat slot) | Built: Level Up feat dialog, Spells > Feat spell picks card | 3e6eefd |
+| A2 Fey-Touched | Built with granted-spell source (Misty Step, free cast) | 3e6eefd |
+| A3 Shadow-Touched | Built with granted-spell source (Invisibility) | 3e6eefd |
+| A4 Ritual Caster | Built, owes one more pick when Proficiency Bonus rises; Quick Ritual casting still deferred (FUTURE O06) | 3e6eefd |
+| A5 Telekinetic, Telepathic | Fixed spells shown as granted | 3e6eefd |
+| B1 Mystic Arcanum duplicates | Built (MysticArcanumCard, proficiency-granted source) | 8f53f2d |
+| B2 Mystic Arcanum multiclass | Built (keyed to Warlock class level) | 8f53f2d |
+| B3 Mystic Arcanum replace | Already existed | none |
+| C1 Weapon Master | Built (separate feat entry, Long Rest change) | 012a039 |
+| D1a Elemental Adept | Built | 8ae6215 |
+| D1b Boon of Energy Resistance | Built (stored, read-only in Resistances) | 7f5d9e6 |
+| D1c Fiendish Resilience | Built; no Short Rest lock (app records no Short Rest time) | 7f5d9e6 |
+| D1d Invocation cantrip picks | Built (known Warlock cantrips, different per copy) | 72e5195 |
+| D1e Lessons of the First Ones | Built (advancement.invocationFeats) | 2287e1e |
+| D2a Savant free spells | Built (spellcasting.savantSpells, outside the spellbook allowance) | f55adb4 |
+| D2b Magical Discoveries | Built (always prepared, outside caps); golden rows and anchors | fa0f874, 7edcb98 |
+| D2c High Elf cantrip swap | Built (Spells page, Long Rest lock) | 2a8dd72 |
+| D3a Feywild Gift | Built (optional, info-level) | 7f339f7 |
+| D3b Manifestation of Order | Built (optional, info-level) | 106792b |
+
+Section 3 items (per-use choices) remain intentionally without stored picks. Open flags are in FUTURE-FUNCTIONALITY.md under "Missing pickers".

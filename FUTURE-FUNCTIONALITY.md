@@ -111,3 +111,11 @@ Full status for every id is in .agents/tasks/wizard-audit/resolution.md.
 - **Background tool picked on the sheet adds no package item.** The wizard adds the Artisan's Tools, Musical Instrument or Gaming Set item to inventory when it records the pick. The Personal Details editor records the proficiency only, so a player adds the item by hand. Closing the gap needs a decision on whether a later pick should add gear the starting equipment package may already have given.
 - **Matrix rows with no pick count in the book.** Faithful Steed, Invocation cantrip prerequisites and per-Rage choices are not reported as owed items, because the book gives no fixed number of picks to count. Druid Wild Shape known forms are likewise not a stored list. Revisit if a rule or errata fixes a count.
 - **Breakdown on the Level Up nav badge.** The count breakdown (Choices Pending, How counted) is on the Level Up page. The nav pill itself has no tooltip, because the pill sits inside a tab button whose tap navigates.
+## Missing pickers: deferred and flagged items
+All inventory rows are built (.agents/tasks/missing-pickers/inventory.md). What remains is rule ambiguity or out of scope:
+- **Fiendish Resilience change lock.** The book lets the pick change after a Short or Long Rest (PHB L7299-7301). The app records no Short Rest time, so the pick is never locked. Needs a Short Rest timestamp.
+- **Savant third spell at Wizard 3.** The book does not say whether the level 2 slots gained at Wizard 3 also grant a third free spell; the printed "Choose two" is used.
+- **Multiclass Weapon Master cap.** Weapon Master is a separate feat entry and does not touch the class mastery cap, so a class without Weapon Mastery gets no extra slot. The book is silent on how the two interact.
+- **Quick Ritual casting (Ritual Caster, O06).** The spell picks exist; casting from a book without preparing is still not modelled.
+- **Per-use choices with no stored pick.** Rage of the Wilds animal, Divine Fury type, Starry Form constellation, Steps of the Fey effect, Wild Magic Surge effect, Elemental Epitome resistance and Divine Intervention spell are made at the table. No count or list in the book needs storing.
+- **Stale lines above.** The "Magic Initiate on the sheet (FEAT-05)" and High Elf swap wording in the Wizard audit section is superseded: both pickers now exist on the sheet.
