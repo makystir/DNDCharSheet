@@ -99,6 +99,7 @@ import { useAssistantDismissals } from './components/assistant/useAssistantDismi
 import { getSuggestions } from './logic/assistant/engine';
 import type { SuggestionContext } from './logic/assistant/types';
 import { getLastBackupAt } from './storage/backup-reminder';
+import { useNow } from './hooks/useNow';
 import type { D20Mode } from './logic/dice';
 import styles from './App.module.css';
 
@@ -449,7 +450,7 @@ function App() {
   // mutates character state — it only navigates / seeds a roll / runs the B3
   // export.
   const [assistantRollSeed, setAssistantRollSeed] = useState<AssistantRollSeed | null>(null);
-  const [assistantNow, setAssistantNow] = useState(() => Date.now());
+  const [assistantNow, refreshAssistantNow] = useNow();
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(() => getLastBackupAt());
 
   const openAssistantRoll = useCallback((seed: AssistantRollSeed) => {
@@ -459,7 +460,7 @@ function App() {
   // After a one-tap file backup, refresh the stale-nudge inputs so it clears.
   const handleFileBackedUp = useCallback(() => {
     setLastBackupAt(getLastBackupAt());
-    setAssistantNow(Date.now());
+    refreshAssistantNow();
   }, []);
 
   const dispatchAssistantAction = useAssistantActions({
