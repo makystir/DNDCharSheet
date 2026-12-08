@@ -6,12 +6,11 @@ import { getSuggestions, deterministicSuggestionSource } from '../engine';
 import type { Suggestion, SuggestionContext } from '../types';
 import { orderSuggestions } from '../ordering';
 import { visibleSuggestions } from '../visible';
-import { advancementSuggestions } from '../rules/advancement';
+import { completenessSuggestions } from '../rules/completeness';
 import { encumbranceSuggestions } from '../rules/encumbrance';
 import { restSuggestions } from '../rules/rest';
 import { combatSuggestions } from '../rules/combat';
 import { fileBackupSuggestions } from '../rules/file-backup';
-import { advisorSuggestions } from '../../advancement-advisor';
 import { carriedWeightBreakdown, carryingCapacityBreakdown } from '../../encumbrance';
 import { lifeStatus } from '../../hit-points-state';
 import { getBackupReminder } from '../../../storage/backup-reminder';
@@ -161,33 +160,46 @@ describe('getSuggestions — serializability (property)', () => {
 
 // ─── Per-rule triggers vs the REAL derived predicates ────────────────────────
 
-describe('advancement rule', () => {
-  it('emits nothing when the advisor is silent (no class, at the level cap)', () => {
-    // No class ⇒ no subclass/feat-slot prompts; level 20 ⇒ no level-up / PB bump;
-    // milestone ⇒ no earned-unapplied level. The advisor yields [].
-    const maxed = makeCharacter({ level: 20 });
-    expect(advisorSuggestions(maxed)).toEqual([]);
-    expect(advancementSuggestions(maxed)).toEqual([]);
-  });
+describe('completeness rule (replaces the advisor-based advancement rule)', () => {
+  const ids = (c: Character) => completenessSuggestions(c).map((s) => s.id);
 
   it('does not nag a milestone character to level up (no field records a DM award)', () => {
-    const character = fighter(); // milestone, level 1
-    expect(advancementSuggestions(character)).toEqual([]);
+    expect(ids(fighter())).not.toContain('missing:level-up:2');
   });
 
-  it('XP mode at the threshold emits a level-up item with the level in its id', () => {
+  it('XP mode at the threshold emits one level-up item with the level in its id', () => {
     const character = fighter({ advancement: { leveling: { mode: 'xp', xp: 300 } } });
-    const ids = advancementSuggestions(character).map((s) => s.id);
-    expect(ids).toContain('advancement:level-up:2');
-    expect(ids).toContain('advancement:level-earned:2');
-    for (const s of advancementSuggestions(character)) {
-      expect(s.category).toBe('advancement');
-      expect(s.action).toEqual({ kind: 'navigate', page: 'advancement' });
-      expect(s.urgency).toBe('recommended');
+    const out = completenessSuggestions(character).find((s) => s.id === 'missing:level-up:2');
+    expect(out?.category).toBe('advancement');
+    expect(out?.action).toMatchObject({ kind: 'navigate', page: 'advancement' });
+    expect(out?.urgency).toBe('recommended');
+    expect(out?.dismissible).toBe(false);
+    // The advisor's separate "level earned" item is the same fact: nothing is emitted twice.
+    expect(ids(character).some((id) => id.startsWith('advancement:'))).toBe(false);
+  });
+
+  it('emits subclass and feat slots once per class entry, from the model only', () => {
+    const character = makeCharacter({
+      level: 8,
+      classes: [
+        { id: 'fighter', level: 4 },
+        { id: 'wizard', level: 4 },
+      ],
+    });
+    const out = ids(character);
+    for (const id of [
+      'missing:slot:feat:4:fighter',
+      'missing:slot:feat:4:wizard',
+      'missing:subclass:fighter',
+      'missing:subclass:wizard',
+      'missing:pb-next',
+    ]) {
+      expect(out).toContain(id);
     }
+    expect(new Set(out).size).toBe(out.length);
   });
 
-  it('emits one suggestion per advisor item with class and level in the id', () => {
+  it('dismissing one item does not hide another', () => {
     const character = makeCharacter({
       level: 8,
       classes: [
@@ -195,45 +207,35 @@ describe('advancement rule', () => {
         { id: 'wizard', level: 4 },
       ],
     });
-    const out = advancementSuggestions(character);
-    expect(out.map((s) => s.id).sort()).toEqual(
-      [
-        'advancement:feat-slot:4:fighter',
-        'advancement:feat-slot:4:wizard',
-        'advancement:pb-next:9',
-        'advancement:subclass:fighter',
-        'advancement:subclass:wizard',
-      ].sort(),
-    );
-    expect(new Set(out.map((s) => s.id)).size).toBe(out.length);
+    const out = completenessSuggestions(character);
+    const visible = visibleSuggestions(out, { dismissed: ['missing:subclass:fighter'], snoozedUntil: {} }, 0);
+    expect(visible.map((s) => s.id)).toContain('missing:subclass:wizard');
   });
 
-  it('dismissing one advancement item does not hide another', () => {
-    const character = makeCharacter({
-      level: 8,
-      classes: [
-        { id: 'fighter', level: 4 },
-        { id: 'wizard', level: 4 },
-      ],
-    });
-    const out = advancementSuggestions(character);
-    const visible = visibleSuggestions(
-      out,
-      { dismissed: ['advancement:subclass:fighter'], snoozedUntil: {} },
-      0,
-    );
-    expect(visible).toHaveLength(out.length - 1);
-    expect(visible.map((s) => s.id)).toContain('advancement:subclass:wizard');
-  });
-
-  it('the Proficiency Bonus heads-up is info with a stateKey', () => {
+  it('the Proficiency Bonus heads-up is info, dismissible, with a stateKey', () => {
     const character = makeCharacter({ level: 4, classes: [{ id: 'rogue', level: 4, subclassId: 'thief' }] });
-    const pb = advancementSuggestions(character).find((s) => s.id === 'advancement:pb-next:5');
+    const pb = completenessSuggestions(character).find((s) => s.id === 'missing:pb-next');
     expect(pb?.urgency).toBe('info');
+    expect(pb?.dismissible).toBe(true);
     expect(pb?.stateKey).toBeTruthy();
   });
-});
 
+  it('required items are snooze-only, carry a citation, a specific label and an anchor', () => {
+    const character = makeCharacter({ level: 4, classes: [{ id: 'fighter', level: 4 }] });
+    const mastery = completenessSuggestions(character).find((s) => s.id === 'missing:mastery');
+    expect(mastery?.dismissible).toBe(false);
+    expect(mastery?.priority).toBe(0);
+    expect(mastery?.citation).toContain('PHB 2024');
+    expect(mastery?.action).toEqual({
+      kind: 'navigate',
+      page: 'character',
+      subTab: 'build',
+      anchor: 'weapon-mastery',
+      label: 'Choose Weapon Mastery',
+    });
+    expect(mastery?.title).toMatch(/^Weapon Mastery: 0 of \d+ chosen$/);
+  });
+});
 describe('encumbrance rule (PHB Carrying Capacity)', () => {
   it('emits iff carried weight exceeds capacity, critical, navigate to inventory, with the carried breakdown', () => {
     const over = overloaded();

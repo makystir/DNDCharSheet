@@ -1,6 +1,6 @@
 import type { Character } from '../../types/character';
 import type { Suggestion, SuggestionContext, SuggestionSource } from './types';
-import { advancementSuggestions } from './rules/advancement';
+import { completenessSuggestions } from './rules/completeness';
 import { encumbranceSuggestions } from './rules/encumbrance';
 import { restSuggestions } from './rules/rest';
 import { combatSuggestions } from './rules/combat';
@@ -12,7 +12,7 @@ import { orderSuggestions } from './ordering';
  * the D&D rule modules then orders the result. It never mutates the character,
  * writes storage, navigates, opens a dialog, or touches the network. Every
  * module REUSES existing derived logic (A2 encumbrance, A5 HP/rests/conditions,
- * A6c advisor, B3 backup reminder) and emits only serializable descriptors.
+ * the completeness model, B3 backup reminder) and emits only serializable descriptors.
  */
 export function getSuggestions(
   character: Character | undefined,
@@ -20,7 +20,7 @@ export function getSuggestions(
 ): Suggestion[] {
   if (!character) return []; // absent sheet -> [], never throws
   const raw = [
-    ...advancementSuggestions(character),
+    ...completenessSuggestions(character),
     ...encumbranceSuggestions(character),
     ...restSuggestions(character),
     ...combatSuggestions(character),
