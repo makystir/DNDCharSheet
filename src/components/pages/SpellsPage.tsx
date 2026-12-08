@@ -73,6 +73,7 @@ import { SpellText } from '../shared/SpellText';
 import { SPELL_SOURCE_NOTE } from '../../logic/spell-source';
 import { KnownSpellsCard } from './spells/KnownSpellsCard';
 import { GrantedSpellsCard } from './spells/GrantedSpellsCard';
+import { PactTomeCard } from './spells/PactTomeCard';
 import { SCHOOL_LABELS } from '../shared/spellSchoolLabels';
 import { SubTabBar } from '../shared/SubTabBar';
 import { useTabOrder } from '../../hooks/useTabOrder';
@@ -1101,6 +1102,8 @@ export function SpellsPage({
           )}
         </>
       )}
+
+      {activeSubTab === 'prepared' && <PactTomeCard character={character} onChange={onChange} />}
 
       {activeSubTab === 'browse' && (
         <Card>

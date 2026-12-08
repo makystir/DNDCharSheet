@@ -119,7 +119,7 @@ const WIZARD_ONLY_ORIGIN_IDS: ReadonlySet<string> = new Set([
   'background-feat-picks',
 ]);
 
-/** The ix-<anchor> editor on Personal Details for each of those items (OriginChoicesCard). */
+/** The `fix-<anchor>` editor on Personal Details for each of those items (OriginChoicesCard). */
 const ORIGIN_ANCHORS: Record<string, string> = {
   'creation-languages': 'languages',
   'species-versatile': 'versatile',
@@ -376,7 +376,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: tome.have,
       need: tome.need,
       classId: 'warlock',
-      fix: FIX_SPELLS,
+      fix: { ...FIX_SPELLS, anchor: 'pact-of-the-tome' },
       ...blocking('spells'),
       sheetEditable: false,
       wizardId: 'pact-of-the-tome',

@@ -11,7 +11,7 @@ import { CLASS_KEYS } from './completeness-expected';
  * Every fix anchor the completeness model emits must exist as an element id
  * `fix-<anchor>` on its page. The mapping below names the component that carries
  * each anchor; the test reads that source file for the matching marker.
- * Anchors with no row here (level-up, hp, pact-of-the-tome)
+ * Anchors with no row here (level-up, hp)
  * are not emitted: they navigate to the page only.
  */
 const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string }[] = [
@@ -27,6 +27,7 @@ const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string
   { match: /^expertise$/, file: 'pages/advancement/ExpertisePending.tsx', marker: (a) => `id="fix-${a}"` },
   { match: /^feature-languages$/, file: 'pages/advancement/LanguagePicksPending.tsx', marker: (a) => `id="fix-${a}"` },
   { match: /^spell-picks-.+-(cantrips|prepared|spellbook)$/, file: 'pages/SpellsPage.tsx', marker: (a) => `-${a.split('-').pop()}\`}` },
+  { match: /^pact-of-the-tome$/, file: 'pages/spells/PactTomeCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^primal-companion$/, file: 'companions/CreaturesTab.tsx', marker: (a) => `anchor="${a}"` },
 ];
 
@@ -54,6 +55,9 @@ describe('completeness fix anchors', () => {
       backgroundSelection: { id: 'artisan', abilities: [], equipmentChoice: 'B' },
     } as unknown as Character;
     for (const item of characterCompleteness(withRanger)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    const tome = { ...bare('warlock', 5), classChoices: { 'warlock.invocations': ['pact-of-the-tome'] } } as unknown as Character;
+    for (const item of characterCompleteness(tome)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    expect(anchors).toContain('pact-of-the-tome');
     expect(anchors.size).toBeGreaterThan(5);
     for (const anchor of anchors) {
       const target = TARGETS.find((t) => t.match.test(anchor));
