@@ -1,0 +1,58 @@
+import { describe, it, expect } from 'vitest';
+import { createCharacter } from '../../../storage/character-store';
+import type { Character } from '../../../types/character';
+import type { ClassId } from '../../../data/classes';
+import { pendingChoiceCount } from '../../pending-choices';
+import { CLASS_KEYS } from '../../__tests__/completeness-expected';
+import { getSuggestions } from '../engine';
+import { visibleSuggestions } from '../visible';
+
+/**
+ * Count agreement (plan decision 5). For a character that only has completeness
+ * suggestions (no combat, rest, encumbrance or backup input), the number of
+ * `missing:` suggestions that are not info equals the Level Up badge
+ * (`pendingChoiceCount`).
+ *
+ * The two numbers can differ only through snooze or dismiss (they reduce the
+ * Assistant count, never the badge) and through non-completeness Assistant rules
+ * (death saves, broken Concentration, encumbrance, rest, backup), which never
+ * count in the badge. That is the only reading under which both are "all
+ * countsInBadge items".
+ */
+const LEVELS = [1, 2, 3, 4, 5, 9, 13, 17, 20];
+
+const bare = (classId: string, level: number, extra: Partial<Character> = {}): Character => ({
+  ...createCharacter('Bare'),
+  level,
+  classes: [{ id: classId as ClassId, level }],
+  ...extra,
+});
+
+const badgeSuggestions = (c: Character) =>
+  getSuggestions(c, { inCombat: false }).filter((s) => s.id.startsWith('missing:') && s.urgency !== 'info');
+
+describe('Assistant count agrees with the Level Up badge', () => {
+  for (const classId of CLASS_KEYS) {
+    it(`${classId}: missing: non-info suggestions equal pendingChoiceCount`, () => {
+      for (const level of LEVELS) {
+        const c = bare(classId, level);
+        expect(badgeSuggestions(c).length, `${classId} ${level}`).toBe(pendingChoiceCount(c));
+        const rolled = bare(classId, level, { houseRules: { rolledHp: true } } as Partial<Character>);
+        expect(badgeSuggestions(rolled).length, `${classId} ${level} rolled HP`).toBe(pendingChoiceCount(rolled));
+        const xp = bare(classId, level, { advancement: { leveling: { mode: 'xp', xp: 355000 } } } as Partial<Character>);
+        expect(badgeSuggestions(xp).length, `${classId} ${level} xp`).toBe(pendingChoiceCount(xp));
+      }
+    });
+  }
+
+  it('snoozing reduces only the Assistant count, not the badge', () => {
+    const c = bare('fighter', 4);
+    const all = getSuggestions(c, { inCombat: false });
+    const first = all.find((s) => s.id.startsWith('missing:') && s.urgency !== 'info');
+    expect(first).toBeDefined();
+    const now = 1_000;
+    const visible = visibleSuggestions(all, { dismissed: [], snoozedUntil: { [first!.id]: now + 86_400_000 } }, now);
+    expect(visible.length).toBe(all.length - 1);
+    expect(pendingChoiceCount(c)).toBe(badgeSuggestions(c).length);
+  });
+});
