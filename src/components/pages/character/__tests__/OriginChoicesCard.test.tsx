@@ -1,0 +1,104 @@
+import { describe, it, expect } from 'vitest';
+import { useState } from 'react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { OriginChoicesCard } from '../OriginChoicesCard';
+import { createCharacter } from '../../../../storage/character-store';
+import type { Character } from '../../../../types/character';
+import { applyBackground } from '../../../../logic/backgrounds';
+import { characterCompleteness } from '../../../../logic/completeness';
+import { toolProficiencyList } from '../../../../logic/tool-proficiencies';
+import { versatileSelection } from '../../../../logic/origin-feats';
+
+/** Holds the character in state so an edit reads back the way the sheet does. */
+let latest: Character;
+function Harness({ initial }: { initial: Character }) {
+  const [character, setCharacter] = useState(initial);
+  const update = (next: Character) => {
+    latest = next;
+    setCharacter(next);
+  };
+  return <OriginChoicesCard character={character} onChange={update} />;
+}
+
+const openIds = (c: Character) => characterCompleteness(c).map((i) => i.id);
+
+const withBackground = (id: string, base: Character = createCharacter('Tester')): Character =>
+  applyBackground(base, id as never, { abilityAllocation: [], equipmentChoice: 'B' }, 0);
+
+describe('OriginChoicesCard', () => {
+  it('renders nothing for a character with no species or background', () => {
+    const { container } = render(<Harness initial={createCharacter('Blank')} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('lets an older Human with no Versatile feat choose it and clears the item', () => {
+    const human: Character = { ...createCharacter('Human'), species: { id: 'human' }, languages: { chosen: ['elvish', 'dwarvish'] } };
+    expect(openIds(human)).toContain('species-versatile');
+    render(<Harness initial={human} />);
+    expect(document.getElementById('fix-versatile')).not.toBeNull();
+    fireEvent.change(screen.getByLabelText('Versatile Origin feat'), { target: { value: 'alert' } });
+    expect(latest.species?.versatileFeat).toBe('alert');
+    expect(openIds(latest)).not.toContain('species-versatile');
+    expect(versatileSelection(latest.species)?.featId).toBe('alert');
+  });
+
+  it('completes Skilled picks under Versatile on the sheet', () => {
+    const human: Character = { ...createCharacter('Human'), species: { id: 'human' }, languages: { chosen: ['elvish', 'dwarvish'] } };
+    render(<Harness initial={human} />);
+    fireEvent.change(screen.getByLabelText('Versatile Origin feat'), { target: { value: 'skilled' } });
+    expect(openIds(latest)).toContain('species-versatile-picks');
+    fireEvent.change(screen.getByLabelText('Skilled pick 1 (Versatile)'), { target: { value: 'skill:athletics' } });
+    fireEvent.change(screen.getByLabelText('Skilled pick 2 (Versatile)'), { target: { value: 'skill:arcana' } });
+    fireEvent.change(screen.getByLabelText('Skilled pick 3 (Versatile)'), { target: { value: 'skill:history' } });
+    expect(latest.species?.versatileFeatChoices?.skills).toEqual(['athletics', 'arcana', 'history']);
+    expect(openIds(latest)).not.toContain('species-versatile-picks');
+  });
+
+  it('picks the creation languages, caps them at two and clears the item', () => {
+    const elf: Character = { ...createCharacter('Elf'), species: { id: 'elf', elvenLineage: 'highElf', spellcastingAbility: 'int', keenSensesSkill: 'perception' } };
+    expect(openIds(elf)).toContain('creation-languages');
+    render(<Harness initial={elf} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Dwarvish' }));
+    expect(screen.getByRole('checkbox', { name: 'Giant' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Giant' }));
+    expect(latest.languages?.chosen).toEqual(['dwarvish', 'giant']);
+    expect(screen.getByRole('checkbox', { name: 'Goblin' })).toBeDisabled();
+    expect(openIds(latest)).not.toContain('creation-languages');
+  });
+
+  it('chooses the background tool and keeps it in the level 0 feat selection', () => {
+    const smith = withBackground('artisan');
+    expect(openIds(smith)).toContain('background-tool');
+    render(<Harness initial={smith} />);
+    const select = screen.getByLabelText('Tool proficiency choice') as HTMLSelectElement;
+    const tool = Array.from(select.options).find((o) => o.value !== '')!.value;
+    fireEvent.change(select, { target: { value: tool } });
+    expect(latest.backgroundSelection?.toolProficiency).toBe(tool);
+    expect(openIds(latest)).not.toContain('background-tool');
+    expect(toolProficiencyList(latest)).toContain(tool);
+    const level0 = (latest.advancement?.feats ?? []).find((f) => f.level === 0 && f.featId === 'crafter');
+    expect(level0?.choices?.tools).toContain(tool);
+  });
+
+  it('completes Crafter picks for an Artisan on the sheet', () => {
+    render(<Harness initial={withBackground('artisan')} />);
+    const picks = ["Carpenter's Tools", "Mason's Tools", "Smith's Tools"];
+    picks.forEach((tool, i) => {
+      fireEvent.change(screen.getByLabelText(`Crafter pick ${i + 1} (background)`), { target: { value: tool } });
+    });
+    expect(openIds(latest)).not.toContain('background-feat-picks');
+    expect(toolProficiencyList(latest)).toEqual(expect.arrayContaining(picks));
+    cleanup();
+  });
+
+  it('keeps the background tool when the feat picks change', () => {
+    render(<Harness initial={withBackground('artisan')} />);
+    const select = screen.getByLabelText('Tool proficiency choice') as HTMLSelectElement;
+    const tool = Array.from(select.options).find((o) => o.value !== '')!.value;
+    fireEvent.change(select, { target: { value: tool } });
+    fireEvent.change(screen.getByLabelText('Crafter pick 1 (background)'), { target: { value: "Mason's Tools" } });
+    expect(latest.backgroundSelection?.toolProficiency).toBe(tool);
+    const level0 = (latest.advancement?.feats ?? []).find((f) => f.level === 0 && f.featId === 'crafter');
+    expect(level0?.choices?.tools).toEqual([tool, "Mason's Tools"]);
+  });
+});

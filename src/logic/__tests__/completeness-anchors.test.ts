@@ -11,7 +11,7 @@ import { CLASS_KEYS } from './completeness-expected';
  * Every fix anchor the completeness model emits must exist as an element id
  * `fix-<anchor>` on its page. The mapping below names the component that carries
  * each anchor; the test reads that source file for the matching marker.
- * Anchors with no row here (level-up, hp, pact-of-the-tome, wizard-only origin items)
+ * Anchors with no row here (level-up, hp, pact-of-the-tome)
  * are not emitted: they navigate to the page only.
  */
 const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string }[] = [
@@ -19,6 +19,7 @@ const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string
   { match: /^weapon-mastery$/, file: 'pages/CharacterPage.tsx', marker: () => 'id="fix-weapon-mastery"' },
   { match: /^subclass-.+$/, file: 'pages/CharacterPage.tsx', marker: () => 'fix-subclass-${' },
   { match: /^personal-details$/, file: 'pages/character/PersonalDetailsSection.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^(languages|versatile|background-tool|background-feat)$/, file: 'pages/character/OriginChoicesCard.tsx', marker: (a) => `id="fix-${a}"` },
   { match: /^choices-pending$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^class-choices$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^feat-slots$/, file: 'pages/advancement/FeatSlotsSection.tsx', marker: (a) => `anchor="${a}"` },
@@ -47,7 +48,11 @@ describe('completeness fix anchors', () => {
         }
       }
     }
-    const withRanger = { ...bare('ranger', 3), species: { id: 'human' } } as unknown as Character;
+    const withRanger = {
+      ...bare('ranger', 3),
+      species: { id: 'human' },
+      backgroundSelection: { id: 'artisan', abilities: [], equipmentChoice: 'B' },
+    } as unknown as Character;
     for (const item of characterCompleteness(withRanger)) if (item.fix.anchor) anchors.add(item.fix.anchor);
     expect(anchors.size).toBeGreaterThan(5);
     for (const anchor of anchors) {

@@ -29,6 +29,7 @@ import {
   generateShortTermGoal,
 } from '../../../logic/character-description';
 import { primaryClass } from '../../../logic/classes';
+import { OriginChoicesCard } from './OriginChoicesCard';
 import { createDefaultRng } from '../../../logic/random';
 import styles from './PersonalDetailsSection.module.css';
 
@@ -608,6 +609,7 @@ export function PersonalDetailsSection({
           </Card>
         </div>
       </div>
+      <OriginChoicesCard character={character} onChange={onChange} />
       {showPromptDialog && (
         <PortraitPromptDialog character={character} onClose={() => setShowPromptDialog(false)} />
       )}

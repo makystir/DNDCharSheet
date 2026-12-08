@@ -1,0 +1,39 @@
+/* Origin choices card on the Overview (languages, Versatile, background tool and feat picks). */
+.intro {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.editors {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.editor:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
+.cite {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+/* 44px touch targets for the picker controls shared with the wizard. */
+.editor select,
+.editor button {
+  min-height: 44px;
+}
+.editor label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.editor input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+}

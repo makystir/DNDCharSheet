@@ -107,7 +107,10 @@ const FIX_SPELLS: CompletenessFix = { page: 'spells', subTab: 'prepared' };
 const FIX_COMPANIONS: CompletenessFix = { page: 'companions', subTab: 'creatures' };
 const FIX_INVENTORY: CompletenessFix = { page: 'inventory' };
 
-/** Origin items only the wizard can fix today, as `required` in the wizard and `recommended` on the sheet. */
+/**
+ * Origin items the wizard owns and the sheet can also fix (Personal Details, OriginChoicesCard): `required` in the wizard,
+ * `recommended` on the sheet, so an older save is reminded without a new blocking item.
+ */
 const WIZARD_ONLY_ORIGIN_IDS: ReadonlySet<string> = new Set([
   'creation-languages',
   'species-versatile',
@@ -115,6 +118,15 @@ const WIZARD_ONLY_ORIGIN_IDS: ReadonlySet<string> = new Set([
   'background-tool',
   'background-feat-picks',
 ]);
+
+/** The ix-<anchor> editor on Personal Details for each of those items (OriginChoicesCard). */
+const ORIGIN_ANCHORS: Record<string, string> = {
+  'creation-languages': 'languages',
+  'species-versatile': 'versatile',
+  'species-versatile-picks': 'versatile',
+  'background-tool': 'background-tool',
+  'background-feat-picks': 'background-feat',
+};
 
 const ORIGIN_CITATIONS: Record<string, string> = {
   'creation-languages': 'PHB 2024 "Choose Languages": Common plus two more',
@@ -165,11 +177,11 @@ function originItems(character: Character, mode: 'wizard' | 'sheet'): Completene
       citation: ORIGIN_CITATIONS[open.id] ?? 'PHB 2024 chapter 4 "Species"',
       ...(open.have !== undefined ? { have: open.have } : {}),
       ...(open.need !== undefined ? { need: open.need } : {}),
-      fix: { ...FIX_IDENTITY, anchor: 'personal-details' },
+      fix: { ...FIX_IDENTITY, anchor: ORIGIN_ANCHORS[open.id] ?? 'personal-details' },
       countsInBadge: true,
       blocksWizardFinish: mode === 'wizard' && severity === 'required',
       wizardStep: open.editTarget,
-      sheetEditable: !wizardOnly,
+      sheetEditable: true,
     };
   });
 }

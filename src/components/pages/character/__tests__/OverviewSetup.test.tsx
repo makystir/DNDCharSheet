@@ -132,8 +132,8 @@ describe('OverviewSetup reads the creation open-items model', () => {
     expect(row).toHaveTextContent(/lineage/i);
     expect(row).toHaveTextContent('not chosen');
     expect(within(row).getByRole('link')).toHaveAttribute('href', '#character/identity');
-    // The creation languages and the background tool can only be set in the wizard: not listed here.
-    expect(screen.queryByTestId('overview-setup-creation-languages')).toBeNull();
+    // The creation languages are edited on Personal Details too (OriginChoicesCard): listed, with a count.
+    expect(screen.getByTestId('overview-setup-creation-languages')).toHaveTextContent('0 of 2');
   });
 
   it('shows nothing for a species whose choices are all made', () => {
@@ -142,6 +142,7 @@ describe('OverviewSetup reads the creation open-items model', () => {
       classes: [{ id: 'monk', level: 1, skillChoices: ['acrobatics', 'athletics'] }],
       classChoices: { 'monk.tool': ['viol'] },
       species: { id: 'elf', elvenLineage: 'highElf', spellcastingAbility: 'int', keenSensesSkill: 'perception' },
+      languages: { chosen: ['elvish', 'dwarvish'] },
     };
     const { container } = render(<OverviewSetup character={elf} />);
     expect(container).toBeEmptyDOMElement();
