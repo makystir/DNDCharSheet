@@ -279,6 +279,8 @@ A slim **vitals bar** stays at the top of every page, above everything else (on 
 
 The **Assistant** button next to Search opens the **Character Assistant**. It looks at your sheet and offers suggestions, such as unfinished choices. It only suggests. It never changes your character without you pressing a button. If it has nothing to say, it tells you "No suggestions right now."
 
+**Dismiss** and **Snooze** (24 hours) are saved for each character separately, so hiding a suggestion on one character does not hide it on another, and it stays hidden after you close the app. A dismissed suggestion comes back if its cause goes away and then returns. Each level-up item (a subclass to choose, an open feat slot, a level you have earned) is its own suggestion, so dismissing one leaves the others. In milestone mode the Assistant does not say "You can level up", because the sheet has no record of your DM awarding a level; in XP mode it does once your XP reaches the next level.
+
 ### Help and tooltips
 
 - **Underlined or dotted numbers** (AC, HP, skill bonuses, spell save DC and so on) show **how they were calculated** when you hover over them or tap them, for example `10 + 2 + 2 = 14`. This is the quickest way to learn why a number is what it is.

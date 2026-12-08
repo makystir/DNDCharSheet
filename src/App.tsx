@@ -462,7 +462,7 @@ function App() {
   const handleFileBackedUp = useCallback(() => {
     setLastBackupAt(getLastBackupAt());
     refreshAssistantNow();
-  }, []);
+  }, [refreshAssistantNow]);
 
   const dispatchAssistantAction = useAssistantActions({
     navigate: (p, subTab) => navigate(p, subTab ?? undefined),

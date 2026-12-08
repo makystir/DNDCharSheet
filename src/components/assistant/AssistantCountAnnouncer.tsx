@@ -7,7 +7,7 @@ export interface AssistantCountAnnouncerProps {
 }
 
 /** The text announced for a suggestion count. */
-export function suggestionCountMessage(count: number): string {
+function suggestionCountMessage(count: number): string {
   return `${count} suggestion${count === 1 ? '' : 's'}`;
 }
 
