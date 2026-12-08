@@ -299,6 +299,15 @@ describe('class feature matrix sweep', () => {
     });
     expect(find(items(chosen), 'weapon-master:4')).toBeUndefined();
   });
+  it('Elemental Adept without a damage type owes one required item per copy, none once chosen', () => {
+    const feats = [{ featId: 'elemental-adept', level: 4, abilityIncreases: { int: 1 } }];
+    const owedCopy = make([{ id: 'wizard', level: 4, skillChoices: ['arcana', 'history'] }], { advancement: { feats } });
+    expect(find(items(owedCopy), 'elemental-adept:4')).toMatchObject({ area: 'class', severity: 'required', have: 0, need: 1, countsInBadge: true });
+    const chosen = make([{ id: 'wizard', level: 4, skillChoices: ['arcana', 'history'] }], {
+      advancement: { feats: [{ ...feats[0], choices: { damageType: 'fire' } }] },
+    });
+    expect(find(items(chosen), 'elemental-adept:4')).toBeUndefined();
+  });
   it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
     expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
   });

@@ -442,8 +442,8 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     name: 'Elemental Adept',
     category: 'general',
     prerequisite: { minLevel: 4, spellcasting: 'spellcasting-or-pact-magic' },
-    // PHB L8688: repeatable, a different damage type each time. NOT ENFORCED: the
-    // app does not record the damage type chosen, so a repeat is not checked.
+    // PHB L8688: repeatable, a different damage type each time. The type is stored as
+    // choices.damageType (logic/elemental-adept.ts) and a repeat with the same type is refused.
     repeatable: true,
     abilityIncrease: choose(INT_WIS_CHA),
     mechanics: mech(

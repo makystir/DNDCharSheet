@@ -26,6 +26,8 @@ import { SubclassDetails } from './character/SubclassDetails';
 import { WeaponMasteryChooser } from '../combat/WeaponMasteryChooser';
 import { WeaponMasterKindCard } from '../combat/WeaponMasterKindCard';
 import { weaponMasterSelection } from '../../logic/weapon-master';
+import { ElementalAdeptCard } from '../combat/ElementalAdeptCard';
+import { elementalAdeptSelections } from '../../logic/elemental-adept';
 import { masteryChoices } from '../../logic/weapon-mastery';
 import { OverviewInspiration } from './character/OverviewInspiration';
 import { OverviewSpellcasting } from './character/OverviewSpellcasting';
@@ -588,6 +590,10 @@ export function CharacterPage({
       {/* Weapon Master feat: its one weapon kind (any class; PHB 2024 L9056-9062). */}
       {weaponMasterSelection(character) !== undefined && (
         <WeaponMasterKindCard character={character} onChange={onChange} />
+      )}
+      {/* Elemental Adept feat: Energy Mastery damage type per copy (PHB 2024 L8678-8688). */}
+      {elementalAdeptSelections(character).length > 0 && (
+        <ElementalAdeptCard character={character} onChange={onChange} />
       )}
         </>
       )}

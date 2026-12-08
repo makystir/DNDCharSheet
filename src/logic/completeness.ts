@@ -51,6 +51,7 @@ import { classEquipmentOptions, resolveOptionItems } from './starting-equipment'
 import { illegalSpellSelections } from './spellcasting';
 import { masteryChoices } from './weapon-mastery';
 import { weaponMasterKindOf, weaponMasterSelection } from './weapon-master';
+import { elementalAdeptSelections, elementalAdeptTypeOf } from './elemental-adept';
 
 export type CompletenessArea = 'origin' | 'class' | 'level' | 'spells' | 'proficiency' | 'equipment';
 
@@ -355,6 +356,21 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: 0,
       need: 1,
       fix: { ...FIX_BUILD, anchor: 'weapon-master-kind' },
+    });
+  }
+  // Elemental Adept (PHB 2024 L8678-8688): each copy owes its damage type until chosen.
+  for (const adept of elementalAdeptSelections(character)) {
+    if (elementalAdeptTypeOf(adept) !== undefined) continue;
+    add({
+      id: `elemental-adept:${adept.level}`,
+      area: 'class',
+      severity: 'required',
+      label: 'Elemental Adept damage type',
+      reason: 'choose the damage type of Energy Mastery for your Elemental Adept feat',
+      citation: 'PHB 2024 "Elemental Adept" feat (Energy Mastery)',
+      have: 0,
+      need: 1,
+      fix: { ...FIX_BUILD, anchor: 'elemental-adept-type' },
     });
   }
   // Expertise (all levels) and feature languages: shared pools judged by their own modules.

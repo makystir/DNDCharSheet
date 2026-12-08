@@ -30,6 +30,7 @@ const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string
   { match: /^illegal-spells$/, file: 'pages/SpellsPage.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^mystic-arcanum$/, file: 'pages/spells/MysticArcanumCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^feat-spell-picks$/, file: 'pages/spells/FeatSpellPicksCard.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^elemental-adept-type$/, file: 'combat/ElementalAdeptCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^weapon-master-kind$/, file: 'combat/WeaponMasterKindCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^pact-of-the-tome$/, file: 'pages/spells/PactTomeCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^primal-companion$/, file: 'companions/CreaturesTab.tsx', marker: (a) => `anchor="${a}"` },
@@ -73,6 +74,9 @@ describe('completeness fix anchors', () => {
     expect(anchors).toContain('pact-of-the-tome');
     expect(anchors).toContain('feat-spell-picks');
     expect(anchors).toContain('weapon-master-kind');
+    const adept = { ...bare('wizard', 4), advancement: { feats: [{ featId: 'elemental-adept', level: 4, abilityIncreases: { int: 1 } }] } } as unknown as Character;
+    for (const item of characterCompleteness(adept)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    expect(anchors).toContain('elemental-adept-type');
     expect(anchors.size).toBeGreaterThan(5);
     for (const anchor of anchors) {
       const target = TARGETS.find((t) => t.match.test(anchor));

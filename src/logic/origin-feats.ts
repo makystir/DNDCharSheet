@@ -203,6 +203,9 @@ export function sanitizeFeatChoices(value: unknown): FeatSelection['choices'] | 
       out.weaponMasteryRestAt = raw.weaponMasteryRestAt;
     }
   }
+  if (raw.damageType === 'acid' || raw.damageType === 'cold' || raw.damageType === 'fire' || raw.damageType === 'lightning' || raw.damageType === 'thunder') {
+    out.damageType = raw.damageType;
+  }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 

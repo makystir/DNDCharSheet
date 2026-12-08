@@ -405,7 +405,7 @@ export function expertiseAlreadyGranted(character: Character): Partial<Record<Sk
 
 /** A pick in a feat selection that another source already grants. */
 export interface FeatPickConflict {
-  kind: 'skill' | 'tool' | 'expertise' | 'spell' | 'mastery';
+  kind: 'skill' | 'tool' | 'expertise' | 'spell' | 'mastery' | 'damage-type';
   item: string;
   /** What already grants it, in words. */
   source: string;
@@ -436,6 +436,11 @@ export function featSelectionConflicts(character: Character, selection: FeatSele
   if (featSpellRule(selection.featId)) {
     for (const id of [...(choices.spells?.cantrips ?? []), ...(choices.spells?.level1 ?? [])]) check('spell', id, spells[id]);
   }
+  // Elemental Adept (PHB 2024 L8688): a different damage type for each copy of the feat.
+  if (selection.featId === 'elemental-adept' && choices.damageType !== undefined) {
+    const other = characterFeats(character).find((f) => f.featId === 'elemental-adept' && f.level !== selection.level && f.choices?.damageType === choices.damageType);
+    check('damage-type', choices.damageType, other ? `your Elemental Adept feat (level ${other.level})` : undefined);
+  }
   // Weapon Master (PHB 2024 L9056-9062): the weapon kind may not already be unlocked by the class Weapon Mastery list.
   if (selection.featId === 'weapon-master' && choices.weaponMastery !== undefined) {
     const id = choices.weaponMastery;
@@ -448,7 +453,7 @@ export function featSelectionConflicts(character: Character, selection: FeatSele
 
 /** An existing duplicate on a character, shown as a notice. Nothing is removed: the player picks a replacement. */
 export interface DuplicateFlag {
-  kind: ProficiencyKind | 'feat' | 'mastery';
+  kind: ProficiencyKind | 'feat' | 'mastery' | 'damage-type';
   /** Display name of the doubled pick. */
   item: string;
   /** The notice, naming both sources. */
@@ -594,6 +599,14 @@ export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
     if (id === undefined || !(character.weaponMasteries ?? []).includes(id)) continue;
     const name = getWeapon(id)?.name ?? id;
     out.push({ kind: 'mastery', item: name, text: `${name} is picked in your Weapon Master feat but your class Weapon Mastery list already unlocks it. Choose a different weapon.` });
+  }
+  // Elemental Adept copies that hold the same damage type (PHB 2024 L8688).
+  const adepts = characterFeats(character).filter((f) => f.featId === 'elemental-adept' && typeof f.choices?.damageType === 'string');
+  const seenTypes = new Set<string>();
+  for (const f of adepts) {
+    const type = f.choices!.damageType!;
+    if (seenTypes.has(type)) out.push({ kind: 'damage-type', item: type, text: `Two Elemental Adept feats both choose ${type}. Each copy needs a different damage type, so change one.` });
+    seenTypes.add(type);
   }
   return out;
 }

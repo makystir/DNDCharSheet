@@ -32,6 +32,7 @@ import { anySpellcaster, spellcastingClasses } from './spellcasting';
 import { versatileSelection } from './origin-feats';
 import { invalidFeatSpellPicks } from './feat-spell-rules';
 import { invalidWeaponMasterPick, WEAPON_MASTER_FEAT_ID } from './weapon-master';
+import { invalidElementalAdeptPick } from './elemental-adept';
 import { featSelectionConflicts, proficienciesAlreadyGranted } from './proficiency-granted';
 import type { SpellId } from '../data/spells';
 import {
@@ -525,6 +526,8 @@ export function applyFeat(
     if (invalidFeatSpellPicks(character, selection) !== undefined) return character;
     // Weapon Master's weapon kind must be Simple or Martial with proficiency and not already unlocked by the class list.
     if (invalidWeaponMasterPick(character, selection) !== undefined) return character;
+    // Elemental Adept's damage type must be one of the five and different from every other copy (PHB 2024 L8688).
+    if (invalidElementalAdeptPick(character, selection) !== undefined) return character;
     // Record the Long Rest the kind was chosen at, so a later rest unlocks a change (PHB 2024 L9056-9062).
     if (selection.featId === WEAPON_MASTER_FEAT_ID && selection.choices?.weaponMastery !== undefined) {
       selection = { ...selection, choices: { ...selection.choices, weaponMasteryRestAt: character.lastLongRestAt ?? 0 } };

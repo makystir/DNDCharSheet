@@ -10,6 +10,7 @@ import { savingThrowProficiency } from '../../logic/saving-throws';
 import { featNeedsSpellPicks, featSpellProgress, type FeatSpellPicks } from '../../logic/feat-spell-rules';
 import { FeatSpellPickFields } from './FeatSpellPickFields';
 import { weaponMasterOptions, WEAPON_MASTER_FEAT_ID } from '../../logic/weapon-master';
+import { ELEMENTAL_ADEPT_FEAT_ID, elementalAdeptOptions } from '../../logic/elemental-adept';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import styles from './FeatAllocationDialog.module.css';
@@ -110,6 +111,10 @@ export function FeatAllocationDialog({
   // Weapon Master: the one Simple or Martial weapon kind the feat unlocks (PHB 2024 L9056-9062).
   const needsWeaponKind = feat.id === WEAPON_MASTER_FEAT_ID;
   const [weaponKind, setWeaponKind] = useState('');
+  // Elemental Adept: the damage type of Energy Mastery, different for each copy (PHB 2024 L8678-8688).
+  const needsDamageType = feat.id === ELEMENTAL_ADEPT_FEAT_ID;
+  const [damageType, setDamageType] = useState('');
+  const damageTypeOptions = useMemo(() => (needsDamageType && character ? elementalAdeptOptions(character, slotLevel) : []), [needsDamageType, character, slotLevel]);
   const weaponKindOptions = useMemo(() => (needsWeaponKind && character ? weaponMasterOptions(character) : []), [needsWeaponKind, character]);
 
   // ── ASI toggle handler: cycle 0 → 2 for the first ability, else 0 → 1.
@@ -197,6 +202,7 @@ export function FeatAllocationDialog({
   const picksComplete =
     spellsComplete &&
     (!needsWeaponKind || weaponKind !== '') &&
+    (!needsDamageType || damageType !== '') &&
     skills.length === skillCount &&
     tools.length === toolCount &&
     mixed.length === mixedCount &&
@@ -232,6 +238,7 @@ export function FeatAllocationDialog({
     if (choiceTools.length > 0) choices.tools = choiceTools;
     if (needsSpells) choices.spells = { cantrips: spellPicks.cantrips, level1: spellPicks.level1, ...(spellPicks.ability ? { ability: spellPicks.ability } : {}) };
     if (needsWeaponKind && weaponKind !== '') choices.weaponMastery = weaponKind;
+    if (needsDamageType && damageType !== '') choices.damageType = damageType;
     if (Object.keys(choices).length > 0) selection.choices = choices;
     onConfirm(selection);
   };
@@ -378,6 +385,26 @@ export function FeatAllocationDialog({
           </fieldset>
         )}
 
+        {/* Elemental Adept: Energy Mastery damage type. A type another copy holds is disabled with its source. */}
+        {needsDamageType && (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>Choose the damage type for Energy Mastery</legend>
+            <select
+              className={styles.select}
+              value={damageType}
+              aria-label="Elemental Adept damage type"
+              onChange={(e) => setDamageType(e.target.value)}
+            >
+              <option value="">Choose a damage type</option>
+              {damageTypeOptions.map(({ type, blockedBy }) => (
+                <option key={type} value={type} disabled={blockedBy !== undefined}>
+                  {type.charAt(0).toUpperCase() + type.slice(1)}
+                  {blockedBy !== undefined ? ` (${alreadyGrantedText(blockedBy)})` : ''}
+                </option>
+              ))}
+            </select>
+          </fieldset>
+        )}
         {/* Weapon Master: the one weapon kind the feat unlocks. A kind the class Weapon Mastery list already unlocks is disabled with its source. */}
         {needsWeaponKind && (
           <fieldset className={styles.fieldset}>

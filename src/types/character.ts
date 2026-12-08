@@ -884,6 +884,11 @@ export interface FeatSelection {
     weaponMastery?: string;
     /** `Character.lastLongRestAt` (0 when none) when `weaponMastery` was last chosen; a later rest unlocks a change. */
     weaponMasteryRestAt?: number;
+    /**
+     * Elemental Adept: the damage type of Energy Mastery (acid, cold, fire, lightning or thunder), a different type
+     * for each copy (PHB 2024 L8688). Optional; absent until chosen.
+     */
+    damageType?: string;
   };
   /**
    * The class id whose Fighting Style feature granted this feat (Fighter,
