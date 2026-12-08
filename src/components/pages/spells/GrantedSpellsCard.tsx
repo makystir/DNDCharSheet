@@ -20,6 +20,7 @@ import { CastSpellControl } from '../../shared/CastSpellControl';
 import { CalculatedValue } from '../../shared/CalculatedValue';
 import { featNeedsCantrips, featNeedsLevel1 } from '../../../logic/feat-spell-rules';
 import { FeatSpellPicksCard } from './FeatSpellPicksCard';
+import { HighElfCantripSwap } from './HighElfCantripSwap';
 import styles from './KnownSpellsCard.module.css';
 
 export interface GrantedSpellsCardProps {
@@ -173,6 +174,7 @@ export function GrantedSpellsCard({ character, onChange, onNotify }: GrantedSpel
           {species.map((s) => (
             <SourceBlock key={s.id} source={s} character={character} onChange={onChange} onNotify={onNotify} />
           ))}
+          {onChange && <HighElfCantripSwap character={character} onChange={onChange} />}
         </Card>
       )}
       {feats.length > 0 && (

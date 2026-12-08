@@ -275,6 +275,12 @@ export function grantedAttackBreakdown(character: Character, source: GrantedSpel
 export function sanitizeSpeciesSpells(species: unknown): void {
   if (!species || typeof species !== 'object' || Array.isArray(species)) return;
   const s = species as Record<string, unknown>;
+  if ('highElfCantripRestAt' in s) {
+    const at = s.highElfCantripRestAt;
+    if (s.id !== 'elf' || s.elvenLineage !== 'highElf' || typeof at !== 'number' || !Number.isFinite(at) || at < 0) {
+      delete s.highElfCantripRestAt;
+    }
+  }
   if (!('highElfCantrip' in s)) return;
   const id = s.highElfCantrip;
   const ok =

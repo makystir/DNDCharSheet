@@ -187,6 +187,8 @@ export interface SpeciesSelection {
    * a different cantrip from the Wizard spell list"). Absent = Prestidigitation.
    */
   highElfCantrip?: SpellId;
+  /** `Character.lastLongRestAt` (0 when none) when `highElfCantrip` was last changed; a later Long Rest unlocks the next change. */
+  highElfCantripRestAt?: number;
   /** The picks that feat needs (Crafter/Musician tools, Skilled picks, Magic Initiate spells). */
   versatileFeatChoices?: FeatSelection['choices'];
 }
