@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+﻿import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { useState } from 'react';
@@ -130,7 +130,7 @@ describe('Background step spell picker', () => {
         picks={picks}
         onChange={(next) => setPicks(next as typeof picks)}
         unavailableSkills={{}}
-        unavailableTools={[]}
+        unavailableTools={{}}
       />
     );
   }

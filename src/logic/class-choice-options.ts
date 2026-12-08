@@ -27,6 +27,7 @@ import {
 } from '../data/class-options';
 import { choiceOptionIds, spellChoiceEligible } from './class-choices';
 import { chosenLandType, landSpellIds, landTypeOptions } from './class-choice-effects';
+import { proficienciesAlreadyGranted, proficiencyKey } from './proficiency-granted';
 
 export interface ChoiceOptionView {
   id: string;
@@ -54,6 +55,43 @@ export function landGrantedSpellNames(character: Character): string[] {
 }
 
 const skillName = (id: string): string => SKILLS.find((s) => s.id === id)?.name ?? id;
+
+/**
+ * The options of a skill or tool choice that another source already grants, by option id with the
+ * source in words ("your Soldier background"). A pick there would be wasted, so the pickers disable
+ * the option and show the reason (wizard audit Q2). Empty for every other kind of choice. The
+ * choice's own picks are left out, so a pick never blocks itself.
+ */
+export function choiceOptionUnavailable(character: Character, key: ClassChoiceKey): Record<string, string> {
+  const out: Record<string, string> = {};
+  const excluding = [`class-choice:${key}`];
+  switch (key) {
+    case 'barbarian.primalKnowledge':
+    case 'fighter.studentOfWarSkill':
+    case 'bard.loreSkills':
+    case 'ranger.glamourSkill': {
+      const granted = proficienciesAlreadyGranted(character, 'skill', excluding);
+      for (const option of choiceOptionViews(character, key)) {
+        const source = granted[option.id as keyof typeof granted];
+        if (source !== undefined) out[option.id] = source;
+      }
+      return out;
+    }
+    case 'bard.instruments':
+    case 'bard.multiclassInstrument':
+    case 'monk.tool':
+    case 'fighter.studentOfWarTool': {
+      const granted = proficienciesAlreadyGranted(character, 'tool', excluding);
+      for (const option of choiceOptionViews(character, key)) {
+        const source = granted[proficiencyKey(option.name)];
+        if (source !== undefined) out[option.id] = source;
+      }
+      return out;
+    }
+    default:
+      return out;
+  }
+}
 
 /** The pickable options for one choice group (spell groups depend on the character). */
 export function choiceOptionViews(character: Character, key: ClassChoiceKey): ChoiceOptionView[] {

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+﻿import { useMemo } from 'react';
 import type { SpellId } from '../../data/spells';
 import { getSpell } from '../../data/spells';
 import { getClass } from '../../data/classes';
@@ -31,6 +31,10 @@ export interface SpellsStepProps {
   withPactTome?: boolean;
   /** Spells an invocation always prepares (Pact of the Chain: Find Familiar), shown locked and not counted. */
   extraAlways?: SpellId[];
+  /** Spells another source already grants (spell id to the source in words), for the class pickers' disabled rows. */
+  unavailableClass?: Readonly<Record<string, string>>;
+  /** The same for the Book of Shadows pickers (it also counts the class picks). */
+  unavailableTome?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -44,7 +48,7 @@ export interface SpellsStepProps {
  * Always-prepared feature spells are shown locked and never count against the
  * prepared cap (same handling as the Spells page).
  */
-export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraCantripSource, withPactTome = false, extraAlways = [] }: SpellsStepProps) {
+export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraCantripSource, withPactTome = false, extraAlways = [], unavailableClass = {}, unavailableTome = {} }: SpellsStepProps) {
   const choices = startingChoicesFor(classId)?.spells ?? null;
   const pools = useMemo(() => startingSpellPools(classId), [classId]);
   const className = getClass(classId)?.name ?? 'class';
@@ -112,9 +116,12 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
 
   // Pact of the Tome (PHB 2024 p.156): any class's cantrips and level 1 Ritual spells, none the
   // Warlock already has prepared. The pools drop spells already chosen above.
-  const held = new Set<SpellId>([...cantrips, ...prepared, ...always]);
-  const tomeCantripPool = pactTomeCantripPool().filter((s) => !held.has(s.id));
-  const tomeRitualPool = pactTomeRitualPool().filter((s) => !held.has(s.id));
+  // The class picks block the Book (the reason names them); every other source comes from unavailableTome.
+  const classHeld: Record<string, string> = {};
+  for (const id of [...cantrips, ...prepared, ...always]) classHeld[id] = `your ${className} spells`;
+  const tomeBlocked: Record<string, string> = { ...classHeld, ...unavailableTome };
+  const tomeCantripPool = pactTomeCantripPool();
+  const tomeRitualPool = pactTomeRitualPool();
   const toggleTome = (kind: 'cantrips' | 'rituals', cap: number) => (id: SpellId, checked: boolean) => {
     const current = value.pactTome?.[kind] ?? [];
     if (checked) {
@@ -179,6 +186,7 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
             selectedIds={cantrips}
             atCap={cantrips.length >= cantripCap}
             lockedIds={required}
+            unavailableIds={unavailableClass}
             onToggle={toggleCantrip}
             showDetails
             recommendedIds={recommended?.cantrips}
@@ -195,6 +203,7 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
             spells={pools.leveled}
             selectedIds={book}
             atCap={book.length >= (choices.spellbook ?? 0)}
+            unavailableIds={unavailableClass}
             onToggle={toggleBook}
             showDetails
             recommendedIds={recommended?.level1}
@@ -225,6 +234,7 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
               atCap={prepared.length >= choices.prepared}
               lockedIds={always}
               lockedLabel="always prepared"
+              unavailableIds={unavailableClass}
               onToggle={togglePrepared}
               showDetails
               // A Wizard's recommended spells are for the spellbook, tagged there.
@@ -248,6 +258,7 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
               spells={tomeCantripPool}
               selectedIds={tomeCantrips}
               atCap={tomeCantrips.length >= PACT_TOME_CANTRIPS}
+              unavailableIds={tomeBlocked}
               onToggle={toggleTome('cantrips', PACT_TOME_CANTRIPS)}
               showDetails
               filterable
@@ -265,6 +276,7 @@ export function SpellsStep({ classId, value, onChange, extraCantrips = 0, extraC
               spells={tomeRitualPool}
               selectedIds={tomeRituals}
               atCap={tomeRituals.length >= PACT_TOME_RITUALS}
+              unavailableIds={tomeBlocked}
               onToggle={toggleTome('rituals', PACT_TOME_RITUALS)}
               showDetails
               filterLabel=" (Book of Shadows rituals)"

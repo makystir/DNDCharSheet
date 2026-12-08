@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { CREATION_LANGUAGE_CHOICES, LANGUAGES, rollStandardLanguage } from '../../logic/languages';
 import { createDefaultRng } from '../../logic/random';
 import { resolveLanguageTooltip } from '../../logic/tooltip-content';
@@ -16,6 +16,11 @@ export interface LanguagePickerProps {
   suggestions: readonly string[];
   /** The species name for the suggestion line, when one is chosen. */
   speciesName?: string;
+  /**
+   * Languages another source already grants (lowercase id to the source in words, e.g. a class feature pick).
+   * Common is always in it. A listed language is disabled with the reason; a ticked one can still be unticked.
+   */
+  unavailable?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -24,12 +29,12 @@ export interface LanguagePickerProps {
  * languages rolled or chosen from the Standard Languages table. The cap is enforced
  * here (unchecked boxes are disabled at the cap and a toggle never adds beyond it).
  */
-export function LanguagePicker({ chosen, onChange, known, suggestions, speciesName }: LanguagePickerProps) {
+export function LanguagePicker({ chosen, onChange, known, suggestions, speciesName, unavailable = {} }: LanguagePickerProps) {
   // FLOW-06: roll a language on the PHB Standard Languages d12 table (logic/languages.ts).
   const [languageRoll, setLanguageRoll] = useState<{ roll: number; language: string } | null>(null);
   const atCap = chosen.length >= CREATION_LANGUAGE_CHOICES;
   const rollLanguage = () => {
-    const result = rollStandardLanguage(createDefaultRng(), chosen);
+    const result = rollStandardLanguage(createDefaultRng(), [...chosen, ...Object.keys(unavailable)]);
     if (!result || atCap) return;
     setLanguageRoll(result);
     onChange([...chosen, result.language]);
@@ -65,19 +70,21 @@ export function LanguagePicker({ chosen, onChange, known, suggestions, speciesNa
       <div className={styles.langGrid}>
         {LANGUAGES.map((lang) => {
           const selected = chosen.includes(lang);
+          const heldBy = selected ? undefined : unavailable[lang];
           // Once the cap is reached, the remaining options are disabled so the player cannot pick a third.
           return (
             <label key={lang} className={styles.checkRow}>
               <input
                 type="checkbox"
                 checked={selected}
-                disabled={!selected && atCap}
+                disabled={(!selected && atCap) || heldBy !== undefined}
                 aria-label={formatLanguage(lang)}
                 onChange={() => toggleLanguage(lang)}
               />
               <MaybeContentTooltip content={resolveLanguageTooltip(lang)} ariaLabel={`About ${formatLanguage(lang)}`}>
                 {formatLanguage(lang)}
               </MaybeContentTooltip>
+              {heldBy !== undefined && <span className={styles.hint}> (already granted by {heldBy})</span>}
             </label>
           );
         })}

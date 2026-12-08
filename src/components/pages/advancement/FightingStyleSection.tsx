@@ -24,6 +24,7 @@ import { ContentTooltip } from '../../shared/ContentTooltip';
 import { resolveFeatTooltip } from '../../../logic/tooltip-content';
 import { FeatPicker } from '../../shared/FeatPicker';
 import { SpellPickList } from '../../shared/SpellPickList';
+import { proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
 import styles from './FeatSlotsSection.module.css';
 
 export interface FightingStyleSectionProps {
@@ -126,6 +127,7 @@ export function FightingStyleSection({ character, onChange, now = Date.now }: Fi
                       atCap={slot.alternative.cantrips.length >= FIGHTING_STYLE_ALTERNATIVE_CANTRIPS}
                       recommendedIds={slot.alternative.def.recommended}
                       recommendedSource={`PHB 2024 p.${slot.alternative.def.page}`}
+                      unavailableIds={proficienciesAlreadyGranted(character, 'spell', [`fighting-style-alt:${slot.classId}`])}
                       onToggle={(id: SpellId, checked: boolean) => {
                         const current = slot.alternative?.cantrips ?? [];
                         const next = checked ? [...current, id] : current.filter((c) => c !== id);

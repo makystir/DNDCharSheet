@@ -50,6 +50,11 @@ export interface SpellPickListProps {
   recommendedIds?: readonly SpellId[];
   /** Where the book recommends them, shown in the tag's tooltip. */
   recommendedSource?: string;
+  /**
+   * Spells another source already grants (spell id to the source in words, e.g. "your Elf (High Elf)").
+   * An unchecked row for one is disabled and says why; a checked one stays editable so it can be unticked.
+   */
+  unavailableIds?: Readonly<Record<string, string>>;
 }
 
 /** A checkbox list of spells, disabling unchecked rows once the cap is reached. */
@@ -69,6 +74,7 @@ export function SpellPickList({
   filterLabel,
   recommendedIds = [],
   recommendedSource,
+  unavailableIds = {},
 }: SpellPickListProps) {
   const [filter, setFilter] = useState<SpellFilterState>(EMPTY_SPELL_FILTER);
   if (spells.length === 0) {
@@ -87,6 +93,7 @@ export function SpellPickList({
       {shown.map((s) => {
         const checked = selectedIds.includes(s.id);
         const locked = lockedIds.includes(s.id);
+        const heldBy = checked || locked ? undefined : unavailableIds[s.id];
         return (
           <li key={s.id} className={`${styles.pickRow}${checked ? ` ${styles.pickRowChecked}` : ''}`}>
             <label className={styles.pickLabel}>
@@ -96,14 +103,20 @@ export function SpellPickList({
                 checked={checked}
                 // Locked (required) cantrips stay checked and cannot be toggled
                 // off; otherwise unchecked rows disable once the cap is reached.
-                disabled={locked || (!checked && atCap)}
+                disabled={locked || (!checked && atCap) || heldBy !== undefined}
                 aria-label={`${s.name}${showLevel ? ` (level ${s.level})` : ''}${
                   locked ? ` (${lockedLabel})` : ''
-                }`}
+                }${heldBy !== undefined ? ` (already granted by ${heldBy})` : ''}`}
                 onChange={(e) => onToggle(s.id, e.target.checked)}
               />
               <span className={styles.pickName}>
                 <SpellName id={s.id} />
+                {heldBy !== undefined && (
+                  <span className={styles.pickLevel} data-testid={`spell-held-${s.id}`}>
+                    {' '}
+                    (already granted by {heldBy})
+                  </span>
+                )}
                 {locked && <span className={styles.pickLevel}> · {lockedLabel}</span>}
                 {recommendedIds.includes(s.id) && (
                   <ContentTooltip

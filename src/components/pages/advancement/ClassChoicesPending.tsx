@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import type { Character, ClassChoiceKey, SkillId } from '../../../types/character';
 import { SKILLS } from '../../../types/character';
 import {
@@ -13,7 +13,7 @@ import {
   CLASS_CHOICE_GRANTS,
 } from '../../../logic/class-choices';
 import type { ChoiceStatus } from '../../../logic/class-choices';
-import { choiceOptionViews, landGrantedSpellNames } from '../../../logic/class-choice-options';
+import { choiceOptionUnavailable, choiceOptionViews, landGrantedSpellNames } from '../../../logic/class-choice-options';
 import type { ChoiceOptionView } from '../../../logic/class-choice-options';
 import { multiclassPickStatus } from '../../../logic/multiclass-picks';
 import type { MulticlassPick } from '../../../logic/multiclass-picks';
@@ -89,6 +89,8 @@ function RepeatInvocation({ character, onChange, id, name }: { character: Charac
 /** The option list of one choice group: checkboxes (radios for single picks), invocations show prerequisites. */
 export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) {
   const options = choiceOptionViews(character, status.key);
+  // A skill or tool another source already grants cannot be picked again (wizard audit Q2).
+  const grantedBy = choiceOptionUnavailable(character, status.key);
   const grant = grantOf(status.key);
   const held = status.entries;
   const heldBases = held.map((e) => parseInvocationEntry(e).id);
@@ -110,7 +112,8 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
         const checked = held.includes(option.id);
         const isInvocation = status.key === 'warlock.invocations';
         const eligibility = isInvocation ? invocationEligibility(character, option.id, heldBases) : { ok: true, reasons: [] };
-        const disabled = !checked && !eligibility.ok;
+        const taken = grantedBy[option.id];
+        const disabled = !checked && (!eligibility.ok || taken !== undefined);
         const onToggle = () =>
           onChange(single ? setClassChoice(character, status.key, [option.id]) : toggleClassChoice(character, status.key, option.id));
         return (
@@ -124,7 +127,11 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
               onChange={onToggle}
             />
             <OptionName option={option} />
-            {disabled && <span className={styles.reason}>({eligibility.reasons.join('; ')})</span>}
+            {disabled && (
+              <span className={styles.reason}>
+                ({[...eligibility.reasons, ...(taken !== undefined ? [`already granted by ${taken}`] : [])].join('; ')})
+              </span>
+            )}
             {isInvocation && INVOCATION_CATALOG[option.id]?.repeatable && (
               <RepeatInvocation character={character} onChange={onChange} id={option.id} name={option.name} />
             )}

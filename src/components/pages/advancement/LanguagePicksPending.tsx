@@ -1,5 +1,7 @@
-import type { Character } from '../../../types/character';
-import { languagePicksStatus, featureLanguageOptions } from '../../../logic/language-picks';
+﻿import type { Character } from '../../../types/character';
+import { languagePicksStatus } from '../../../logic/language-picks';
+import { LANGUAGES } from '../../../logic/languages';
+import { alreadyGrantedText, proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
 import type { LanguagePicksStatus } from '../../../logic/language-picks';
 import { formatLanguage } from '../sheet-helpers';
 import styles from './ExpertisePending.module.css';
@@ -19,7 +21,9 @@ export interface LanguagePicksPendingProps {
 /** The feature-language checkboxes (stored in languages.granted). */
 export function FeatureLanguagePicker({ character, onChange }: { character: Character; onChange: (next: Character) => void }) {
   const granted = (character.languages?.granted ?? []).map((l) => l.trim().toLowerCase());
-  const options = featureLanguageOptions(character);
+  // Every standard language is listed; one another source grants (a creation language) is disabled with the reason.
+  const options = LANGUAGES;
+  const heldBy = proficienciesAlreadyGranted(character, 'language', ['feature-languages']);
 
   const toggle = (id: string, on: boolean) => {
     const next = on ? [...granted, id] : granted.filter((g) => g !== id);
@@ -32,16 +36,21 @@ export function FeatureLanguagePicker({ character, onChange }: { character: Char
   return (
     <fieldset className={styles.group}>
       <legend className={styles.legend}>Feature languages</legend>
-      {options.map((lang) => (
-        <label key={lang} className={styles.option}>
-          <input
-            type="checkbox"
-            checked={granted.includes(lang)}
-            onChange={(e) => toggle(lang, e.target.checked)}
-          />
-          {formatLanguage(lang)}
-        </label>
-      ))}
+      {options.map((lang) => {
+        const source = granted.includes(lang) ? undefined : heldBy[lang];
+        return (
+          <label key={lang} className={styles.option}>
+            <input
+              type="checkbox"
+              checked={granted.includes(lang)}
+              disabled={source !== undefined}
+              onChange={(e) => toggle(lang, e.target.checked)}
+            />
+            {formatLanguage(lang)}
+            {source !== undefined && <span> ({alreadyGrantedText(source)})</span>}
+          </label>
+        );
+      })}
     </fieldset>
   );
 }

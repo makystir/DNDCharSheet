@@ -3,6 +3,7 @@ import { ABILITY_NAMES, SKILLS } from '../../types/character';
 import { spellsForClass, type SpellId } from '../../data/spells';
 import { getFeat } from '../../data/feats';
 import { originFeatNeeds, TOOL_NAMES } from '../../logic/origin-feats';
+import { alreadyGrantedText, grantedReason } from '../../logic/proficiency-granted';
 import { resolveFeatTooltip } from '../../logic/tooltip-content';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { SpellPickList } from '../shared/SpellPickList';
@@ -25,8 +26,10 @@ export interface OriginFeatChoicesProps {
   onChange: (next: OriginFeatPicks) => void;
   /** Skills that cannot be picked, each with what already grants it (see skillsAlreadyGranted). */
   unavailableSkills: Partial<Record<SkillId, string>>;
-  /** Tools that cannot be picked (the background's tool, the other feat's picks). */
-  unavailableTools: readonly string[];
+  /** Tools that cannot be picked, by lowercase name with what already grants each (see proficienciesAlreadyGranted). */
+  unavailableTools: Readonly<Record<string, string>>;
+  /** Magic Initiate spells another source already grants, by spell id with the source named. */
+  unavailableSpells?: Readonly<Record<string, string>>;
 }
 
 const SKILL_PREFIX = 'skill:';
@@ -50,6 +53,7 @@ export function OriginFeatChoices({
   onChange,
   unavailableSkills,
   unavailableTools,
+  unavailableSpells = {},
 }: OriginFeatChoicesProps) {
   const feat = getFeat(featId);
   const needs = originFeatNeeds(featId);
@@ -58,7 +62,11 @@ export function OriginFeatChoices({
   const tip = resolveFeatTooltip(feat.id);
   const name = tip ? <ContentTooltip content={tip}>{feat.name}</ContentTooltip> : feat.name;
   const count = needs.tools > 0 ? needs.tools : needs.skillsOrTools;
-  const taken = new Set(unavailableTools);
+  /** " (already granted by X)" for a tool another source grants, else ''. */
+  const toolReason = (tool: string): string => {
+    const source = grantedReason(unavailableTools, tool);
+    return source === undefined ? '' : ` (${alreadyGrantedText(source)})`;
+  };
 
   /** The slots of a Skilled pick: skills first, then tools. */
   const entries = [...picks.skills.map((s) => `${SKILL_PREFIX}${s}`), ...picks.tools.map((t) => `${TOOL_PREFIX}${t}`)];
@@ -123,6 +131,7 @@ export function OriginFeatChoices({
               showDetails
               filterable
               filterLabel={`${feat.name} cantrips (${source})`}
+              unavailableIds={unavailableSpells}
               onToggle={(id, on) => set({ cantrips: toggle(spells.cantrips, id, on) })}
             />
             <h4 className={styles.fieldLabel}>{listName} level 1 spell ({source})</h4>
@@ -133,6 +142,7 @@ export function OriginFeatChoices({
               showDetails
               filterable
               filterLabel={`${feat.name} level 1 spells (${source})`}
+              unavailableIds={unavailableSpells}
               onToggle={(id, on) => set({ level1: toggle(spells.level1, id, on) })}
             />
           </>
@@ -155,11 +165,8 @@ export function OriginFeatChoices({
               <option value="">— Choose —</option>
               {needs.toolOptions.map((tool) => {
                 const own = picks.tools[i] === tool;
-                const reason = taken.has(tool)
-                  ? ' (already proficient)'
-                  : picks.tools.includes(tool) && !own
-                    ? ' (already picked)'
-                    : '';
+                const reason =
+                  toolReason(tool) || (picks.tools.includes(tool) && !own ? ' (already picked)' : '');
                 return (
                   <option key={tool} value={tool} disabled={reason !== '' && !own}>
                     {tool}
@@ -206,11 +213,8 @@ export function OriginFeatChoices({
               <optgroup label="Tools">
                 {TOOL_NAMES.map((tool) => {
                   const value = `${TOOL_PREFIX}${tool}`;
-                  const reason = taken.has(tool)
-                    ? ' (already proficient)'
-                    : entries.includes(value) && entries[i] !== value
-                      ? ' (already picked)'
-                      : '';
+                  const reason =
+                    toolReason(tool) || (entries.includes(value) && entries[i] !== value ? ' (already picked)' : '');
                   return (
                     <option key={tool} value={value} disabled={reason !== '' && entries[i] !== value}>
                       {tool}

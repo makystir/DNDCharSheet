@@ -1,4 +1,4 @@
-import { Compass } from 'lucide-react';
+﻿import { Compass } from 'lucide-react';
 import type { Character } from '../../../types/character';
 import { getBackground } from '../../../data/backgrounds';
 import { Card } from '../../shared/Card';
@@ -18,8 +18,8 @@ import {
   setCreationLanguages,
   setVersatileFeat,
   setVersatilePicks,
-  skillsTakenOnSheet,
 } from '../../../logic/origin-sheet-edits';
+import { proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
 import { resolveSpecies } from '../../../logic/species';
 import styles from './OriginChoicesCard.module.css';
 
@@ -54,7 +54,6 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
   const versatilePicks = choicesAsOriginPicks(sanitizeFeatChoices(character.species?.versatileFeatChoices));
   const backgroundPicks = choicesAsOriginPicks(backgroundFeatOwnChoices(character));
   const toolName = background ? backgroundToolName(background, character.backgroundSelection?.toolProficiency) : undefined;
-  const taken = (own: readonly string[]) => [...(toolName ? [toolName] : []), ...own];
 
   return (
     <Card>
@@ -71,6 +70,7 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
               known={knownLanguages(character)}
               suggestions={speciesLanguageSuggestions(character.species?.id).filter((l) => LANGUAGES.includes(l))}
               speciesName={species?.name}
+              unavailable={proficienciesAlreadyGranted(character, 'language', ['creation-languages'])}
             />
             <p className={styles.cite}>PHB 2024 &quot;Choose Languages&quot;: Common plus two languages you roll or choose.</p>
           </div>
@@ -89,8 +89,9 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
                 source="Versatile"
                 picks={versatilePicks}
                 onChange={(next) => onChange(setVersatilePicks(character, next))}
-                unavailableSkills={skillsTakenOnSheet(character, backgroundPicks.skills)}
-                unavailableTools={taken(backgroundPicks.tools)}
+                unavailableSkills={proficienciesAlreadyGranted(character, 'skill', ['versatile-feat'])}
+                unavailableTools={proficienciesAlreadyGranted(character, 'tool', ['versatile-feat'])}
+                unavailableSpells={proficienciesAlreadyGranted(character, 'spell', ['versatile-feat'])}
               />
             )}
             <p className={styles.cite}>PHB 2024 &quot;Human&quot;: Versatile gives an Origin feat of your choice.</p>
@@ -103,6 +104,7 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
               value={toolName ?? ''}
               onChange={(tool) => onChange(setBackgroundTool(character, tool, now()))}
               id="origin-background-tool"
+              unavailable={proficienciesAlreadyGranted(character, 'tool', ['background-tool'])}
             />
             <p className={styles.cite}>PHB 2024 &quot;Backgrounds&quot;: a tool proficiency of your choice.</p>
           </div>
@@ -114,8 +116,9 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
               source="background"
               picks={backgroundPicks}
               onChange={(next) => onChange(setBackgroundFeatPicks(character, next, now()))}
-              unavailableSkills={skillsTakenOnSheet(character, versatilePicks.skills)}
-              unavailableTools={taken(versatilePicks.tools)}
+              unavailableSkills={proficienciesAlreadyGranted(character, 'skill', ['background-feat'])}
+              unavailableTools={proficienciesAlreadyGranted(character, 'tool', ['background-feat'])}
+              unavailableSpells={proficienciesAlreadyGranted(character, 'spell', ['background-feat'])}
             />
             <p className={styles.cite}>PHB 2024 chapter 5 &quot;Origin Feats&quot;: Crafter, Musician, Skilled and Magic Initiate picks.</p>
           </div>

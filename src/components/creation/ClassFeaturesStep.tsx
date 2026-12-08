@@ -1,11 +1,11 @@
-import type { Character, ClassChoiceKey, SkillId } from '../../types/character';
+﻿import type { Character, ClassChoiceKey, SkillId } from '../../types/character';
 import { SKILLS } from '../../types/character';
 import { getClass } from '../../data/classes';
 import { allFeats } from '../../data/feats';
 import { getWeapon } from '../../data/weapons';
 import { applyFightingStyle, characterFeats, removeFeat } from '../../logic/feats';
 import { choiceStatus, invocationEligibility, parseInvocationEntry, setClassChoice, toggleClassChoice } from '../../logic/class-choices';
-import { choiceOptionViews } from '../../logic/class-choice-options';
+import { choiceOptionUnavailable, choiceOptionViews } from '../../logic/class-choice-options';
 import { expertiseStatus, setSkillExpertise } from '../../logic/expertise';
 import { effectiveSkillTraining } from '../../logic/skills';
 import { chooseWeaponMastery, masteryChoices, masteryEligibleForCharacter } from '../../logic/weapon-mastery';
@@ -29,6 +29,8 @@ export interface ClassFeaturesStepProps {
   languageGrant?: { fixed: string[]; chooseCount: number };
   grantedLanguages?: string[];
   onToggleGrantedLanguage?: (lang: string) => void;
+  /** Languages another source already grants (lowercase id to the source in words), e.g. the two creation languages. */
+  languageUnavailable?: Readonly<Record<string, string>>;
 }
 
 /** The class feature (from the class data) that grants a pick, for its description and tooltip. */
@@ -69,6 +71,7 @@ export function ClassFeaturesStep({
   languageGrant,
   grantedLanguages = [],
   onToggleGrantedLanguage,
+  languageUnavailable = {},
 }: ClassFeaturesStepProps) {
   const needs = creationFeatureNeeds(classId);
   const className = getClass(classId)?.name ?? classId;
@@ -149,6 +152,8 @@ export function ClassFeaturesStep({
 
       {statuses.map((status) => {
         const options = choiceOptionViews(preview, status.key);
+        // A skill or tool another source already grants cannot be picked again (wizard audit Q2).
+        const heldBy = choiceOptionUnavailable(preview, status.key);
         const isInvocation = status.key === 'warlock.invocations';
         const single = status.owed === 1 && !isInvocation;
         const heldBases = status.entries.map((e) => parseInvocationEntry(e).id);
@@ -162,7 +167,8 @@ export function ClassFeaturesStep({
               {options.map((option) => {
                 const checked = status.entries.includes(option.id);
                 const eligibility = isInvocation ? invocationEligibility(preview, option.id, heldBases) : { ok: true, reasons: [] };
-                const disabled = !checked && !eligibility.ok;
+                const held = heldBy[option.id];
+                const disabled = !checked && (!eligibility.ok || held !== undefined);
                 const toggle = () =>
                   onChange(single ? setClassChoice(preview, status.key, [option.id]) : toggleClassChoice(preview, status.key, option.id));
                 return (
@@ -180,7 +186,11 @@ export function ClassFeaturesStep({
                         onChange={toggle}
                       />
                       <span className={styles.optionName}>{option.name}</span>
-                      {disabled && <span className={styles.reason}>({eligibility.reasons.join('; ')})</span>}
+                      {disabled && (
+                        <span className={styles.reason}>
+                          ({[...eligibility.reasons, ...(held !== undefined ? [`already granted by ${held}`] : [])].join('; ')})
+                        </span>
+                      )}
                     </label>
                     <p className={styles.optionText}>{option.summary}</p>
                   </li>
@@ -263,17 +273,19 @@ export function ClassFeaturesStep({
                 {LANGUAGES.filter((lang) => !languageGrant.fixed.includes(lang)).map((lang) => {
                   const selected = grantedLanguages.includes(lang);
                   const atCap = grantedLanguages.length >= languageGrant.chooseCount;
+                  const heldBy = selected ? undefined : languageUnavailable[lang];
                   return (
                     <li key={lang} className={selected ? `${styles.option} ${styles.optionChosen}` : styles.option}>
                       <label className={styles.optionLabel}>
                         <input
                           type="checkbox"
                           checked={selected}
-                          disabled={!selected && atCap}
+                          disabled={(!selected && atCap) || heldBy !== undefined}
                           aria-label={`${formatLanguage(lang)} (feature)`}
                           onChange={() => onToggleGrantedLanguage?.(lang)}
                         />
                         <span className={styles.optionName}>{formatLanguage(lang)}</span>
+                        {heldBy !== undefined && <span className={styles.reason}>(already granted by {heldBy})</span>}
                       </label>
                     </li>
                   );

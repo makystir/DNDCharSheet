@@ -1,4 +1,4 @@
-import { extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
+﻿import { extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
 import { useEffect, useMemo, useState } from 'react';
 import { Sparkles, BookOpen } from 'lucide-react';
 import type {
@@ -53,6 +53,7 @@ import {
 } from '../../logic/spellcasting';
 import { wizardSpellbookSize } from '../../logic/starting-choices';
 import type { IllegalSpellSelection } from '../../logic/spellcasting';
+import { proficienciesAlreadyGranted } from '../../logic/proficiency-granted';
 import { getClass } from '../../data/classes';
 import { SPELLCASTING_DESCRIPTORS } from '../../data/spell-progression';
 import { getSpell, spellsForClass } from '../../data/spells';
@@ -1022,6 +1023,7 @@ export function SpellsPage({
                   selectedIds={chosenCantrips}
                   atCap={chosenCantrips.length >= cantripCap}
                   lockedIds={required}
+                  unavailableIds={proficienciesAlreadyGranted(character, 'spell', [`class-spells:${primaryId}`])}
                   onToggle={toggleCantrip}
                 />
               </CollapsibleSection>
@@ -1064,6 +1066,7 @@ export function SpellsPage({
                   selectedIds={[...chosenPrepared, ...alwaysPrepared]}
                   atCap={chosenPrepared.length >= preparedCap}
                   onToggle={togglePrepared}
+                  unavailableIds={proficienciesAlreadyGranted(character, 'spell', [`class-spells:${primaryId}`])}
                   lockedIds={alwaysPrepared}
                   lockedLabel="always prepared"
                   showLevel
@@ -1094,6 +1097,7 @@ export function SpellsPage({
                   spells={spellbookCandidates}
                   selectedIds={perClass.spellbook ?? []}
                   atCap={false}
+                  unavailableIds={proficienciesAlreadyGranted(character, 'spell', [`class-spells:${primaryId}`])}
                   onToggle={toggleSpellbook}
                   showLevel
                 />
@@ -1395,6 +1399,7 @@ function PreparedClassSection({
               selectedIds={chosenCantrips}
               atCap={chosenCantrips.length >= cantripCap}
               lockedIds={required}
+              unavailableIds={proficienciesAlreadyGranted(character, 'spell', [`class-spells:${entry.id}`])}
               onToggle={toggleCantrip}
             />
           </CollapsibleSection>
@@ -1438,6 +1443,7 @@ function PreparedClassSection({
               selectedIds={[...chosenPrepared, ...alwaysPrepared]}
               atCap={chosenPrepared.length >= preparedCap}
               onToggle={togglePrepared}
+              unavailableIds={proficienciesAlreadyGranted(character, 'spell', [`class-spells:${entry.id}`])}
               lockedIds={alwaysPrepared}
               lockedLabel="always prepared"
               showLevel
@@ -1472,6 +1478,7 @@ function PreparedClassSection({
               spells={spellbookCandidates}
               selectedIds={perClass.spellbook ?? []}
               atCap={false}
+              unavailableIds={proficienciesAlreadyGranted(character, 'spell', [`class-spells:${entry.id}`])}
               onToggle={toggleSpellbook}
               showLevel
             />

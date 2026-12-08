@@ -1,10 +1,11 @@
-import { BookMarked } from 'lucide-react';
+﻿import { BookMarked } from 'lucide-react';
 import type { SpellId } from '../../../data/spells';
 import type { Character } from '../../../types/character';
 import { Card } from '../../shared/Card';
 import { CalculatedValue } from '../../shared/CalculatedValue';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { SpellPickList } from '../../shared/SpellPickList';
+import { proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
 import {
   PACT_TOME_CANTRIPS,
   PACT_TOME_RITUALS,
@@ -12,7 +13,6 @@ import {
   pactTomeCantripPool,
   pactTomePicks,
   pactTomeRitualPool,
-  warlockHeldSpells,
 } from '../../../logic/pact-tome';
 import styles from './PactTomeCard.module.css';
 
@@ -35,9 +35,10 @@ function chosenBreakdown(label: string, chosen: number, cap: number) {
 export function PactTomeCard({ character, onChange }: PactTomeCardProps) {
   if (!hasPactOfTheTome(character)) return null;
   const picks = pactTomePicks(character);
-  const held = warlockHeldSpells(character.spellcasting);
-  const cantripPool = pactTomeCantripPool().filter((s) => !held.has(s.id));
-  const ritualPool = pactTomeRitualPool().filter((s) => !held.has(s.id));
+  // Spells another source grants (the Warlock's own spells, species, Magic Initiate) are listed but disabled, with the reason.
+  const unavailable = proficienciesAlreadyGranted(character, 'spell', ['pact-tome']);
+  const cantripPool = pactTomeCantripPool();
+  const ritualPool = pactTomeRitualPool();
 
   const write = (next: { cantrips: SpellId[]; rituals: SpellId[] }) =>
     onChange({ ...character, spellcasting: { ...(character.spellcasting ?? {}), pactTome: next } });
@@ -67,6 +68,7 @@ export function PactTomeCard({ character, onChange }: PactTomeCardProps) {
         spells={cantripPool}
         selectedIds={picks.cantrips}
         atCap={picks.cantrips.length >= PACT_TOME_CANTRIPS}
+        unavailableIds={unavailable}
         onToggle={toggle('cantrips', PACT_TOME_CANTRIPS)}
       />
       <p className={styles.cap}>
@@ -82,6 +84,7 @@ export function PactTomeCard({ character, onChange }: PactTomeCardProps) {
         spells={ritualPool}
         selectedIds={picks.rituals}
         atCap={picks.rituals.length >= PACT_TOME_RITUALS}
+        unavailableIds={unavailable}
         onToggle={toggle('rituals', PACT_TOME_RITUALS)}
       />
       <p className={styles.cite}>

@@ -1,5 +1,6 @@
-import type { BackgroundData } from '../../data/backgrounds';
+﻿import type { BackgroundData } from '../../data/backgrounds';
 import { toolChoicesFor } from '../../logic/creation-guidance';
+import { alreadyGrantedText, grantedReason } from '../../logic/proficiency-granted';
 import styles from './CreationWizard.module.css';
 
 export interface BackgroundToolPickerProps {
@@ -9,6 +10,8 @@ export interface BackgroundToolPickerProps {
   onChange: (tool: string) => void;
   /** The select's element id (the wizard and the sheet each use their own). */
   id: string;
+  /** Tools another source already grants (lowercase name to the source in words); each is disabled with the reason. */
+  unavailable?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -17,7 +20,7 @@ export interface BackgroundToolPickerProps {
  * the player's choice), or the fixed tool's name for every other background. Shared by the
  * wizard's Background step and the sheet's Personal Details.
  */
-export function BackgroundToolPicker({ background, value, onChange, id }: BackgroundToolPickerProps) {
+export function BackgroundToolPicker({ background, value, onChange, id, unavailable = {} }: BackgroundToolPickerProps) {
   return (
     <>
       <label className={styles.fieldLabel} htmlFor={id}>
@@ -33,11 +36,15 @@ export function BackgroundToolPicker({ background, value, onChange, id }: Backgr
             onChange={(e) => onChange(e.target.value)}
           >
             <option value="">— Choose a tool —</option>
-            {toolChoicesFor(background.tool.category).map((tool) => (
-              <option key={tool.name} value={tool.name}>
-                {tool.name}
-              </option>
-            ))}
+            {toolChoicesFor(background.tool.category).map((tool) => {
+              const heldBy = tool.name === value ? undefined : grantedReason(unavailable, tool.name);
+              return (
+                <option key={tool.name} value={tool.name} disabled={heldBy !== undefined}>
+                  {tool.name}
+                  {heldBy !== undefined ? ` (${alreadyGrantedText(heldBy)})` : ''}
+                </option>
+              );
+            })}
           </select>
           {(() => {
             const chosenTool = toolChoicesFor(background.tool.category).find((x) => x.name === value);

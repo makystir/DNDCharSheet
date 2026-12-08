@@ -17,7 +17,6 @@ import { backgroundToolName } from './backgrounds';
 import { applyFeat } from './feats';
 import { CREATION_LANGUAGE_CHOICES } from './languages';
 import { backgroundFeatOwnChoices } from './origin-feats';
-import { skillsAlreadyGranted } from './skill-picks';
 
 /** The proficiency picks of an Origin feat as the sheet editor holds them (the wizard's OriginFeatPicks shape). */
 export interface OriginPicks {
@@ -127,17 +126,4 @@ export function setBackgroundTool(character: Character, tool: string, now: numbe
 /** The background feat's own picks (Crafter, Musician, Skilled, Magic Initiate; PHB 2024 chapter 5). */
 export function setBackgroundFeatPicks(character: Character, picks: OriginPicks, now: number): Character {
   return writeBackgroundSelection(character, character.backgroundSelection?.toolProficiency, picks, now);
-}
-
-/** Skills already granted by every other source, so a feat pick cannot repeat one (see skillsAlreadyGranted). */
-export function skillsTakenOnSheet(character: Character, otherOriginSkills: readonly SkillId[]): Partial<Record<SkillId, string>> {
-  const speciesChoices: Record<string, string> = {};
-  for (const [k, v] of Object.entries(character.species ?? {})) if (typeof v === 'string') speciesChoices[k] = v;
-  return skillsAlreadyGranted({
-    backgroundId: character.backgroundSelection?.id ?? '',
-    speciesId: character.species?.id ?? '',
-    speciesChoices,
-    classSkills: (character.classes ?? []).flatMap((c) => c.skillChoices ?? []),
-    originSkills: otherOriginSkills,
-  });
 }

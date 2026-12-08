@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Ability, Character, ClassSpellcasting, FeatSelection, SkillId } from '../../types/character';
 import {
@@ -165,8 +165,10 @@ import {
   originFeatHasPicks,
   versatileFeatAllowed,
 } from '../../logic/origin-feats';
-import { BACKGROUND_PICK_PREFIX, backgroundEquipmentPicks, backgroundToolName } from '../../logic/backgrounds';
+import { BACKGROUND_PICK_PREFIX, backgroundEquipmentPicks } from '../../logic/backgrounds';
 import { OpenItemsNotice } from './OpenItemsNotice';
+import { proficienciesAlreadyGranted, removedPickText, type PickSource, type RemovedPick } from '../../logic/proficiency-granted';
+import { reconcileWizardDuplicates } from '../../logic/wizard-duplicates';
 import { getWeapon } from '../../data/weapons';
 import { choiceGrantedProficiencies, extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
 import { capCantripPicks, startingSpellPools } from '../../logic/starting-spells';
@@ -321,6 +323,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const [skillChoices, setSkillChoices] = useState<SkillId[]>([]);
   // Picks removed because the background or species now grants the skill (shown on the Skills step).
   const [removedSkillPicks, setRemovedSkillPicks] = useState<RemovedSkillPick[]>([]);
+  // Tool, language, spell and Origin feat skill picks removed because another source now grants them.
+  const [removedDuplicates, setRemovedDuplicates] = useState<RemovedPick[]>([]);
 
   // Spells step (casters only): stored at spellcasting.byClass[classId] on finish.
   const [spellPicks, setSpellPicks] = useState<WizardSpellPicks>({});
@@ -544,6 +548,45 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     if (pickedCantrips.length > cap) {
       const required = startingSpellPools(classId)?.required ?? [];
       setSpellPicks({ ...spellPicks, cantrips: capCantripPicks(pickedCantrips, required, cap) });
+    }
+  }
+  // A tool, language, spell or Origin feat skill pick that another source now grants (after a new
+  // background, Origin feat or Class Features pick) is removed and named, so the player chooses a
+  // replacement (wizard audit Q2). Same render-time pattern as the Expertise pruning above.
+  // One preview per render: building the character is the costly part, and the pickers below reuse it.
+  let renderPreview: Character | undefined;
+  const previewOnce = (): Character => (renderPreview ??= buildCharacter());
+  if (classId !== '' && backgroundId !== '') {
+    const cleaned = reconcileWizardDuplicates({
+      preview: previewOnce(),
+      classId,
+      toolProficiency,
+      originPicks,
+      versatilePicks,
+      features,
+      chosenLanguages,
+      grantedLanguages,
+      spellPicks,
+      skillChoices,
+      speciesChoices,
+    });
+    if (cleaned) {
+      if (cleaned.toolProficiency !== toolProficiency) setToolProficiency(cleaned.toolProficiency);
+      if (cleaned.originPicks !== originPicks) setOriginPicks(cleaned.originPicks as OriginFeatPicks);
+      if (cleaned.versatilePicks !== versatilePicks) setVersatilePicks(cleaned.versatilePicks as OriginFeatPicks);
+      if (cleaned.features !== features) {
+        // The Monk's starting-equipment tool follows the tool proficiency (PHB 2024 Core Monk Traits).
+        setClassPicks((p) => prefillMonkToolPick(classId, cleaned.features, features, p));
+        setFeatures(cleaned.features);
+      }
+      if (cleaned.chosenLanguages !== chosenLanguages) setChosenLanguages([...cleaned.chosenLanguages]);
+      if (cleaned.grantedLanguages !== grantedLanguages) setGrantedLanguages([...cleaned.grantedLanguages]);
+      if (cleaned.spellPicks !== spellPicks) setSpellPicks(cleaned.spellPicks);
+      // A render can run twice (Strict Mode), so a notice already listed is not added again.
+      setRemovedDuplicates((prev) => [
+        ...prev,
+        ...cleaned.removed.filter((r) => !prev.some((p) => removedPickText(p) === removedPickText(r))),
+      ]);
     }
   }
   const missing = missingForStep();
@@ -1255,7 +1298,14 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const skillPickGranted = (ignore: SkillPickKind) => skillsAlreadyGranted(skillPickDraft(), ignore);
   // Origin feat panels: a pick may not repeat what another source grants, nor the other panel's picks.
   const originSkillsTaken = (other: OriginFeatPicks) => skillsAlreadyGranted({ ...skillPickDraft(), originSkills: other.skills });
-  const backgroundToolLabel = background ? backgroundToolName(background, toolProficiency || background.tool.id) : undefined;
+  // Tools, languages and spells already granted by every other source, for the pickers' disabled rows
+  // (the picker's own source is left out so a pick never blocks itself; see proficiency-granted.ts).
+  const heldTools = (excluding: PickSource[]) =>
+    classId !== '' && backgroundId !== '' ? proficienciesAlreadyGranted(previewOnce(), 'tool', excluding) : {};
+  const heldLanguages = (excluding: PickSource[]) =>
+    classId !== '' && backgroundId !== '' ? proficienciesAlreadyGranted(previewOnce(), 'language', excluding) : {};
+  const heldSpells = (excluding: PickSource[]) =>
+    classId !== '' && backgroundId !== '' ? proficienciesAlreadyGranted(previewOnce(), 'spell', excluding) : {};
 
   /** A short hint under a species sub-choice, so the player knows what to pick. */
   const speciesChoiceHint = (spec: SpeciesChoiceSpec) => {
@@ -1453,7 +1503,13 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             </div>
           )}
 
-          <BackgroundToolPicker background={background} value={toolProficiency} onChange={setToolProficiency} id="wiz-tool" />
+          <BackgroundToolPicker
+            background={background}
+            value={toolProficiency}
+            onChange={setToolProficiency}
+            id="wiz-tool"
+            unavailable={heldTools(['background-tool'])}
+          />
         </fieldset>
       )}
       {background && (
@@ -1463,7 +1519,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
           picks={originPicks}
           onChange={setOriginPicks}
           unavailableSkills={originSkillsTaken(versatilePicks)}
-          unavailableTools={[...(backgroundToolLabel ? [backgroundToolLabel] : []), ...versatilePicks.tools]}
+          unavailableTools={heldTools(['background-feat'])}
+          unavailableSpells={heldSpells(['background-feat'])}
         />
       )}
     </div>
@@ -1540,11 +1597,16 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             onChange={(e) => setSpeciesChoices((prev) => ({ ...prev, highElfCantrip: e.target.value }))}
           >
             <option value="">Prestidigitation (default)</option>
-            {highElfSwapOptions().map((id) => (
-              <option key={id} value={id}>
-                {getSpell(id)?.name ?? id}
-              </option>
-            ))}
+            {(() => {
+              // A cantrip another source grants (a Magic Initiate pick, a class cantrip) cannot be the swap.
+              const heldBySpells = heldSpells(['species-spells']);
+              return highElfSwapOptions().map((id) => (
+                <option key={id} value={id} disabled={heldBySpells[id] !== undefined && speciesChoices.highElfCantrip !== id}>
+                  {getSpell(id)?.name ?? id}
+                  {heldBySpells[id] !== undefined ? ` (already granted by ${heldBySpells[id]})` : ''}
+                </option>
+              ));
+            })()}
           </select>
           <span className={styles.hint}>
             Optional. A High Elf can replace Prestidigitation with a Wizard cantrip after a Long Rest (PHB 2024 p.190).
@@ -1570,7 +1632,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
               picks={versatilePicks}
               onChange={setVersatilePicks}
               unavailableSkills={originSkillsTaken(originPicks)}
-              unavailableTools={[...(backgroundToolLabel ? [backgroundToolLabel] : []), ...originPicks.tools]}
+              unavailableTools={heldTools(['versatile-feat'])}
+              unavailableSpells={heldSpells(['versatile-feat'])}
             />
           )}
         </>
@@ -1585,6 +1648,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         } as Character)}
         suggestions={languageSuggestions}
         speciesName={species?.name}
+        unavailable={heldLanguages(['creation-languages'])}
       />
     </div>
   );
@@ -2276,6 +2340,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         languageGrant={featureGrant}
         grantedLanguages={grantedLanguages}
         onToggleGrantedLanguage={toggleGrantedLanguage}
+        languageUnavailable={heldLanguages(['feature-languages'])}
       />
     </div>
   );
@@ -2297,6 +2362,9 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         // Warlock invocations (PHB 2024 p.156): the Tome adds picks, the Chain adds Find Familiar.
         withPactTome={classId === 'warlock' && warlockHasInvocation('pact-of-the-tome')}
         extraAlways={classId === 'warlock' && warlockHasInvocation('pact-of-the-chain') ? ['find-familiar'] : []}
+        // Spells another source grants (species, Magic Initiate, the Book of Shadows) cannot be picked again.
+        unavailableClass={heldSpells([`class-spells:${classId}`])}
+        unavailableTome={heldSpells(['pact-tome'])}
       />
     </div>
   );
@@ -2351,6 +2419,19 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         </div>
       )}
       <StepIndicator steps={stepLabels} currentStep={step} canJumpTo={canJumpTo} onStepClick={jumpTo} />
+      {removedDuplicates.length > 0 && (
+        <div className={styles.warnPanel} role="status" aria-label="Picks removed" data-testid="wizard-removed-picks">
+          <strong>Picks removed because another source already grants them</strong>
+          <ul>
+            {removedDuplicates.map((r, i) => (
+              <li key={`${r.kind}-${r.item}-${i}`}>{removedPickText(r)}</li>
+            ))}
+          </ul>
+          <button type="button" className={styles.secondaryBtn} onClick={() => setRemovedDuplicates([])}>
+            Dismiss
+          </button>
+        </div>
+      )}
       <div ref={stepRef}>{stepRenderers[currentStepId]()}</div>
       {missing.length > 0 && (
         <p className={styles.blockedNote} role="status" data-testid="wizard-missing">
