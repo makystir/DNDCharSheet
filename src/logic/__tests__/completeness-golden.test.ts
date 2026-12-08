@@ -194,3 +194,53 @@ describe('completeness golden rows', () => {
 
   it.todo('22: four attuned items and Heavy armour equipped without training give info items (owner: FEAT-005, AS-16 if adopted)');
 });
+
+/**
+ * FEAT-004 4.4: the class-feature matrix sweep (assistant-audit class-*.md and non-class.md).
+ * Every class feature choice the matrix marked "Not in A" or "Not in B or A" is an item of the
+ * model, so the Level Up badge, the Overview card and the Assistant all list it. One row per
+ * class choice key, at the first level it is owed, with the subclass it needs.
+ */
+describe('class feature matrix sweep', () => {
+  const CHOICES: ReadonlyArray<readonly [string, number, string | undefined, string]> = [
+    ['barbarian', 3, undefined, 'barbarian.primalKnowledge'],
+    ['barbarian', 6, 'wildHeart', 'barbarian.aspectOfTheWilds'],
+    ['bard', 1, undefined, 'bard.instruments'],
+    ['bard', 3, 'lore', 'bard.loreSkills'],
+    ['cleric', 1, undefined, 'cleric.divineOrder'],
+    ['cleric', 7, undefined, 'cleric.blessedStrikes'],
+    ['druid', 1, undefined, 'druid.primalOrder'],
+    ['druid', 3, 'land', 'druid.landType'],
+    ['druid', 7, undefined, 'druid.elementalFury'],
+    ['fighter', 3, 'battleMaster', 'fighter.maneuvers'],
+    ['fighter', 3, 'battleMaster', 'fighter.studentOfWarSkill'],
+    ['fighter', 3, 'battleMaster', 'fighter.studentOfWarTool'],
+    ['monk', 1, undefined, 'monk.tool'],
+    ['ranger', 3, 'feyWanderer', 'ranger.glamourSkill'],
+    ['ranger', 3, 'hunter', 'ranger.huntersPrey'],
+    ['ranger', 7, 'hunter', 'ranger.defensiveTactics'],
+    ['ranger', 3, 'beastMaster', 'ranger.primalCompanion'],
+    ['sorcerer', 2, undefined, 'sorcerer.metamagic'],
+    ['sorcerer', 6, 'draconic', 'sorcerer.elementalAffinity'],
+    ['warlock', 1, undefined, 'warlock.invocations'],
+  ];
+
+  it.each(CHOICES)('%s %i (%s) owes choice:%s', (classId, level, subclassId, key) => {
+    const entry = { id: classId, level, ...(subclassId ? { subclassId } : {}) } as ClassEntry;
+    const item = find(items(make([entry])), `choice:${key}`);
+    expect(item, key).toMatchObject({ severity: 'required', countsInBadge: true, have: 0 });
+    expect(item?.need).toBeGreaterThan(0);
+  });
+
+  it('Expertise and feature languages owed from level 1 or 2 are items (Rogue, Bard, Ranger Deft Explorer, Wizard Scholar)', () => {
+    expect(find(items(make([{ id: 'rogue', level: 1 }])), 'expertise')).toMatchObject({ have: 0, need: 2 });
+    expect(find(items(make([{ id: 'rogue', level: 1 }])), 'feature-languages')).toBeDefined();
+    expect(find(items(make([{ id: 'ranger', level: 2 }])), 'expertise')).toMatchObject({ have: 0, need: 1 });
+    expect(find(items(make([{ id: 'ranger', level: 2 }])), 'feature-languages')).toBeDefined();
+    expect(find(items(make([{ id: 'wizard', level: 2 }])), 'expertise')).toMatchObject({ have: 0, need: 1 });
+  });
+
+  it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
+    expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
+  });
+});
