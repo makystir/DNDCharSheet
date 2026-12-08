@@ -20,6 +20,7 @@
  */
 
 import { wizardBookIds } from './savant-core';
+import { discoveriesSpellIds } from './lore-core';
 import type { Ability, Character, SpellcastingState } from '../types/character';
 import { ABILITY_NAMES } from '../types/character';
 import type { ClassEntry, ClassSpellcasting } from '../types/character';
@@ -473,6 +474,13 @@ export function classAlwaysPreparedSpells(entry: ClassEntry, character?: Charact
     for (const spellId of landSpellIds(chosenLandType(character), entry.level)) {
       const id = spellId as SpellId;
       if (getSpell(id) && !ids.includes(id)) ids.push(id);
+    }
+  }
+  // College of Lore, Magical Discoveries (PHB 2024 L3065-3067): "You always have the chosen spells prepared", so the
+  // leveled picks are always prepared and outside the prepared cap (the cantrips are listed by known-spells.ts).
+  if (character && entry.id === 'bard') {
+    for (const id of discoveriesSpellIds(character)) {
+      if ((getSpell(id)?.level ?? 0) > 0 && !ids.includes(id)) ids.push(id);
     }
   }
   return ids;

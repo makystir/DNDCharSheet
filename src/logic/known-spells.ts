@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The spells a character actually has, per spellcasting class: known cantrips and
  * prepared spells. This is what the Spells page Summary lists, so a player can see
  * their whole spell set at a glance.
@@ -20,6 +20,7 @@ import { getClass } from '../data/classes';
 import { getSpell } from '../data/spells';
 import { alternativeCantripsForClass } from './fighting-style-alternative';
 import { pactTomePicks } from './pact-tome';
+import { discoveriesSpellIds } from './lore-core';
 import type { SpellId } from '../data/spells';
 
 export interface KnownClassSpells {
@@ -55,7 +56,9 @@ export function knownSpellsByClass(character: Character): KnownClassSpells[] {
       const storedCantrips = (bucket.cantrips ?? []).filter((id) => !illegalKeys.has(`cantrip:${id}`));
       // Blessed Warrior / Druidic Warrior (PHB 2024 pp.110 and 120): the cantrips count as Paladin / Ranger spells.
       const styleCantrips = alternativeCantripsForClass(character, entry.id);
-      const cantrips = [...new Set([...required, ...storedCantrips, ...tome.cantrips, ...styleCantrips])].filter((id) => getSpell(id));
+      // College of Lore, Magical Discoveries (PHB 2024 L3065-3067): the chosen cantrips are known outside the Bard's cantrip cap.
+      const discoveryCantrips = entry.id === 'bard' ? discoveriesSpellIds(character).filter((id) => getSpell(id)?.level === 0) : [];
+      const cantrips = [...new Set([...required, ...storedCantrips, ...tome.cantrips, ...styleCantrips, ...discoveryCantrips])].filter((id) => getSpell(id));
 
       const chosen = (bucket.prepared ?? []).filter(
         (id) => !always.includes(id) && !illegalKeys.has(`prepared:${id}`),

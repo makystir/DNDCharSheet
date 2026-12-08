@@ -46,6 +46,7 @@ import { featLevel1Count, featSpellRule, legalFeatSpellPicks } from './feat-spel
 import { backgroundFeatOwnChoices } from './origin-feats';
 import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomePicks, pactTomeProgress } from './pact-tome';
 import { savantProgress, savantSchool } from './savant-core';
+import { discoveriesProgress } from './lore-core';
 import { pendingSpellPicks, spellPickLabel } from './spell-picks-pending';
 import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
 import { classEquipmentOptions, resolveOptionItems } from './starting-equipment';
@@ -521,6 +522,23 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       need: savant.need,
       classId: 'wizard',
       fix: { ...FIX_SPELLS, anchor: 'savant-spells' },
+    });
+  }
+  // College of Lore Bard 6+: Magical Discoveries, two spells from the Cleric, Druid or Wizard lists.
+  const discoveries = discoveriesProgress(character);
+  if (discoveries && discoveries.have < discoveries.need) {
+    const n = discoveries.need - discoveries.have;
+    add({
+      id: 'magical-discoveries',
+      area: 'spells',
+      severity: 'required',
+      label: 'Magical Discoveries',
+      reason: `choose ${n} ${plural(n, 'spell', 'spells')} from the Cleric, Druid or Wizard lists`,
+      citation: 'PHB 2024 College of Lore: Magical Discoveries (p.66)',
+      have: discoveries.have,
+      need: discoveries.need,
+      classId: 'bard',
+      fix: { ...FIX_SPELLS, anchor: 'magical-discoveries' },
     });
   }
   // Spells a feat in a later feat slot takes (Magic Initiate, Fey-Touched, Shadow-Touched, Ritual Caster).

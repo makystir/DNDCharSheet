@@ -76,6 +76,7 @@ import { KnownSpellsCard } from './spells/KnownSpellsCard';
 import { GrantedSpellsCard } from './spells/GrantedSpellsCard';
 import { PactTomeCard } from './spells/PactTomeCard';
 import { SavantSpellsCard } from './spells/SavantSpellsCard';
+import { MagicalDiscoveriesCard } from './spells/MagicalDiscoveriesCard';
 import { wizardBookIds } from '../../logic/savant-core';
 import { SCHOOL_LABELS } from '../shared/spellSchoolLabels';
 import { SubTabBar } from '../shared/SubTabBar';
@@ -1049,6 +1050,7 @@ export function SpellsPage({
 
       {activeSubTab === 'prepared' && <PactTomeCard character={character} onChange={onChange} />}
       {activeSubTab === 'prepared' && <SavantSpellsCard character={character} onChange={onChange} />}
+      {activeSubTab === 'prepared' && <MagicalDiscoveriesCard character={character} onChange={onChange} />}
 
       {activeSubTab === 'browse' && (
         <Card>

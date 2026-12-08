@@ -18,6 +18,8 @@ import { masteryEligibleForCharacter } from '../weapon-mastery';
 import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomeCantripPool, pactTomePicks, pactTomeRitualPool, warlockHeldSpells } from '../pact-tome';
 import { allClasses } from '../classes';
 import { savantSpellIds } from '../savant-core';
+import { discoveriesSpellIds } from '../lore-core';
+import { applyDiscoveriesSpell, discoveriesOptions } from '../magical-discoveries';
 import { applySavantSpell, savantOptions } from '../savant-spells';
 import { classAlwaysPreparedSpells, classCantripListClassIds, classMaxPreparedLevel, classSpellListClassIds } from '../spellcasting';
 import { generateRandomCharacter } from '../personal-details-generation';
@@ -194,6 +196,15 @@ function fill(c: Character, item: CompletenessItem): Character {
       const option = savantOptions(working, savantSpellIds(working).length).find((o) => o.blockedBy === undefined);
       if (!option) break;
       working = applySavantSpell(working, savantSpellIds(working).length, option.spell.id);
+    }
+    return working;
+  }
+  if (kind === 'magical-discoveries') {
+    let working = c;
+    for (let slot = discoveriesSpellIds(c).length; slot < 2; slot += 1) {
+      const option = discoveriesOptions(working, slot).find((o) => o.blockedBy === undefined && o.spell.level > 0);
+      if (!option) break;
+      working = applyDiscoveriesSpell(working, slot, option.spell.id);
     }
     return working;
   }

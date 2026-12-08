@@ -37,6 +37,7 @@ import { alternativeCantripsForClass } from './fighting-style-alternative';
 import { featSpellRule } from './feat-spell-rules';
 import { grantedSpellSources } from './granted-spells';
 import { SAVANT_PICK_SOURCE, savantSpellIds } from './savant-core';
+import { DISCOVERIES_PICK_SOURCE, discoveriesSpellIds } from './lore-core';
 import { COMMON_LANGUAGE, featureLanguageGrants } from './languages';
 import { backgroundFeatOwnChoices, magicInitiateList, sanitizeFeatChoices } from './origin-feats';
 import { skillsAlreadyGranted } from './skill-picks';
@@ -270,12 +271,15 @@ function spellsGranted(character: Character, excluding: readonly PickSource[]): 
     if (!skip.has(`class-spells:${entry.id}`)) {
       const bucket = character.spellcasting?.byClass?.[entry.id];
       for (const id of [...(bucket?.cantrips ?? []), ...(bucket?.spellbook ?? []), ...(bucket?.prepared ?? [])]) add(id, `your ${data.name} spells`);
-      for (const id of classAlwaysPreparedSpells(entry, character)) add(id, `your ${data.name} features`);
+      // Magical Discoveries picks are reported under their own source, so they can be excluded when that list is edited.
+      const discoveries = entry.id === 'bard' ? discoveriesSpellIds(character) : [];
+      for (const id of classAlwaysPreparedSpells(entry, character)) if (!discoveries.includes(id)) add(id, `your ${data.name} features`);
     }
     if (!skip.has(`fighting-style-alt:${entry.id}`)) {
       for (const id of alternativeCantripsForClass(character, entry.id)) add(id, `your ${data.name} fighting style cantrips`);
     }
   }
+  if (!skip.has(DISCOVERIES_PICK_SOURCE)) for (const id of discoveriesSpellIds(character)) add(id, 'your Magical Discoveries spells');
   if (!skip.has(SAVANT_PICK_SOURCE)) for (const id of savantSpellIds(character)) add(id, 'your Savant spells');
   if (!skip.has('pact-tome')) {
     const tome = character.spellcasting?.pactTome;
@@ -587,6 +591,7 @@ export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
   for (const f of feats.others) {
     if (featSpellRule(f.featId)) spellGroups.push({ source: f.key ?? '', label: `your ${featName(f.featId)} feat`, items: [...f.cantrips, ...f.level1] });
   }
+  spellGroups.push({ source: DISCOVERIES_PICK_SOURCE, label: 'your Magical Discoveries spells', items: discoveriesSpellIds(character) });
   spellGroups.push({ source: SAVANT_PICK_SOURCE, label: 'your Savant spells', items: savantSpellIds(character) });
   const tome = character.spellcasting?.pactTome;
   spellGroups.push({ source: 'pact-tome', label: 'your Pact of the Tome picks', items: [...(tome?.cantrips ?? []), ...(tome?.rituals ?? [])] });

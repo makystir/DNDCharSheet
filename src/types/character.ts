@@ -335,6 +335,8 @@ export interface SpellcastingState {
    * lists. Always prepared and outside the Bard's prepared cap. Absent = none chosen.
    */
   magicalDiscoveries?: SpellId[];
+  /** The Bard level at which the Magical Discoveries spells were last chosen or replaced; one replacement is allowed per Bard level gained. */
+  magicalDiscoveriesAt?: number;
 }
 
 /**
