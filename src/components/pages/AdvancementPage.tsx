@@ -255,6 +255,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
     unfilledFeatLevels,
     subclassDue,
     unrecordedHpLevels,
+    hpCountsAsOwed,
     expertise,
     languagePicks,
     classChoices,
@@ -330,7 +331,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                 </ScrollLink>
               </li>
             ))}
-            {unrecordedHpLevels.map((l) => (
+            {hpCountsAsOwed && unrecordedHpLevels.map((l) => (
               <li key={`hp-${l}`} className={styles.pendingItem} data-testid={`pending-hp-${l}`}>
                 Hit Points not recorded for level {l}, so the fixed value is used. Record a choice in the Hit Points card on
                 this page.{' '}
@@ -371,6 +372,16 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
         <LanguagePicksOverNote status={languagePicks} />
         <ClassChoicesOverNote statuses={classChoices} />
         <MulticlassPicksOverNote character={character} />
+        {!hpCountsAsOwed && unrecordedHpLevels.length > 0 && (
+          // PHB 2024 "Gaining a Level" step 2: "Instead of rolling, you can use the fixed
+          // value shown in the Fixed Hit Points by Class table." Not an owed choice.
+          <p className={styles.placeholder} data-testid="hp-fixed-note">
+            {unrecordedHpLevels.length === level - 1
+              ? `Levels 2-${level}`
+              : `Level${unrecordedHpLevels.length === 1 ? '' : 's'} ${unrecordedHpLevels.join(', ')}`}{' '}
+            use the fixed Hit Point value (PHB 2024 &quot;Gaining a Level&quot;).
+          </p>
+        )}
       </Card>
     </section>
   );

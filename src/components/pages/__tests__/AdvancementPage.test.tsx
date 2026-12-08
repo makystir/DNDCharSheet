@@ -374,13 +374,13 @@ describe('AdvancementPage Expertise', () => {
 describe('AdvancementPage class-feature choices', () => {
   it('counts owed class choices in Choices Pending and shows the Class Choices card', () => {
     renderStateful({ level: 2, classes: [{ id: 'sorcerer', level: 2 }] });
-    expect(screen.getByRole('heading', { name: /Choices Pending \(4\)/ })).toBeInTheDocument(); // Metamagic + unrecorded level-2 HP + Sorcerer cantrips + prepared spells (Spells page)
+    expect(screen.getByRole('heading', { name: /Choices Pending \(3\)/ })).toBeInTheDocument(); // Metamagic + Sorcerer cantrips + prepared spells (Spells page); unrecorded HP uses the fixed value (AS-11)
     expect(screen.getByRole('heading', { name: /Class Choices \(1\)/ })).toBeInTheDocument();
     const item = screen.getByTestId('pending-choice-sorcerer.metamagic');
     fireEvent.click(within(item).getByRole('checkbox', { name: 'Careful Spell' }));
     fireEvent.click(within(screen.getByTestId('pending-choice-sorcerer.metamagic')).getByRole('checkbox', { name: 'Quickened Spell' }));
     expect(screen.queryByTestId('pending-choice-sorcerer.metamagic')).toBeNull();
-    expect(screen.getByRole('heading', { name: /Choices Pending \(3\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Choices Pending \(2\)/ })).toBeInTheDocument();
   });
 });
 
@@ -563,6 +563,7 @@ describe('AdvancementPage — every pending item says where to act', () => {
       level: 4,
       classes: [{ id: 'fighter', level: 4 }],
       abilities: { str: 10, dex: 10, con: 14, int: 10, wis: 10, cha: 10 },
+      houseRules: { rolledHp: true },
     });
     const style = screen.getByTestId('pending-fighting-style-fighter');
     expect(style).toHaveTextContent('Pick one in the Fighting Style card on this page');
@@ -574,6 +575,18 @@ describe('AdvancementPage — every pending item says where to act', () => {
     const hp = screen.getByTestId('pending-hp-2');
     expect(within(hp).getByRole('link', { name: 'Go to Hit Points' })).toBeInTheDocument();
     expect(document.getElementById('adv-section-hp')).not.toBeNull();
+    expect(screen.queryByTestId('hp-fixed-note')).toBeNull();
+  });
+
+  it('without rolled HP, unrecorded HP levels are an info note, not a pending item (AS-11)', () => {
+    renderStateful({
+      level: 5,
+      classes: [{ id: 'fighter', level: 5, subclassId: 'champion' }],
+    });
+    expect(screen.queryByTestId('pending-hp-2')).toBeNull();
+    expect(screen.getByTestId('hp-fixed-note')).toHaveTextContent(
+      'Levels 2-5 use the fixed Hit Point value (PHB 2024 "Gaining a Level").',
+    );
   });
 });
 

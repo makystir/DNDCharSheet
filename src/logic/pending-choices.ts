@@ -28,6 +28,13 @@ export interface PendingChoices {
   subclassDue: string[];
   /** Levels 2+ with no recorded Hit Point choice. */
   unrecordedHpLevels: number[];
+  /**
+   * Whether unrecorded HP levels count as owed (in `total`). Only with the rolled
+   * HP house rule on: otherwise an unrecorded level simply uses the fixed value,
+   * which PHB 2024 "Gaining a Level" allows ("Instead of rolling, you can use the
+   * fixed value"), so nothing is owed.
+   */
+  hpCountsAsOwed: boolean;
   expertise: ReturnType<typeof expertiseStatus>;
   languagePicks: ReturnType<typeof languagePicksStatus>;
   classChoices: ReturnType<typeof choiceStatus>;
@@ -55,6 +62,7 @@ export function pendingChoices(character: Character): PendingChoices {
   for (let l = 2; l <= level; l += 1) {
     if (!recordedHpLevels.has(l)) unrecordedHpLevels.push(l);
   }
+  const hpCountsAsOwed = character.houseRules?.rolledHp === true;
   // Expertise owed by class features counts as one item (the picker is inline).
   const expertise = expertiseStatus(character);
   // Feature languages owed (Rogue L1 Thieves' Cant, Ranger L2 Deft Explorer): one item.
@@ -75,7 +83,7 @@ export function pendingChoices(character: Character): PendingChoices {
     unfilledFightingStyles.length +
     unfilledFeatLevels.length +
     subclassDue.length +
-    unrecordedHpLevels.length +
+    (hpCountsAsOwed ? unrecordedHpLevels.length : 0) +
     (expertise.remaining > 0 ? 1 : 0) +
     (languagePicks.remaining > 0 ? 1 : 0) +
     pendingClassChoiceCount +
@@ -88,6 +96,7 @@ export function pendingChoices(character: Character): PendingChoices {
     unfilledFeatLevels,
     subclassDue,
     unrecordedHpLevels,
+    hpCountsAsOwed,
     expertise,
     languagePicks,
     classChoices,
