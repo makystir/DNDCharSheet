@@ -5,7 +5,8 @@ import { allFeats } from '../../data/feats';
 import { getWeapon } from '../../data/weapons';
 import { applyFightingStyle, characterFeats, removeFeat } from '../../logic/feats';
 import { choiceStatus, invocationEligibility, parseInvocationEntry, setClassChoice, toggleClassChoice } from '../../logic/class-choices';
-import { choiceOptionUnavailable, choiceOptionViews } from '../../logic/class-choice-options';
+import { choiceOptionUnavailable, choiceOptionViews, choicePool, choiceReplacementViews } from '../../logic/class-choice-options';
+import { replacementLabel } from '../../logic/proficiency-granted';
 import { expertiseStatus, setSkillExpertise } from '../../logic/expertise';
 import { effectiveSkillTraining } from '../../logic/skills';
 import { chooseWeaponMastery, masteryChoices, masteryEligibleForCharacter } from '../../logic/weapon-mastery';
@@ -154,6 +155,9 @@ export function ClassFeaturesStep({
         const options = choiceOptionViews(preview, status.key);
         // A skill or tool another source already grants cannot be picked again (wizard audit Q2).
         const heldBy = choiceOptionUnavailable(preview, status.key);
+        // Skill and tool groups: replacements once the own list is exhausted (house rule, see choicePool).
+        const pool = choicePool(preview, status.key, status.owed);
+        const replacementViews = pool && pool.replacementIds.length > 0 ? choiceReplacementViews(preview, status.key, status.owed) : [];
         const isInvocation = status.key === 'warlock.invocations';
         const single = status.owed === 1 && !isInvocation;
         const heldBases = status.entries.map((e) => parseInvocationEntry(e).id);
@@ -196,7 +200,38 @@ export function ClassFeaturesStep({
                   </li>
                 );
               })}
+              {replacementViews.map((option) => {
+                const checked = status.entries.includes(option.id);
+                const ownPicked = status.entries.filter((e) => pool?.ownFree.includes(e)).length;
+                const replPicked = status.entries.filter((e) => pool?.replacementIds.includes(e)).length;
+                // A replacement opens once every free own-list entry is picked, up to the replacements allowed.
+                const disabled = !checked && !(pool !== undefined && ownPicked >= pool.ownFree.length && replPicked < pool.replacementsAllowed);
+                const className = getClass(classId)?.name ?? 'class';
+                return (
+                  <li
+                    key={`replacement-${option.id}`}
+                    className={`${styles.option}${checked ? ` ${styles.optionChosen}` : ''}${disabled ? ` ${styles.optionDisabled}` : ''}`}
+                  >
+                    <label className={styles.optionLabel}>
+                      <input
+                        type="checkbox"
+                        name={`wizard-${status.key}`}
+                        checked={checked}
+                        disabled={disabled}
+                        aria-label={`Replacement: ${option.name}`}
+                        onChange={() => onChange(toggleClassChoice(preview, status.key, option.id))}
+                      />
+                      <span className={styles.optionName}>{replacementLabel(option.name, className, pool?.kind ?? 'skill')}</span>
+                    </label>
+                  </li>
+                );
+              })}
             </ul>
+            {pool?.note && (
+              <p className={styles.hint} role="note">
+                {pool.note}
+              </p>
+            )}
             {/* Pact invocations (PHB 2024 p.156): where their extras live (WARL-07, WARL-08). */}
             {isInvocation && heldBases.includes('pact-of-the-tome') && (
               <p className={styles.hint}>

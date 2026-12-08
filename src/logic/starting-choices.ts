@@ -24,6 +24,7 @@ import { primaryClass, allClasses } from './classes';
 import { EXPERTISE_GRANTS, expertiseStatus } from './expertise';
 import { languagePicksStatus } from './language-picks';
 import { levelOneLanguageClassIds } from './languages';
+import { pickOptions, validPickCount } from './proficiency-granted';
 import {
   classAlwaysPreparedSpells,
   classCantripListClassIds,
@@ -83,6 +84,8 @@ export interface PendingItem {
   /** Set only for multiclass characters, to name the class the item belongs to. */
   classId?: ClassId;
   className?: string;
+  /** Explains a replacement pick or a lowered requirement (see pickOptions). */
+  note?: string;
 }
 
 /** Counts distinct ids that satisfy `valid`. */
@@ -115,12 +118,17 @@ export function pendingSetupChoices(character: Character): PendingItem[] {
   if (initial && initialData) {
     const { count, from } = initialData.skillChoices;
     const allowed: readonly SkillId[] = from === 'any' ? SKILLS.map((s) => s.id) : from;
-    const have = countValid(initial.skillChoices, (id) => allowed.includes(id));
-    if (have < count) {
+    // Skills the character already has from other sources are not offered; when the class list runs short the
+    // remaining picks open to any skill (house rule) or the requirement is lowered (proficiency-granted.ts).
+    const sourceId = `class-skills:${initial.id}`;
+    const pool = pickOptions(character, 'skill', allowed, count, [sourceId]);
+    const have = validPickCount(character, 'skill', initial.skillChoices ?? [], allowed, count, [sourceId]);
+    if (have < pool.effectiveNeed) {
       items.push({
         kind: 'class-skills',
         have,
-        need: count,
+        need: pool.effectiveNeed,
+        ...(pool.note ? { note: pool.note } : {}),
         ...(multi ? { classId: initialData.id as ClassId, className: initialData.name } : {}),
       });
     }

@@ -18,7 +18,7 @@ import {
   LANGUAGES,
   featureLanguageGrants,
 } from './languages';
-import { proficienciesAlreadyGranted } from './proficiency-granted';
+import { pickOptions, proficienciesAlreadyGranted } from './proficiency-granted';
 
 export interface LanguagePicksStatus {
   /** Feature "choose N" picks granted by the reached class features. */
@@ -31,6 +31,8 @@ export interface LanguagePicksStatus {
   over: number;
   /** Automatic grants (e.g. 'thieves-cant'): known without a pick. */
   fixed: string[];
+  /** Set when owed was lowered because fewer languages remain than picks (see pickOptions). */
+  note?: string;
 }
 
 const norm = (l: string): string => l.trim().toLowerCase();
@@ -55,12 +57,18 @@ function validPicks(character: Character, fixed: string[]): string[] {
 export function languagePicksStatus(character: Character): LanguagePicksStatus {
   const { fixed, chooseCount } = featureLanguageGrants(character);
   const chosen = validPicks(character, fixed).length;
+  // The owed count never exceeds the languages that can still be picked (a language held elsewhere is not offered).
+  const fixedKeys = new Set(fixed.map(norm));
+  const own = LANGUAGES.filter((l) => !fixedKeys.has(l) && l !== COMMON_LANGUAGE);
+  const pool = chooseCount > 0 ? pickOptions(character, 'language', own, chooseCount, ['feature-languages']) : undefined;
+  const owed = pool ? pool.effectiveNeed : chooseCount;
   return {
-    owed: chooseCount,
+    owed,
     chosen,
-    remaining: Math.max(0, chooseCount - chosen),
-    over: Math.max(0, chosen - chooseCount),
+    remaining: Math.max(0, owed - chosen),
+    over: Math.max(0, chosen - owed),
     fixed,
+    ...(pool?.note && owed < chooseCount ? { note: pool.note } : {}),
   };
 }
 

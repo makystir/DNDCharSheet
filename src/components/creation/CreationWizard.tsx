@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Ability, Character, ClassSpellcasting, FeatSelection, SkillId } from '../../types/character';
 import {
@@ -7,7 +7,7 @@ import {
   ABILITY_NAMES,
   ALIGNMENTS,
 } from '../../types/character';
-import { CLASS_LIST } from '../../data/classes';
+import { CLASS_LIST, getClass } from '../../data/classes';
 import type { ClassId } from '../../data/classes';
 import { SPECIES_LIST, getSpecies } from '../../data/species';
 import type { SpeciesChoiceSpec, SpeciesId } from '../../data/species';
@@ -163,11 +163,12 @@ import { VersatileFeatPicker } from './VersatileFeatPicker';
 import {
   EMPTY_ORIGIN_PICKS,
   originFeatHasPicks,
+  originFeatNeeds,
   versatileFeatAllowed,
 } from '../../logic/origin-feats';
 import { BACKGROUND_PICK_PREFIX, backgroundEquipmentPicks } from '../../logic/backgrounds';
 import { OpenItemsNotice } from './OpenItemsNotice';
-import { proficienciesAlreadyGranted, removedPickText, type PickSource, type RemovedPick } from '../../logic/proficiency-granted';
+import { pickOptions, proficienciesAlreadyGranted, removedPickText, type PickSource, type RemovedPick } from '../../logic/proficiency-granted';
 import { reconcileWizardDuplicates } from '../../logic/wizard-duplicates';
 import { getWeapon } from '../../data/weapons';
 import { choiceGrantedProficiencies, extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
@@ -500,13 +501,18 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         else {
           if (!allocationValid) missing.push('set your background ability increases (+2 and +1, or +1 to all three)');
           // Artisan, Entertainer, Guard, Noble and Soldier let the player pick the tool's kind.
-          for (const item of backgroundOpenItems(backgroundId, toolProficiency, picksAsChoices(originPicks))) missing.push(item.reason);
+          for (const item of backgroundOpenItems(backgroundId, toolProficiency, picksAsChoices(originPicks), heldToolsNow(getBackground(backgroundId)?.originFeatId, ['background-feat']))) missing.push(item.reason);
         }
         break;
       case 'species':
         if (speciesId === '') missing.push('choose a species');
         else {
-          const versatile = { featId: versatileFeat || undefined, picks: picksAsChoices(versatilePicks), backgroundFeatId: background?.originFeatId };
+          const versatile = {
+            featId: versatileFeat || undefined,
+            picks: picksAsChoices(versatilePicks),
+            backgroundFeatId: background?.originFeatId,
+            heldTools: heldToolsNow(versatileFeat || undefined, ['versatile-feat']),
+          };
           for (const item of speciesOpenItems(speciesId, speciesChoices, chosenLanguages, versatile)) missing.push(item.reason);
         }
         break;
@@ -950,6 +956,12 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   // ─── Completion ─────────────────────────────────────────────────────────
 
   /** The character the wizard would create now (also the Review / Class Features preview). */
+  // Tools other sources grant, for an exhausted Crafter or Musician list (hoisted: missingForStep runs before the
+  // render-time helpers below are initialised).
+  function heldToolsNow(featId: string | undefined, excluding: PickSource[]): Record<string, string> {
+    if (originFeatNeeds(featId).tools === 0) return {};
+    return classId !== '' && backgroundId !== '' ? proficienciesAlreadyGranted(buildCharacter(), 'tool', excluding) : {};
+  }
   // A function declaration (hoisted): missingForStep('review') runs during render, before this point.
   function buildCharacter(): Character {
     let character = createCharacter(name.trim());
@@ -2304,6 +2316,14 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     </div>
   );
 
+  /** What the class skill list can still supply: free class skills, then replacements (proficiency-granted.ts). */
+  const classSkillPool = () => {
+    const data = getClass(classId);
+    if (!data || backgroundId === '') return undefined;
+    const own: string[] = data.skillChoices.from === 'any' ? SKILLS.map((s) => s.id) : [...data.skillChoices.from];
+    return pickOptions(previewOnce(), 'skill', own, data.skillChoices.count, [`class-skills:${classId}`]);
+  };
+
   const renderSkillsStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('skills')}: Skills</h2>
@@ -2320,6 +2340,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
           setRemovedSkillPicks([]);
         }}
         removed={removedSkillPicks}
+        pool={classSkillPool()}
       />
     </div>
   );

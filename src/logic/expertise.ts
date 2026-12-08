@@ -36,7 +36,7 @@ import { SKILLS } from '../types/character';
 import { getClass } from '../data/classes';
 import { allClasses } from './classes';
 import { featGrantedExpertise } from './feats';
-import { expertiseAlreadyGranted } from './proficiency-granted';
+import { expertiseAlreadyGranted, pickOptions, validPickCount } from './proficiency-granted';
 import { effectiveSkillTraining, getSkillTraining } from './skills';
 
 /** One class feature that grants Expertise picks. */
@@ -130,6 +130,19 @@ export interface ExpertiseStatus {
    * Informational — the pool is not enforced per feature.
    */
   restrictedTo?: readonly SkillId[];
+  /** Set when owed was lowered because fewer proficient skills exist than Expertise picks (Expertise needs proficiency). */
+  note?: string;
+}
+
+/** Whether the initial class still owes skill picks (they will add proficient skills, so Expertise is not lowered yet). */
+function classSkillsStillPending(character: Character): boolean {
+  const first = (character.classes ?? [])[0];
+  const data = getClass(first?.id);
+  if (!first || !data) return false;
+  const allowed: string[] = data.skillChoices.from === 'any' ? SKILLS.map((s) => s.id) : [...data.skillChoices.from];
+  const source = [`class-skills:${first.id}`];
+  const need = pickOptions(character, 'skill', allowed, data.skillChoices.count, source).effectiveNeed;
+  return validPickCount(character, 'skill', first.skillChoices ?? [], allowed, data.skillChoices.count, source) < need;
 }
 
 export function expertiseStatus(character: Character): ExpertiseStatus {
@@ -140,14 +153,22 @@ export function expertiseStatus(character: Character): ExpertiseStatus {
     const t = effectiveSkillTraining(character, id);
     return t.proficient && !t.expertise;
   });
+  // Expertise needs proficiency (PHB 2024 glossary "Expertise"): with fewer proficient skills than picks, the
+  // requirement is lowered to what can be picked, so Finish is never blocked by an unfixable pick.
+  // Not while class skills are still being picked: those picks add proficient skills.
+  const pickable = chosen + eligible.length;
+  const effectiveOwed = classSkillsStillPending(character) ? owed : Math.min(owed, pickable);
   const status: ExpertiseStatus = {
-    owed,
+    owed: effectiveOwed,
     chosen,
-    remaining: Math.max(0, owed - chosen),
-    over: Math.max(0, chosen - owed),
+    remaining: Math.max(0, effectiveOwed - chosen),
+    over: Math.max(0, chosen - effectiveOwed),
     earned,
     eligible,
   };
+  if (effectiveOwed < owed) {
+    status.note = `Only ${pickable} proficient skill${pickable === 1 ? '' : 's'} can take Expertise but ${owed} picks are owed (Expertise needs proficiency), so the requirement is lowered to ${effectiveOwed}.`;
+  }
   // Restriction applies only if every earned grant is restricted to a list.
   if (earned.length > 0 && earned.every((e) => e.grant.from !== undefined)) {
     status.restrictedTo = earned[0].grant.from;

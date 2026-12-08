@@ -71,7 +71,7 @@ export function LanguagePicksPending({ character, onChange, status }: LanguagePi
  */
 export function FeatureLanguagesSection({ character, onChange }: { character: Character; onChange: (next: Character) => void }) {
   const s = languagePicksStatus(character);
-  if (s.owed === 0 && s.chosen === 0) return null;
+  if (s.owed === 0 && s.chosen === 0 && !s.note) return null;
   const fixed = new Set(s.fixed.map((l) => l.trim().toLowerCase()));
   const picks = [...new Set((character.languages?.granted ?? []).map((l) => l.trim().toLowerCase()))].filter(
     (l) => l.length > 0 && l !== 'common' && !fixed.has(l),
@@ -82,6 +82,11 @@ export function FeatureLanguagesSection({ character, onChange }: { character: Ch
         Class languages: {s.chosen} of {s.owed} chosen
         {picks.length > 0 ? ` (${picks.map(formatLanguage).join(', ')})` : ''}
       </span>
+      {s.note && (
+        <p className={styles.warning} role="note" data-testid="language-picks-note">
+          {s.note}
+        </p>
+      )}
       <details>
         <summary>Edit class languages</summary>
         <FeatureLanguagePicker character={character} onChange={onChange} />

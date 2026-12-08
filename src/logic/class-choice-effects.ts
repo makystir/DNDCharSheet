@@ -142,8 +142,20 @@ export function choiceGrantedSkills(character: Character): Partial<Record<SkillI
       if (SKILL_IDS.includes(id) && result[id as SkillId] === undefined) result[id as SkillId] = label;
     }
   };
-  add('barbarian.primalKnowledge', 'Primal Knowledge (class)', hasClassAt(character, 'barbarian', 3));
-  add('fighter.studentOfWarSkill', 'Student of War (class)', hasClassAt(character, 'fighter', 3, 'battleMaster'));
+  // A pick outside the class list is a replacement (house rule "Replacement proficiency when a list is exhausted").
+  const listOf = (classId: string): readonly string[] => {
+    const from = getClass(classId)?.skillChoices.from;
+    return Array.isArray(from) ? from : SKILL_IDS;
+  };
+  const addListed = (key: ClassChoiceKey, label: string, classId: string, ok: boolean): void => {
+    if (!ok) return;
+    for (const id of picks(character, key)) {
+      if (!SKILL_IDS.includes(id) || result[id as SkillId] !== undefined) continue;
+      result[id as SkillId] = listOf(classId).includes(id) ? label : `${label.replace(' (class)', '')} (class, replacement)`;
+    }
+  };
+  addListed('barbarian.primalKnowledge', 'Primal Knowledge (class)', 'barbarian', hasClassAt(character, 'barbarian', 3));
+  addListed('fighter.studentOfWarSkill', 'Student of War (class)', 'fighter', hasClassAt(character, 'fighter', 3, 'battleMaster'));
   add('bard.loreSkills', 'Bonus Proficiencies (class)', hasClassAt(character, 'bard', 3, 'lore'));
   add('ranger.glamourSkill', 'Otherworldly Glamour (class)', hasClassAt(character, 'ranger', 3, 'feyWanderer'));
   return result;
@@ -156,7 +168,8 @@ export function choiceGrantedSkills(character: Character): Partial<Record<SkillI
  */
 export function classToolPickNames(character: Character, classId: 'bard' | 'monk'): string[] {
   if ((character.classes ?? [])[0]?.id !== classId) return [];
-  const options = classId === 'bard' ? MUSICAL_INSTRUMENTS : [...ARTISANS_TOOLS, ...MUSICAL_INSTRUMENTS];
+  // Every Artisan's Tools and instrument: a replacement pick (house rule, an exhausted list) is a tool outside the list.
+  const options = [...ARTISANS_TOOLS, ...MUSICAL_INSTRUMENTS];
   const names: string[] = [];
   for (const id of picks(character, classId === 'bard' ? 'bard.instruments' : 'monk.tool')) {
     const tool = options.find((t) => t.id === id);
@@ -179,7 +192,8 @@ export function choiceGrantedProficiencies(character: Character): {
     for (const w of option.weapons) weapons.push(`${w.charAt(0).toUpperCase()}${w.slice(1)} weapons`);
   }
   if (hasClassAt(character, 'fighter', 3, 'battleMaster')) {
-    const tool = ARTISANS_TOOLS.find((t) => t.id === picks(character, 'fighter.studentOfWarTool')[0]);
+    // A replacement pick (house rule, an exhausted list) may be a Musical Instrument.
+    const tool = [...ARTISANS_TOOLS, ...MUSICAL_INSTRUMENTS].find((t) => t.id === picks(character, 'fighter.studentOfWarTool')[0]);
     if (tool) tools.push(tool.name);
   }
   // Level 1 tool picks of the initial class (PHB 2024 Core Bard / Core Monk Traits).

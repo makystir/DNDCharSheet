@@ -56,6 +56,10 @@ export interface VersatileState {
   picks?: FeatSelection['choices'];
   /** The background's Origin feat, which Versatile may not repeat unless the feat is Repeatable. */
   backgroundFeatId?: string;
+  /** Tools other sources grant (lowercase names, the Versatile picks left out), for an exhausted Crafter or Musician list. */
+  heldTools?: Readonly<Record<string, string>>;
+  /** House rule "Replacement proficiency when a list is exhausted" (default on). */
+  replacementRule?: boolean;
 }
 
 /** The open item for an Origin feat's proficiency picks (Crafter, Musician, Skilled), or none when complete. */
@@ -65,8 +69,10 @@ function originFeatPickItem(
   picks: FeatSelection['choices'] | undefined,
   editTarget: ReviewEditTarget,
   source: string,
+  heldTools?: Readonly<Record<string, string>>,
+  replacementRule = true,
 ): CreationOpenItem[] {
-  const { have, need } = originFeatProgress(featId, picks);
+  const { have, need } = originFeatProgress(featId, picks, heldTools, replacementRule);
   if (have >= need) return [];
   const feat = getFeat(featId);
   const needs = originFeatNeeds(featId);
@@ -161,7 +167,7 @@ export function speciesOpenItems(
         editTarget: 'species',
       });
     } else {
-      items.push(...originFeatPickItem('species-versatile-picks', feat.id, versatile.picks, 'species', 'Versatile'));
+      items.push(...originFeatPickItem('species-versatile-picks', feat.id, versatile.picks, 'species', 'Versatile', versatile.heldTools, versatile.replacementRule));
     }
   }
   return items;
@@ -173,6 +179,9 @@ export function backgroundOpenItems(
   toolProficiency: string | undefined,
   /** The background feat's own picks (not the background's skills and tool). */
   featPicks?: FeatSelection['choices'],
+  /** Tools other sources grant (lowercase names, the background feat picks left out), for an exhausted Crafter or Musician list. */
+  heldTools?: Readonly<Record<string, string>>,
+  replacementRule = true,
 ): CreationOpenItem[] {
   const background = getBackground(backgroundId);
   const items: CreationOpenItem[] = [];
@@ -188,7 +197,7 @@ export function backgroundOpenItems(
   }
   // Crafter (Artisan), Musician (Entertainer) and Skilled (Charlatan, Noble, Scribe) ask for picks (PHB 2024 ch.5).
   if (background) {
-    items.push(...originFeatPickItem('background-feat-picks', background.originFeatId, featPicks, 'background', 'background feat'));
+    items.push(...originFeatPickItem('background-feat-picks', background.originFeatId, featPicks, 'background', 'background feat', heldTools, replacementRule));
   }
   return items;
 }

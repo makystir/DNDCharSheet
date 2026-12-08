@@ -326,7 +326,7 @@ describe('CreationWizard Skills step', () => {
     completeOrigin();
     expect(screen.getByTestId('skills-counter')).toHaveTextContent('0 of 2 chosen');
     fireEvent.click(screen.getByLabelText('Athletics'));
-    fireEvent.click(screen.getByLabelText('Acrobatics'));
+    fireEvent.click(screen.getByLabelText('Animal Handling'));
     expect(screen.getByTestId('skills-counter')).toHaveTextContent('2 of 2 chosen');
     expect(screen.getByLabelText('History')).toBeDisabled();
     // Unchecking frees a slot.

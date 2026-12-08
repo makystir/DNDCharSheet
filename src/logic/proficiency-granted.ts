@@ -38,7 +38,7 @@ import { featSpellRule } from './feat-spell-rules';
 import { grantedSpellSources } from './granted-spells';
 import { SAVANT_PICK_SOURCE, savantSpellIds } from './savant-core';
 import { DISCOVERIES_PICK_SOURCE, discoveriesSpellIds } from './lore-core';
-import { COMMON_LANGUAGE, featureLanguageGrants } from './languages';
+import { COMMON_LANGUAGE, LANGUAGES, featureLanguageGrants } from './languages';
 import { backgroundFeatOwnChoices, magicInitiateList, sanitizeFeatChoices } from './origin-feats';
 import { skillsAlreadyGranted } from './skill-picks';
 import { effectiveSkillTraining } from './skills';
@@ -625,4 +625,136 @@ export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
     seenTypes.add(type);
   }
   return out;
+}
+
+// ─── Exhausted pick lists: replacement proficiencies (house rule) ────────────
+
+/**
+ * House rule "Replacement proficiency when a list is exhausted" (houseRules.replacementProficiency, ON unless
+ * `false`). The PHB 2024 is silent on gaining a proficiency twice (it says only that the Proficiency Bonus is
+ * never added twice, chapter 1 "Proficiency"); the 2014 PHB let you choose a different proficiency of the same
+ * kind instead. Used by every picker through `pickOptions`.
+ */
+export const replacementRuleOn = (character: Pick<Character, 'houseRules'>): boolean => character.houseRules?.replacementProficiency !== false;
+
+export interface PickOptionsResult {
+  /** The picker's own list entries the character does not already have (own picks of this source count as free). */
+  options: string[];
+  /** Entries of the full list of this kind, outside the own list, that are free. Empty unless the own list is exhausted. */
+  replacementOptions: string[];
+  /** How many picks this source can actually fill: never above `needed`, never above what can be picked. */
+  effectiveNeed: number;
+  /** How many of the picks may be replacements (needed minus the free own entries, capped by the replacements free). */
+  replacementsAllowed: number;
+  /** Explains a replacement or a lowered requirement, shown beside the picker. Undefined when the own list suffices. */
+  note?: string;
+  /** What the character already has, from `proficienciesAlreadyGranted` (own source excluded). */
+  granted: Record<string, string | undefined>;
+}
+
+/**
+ * The shared answer for a picker with a required count and a limited list. `ownList` is the list the book gives
+ * the pick, `needed` the required count, `excluding` the sources the picker edits itself. `fullList` is the full
+ * list of the kind for replacements (default: every skill, or every language; tools and spells have none unless
+ * the caller passes one, so a spell pick never opens to another class list).
+ *
+ * - The own list suffices: no replacements, `effectiveNeed = needed`.
+ * - The own list is short and the rule is on: `replacementOptions` lists the free entries of `fullList`, and
+ *   `effectiveNeed = min(needed, free own + free replacements)`.
+ * - The rule is off, or `fullList` is empty or exhausted: `effectiveNeed` is lowered to what can be picked and a
+ *   `note` says so. The owed count never exceeds what can be picked.
+ */
+export function pickOptions(
+  character: Character,
+  kind: ProficiencyKind,
+  ownList: readonly string[],
+  needed: number,
+  excluding: readonly PickSource[] = [],
+  fullList?: readonly string[],
+): PickOptionsResult {
+  const granted = proficienciesAlreadyGranted(character, kind as 'tool', excluding) as Record<string, string | undefined>;
+  const byName = kind === 'tool' || kind === 'language';
+  const keyOf = (item: string): string => (byName ? proficiencyKey(item) : item);
+  const isHeld = (item: string): boolean => (byName ? grantedReason(granted as Record<string, string>, item) : granted[item]) !== undefined;
+  const options = [...new Set(ownList)].filter((x) => !isHeld(x));
+  const ownKeys = new Set(ownList.map(keyOf));
+  const base: PickOptionsResult = { options, replacementOptions: [], effectiveNeed: needed, replacementsAllowed: 0, granted };
+  if (needed <= options.length) return base;
+  const universe = fullList ?? (kind === 'skill' ? SKILLS.map((s) => s.id as string) : kind === 'language' ? LANGUAGES : []);
+  const ruleOn = replacementRuleOn(character);
+  const replacementOptions = ruleOn ? [...new Set(universe)].filter((x) => !ownKeys.has(keyOf(x)) && !isHeld(x)) : [];
+  const effectiveNeed = Math.min(needed, options.length + replacementOptions.length);
+  const replacementsAllowed = Math.max(0, effectiveNeed - options.length);
+  const noun = kind;
+  const note =
+    effectiveNeed < needed
+      ? `Only ${effectiveNeed} of ${needed} ${noun} picks can be made because no unused ${noun} is left${ruleOn ? '' : ' (the house rule "Replacement proficiency when a list is exhausted" is off)'}, so the requirement is lowered.`
+      : `Your list has ${options.length} unused ${noun}${options.length === 1 ? '' : 's'} left, so ${replacementsAllowed} pick${replacementsAllowed === 1 ? ' is a replacement' : 's are replacements'}: any ${noun} you do not have yet (house rule; the 2014 PHB allowed this, the 2024 PHB is silent).`;
+  return { options, replacementOptions, effectiveNeed, replacementsAllowed, note, granted };
+}
+
+/** "Replacement: Arcana (your Ranger list has no unused skill left)". */
+export const replacementLabel = (name: string, listName: string, kind: ProficiencyKind | 'cantrip'): string =>
+  `Replacement: ${name} (your ${listName} list has no unused ${kind} left)`;
+
+/**
+ * How many of `picked` count toward a pick of `needed`: every own-list pick, plus replacement picks up to what the
+ * own list is short by. Pure apply functions use it so a replacement is accepted only when the own list is exhausted
+ * (a free own-list entry means the pick should be that entry), and duplicates are never counted twice.
+ */
+export function validPickCount(
+  character: Character,
+  kind: ProficiencyKind,
+  picked: readonly string[],
+  ownList: readonly string[],
+  needed: number,
+  excluding: readonly PickSource[] = [],
+  fullList?: readonly string[],
+): number {
+  const r = pickOptions(character, kind, ownList, needed, excluding, fullList);
+  const byName = kind === 'tool' || kind === 'language';
+  const keyOf = (item: string): string => (byName ? proficiencyKey(item) : item);
+  const own = new Set(r.options.map(keyOf));
+  const repl = new Set(r.replacementOptions.map(keyOf));
+  const seen = new Set<string>();
+  let ownCount = 0;
+  let replCount = 0;
+  for (const item of picked) {
+    const k = keyOf(item);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    if (own.has(k)) ownCount += 1;
+    else if (repl.has(k)) replCount += 1;
+  }
+  return Math.min(needed, ownCount + Math.min(replCount, r.replacementsAllowed));
+}
+
+/**
+ * Whether `item` may be added to `current` picks (of one source) and as what: 'own' for an entry of the own list,
+ * 'replacement' for an entry outside it, undefined when refused. A replacement is accepted only when every free
+ * own-list entry is already picked and the replacements allowed are not all used; a duplicate is always refused.
+ */
+export function acceptPick(
+  character: Character,
+  kind: ProficiencyKind,
+  current: readonly string[],
+  item: string,
+  ownList: readonly string[],
+  needed: number,
+  excluding: readonly PickSource[] = [],
+  fullList?: readonly string[],
+): 'own' | 'replacement' | undefined {
+  const r = pickOptions(character, kind, ownList, needed, excluding, fullList);
+  const byName = kind === 'tool' || kind === 'language';
+  const keyOf = (x: string): string => (byName ? proficiencyKey(x) : x);
+  const have = new Set(current.map(keyOf));
+  const k = keyOf(item);
+  if (have.has(k)) return undefined;
+  const own = new Set(r.options.map(keyOf));
+  if (own.has(k)) return 'own';
+  const repl = new Set(r.replacementOptions.map(keyOf));
+  if (!repl.has(k)) return undefined;
+  const ownPicked = [...have].filter((x) => own.has(x)).length;
+  const replPicked = [...have].filter((x) => repl.has(x)).length;
+  return ownPicked >= own.size && replPicked < r.replacementsAllowed ? 'replacement' : undefined;
 }

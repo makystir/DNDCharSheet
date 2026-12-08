@@ -32,7 +32,7 @@ import {
 } from '../data/class-options';
 import { allClasses, entrySubclass } from './classes';
 import { landTypeOptions } from './class-choice-effects';
-import { choiceOptionUnavailable } from './class-choice-options';
+import { choiceOptionUnavailable, choicePool, type ChoicePool } from './class-choice-options';
 import type { Breakdown } from './breakdown';
 
 export interface ChoiceGrant {
@@ -261,6 +261,8 @@ export interface ChoiceStatus {
   duplicates: string[];
   /** The stored entries, in order. */
   entries: string[];
+  /** Skill and tool groups: explains a replacement pick or a lowered requirement (see choicePool). */
+  note?: string;
 }
 
 /**
@@ -273,12 +275,17 @@ function classify(
   character: Character,
   key: ClassChoiceKey,
   entries: readonly string[],
+  pool?: ChoicePool,
 ): { valid: string[]; invalid: string[]; duplicates: string[] } {
   const valid: string[] = [];
   const invalid: string[] = [];
   const duplicates: string[] = [];
   const seen = new Set<string>();
   const options = choiceOptionIds(key);
+  // Skill and tool groups: an entry outside the own list is a replacement, counted only up to what the own list is
+  // short by (house rule "Replacement proficiency when a list is exhausted", see choicePool).
+  const replacementIds = new Set(pool?.replacementIds ?? []);
+  let replacementsLeft = pool?.replacementsAllowed ?? 0;
 
   if (key === 'warlock.invocations') {
     // Prerequisite invocations may be held in any order, so collect bases first.
@@ -324,8 +331,13 @@ function classify(
   }
 
   for (const entry of entries) {
-    if (options !== undefined && !options.includes(entry)) invalid.push(entry);
-    else if (options === undefined && entry.length === 0) invalid.push(entry);
+    if (options !== undefined && !options.includes(entry)) {
+      if (replacementIds.has(entry) && !seen.has(entry) && replacementsLeft > 0) {
+        replacementsLeft -= 1;
+        seen.add(entry);
+        valid.push(entry);
+      } else invalid.push(entry);
+    } else if (options === undefined && entry.length === 0) invalid.push(entry);
     else if (seen.has(entry)) duplicates.push(entry);
     else {
       seen.add(entry);
@@ -337,17 +349,21 @@ function classify(
 
 function statusFor(character: Character, key: ClassChoiceKey, label: string, owed: number): ChoiceStatus {
   const entries = character.classChoices?.[key] ?? [];
-  const { valid, invalid, duplicates } = classify(character, key, entries);
+  // The owed count never exceeds what can be picked: a pool with too few free entries lowers it (with a note).
+  const pool = owed > 0 ? choicePool(character, key, owed) : undefined;
+  const { valid, invalid, duplicates } = classify(character, key, entries, pool);
+  const effectiveOwed = pool ? pool.effectiveNeed : owed;
   return {
     key,
     label,
-    owed,
+    owed: effectiveOwed,
     chosen: valid.length,
-    remaining: Math.max(0, owed - valid.length),
-    over: Math.max(0, valid.length - owed),
+    remaining: Math.max(0, effectiveOwed - valid.length),
+    over: Math.max(0, valid.length - effectiveOwed),
     invalid,
     duplicates,
     entries: [...entries],
+    ...(pool?.note ? { note: pool.note } : {}),
   };
 }
 
@@ -393,6 +409,18 @@ export function setClassChoice(character: Character, key: ClassChoiceKey, ids: r
   if (added.length > 0) {
     const taken = choiceOptionUnavailable(character, key);
     if (added.some((id) => taken[id] !== undefined)) return character;
+    // An entry outside the group's own list is a replacement: accepted only once every free own entry is picked
+    // and the replacements allowed are not all used (house rule, see choicePool). Duplicates are refused above.
+    const pool = choicePool(character, key, key === MULTICLASS_INSTRUMENT_KEY ? 1 : choiceOwed(character, key));
+    if (pool && added.some((id) => !pool.ownAll.includes(id))) {
+      const repl = ids.filter((id) => !pool.ownAll.includes(id));
+      const ownPicked = ids.filter((id) => pool.ownFree.includes(id)).length;
+      const ok =
+        added.filter((id) => !pool.ownAll.includes(id)).every((id) => pool.replacementIds.includes(id)) &&
+        ownPicked >= pool.ownFree.length &&
+        repl.length <= pool.replacementsAllowed;
+      if (!ok) return character;
+    }
   }
   const next: ClassChoices = { ...(character.classChoices ?? {}) };
   if (ids.length === 0) delete next[key];

@@ -2,8 +2,8 @@ import type { Ability, SkillId } from '../../types/character';
 import { ABILITY_NAMES, SKILLS } from '../../types/character';
 import { spellsForClass, type SpellId } from '../../data/spells';
 import { getFeat } from '../../data/feats';
-import { originFeatNeeds, TOOL_NAMES } from '../../logic/origin-feats';
-import { alreadyGrantedText, grantedReason } from '../../logic/proficiency-granted';
+import { originFeatNeeds, originFeatProgress, originToolPool, TOOL_NAMES } from '../../logic/origin-feats';
+import { alreadyGrantedText, grantedReason, replacementLabel } from '../../logic/proficiency-granted';
 import { resolveFeatTooltip } from '../../logic/tooltip-content';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { SpellPickList } from '../shared/SpellPickList';
@@ -30,6 +30,8 @@ export interface OriginFeatChoicesProps {
   unavailableTools: Readonly<Record<string, string>>;
   /** Magic Initiate spells another source already grants, by spell id with the source named. */
   unavailableSpells?: Readonly<Record<string, string>>;
+  /** House rule "Replacement proficiency when a list is exhausted" (default on). */
+  replacementRule?: boolean;
 }
 
 const SKILL_PREFIX = 'skill:';
@@ -54,6 +56,7 @@ export function OriginFeatChoices({
   unavailableSkills,
   unavailableTools,
   unavailableSpells = {},
+  replacementRule = true,
 }: OriginFeatChoicesProps) {
   const feat = getFeat(featId);
   const needs = originFeatNeeds(featId);
@@ -62,6 +65,13 @@ export function OriginFeatChoices({
   const tip = resolveFeatTooltip(feat.id);
   const name = tip ? <ContentTooltip content={tip}>{feat.name}</ContentTooltip> : feat.name;
   const count = needs.tools > 0 ? needs.tools : needs.skillsOrTools;
+  // Crafter / Musician: when the own list has too few unused tools, the rest open to any tool (house rule), or the
+  // requirement is lowered when the rule is off (see originToolPool).
+  const toolPool = originToolPool(featId, unavailableTools, replacementRule);
+  const toolProgress = originFeatProgress(featId, { tools: picks.tools }, unavailableTools, replacementRule);
+  const replPicked = picks.tools.filter((t) => toolPool?.replacements.includes(t)).length;
+  const ownFreePicked = picks.tools.filter((t) => toolPool?.freeOwn.includes(t)).length;
+  const canPickReplacement = toolPool !== undefined && ownFreePicked >= toolPool.freeOwn.length && replPicked < toolPool.replacementsAllowed;
   /** " (already granted by X)" for a tool another source grants, else ''. */
   const toolReason = (tool: string): string => {
     const source = grantedReason(unavailableTools, tool);
@@ -152,8 +162,13 @@ export function OriginFeatChoices({
         <>
           <p className={styles.hint}>
             Choose {needs.tools} {featId === 'musician' ? 'Musical Instruments' : "Artisan's Tools from the Fast Crafting table"}.{' '}
-            {picks.tools.length} of {needs.tools} chosen.
+            {toolProgress.have} of {toolProgress.need} chosen.
           </p>
+          {toolPool?.note && (
+            <p className={styles.hint} role="note" data-testid={`origin-tool-note-${source}`}>
+              {toolPool.note}
+            </p>
+          )}
           {Array.from({ length: needs.tools }).map((_, i) => (
             <select
               key={i}
@@ -174,6 +189,19 @@ export function OriginFeatChoices({
                   </option>
                 );
               })}
+              {toolPool && toolPool.replacements.length > 0 && (
+                <optgroup label="Replacements (any other tool)">
+                  {toolPool.replacements.map((tool) => {
+                    const own = picks.tools[i] === tool;
+                    const blocked = !own && (picks.tools.includes(tool) || !canPickReplacement);
+                    return (
+                      <option key={`replacement-${tool}`} value={tool} disabled={blocked}>
+                        {replacementLabel(tool, feat.name, 'tool')}
+                      </option>
+                    );
+                  })}
+                </optgroup>
+              )}
             </select>
           ))}
         </>

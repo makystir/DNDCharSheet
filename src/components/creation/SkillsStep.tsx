@@ -7,6 +7,7 @@ import { getFeat } from '../../data/feats';
 import type { SpeciesId } from '../../data/species';
 import { speciesGrantedSkills } from '../../logic/skills';
 import { skillsAlreadyGranted, type RemovedSkillPick } from '../../logic/skill-picks';
+import { replacementLabel, type PickOptionsResult } from '../../logic/proficiency-granted';
 import {
   resolveFeatTooltip,
   resolveSaveTooltip,
@@ -31,6 +32,11 @@ export interface SkillsStepProps {
   onChange: (next: SkillId[]) => void;
   /** Picks removed because the background or species now grants the skill. */
   removed?: RemovedSkillPick[];
+  /**
+   * What the class list can still supply (pickOptions, own source 'class-skills' left out). When the class list has
+   * fewer unused skills than the class needs, the rest open up to eplacementOptions (house rule).
+   */
+  pool?: PickOptionsResult;
 }
 
 const SKILL_NAME = Object.fromEntries(SKILLS.map((s) => [s.id, s.name])) as Record<SkillId, string>;
@@ -56,6 +62,7 @@ export function SkillsStep({
   chosen,
   onChange,
   removed = [],
+  pool,
 }: SkillsStepProps) {
   const cls = getClass(classId);
   const background = getBackground(backgroundId || undefined);
@@ -63,7 +70,17 @@ export function SkillsStep({
 
   const { count, from } = cls.skillChoices;
   const options: SkillId[] = from === 'any' ? SKILLS.map((s) => s.id) : from;
-  const atCap = chosen.length >= count;
+  // Picks that count: every free class-list skill, plus replacements up to what the class list is short by.
+  const ownFree = pool ? new Set<string>(pool.options) : undefined;
+  const replacements = (pool ? pool.replacementOptions : []) as SkillId[];
+  const replacementSet = new Set<string>(replacements);
+  const ownPicked = ownFree ? chosen.filter((s) => ownFree.has(s)).length : chosen.length;
+  const replPicked = chosen.filter((s) => replacementSet.has(s)).length;
+  const need = pool ? pool.effectiveNeed : count;
+  const valid = pool ? Math.min(need, ownPicked + Math.min(replPicked, pool.replacementsAllowed)) : chosen.length;
+  const atCap = valid >= need;
+  // A replacement can be picked only once every free class-list skill is picked.
+  const canPickReplacement = pool !== undefined && !atCap && ownPicked >= pool.options.length && replPicked < pool.replacementsAllowed;
 
   // Skills already held from the background or species, with the source named.
   // A held skill cannot be picked again: it would add nothing (see skill-picks.ts).
@@ -75,6 +92,9 @@ export function SkillsStep({
   const toggle = (skill: SkillId, checked: boolean) => {
     if (checked) {
       if (chosen.includes(skill) || atCap) return;
+      if (replacementSet.has(skill) && !canPickReplacement) return;
+      // A skill another source already grants is never a pick (duplicates are refused).
+      if (held[skill] !== undefined) return;
       onChange([...chosen, skill]);
     } else {
       onChange(chosen.filter((s) => s !== skill));
@@ -155,12 +175,17 @@ export function SkillsStep({
 
       <fieldset className={styles.fieldset}>
         <legend className={styles.fieldLabel}>
-          Choose {count} class skill{count === 1 ? '' : 's'}
+          Choose {need} class skill{need === 1 ? '' : 's'}
           {from === 'any' ? ' (any skill)' : ''}
         </legend>
         <p className={styles.hint} role="status" data-testid="skills-counter">
-          {chosen.length} of {count} chosen
+          {valid} of {need} chosen
         </p>
+        {pool?.note && (
+          <p className={styles.hint} role="note" data-testid="skills-pool-note">
+            {pool.note}
+          </p>
+        )}
         {removed.length > 0 && (
           <p className={styles.hint} role="alert" data-testid="skills-removed">
             {removed
@@ -172,7 +197,7 @@ export function SkillsStep({
             Choose a replacement.
           </p>
         )}
-        {chosen.length < count && (
+        {valid < need && (
           <p className={styles.hint} role="note">
             You can finish this later: the Overview will remind you.
           </p>
@@ -212,6 +237,27 @@ export function SkillsStep({
                     isn&apos;t added twice)
                   </span>
                 )}
+              </div>
+            );
+          })}
+          {replacements.map((skill) => {
+            const selected = chosen.includes(skill);
+            const abilityAbbr = ABILITY_ABBR[SKILLS.find((s) => s.id === skill)!.ability];
+            return (
+              <div key={`replacement-${skill}`} className={styles.skillCell}>
+                <label className={styles.skillRow}>
+                  <input
+                    type="checkbox"
+                    checked={selected}
+                    disabled={!selected && !canPickReplacement}
+                    aria-label={`Replacement: ${SKILL_NAME[skill]}`}
+                    onChange={(e) => toggle(skill, e.target.checked)}
+                  />
+                  <span data-testid={`skill-replacement-${skill}`}>
+                    {replacementLabel(SKILL_NAME[skill], cls.name, 'skill')}
+                  </span>{' '}
+                  <span className={styles.skillAbility}>({abilityAbbr})</span>
+                </label>
               </div>
             );
           })}

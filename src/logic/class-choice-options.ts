@@ -28,13 +28,75 @@ import {
 } from '../data/class-options';
 import { choiceOptionIds, spellChoiceEligible } from './class-choices';
 import { chosenLandType, landSpellIds, landTypeOptions } from './class-choice-effects';
-import { proficienciesAlreadyGranted, proficiencyKey } from './proficiency-granted';
+import { pickOptions, proficienciesAlreadyGranted, proficiencyKey, toolNameForOption } from './proficiency-granted';
 
 export interface ChoiceOptionView {
   id: string;
   name: string;
   summary: string;
   source: string;
+}
+
+/** Every Artisan's Tools and Musical Instrument: the full list of the tool kind a tool pick can fall back to. */
+const ALL_TOOL_OPTIONS = [...ARTISANS_TOOLS, ...MUSICAL_INSTRUMENTS];
+
+/** What a skill or tool choice group can still supply (see `pickOptions` in proficiency-granted.ts). */
+export interface ChoicePool {
+  kind: 'skill' | 'tool';
+  /** The group's own option ids the character does not already have (its own picks count as free). */
+  ownFree: string[];
+  /** Every id of the group's own list. */
+  ownAll: string[];
+  /** Ids of the same kind outside the own list that are free, offered when the own list runs short. */
+  replacementIds: string[];
+  /** The picks that can actually be made: never above `needed`, never above what is pickable. */
+  effectiveNeed: number;
+  /** How many picks may be replacements. */
+  replacementsAllowed: number;
+  note?: string;
+}
+
+/**
+ * The pool of a skill or tool choice group with `needed` picks owed, or undefined for any other group. A pick
+ * the character already has from another source is not offered; when the own list runs short the remaining
+ * picks open to the full list of the kind (house rule "Replacement proficiency when a list is exhausted") or
+ * the requirement is lowered when the rule is off.
+ */
+export function choicePool(character: Character, key: ClassChoiceKey, needed: number): ChoicePool | undefined {
+  const own = choiceOptionIds(key);
+  if (own === undefined) return undefined;
+  const excluding = [`class-choice:${key}`];
+  switch (key) {
+    case 'barbarian.primalKnowledge':
+    case 'fighter.studentOfWarSkill':
+    case 'bard.loreSkills':
+    case 'ranger.glamourSkill': {
+      const r = pickOptions(character, 'skill', own, needed, excluding);
+      return { kind: 'skill', ownFree: r.options, ownAll: [...own], replacementIds: r.replacementOptions, effectiveNeed: r.effectiveNeed, replacementsAllowed: r.replacementsAllowed, note: r.note };
+    }
+    case 'bard.instruments':
+    case 'bard.multiclassInstrument':
+    case 'monk.tool':
+    case 'fighter.studentOfWarTool': {
+      const nameOf = (id: string): string => toolNameForOption(id) ?? id;
+      const idOf = new Map(ALL_TOOL_OPTIONS.map((t) => [proficiencyKey(t.name), t.id]));
+      const r = pickOptions(character, 'tool', own.map(nameOf), needed, excluding, ALL_TOOL_OPTIONS.map((t) => t.name));
+      const toId = (name: string): string => idOf.get(proficiencyKey(name)) ?? name;
+      return { kind: 'tool', ownFree: r.options.map(toId), ownAll: [...own], replacementIds: r.replacementOptions.map(toId), effectiveNeed: r.effectiveNeed, replacementsAllowed: r.replacementsAllowed, note: r.note };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** The replacement rows of a skill or tool group: entries outside its own list, free to take once the list is exhausted. */
+export function choiceReplacementViews(character: Character, key: ClassChoiceKey, needed: number): ChoiceOptionView[] {
+  const pool = choicePool(character, key, needed);
+  if (!pool || pool.replacementIds.length === 0) return [];
+  if (pool.kind === 'skill') {
+    return pool.replacementIds.map((id) => ({ id, name: skillName(id), summary: 'Skill proficiency.', source: 'PHB 2024' }));
+  }
+  return ALL_TOOL_OPTIONS.filter((t) => pool.replacementIds.includes(t.id)).map((t) => ({ id: t.id, name: t.name, summary: 'Tool proficiency.', source: t.source }));
 }
 
 /** "3: Blur, Burning Hands, Fire Bolt; 5: Fireball; ..." for a land type (all rows, for the picker). */

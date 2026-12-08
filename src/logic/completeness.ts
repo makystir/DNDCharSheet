@@ -35,6 +35,7 @@ import { allClasses, primaryClass, subclassOwedEntries } from './classes';
 import { primalCompanionMissing } from './companion-play';
 import { danglingStateNotes } from './dangling-state';
 import { backgroundOpenItems, speciesOpenItems } from './origin-open-items';
+import { proficienciesAlreadyGranted, replacementRuleOn } from './proficiency-granted';
 import type { ReviewEditTarget } from './origin-open-items';
 import { expertiseStatus } from './expertise';
 import { fightingStyleCantripsOwed, fightingStyleSlotOpen, fightingStyleSlots } from './feats';
@@ -165,10 +166,14 @@ export function unrecordedHpLevels(character: Character): number[] {
 
 /** The origin-side items (species, languages, Versatile, background) judged for the given mode. */
 function originItems(character: Character, mode: 'wizard' | 'sheet'): CompletenessItem[] {
+  // An exhausted Crafter or Musician list opens to replacements or lowers the need (proficiency-granted.ts pickOptions).
+  const ruleOn = replacementRuleOn(character);
   const background = backgroundOpenItems(
     character.backgroundSelection?.id,
     character.backgroundSelection?.toolProficiency,
     backgroundFeatOwnChoices(character),
+    proficienciesAlreadyGranted(character, 'tool', ['background-feat']),
+    ruleOn,
   );
   const species = speciesOpenItems(
     character.species?.id,
@@ -178,6 +183,8 @@ function originItems(character: Character, mode: 'wizard' | 'sheet'): Completene
       featId: character.species?.versatileFeat,
       picks: character.species?.versatileFeatChoices,
       backgroundFeatId: getBackground(character.backgroundSelection?.id)?.originFeatId,
+      heldTools: proficienciesAlreadyGranted(character, 'tool', ['versatile-feat']),
+      replacementRule: ruleOn,
     },
   );
   return [...background, ...species].map((open): CompletenessItem => {

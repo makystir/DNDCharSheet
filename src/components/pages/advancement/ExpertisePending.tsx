@@ -29,7 +29,14 @@ export interface ExpertisePendingProps {
  */
 export function ExpertisePending({ character, onChange, status }: ExpertisePendingProps) {
   const s = status ?? expertiseStatus(character);
-  if (s.remaining === 0) return null;
+  // Expertise needs proficiency: with too few proficient skills the requirement was lowered, and the note says so.
+  if (s.remaining === 0) {
+    return s.note ? (
+      <li className={styles.item} data-testid="pending-expertise-note" role="note">
+        {s.note}
+      </li>
+    ) : null;
+  }
 
   const sources = s.earned
     .map((e) => (e.grant.count > 1 ? `${e.label} (${e.grant.count})` : e.label))

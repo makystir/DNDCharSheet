@@ -286,7 +286,11 @@ describe('once-only vs repeatable and validity', () => {
   });
 
   it('skill and tool groups are limited to their lists', () => {
-    const bk = setClassChoice(make([{ id: 'barbarian', level: 3 }]), 'barbarian.primalKnowledge', ['arcana']);
+    // setClassChoice refuses an entry outside the list while the list still has unused skills (replacement picks need
+    // an exhausted list); a stored out-of-list entry is classified invalid.
+    const barb = make([{ id: 'barbarian', level: 3 }]);
+    expect(setClassChoice(barb, 'barbarian.primalKnowledge', ['arcana'])).toBe(barb);
+    const bk = { ...barb, classChoices: { 'barbarian.primalKnowledge': ['arcana'] } } as Character;
     expect(choiceStatus(bk)[0].invalid).toEqual(['arcana']); // not on the Barbarian skill list
     const bk2 = setClassChoice(make([{ id: 'barbarian', level: 3 }]), 'barbarian.primalKnowledge', ['athletics']);
     expect(choiceStatus(bk2)[0].invalid).toEqual([]);

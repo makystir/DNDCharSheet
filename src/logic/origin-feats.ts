@@ -114,13 +114,57 @@ export function versatileFeatAllowed(featId: string, backgroundFeatId: string | 
 export interface OriginFeatProgress {
   have: number;
   need: number;
+  /** Explains a replacement tool pick or a lowered requirement (see `originToolPool`). */
+  note?: string;
+}
+
+/** What a Crafter or Musician tool pick can still supply. */
+export interface OriginToolPool {
+  /** Own-list tools (Fast Crafting table or Musical Instruments) the character does not already have. */
+  freeOwn: string[];
+  /** Other tools, free, offered once the own list is exhausted (house rule). */
+  replacements: string[];
+  /** The picks that can be made: never above the feat's count, never above what is pickable. */
+  effectiveNeed: number;
+  replacementsAllowed: number;
+  note?: string;
+}
+
+/**
+ * The pool of a Crafter or Musician pick given the tools another source already grants (`held`, lowercase names,
+ * from proficienciesAlreadyGranted with the feat's own source left out). When the own list has fewer unused tools
+ * than the feat asks for, the rest open to any tool (house rule "Replacement proficiency when a list is exhausted",
+ * `ruleOn`), or the requirement is lowered when the rule is off. Undefined for a feat without a tool list.
+ */
+export function originToolPool(featId: string | undefined, held: Readonly<Record<string, string>>, ruleOn = true): OriginToolPool | undefined {
+  const n = originFeatNeeds(featId);
+  if (n.tools === 0) return undefined;
+  const isHeld = (t: string) => held[t.trim().toLowerCase()] !== undefined;
+  const freeOwn = n.toolOptions.filter((t) => !isHeld(t));
+  const ownKeys = new Set(n.toolOptions.map((t) => t.toLowerCase()));
+  const replacements = freeOwn.length >= n.tools || !ruleOn ? [] : TOOL_NAMES.filter((t) => !ownKeys.has(t.toLowerCase()) && !isHeld(t));
+  const effectiveNeed = Math.min(n.tools, freeOwn.length + replacements.length);
+  const replacementsAllowed = Math.max(0, effectiveNeed - freeOwn.length);
+  const note =
+    freeOwn.length >= n.tools
+      ? undefined
+      : effectiveNeed < n.tools
+        ? `Only ${effectiveNeed} of ${n.tools} tool picks can be made because no unused tool is left${ruleOn ? '' : ' (the house rule "Replacement proficiency when a list is exhausted" is off)'}, so the requirement is lowered.`
+        : `Your list has ${freeOwn.length} unused tool${freeOwn.length === 1 ? '' : 's'} left, so ${replacementsAllowed} pick${replacementsAllowed === 1 ? ' is a replacement' : 's are replacements'}: any tool you do not have yet (house rule; the 2014 PHB allowed this, the 2024 PHB is silent).`;
+  return { freeOwn, replacements, effectiveNeed, replacementsAllowed, ...(note ? { note } : {}) };
 }
 
 /**
  * Picks made and owed for an Origin feat. `choices` holds ONLY the feat's own
  * picks (see `featOwnChoices` for a background selection).
  */
-export function originFeatProgress(featId: string | undefined, choices: FeatSelection['choices'] | undefined): OriginFeatProgress {
+export function originFeatProgress(
+  featId: string | undefined,
+  choices: FeatSelection['choices'] | undefined,
+  /** Tools other sources grant (lowercase names); when given, an exhausted list opens to replacements or lowers the need. */
+  heldTools?: Readonly<Record<string, string>>,
+  ruleOn = true,
+): OriginFeatProgress {
   const n = originFeatNeeds(featId);
   // Magic Initiate (PHB 2024 p.201): two cantrips, one level 1 spell, and the spellcasting ability.
   if (n.spellList) {
@@ -133,7 +177,17 @@ export function originFeatProgress(featId: string | undefined, choices: FeatSele
   const tools = new Set(choices?.tools ?? []);
   const skills = new Set(choices?.skills ?? []);
   if (n.skillsOrTools > 0) return { have: Math.min(n.skillsOrTools, tools.size + skills.size), need: n.skillsOrTools };
-  if (n.tools > 0) return { have: Math.min(n.tools, [...tools].filter((t) => n.toolOptions.includes(t)).length), need: n.tools };
+  if (n.tools > 0) {
+    const ownPicked = [...tools].filter((t) => n.toolOptions.includes(t)).length;
+    const pool = heldTools ? originToolPool(featId, heldTools, ruleOn) : undefined;
+    if (!pool || pool.freeOwn.length >= n.tools) return { have: Math.min(n.tools, ownPicked), need: n.tools };
+    const replPicked = [...tools].filter((t) => pool.replacements.includes(t)).length;
+    return {
+      have: Math.min(pool.effectiveNeed, ownPicked + Math.min(replPicked, pool.replacementsAllowed)),
+      need: pool.effectiveNeed,
+      ...(pool.note ? { note: pool.note } : {}),
+    };
+  }
   return { have: 0, need: 0 };
 }
 

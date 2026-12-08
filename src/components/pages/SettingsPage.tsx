@@ -100,6 +100,13 @@ export function SettingsPage({
       ...character,
       houseRules: { ...character.houseRules, retraining: on },
     });
+  // On unless explicitly off (see HouseRules.replacementProficiency).
+  const replacementProficiency = character.houseRules?.replacementProficiency !== false;
+  const setReplacementProficiency = (on: boolean) =>
+    onChange({
+      ...character,
+      houseRules: { ...character.houseRules, replacementProficiency: on },
+    });
   const bastions = character.houseRules?.bastions ?? false;
   const setBastions = (on: boolean) =>
     onChange({
@@ -241,6 +248,27 @@ export function SettingsPage({
               onChange={(e) => setRetraining(e.target.checked)}
             />
             <span>{retraining ? 'On' : 'Off'}</span>
+          </label>
+        </div>
+        <div className={styles.settingRow}>
+          <span className={styles.settingLabel}>
+            <span className={styles.settingName}>Replacement proficiency when a list is exhausted</span>
+            <span className={styles.settingHint}>
+              When a pick's own list (for example your class skill list) has fewer unused entries than you must pick,
+              because other sources already gave you them, the remaining picks may be any skill, tool or language of
+              the same kind you do not have yet, labelled as a replacement. Spell picks stay on their own list. When
+              off, the requirement is lowered instead. The 2014 PHB had this rule; the 2024 PHB is silent. On by
+              default.
+            </span>
+          </span>
+          <label className={styles.toggleControl}>
+            <input
+              type="checkbox"
+              checked={replacementProficiency}
+              aria-label="Replacement proficiency when a list is exhausted (house rule)"
+              onChange={(e) => setReplacementProficiency(e.target.checked)}
+            />
+            <span>{replacementProficiency ? 'On' : 'Off'}</span>
           </label>
         </div>
         <div className={styles.settingRow}>

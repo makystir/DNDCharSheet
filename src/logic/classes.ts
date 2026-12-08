@@ -186,9 +186,12 @@ export function classGrantedSkills(
   const result: Partial<Record<SkillId, string>> = {};
   for (const { entry, data } of resolveClasses(character)) {
     const label = `${data.name} (class)`;
+    const list = data.skillChoices.from;
     for (const skillId of entry.skillChoices ?? []) {
-      // First-seen source wins (initial class is resolved first).
-      if (result[skillId] === undefined) result[skillId] = label;
+      // First-seen source wins (initial class is resolved first). A pick outside the class list is a replacement
+      // (house rule "Replacement proficiency when a list is exhausted", logic/proficiency-granted.ts).
+      const replacement = Array.isArray(list) && !list.includes(skillId);
+      if (result[skillId] === undefined) result[skillId] = replacement ? `${data.name} (class, replacement)` : label;
     }
   }
   // Skills granted by class-feature choices (Primal Knowledge, Student of War, ...).

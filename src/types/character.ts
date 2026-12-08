@@ -375,6 +375,17 @@ export interface HouseRules {
    */
   bastions?: boolean;
   /**
+   * Replacement proficiency when a pick list is exhausted. When a picker's own list (a class skill list, a feat's
+   * tool list, ...) has too few entries the character does not already have, the remaining required picks open
+   * to the full list of that proficiency kind (any skill, any tool, any language), each labelled a replacement.
+   * When off, the requirement is lowered by the missing picks and a note says so.
+   *
+   * RULES-COMPLIANCE NOTE (rule 1 / rule 4): the PHB 2024 is silent (it only says the Proficiency Bonus is never
+   * added twice, "Proficiency" in chapter 1). The 2014 PHB had this rule ("choose a different proficiency of
+   * the same kind instead"). It is therefore a house rule, ON by default. Absent = on; only `false` turns it off.
+   */
+  replacementProficiency?: boolean;
+  /**
    * When true, a multiclass that FAILS the ability-score prerequisite (PHB 2024
    * "Multiclassing: Prerequisites" — a score of at least 13 in the primary
    * ability of each class) is PERMITTED with a warning instead of being blocked.

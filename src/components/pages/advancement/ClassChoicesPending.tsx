@@ -12,10 +12,10 @@ import {
   CLASS_CHOICE_GRANTS,
 } from '../../../logic/class-choices';
 import type { ChoiceStatus } from '../../../logic/class-choices';
-import { choiceOptionUnavailable, choiceOptionViews, landGrantedSpellNames } from '../../../logic/class-choice-options';
+import { choiceOptionUnavailable, choiceOptionViews, choicePool, choiceReplacementViews, landGrantedSpellNames } from '../../../logic/class-choice-options';
 import type { ChoiceOptionView } from '../../../logic/class-choice-options';
 import { multiclassPickStatus, setMulticlassSkill } from '../../../logic/multiclass-picks';
-import { alreadyGrantedText, proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
+import { alreadyGrantedText, proficienciesAlreadyGranted, replacementLabel } from '../../../logic/proficiency-granted';
 import type { MulticlassPick } from '../../../logic/multiclass-picks';
 import { applyLessonsFeat, LESSONS_INVOCATION_ID, lessonsFeatOptions, pendingLessons } from '../../../logic/invocation-feats';
 import { getFeat } from '../../../data/feats';
@@ -153,6 +153,8 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
   // A skill or tool another source already grants cannot be picked again (wizard audit Q2).
   const grantedBy = choiceOptionUnavailable(character, status.key);
   const grant = grantOf(status.key);
+  const pool = choicePool(character, status.key, status.owed);
+  const replacementViews = choiceReplacementViews(character, status.key, status.owed);
   const held = status.entries;
   const heldBases = held.map((e) => parseInvocationEntry(e).id);
   const single = status.owed === 1 && status.key !== 'warlock.invocations';
@@ -202,6 +204,32 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
           </span>
         );
       })}
+      {replacementViews.map((option) => {
+        const checked = held.includes(option.id);
+        const ownPicked = held.filter((e) => pool?.ownFree.includes(e)).length;
+        const replPicked = held.filter((e) => pool?.replacementIds.includes(e)).length;
+        // A replacement opens once every free own-list entry is picked, up to the replacements allowed.
+        const disabled = !checked && !(pool !== undefined && ownPicked >= pool.ownFree.length && replPicked < pool.replacementsAllowed);
+        const className = getClass(grant?.classId ?? 'bard')?.name ?? 'class';
+        return (
+          <span key={`replacement-${option.id}`} className={`${styles.option}${disabled ? ` ${styles.optionDisabled}` : ''}`}>
+            <input
+              type="checkbox"
+              name={`choice-${status.key}`}
+              aria-label={`Replacement: ${option.name}`}
+              checked={checked}
+              disabled={disabled}
+              onChange={() => onChange(toggleClassChoice(character, status.key, option.id))}
+            />
+            <span>{replacementLabel(option.name, className, pool?.kind ?? 'skill')}</span>
+          </span>
+        );
+      })}
+      {pool?.note && (
+        <p className={styles.hint} role="note">
+          {pool.note}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -375,6 +403,23 @@ function MulticlassSkillPicker({ character, onChange, pick }: { character: Chara
             />
             {skill.name}
             {source !== undefined && <span className={styles.reason}> ({alreadyGrantedText(source)})</span>}
+          </label>
+        );
+      })}
+      {pick.note && <p className={styles.reason} role="note">{pick.note}</p>}
+      {SKILLS.filter((s) => pick.replacementOptions?.includes(s.id)).map((skill) => {
+        const checked = current.includes(skill.id);
+        const blocked = !checked && setMulticlassSkill(character, pick.classId, skill.id, true) === character;
+        return (
+          <label key={`replacement-${skill.id}`} className={styles.option}>
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={blocked}
+              aria-label={`Replacement: ${skill.name}`}
+              onChange={() => onChange(setMulticlassSkill(character, pick.classId, skill.id, !checked))}
+            />
+            {replacementLabel(skill.name, className, 'skill')}
           </label>
         );
       })}
