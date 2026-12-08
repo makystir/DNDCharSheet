@@ -28,6 +28,7 @@ import { sanitizeVersatile } from './origin-feats';
 import { sanitizeSpeciesSpells } from './granted-spells';
 import { sanitizeFightingStyleAlternatives } from './fighting-style-alternative';
 import { sanitizePactTome } from './pact-tome';
+import { sanitizeSavantSpells } from './savant-spells';
 import { sanitizeResourcesSpent } from './resources';
 import { sanitizeCompanionsState } from './companions-sanitize';
 import { sanitizePlayerBastion } from './bastion-sanitize';
@@ -138,6 +139,7 @@ export function validateSharedPayload(json: string): ValidateResult {
   sanitizeSpeciesSpells(c.species);
   // Pact of the Tome picks: real cantrips and level 1 Ritual spells only.
   sanitizePactTome(c.spellcasting);
+  sanitizeSavantSpells(c.spellcasting);
   // Blessed Warrior / Druidic Warrior: known kind on the right class, real cantrips of the right list.
   sanitizeFightingStyleAlternatives(c);
 

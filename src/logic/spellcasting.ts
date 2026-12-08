@@ -19,6 +19,7 @@
  *   rule 1).
  */
 
+import { wizardBookIds } from './savant-core';
 import type { Ability, Character, SpellcastingState } from '../types/character';
 import { ABILITY_NAMES } from '../types/character';
 import type { ClassEntry, ClassSpellcasting } from '../types/character';
@@ -1360,7 +1361,8 @@ export function isSpellLegalForEntry(
   if (kind === 'cantrip') return legal.cantrip(id);
   if (kind === 'spellbook') return legal.leveled(id);
   if (legal.always.includes(id)) return true;
-  const book = character.spellcasting?.byClass?.[entry.id]?.spellbook ?? [];
+  // Savant spells (savant-core.ts) are in the Wizard's book too, outside the spellbook allowance.
+  const book = wizardBookIds(character, entry.id, character.spellcasting?.byClass?.[entry.id]?.spellbook ?? []);
   return legal.leveled(id) && (!legal.usesBook || book.includes(id));
 }
 

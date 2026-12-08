@@ -8,6 +8,7 @@
  * PHB 2024 "Casting Time" rule "One Spell with a Spell Slot per Turn" (Docs/PlayersHandbook.md,
  * Spellcasting chapter). The app does not apply what a higher slot does to the spell.
  */
+import { wizardBookIds } from './savant-core';
 import { getSpell, type SpellId } from '../data/spells';
 import type { Character } from '../types/character';
 import { addEffect } from './combat-effects';
@@ -67,7 +68,7 @@ export function canCastAsRitual(character: Character, spellId: string): boolean 
   if (!spell || !spell.ritual) return false;
   if (knownSpellsByClass(character).some((c) => c.prepared.includes(spellId as SpellId))) return true;
   if (grantedSpellSources(character).some((s) => s.origin === 'feat' && s.alwaysPrepared && s.spells.includes(spellId as SpellId))) return true;
-  return (character.spellcasting?.byClass?.wizard?.spellbook ?? []).some((id) => id === spellId);
+  return wizardBookIds(character, 'wizard', character.spellcasting?.byClass?.wizard?.spellbook ?? []).some((id) => id === spellId);
 }
 
 /**

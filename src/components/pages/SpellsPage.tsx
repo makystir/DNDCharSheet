@@ -75,6 +75,8 @@ import { SPELL_SOURCE_NOTE } from '../../logic/spell-source';
 import { KnownSpellsCard } from './spells/KnownSpellsCard';
 import { GrantedSpellsCard } from './spells/GrantedSpellsCard';
 import { PactTomeCard } from './spells/PactTomeCard';
+import { SavantSpellsCard } from './spells/SavantSpellsCard';
+import { wizardBookIds } from '../../logic/savant-core';
 import { SCHOOL_LABELS } from '../shared/spellSchoolLabels';
 import { SubTabBar } from '../shared/SubTabBar';
 import { useTabOrder } from '../../hooks/useTabOrder';
@@ -566,11 +568,15 @@ export function SpellsPage({
   // the spells scribed in its spellbook (PHB 2024 "Wizard: Spellcasting");
   // every other prepared caster prepares from its whole class list (review
   // finding: Wizard preparation must not bypass the spellbook).
+  const preparableBook = useMemo(
+    () => wizardBookIds(character, 'wizard', perClass.spellbook ?? []),
+    [character, perClass.spellbook],
+  );
   const preparableSpells = useMemo(() => {
     if (!usesSpellbook) return spellbookCandidates;
-    const book = new Set(perClass.spellbook ?? []);
+    const book = new Set(preparableBook);
     return spellbookCandidates.filter((s) => book.has(s.id));
-  }, [usesSpellbook, spellbookCandidates, perClass.spellbook]);
+  }, [usesSpellbook, spellbookCandidates, preparableBook]);
 
   // The leveled spells shown in the prepared picker: the preparable pool plus
   // any always-prepared feature spells not already in it (so locked entries
@@ -599,7 +605,7 @@ export function SpellsPage({
       : {
           // primaryId is defined exactly when primaryEntry is (primaryId = primaryEntry?.id).
           isLegal: (kind, id) => isSpellLegalForEntry(character, primaryEntry!, kind, id),
-          spellbook: perClass.spellbook ?? [],
+          spellbook: preparableBook,
           usesSpellbook,
           chosenCantrips,
           requiredCantrips: required,
@@ -1042,6 +1048,7 @@ export function SpellsPage({
       )}
 
       {activeSubTab === 'prepared' && <PactTomeCard character={character} onChange={onChange} />}
+      {activeSubTab === 'prepared' && <SavantSpellsCard character={character} onChange={onChange} />}
 
       {activeSubTab === 'browse' && (
         <Card>
@@ -1219,11 +1226,15 @@ function PreparedClassSection({
     () => classSpells.filter((s) => s.level >= 1 && s.level <= topSpellLevel),
     [classSpells, topSpellLevel],
   );
+  const preparableBook = useMemo(
+    () => wizardBookIds(character, entry.id, perClass.spellbook ?? []),
+    [character, entry.id, perClass.spellbook],
+  );
   const preparableSpells = useMemo(() => {
     if (!usesSpellbook) return spellbookCandidates;
-    const book = new Set(perClass.spellbook ?? []);
+    const book = new Set(preparableBook);
     return spellbookCandidates.filter((s) => book.has(s.id));
-  }, [usesSpellbook, spellbookCandidates, perClass.spellbook]);
+  }, [usesSpellbook, spellbookCandidates, preparableBook]);
   const preparedPickSpells = useMemo(() => {
     const present = new Set(preparableSpells.map((s) => s.id));
     const extra = alwaysPrepared

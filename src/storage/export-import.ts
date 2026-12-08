@@ -27,6 +27,7 @@ import { sanitizeVersatile } from '../logic/origin-feats';
 import { sanitizeSpeciesSpells } from '../logic/granted-spells';
 import { sanitizeFightingStyleAlternatives } from '../logic/fighting-style-alternative';
 import { sanitizePactTome } from '../logic/pact-tome';
+import { sanitizeSavantSpells } from '../logic/savant-spells';
 import { sanitizeResourcesSpent } from '../logic/resources';
 import { sanitizeCompanionsState } from '../logic/companions-sanitize';
 import { isConcentrating, sanitizeConditionDurations } from '../logic/condition-duration';
@@ -227,6 +228,7 @@ export function importFromJSON(json: string): ImportResult {
   sanitizeSpeciesSpells(migrated.character.species);
   // Pact of the Tome picks (additive-optional, untrusted): real cantrips and Ritual spells only.
   sanitizePactTome(migrated.character.spellcasting);
+  sanitizeSavantSpells(migrated.character.spellcasting);
   // Blessed Warrior / Druidic Warrior (additive-optional, untrusted).
   sanitizeFightingStyleAlternatives(migrated.character);
   // resourcesSpent (D1) is additive-optional and untrusted: bounded integers only.

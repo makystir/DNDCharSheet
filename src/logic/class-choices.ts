@@ -13,6 +13,7 @@
  * are stored as "<invocationId>#<param>" (e.g. "agonizing-blast#fire-bolt").
  */
 
+import { wizardBookIds } from './savant-core';
 import type { Character, ClassChoiceKey, ClassChoices, SkillId } from '../types/character';
 import { SKILLS } from '../types/character';
 import { getClass } from '../data/classes';
@@ -301,7 +302,7 @@ function classify(
   }
 
   if (key === 'wizard.spellMastery' || key === 'wizard.signatureSpells') {
-    const book = character.spellcasting?.byClass?.wizard?.spellbook ?? [];
+    const book = wizardBookIds(character, 'wizard', character.spellcasting?.byClass?.wizard?.spellbook ?? []);
     // Spell Mastery: exactly one level 1 and one level 2 spell (L7481); a second spell of an
     // already-taken level is invalid (kept, not counted). Signature Spells: two level 3 spells (L7491).
     const takenLevels = new Set<number>();

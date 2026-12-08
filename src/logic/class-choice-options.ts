@@ -9,6 +9,7 @@
  * from the Wizard spellbook only.
  */
 
+import { wizardBookIds } from './savant-core';
 import type { Character, ClassChoiceKey } from '../types/character';
 import { SKILLS } from '../types/character';
 import { getSpell } from '../data/spells';
@@ -164,7 +165,7 @@ export function choiceOptionViews(character: Character, key: ClassChoiceKey): Ch
       }));
     case 'wizard.spellMastery':
     case 'wizard.signatureSpells': {
-      const book = character.spellcasting?.byClass?.wizard?.spellbook ?? [];
+      const book = wizardBookIds(character, 'wizard', character.spellcasting?.byClass?.wizard?.spellbook ?? []);
       return book.flatMap((id) => {
         const spell = getSpell(id);
         if (!spell || !spellChoiceEligible(key, spell.level, spell.castingTime)) return [];

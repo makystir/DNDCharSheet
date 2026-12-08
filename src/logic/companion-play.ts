@@ -19,6 +19,7 @@
  * The player decides; nothing here is applied without a button press.
  */
 
+import { wizardBookIds } from './savant-core';
 import type { Character, CompanionOrigin, CompanionRecord, TrackedCreature } from '../types/character';
 import { CREATURE_CATALOG } from '../data/creatures';
 import { buildCompanionModel, companionDisplayName, ORIGIN_LABELS } from './companion-model';
@@ -225,7 +226,7 @@ function hasOrigin(character: Character, origin: CompanionOrigin): boolean {
 function knowsSpell(character: Character, spellId: SpellId): boolean {
   if (knownSpellsByClass(character).some((c) => c.prepared.includes(spellId))) return true;
   // A Wizard can cast Find Familiar as a Ritual from the spellbook without preparing it.
-  return (character.spellcasting?.byClass?.wizard?.spellbook ?? []).includes(spellId);
+  return wizardBookIds(character, 'wizard', character.spellcasting?.byClass?.wizard?.spellbook ?? []).includes(spellId);
 }
 
 /**

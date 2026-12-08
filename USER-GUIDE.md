@@ -216,6 +216,8 @@ If your class casts spells at level 1, you pick your starting **cantrips** (spel
 
 **High Elf cantrip.** A High Elf can replace Prestidigitation with a Wizard cantrip each time they finish a Long Rest. On the Spells page, in the Species spells card, choose a cantrip under High Elf cantrip and press Replace cantrip. The list is locked until a Long Rest has finished since the last change, and a cantrip another source already gives you is greyed out with that source named. Nothing is owed: keeping Prestidigitation is fine.
 
+**Savant spells (Abjurer, Diviner, Evoker, Illusionist).** A Wizard of one of these subclasses gets free spells of the subclass school in the spellbook: two at level 3 (level 2 or lower), then one more each time you reach a new spell slot level (Wizard 5, 7, 9, 11, 13, 15, 17). On the Spells page, Prepared tab, the **Savant spells** card has one dropdown per spell. A spell you already have from another source is greyed out with that source named. They do not count toward your spellbook allowance, and you can prepare them like any spellbook spell. A chosen spell stays unless the retraining house rule is on. Missing Savant spells show in the Assistant, the Level Up badge and Overview, and the button takes you to the card.
+
 ### Alignment and Details
 
 Choose an **alignment** (a rough description of your character's moral outlook) and fill in personal details such as age, height, appearance and a character description. Each has a 🎲 button that rolls one for you (name, age and appearance suit your species), and you can type over anything it rolls. None of this affects the math. It is there to help you play the character, and you can leave it blank for now.

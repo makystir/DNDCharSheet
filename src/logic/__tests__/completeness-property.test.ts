@@ -17,6 +17,8 @@ import { featureLanguageOptions } from '../language-picks';
 import { masteryEligibleForCharacter } from '../weapon-mastery';
 import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomeCantripPool, pactTomePicks, pactTomeRitualPool, warlockHeldSpells } from '../pact-tome';
 import { allClasses } from '../classes';
+import { savantSpellIds } from '../savant-core';
+import { applySavantSpell, savantOptions } from '../savant-spells';
 import { classAlwaysPreparedSpells, classCantripListClassIds, classMaxPreparedLevel, classSpellListClassIds } from '../spellcasting';
 import { generateRandomCharacter } from '../personal-details-generation';
 import { createSeededRng } from '../random';
@@ -185,6 +187,15 @@ function fill(c: Character, item: CompletenessItem): Character {
     const level = Number(second);
     const id = pool(new Set(['warlock']), level, level)[0];
     return { ...c, spellcasting: { ...c.spellcasting, mysticArcana: { ...c.spellcasting?.mysticArcana, [level]: id } } };
+  }
+  if (kind === 'savant-spells') {
+    let working = c;
+    for (let i = 0; i < missing; i += 1) {
+      const option = savantOptions(working, savantSpellIds(working).length).find((o) => o.blockedBy === undefined);
+      if (!option) break;
+      working = applySavantSpell(working, savantSpellIds(working).length, option.spell.id);
+    }
+    return working;
   }
   if (kind === 'slot') {
     return { ...c, advancement: { ...c.advancement, feats: [...(c.advancement?.feats ?? []), { featId: 'ability-score-improvement', level: Number(item.id.split(':')[2]) }] } };

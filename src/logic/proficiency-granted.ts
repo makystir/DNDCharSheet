@@ -36,6 +36,7 @@ import { characterFeats } from './feats';
 import { alternativeCantripsForClass } from './fighting-style-alternative';
 import { featSpellRule } from './feat-spell-rules';
 import { grantedSpellSources } from './granted-spells';
+import { SAVANT_PICK_SOURCE, savantSpellIds } from './savant-core';
 import { COMMON_LANGUAGE, featureLanguageGrants } from './languages';
 import { backgroundFeatOwnChoices, magicInitiateList, sanitizeFeatChoices } from './origin-feats';
 import { skillsAlreadyGranted } from './skill-picks';
@@ -275,6 +276,7 @@ function spellsGranted(character: Character, excluding: readonly PickSource[]): 
       for (const id of alternativeCantripsForClass(character, entry.id)) add(id, `your ${data.name} fighting style cantrips`);
     }
   }
+  if (!skip.has(SAVANT_PICK_SOURCE)) for (const id of savantSpellIds(character)) add(id, 'your Savant spells');
   if (!skip.has('pact-tome')) {
     const tome = character.spellcasting?.pactTome;
     for (const id of [...(tome?.cantrips ?? []), ...(tome?.rituals ?? [])]) add(id, 'your Pact of the Tome picks');
@@ -585,6 +587,7 @@ export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
   for (const f of feats.others) {
     if (featSpellRule(f.featId)) spellGroups.push({ source: f.key ?? '', label: `your ${featName(f.featId)} feat`, items: [...f.cantrips, ...f.level1] });
   }
+  spellGroups.push({ source: SAVANT_PICK_SOURCE, label: 'your Savant spells', items: savantSpellIds(character) });
   const tome = character.spellcasting?.pactTome;
   spellGroups.push({ source: 'pact-tome', label: 'your Pact of the Tome picks', items: [...(tome?.cantrips ?? []), ...(tome?.rituals ?? [])] });
   for (const [level, id] of Object.entries(character.spellcasting?.mysticArcana ?? {})) {

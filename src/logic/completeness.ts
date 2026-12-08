@@ -45,6 +45,7 @@ import { pendingFeatSpellPicks } from './feat-spell-picks';
 import { featLevel1Count, featSpellRule, legalFeatSpellPicks } from './feat-spell-rules';
 import { backgroundFeatOwnChoices } from './origin-feats';
 import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomePicks, pactTomeProgress } from './pact-tome';
+import { savantProgress, savantSchool } from './savant-core';
 import { pendingSpellPicks, spellPickLabel } from './spell-picks-pending';
 import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
 import { classEquipmentOptions, resolveOptionItems } from './starting-equipment';
@@ -504,6 +505,24 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
     });
   }
 
+  // Wizard Savant (Abjurer, Diviner, Evoker, Illusionist): the free school spells added to the spellbook.
+  const savant = savantProgress(character);
+  if (savant && savant.have < savant.need) {
+    const school = savantSchool(character) ?? 'school';
+    const n = savant.need - savant.have;
+    add({
+      id: 'savant-spells',
+      area: 'spells',
+      severity: 'required',
+      label: 'Savant spells',
+      reason: `add ${n} free ${school} ${plural(n, 'spell', 'spells')} to your spellbook`,
+      citation: 'PHB 2024 Wizard subclass Savant (Abjuration, Divination, Evocation or Illusion Savant)',
+      have: savant.have,
+      need: savant.need,
+      classId: 'wizard',
+      fix: { ...FIX_SPELLS, anchor: 'savant-spells' },
+    });
+  }
   // Spells a feat in a later feat slot takes (Magic Initiate, Fey-Touched, Shadow-Touched, Ritual Caster).
   for (const owed of pendingFeatSpellPicks(character)) {
     const { selection } = owed;

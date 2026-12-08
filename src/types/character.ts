@@ -324,6 +324,17 @@ export interface SpellcastingState {
    * prepared Warlock spells and not against the Warlock's own caps. Absent = none chosen.
    */
   pactTome?: { cantrips: SpellId[]; rituals: SpellId[] };
+  /**
+   * Wizard Abjurer, Diviner, Evoker or Illusionist: the Savant spells added to the spellbook for free (PHB 2024
+   * Abjuration, Divination, Evocation and Illusion Savant), in pick order. They are outside the spellbook
+   * allowance (6 + 2 per level) and can be prepared like spellbook spells. Absent = none chosen.
+   */
+  savantSpells?: SpellId[];
+  /**
+   * Bard, College of Lore, Magical Discoveries (PHB 2024): the two spells learned from the Cleric, Druid or Wizard
+   * lists. Always prepared and outside the Bard's prepared cap. Absent = none chosen.
+   */
+  magicalDiscoveries?: SpellId[];
 }
 
 /**
