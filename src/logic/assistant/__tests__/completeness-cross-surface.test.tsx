@@ -1,0 +1,111 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { createCharacter } from '../../../storage/character-store';
+import type { Character } from '../../../types/character';
+import type { ClassId } from '../../../data/classes';
+import { characterCompleteness } from '../../completeness';
+import { CLASS_KEYS } from '../../__tests__/completeness-expected';
+import { getSuggestions } from '../engine';
+import { visibleSuggestions } from '../visible';
+import { dismissStore, SNOOZE_DURATION_MS } from '../../../components/assistant/dismissStore';
+import { AssistantProvider } from '../../../components/assistant/AssistantContext';
+import { useAssistantContext } from '../../../components/assistant/assistantContextValue';
+import { AssistantPanel } from '../../../components/assistant/AssistantPanel';
+
+/**
+ * Cross-surface property tests (d) and (e) of the assistant-fixes plan.
+ * (d) the Assistant and the completeness model list the same items, one to one.
+ * (e) delivery rules: info dismissals lapse when the state changes, snoozed
+ *     required items return after 24 h, required items have no Dismiss button.
+ */
+const bare = (classId: string, level: number, extra: Partial<Character> = {}): Character => ({
+  ...createCharacter('Bare'),
+  level,
+  classes: [{ id: classId as ClassId, level }],
+  ...extra,
+});
+
+const missingIds = (c: Character): string[] =>
+  getSuggestions(c, { inCombat: false })
+    .filter((s) => s.id.startsWith('missing:'))
+    .map((s) => s.id);
+
+describe('(d) every missing: suggestion maps to one model item and back', () => {
+  for (const classId of CLASS_KEYS) {
+    it(`${classId}, several levels`, () => {
+      for (const level of [1, 2, 3, 5, 9, 13, 20]) {
+        const c = bare(classId, level);
+        const expected = characterCompleteness(c).map((i) => `missing:${i.id}`);
+        const actual = missingIds(c);
+        expect(new Set(actual).size, `${classId} ${level} unique`).toBe(actual.length);
+        expect([...actual].sort(), `${classId} ${level}`).toEqual([...expected].sort());
+      }
+    });
+  }
+});
+
+describe('(e) delivery rules', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('a dismissed info item stays hidden until its stateKey changes', () => {
+    // Fixed Hit Points apply to unrecorded levels: an info item whose state is the count of levels.
+    const at3 = bare('fighter', 3);
+    const at4 = bare('fighter', 4);
+    const info3 = getSuggestions(at3, { inCombat: false }).find((s) => s.id === 'missing:hp-unrecorded');
+    expect(info3?.dismissible).toBe(true);
+    expect(info3?.stateKey).toBeTruthy();
+    dismissStore.dismiss('c1', info3!.id, info3!.stateKey);
+    const record = dismissStore.read('c1');
+    expect(visibleSuggestions(getSuggestions(at3, { inCombat: false }), record, 0).map((s) => s.id)).not.toContain(info3!.id);
+    // One more unrecorded level: the state it reports changed, so it returns.
+    const later = visibleSuggestions(getSuggestions(at4, { inCombat: false }), record, 0).map((s) => s.id);
+    expect(later).toContain('missing:hp-unrecorded');
+  });
+
+  it('a snoozed required item reappears after 24 hours', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const c = bare('fighter', 4);
+    const required = getSuggestions(c, { inCombat: false }).find((s) => s.id === 'missing:mastery');
+    expect(required?.dismissible).toBe(false);
+    dismissStore.snooze('c1', required!.id, Date.now());
+    const record = dismissStore.read('c1');
+    const ids = (now: number) => visibleSuggestions(getSuggestions(c, { inCombat: false }), record, now).map((s) => s.id);
+    expect(ids(Date.now())).not.toContain('missing:mastery');
+    vi.advanceTimersByTime(SNOOZE_DURATION_MS - 1);
+    expect(ids(Date.now())).not.toContain('missing:mastery');
+    vi.advanceTimersByTime(1);
+    expect(ids(Date.now())).toContain('missing:mastery');
+  });
+
+  it('required items have no Dismiss button in the rendered panel', () => {
+    const c = bare('fighter', 4);
+    const required = getSuggestions(c, { inCombat: false }).filter((s) => s.id.startsWith('missing:') && s.dismissible === false);
+    expect(required.length).toBeGreaterThan(0);
+    function Opener() {
+      const { open } = useAssistantContext();
+      return (
+        <button type="button" data-testid="open-trigger" onClick={open}>
+          open
+        </button>
+      );
+    }
+    render(
+      <AssistantProvider>
+        <Opener />
+        <AssistantPanel suggestions={required.slice(0, 3)} onAction={vi.fn()} onDismiss={vi.fn()} onSnooze={vi.fn()} />
+      </AssistantProvider>,
+    );
+    act(() => {
+      fireEvent.click(screen.getByTestId('open-trigger'));
+    });
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Snooze' }).length).toBe(Math.min(3, required.length));
+  });
+});
