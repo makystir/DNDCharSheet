@@ -56,8 +56,10 @@ describe('generateRandomCharacter: starting spells', () => {
       } else {
         expect(stored?.spellbook).toBeUndefined();
       }
-      // Nothing else in spellcasting is touched.
-      expect(Object.keys(c.spellcasting ?? {})).toEqual(['byClass']);
+      // Nothing else in spellcasting is touched, except the Book of Shadows picks of a Warlock
+      // that drew Pact of the Tome (PHB 2024 p.156), which it owes.
+      const tome = (c.classChoices?.['warlock.invocations'] ?? []).includes('pact-of-the-tome');
+      expect(Object.keys(c.spellcasting ?? {})).toEqual(tome ? ['byClass', 'pactTome'] : ['byClass']);
       // The generated character has nothing left to finish.
       expect(pendingSetupChoices(c)).toEqual([]);
     }
