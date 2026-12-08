@@ -5,7 +5,7 @@ import { parseHash, formatHash } from '../logic/hash-route';
 interface UseHashRouteResult {
   page: PageSection;
   subTab: string | null;
-  /** The ix-<anchor> element to scroll to after navigation, or null. */
+  /** The `fix-<anchor>` element to scroll to after navigation, or null. */
   anchor: string | null;
   /** Changes on every navigate call, so a repeat jump to the same anchor scrolls again. */
   navSeq: number;
