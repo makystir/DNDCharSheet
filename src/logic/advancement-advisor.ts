@@ -181,7 +181,7 @@ export interface AdvisorSuggestion {
  * paired with classes in stored class order for equal levels, so the first class
  * listed has its slot filled first.
  */
-function unfilledFeatSlots(character: Character): Array<{ level: number; classId?: string }> {
+export function unfilledFeatSlots(character: Character): Array<{ level: number; classId?: string }> {
   const slots = featSlots(character);
   return featSlotAssignments(character, featSlotLevels(character))
     .map((assignment, index) => ({ assignment, classId: slots[index]?.classId }))

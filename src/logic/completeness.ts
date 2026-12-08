@@ -22,7 +22,30 @@
 
 import type { PageSection } from '../components/layout/navItems';
 import type { Character } from '../types/character';
-import type { CreationDraftExtras, ReviewEditTarget } from './creation-open-items';
+import type { CreationDraftExtras } from './creation-open-items';
+import { getBackground } from '../data/backgrounds';
+import { getClass } from '../data/classes';
+import { clampLevel, MAX_LEVEL, proficiencyBonus } from './abilities';
+import { canLevelUp, levelingMode } from './advancement';
+import { unfilledFeatSlots, xpProgress } from './advancement-advisor';
+import { BACKGROUND_PICK_PREFIX, backgroundPickEntries } from './backgrounds';
+import { formatSigned } from './breakdown';
+import { CLASS_CHOICE_GRANTS, CREATION_CHOICE_KEYS, pendingClassChoices } from './class-choices';
+import { allClasses, primaryClass, subclassOwedEntries } from './classes';
+import { primalCompanionMissing } from './companion-play';
+import { backgroundOpenItems, speciesOpenItems } from './origin-open-items';
+import type { ReviewEditTarget } from './origin-open-items';
+import { expertiseStatus } from './expertise';
+import { fightingStyleSlots } from './feats';
+import { languagePicksStatus } from './language-picks';
+import { pendingMulticlassPicks } from './multiclass-picks';
+import { backgroundFeatOwnChoices } from './origin-feats';
+import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomePicks, pactTomeProgress } from './pact-tome';
+import { pendingSpellPicks, spellPickLabel } from './spell-picks-pending';
+import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
+import { classEquipmentOptions, resolveOptionItems } from './starting-equipment';
+import { illegalSpellSelections } from './spellcasting';
+import { masteryChoices } from './weapon-mastery';
 
 export type CompletenessArea = 'origin' | 'class' | 'level' | 'spells' | 'proficiency' | 'equipment';
 
@@ -72,10 +95,469 @@ export interface CompletenessOptions {
   wizardExtras?: CreationDraftExtras;
 }
 
+// â”€â”€â”€ Implementation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+const SEVERITY_RANK: Record<CompletenessSeverity, number> = { required: 0, recommended: 1, info: 2 };
+
+/** Where each kind of choice is made on the sheet (the "Choose on ..." links). */
+const FIX_BUILD: CompletenessFix = { page: 'character', subTab: 'build' };
+const FIX_IDENTITY: CompletenessFix = { page: 'character', subTab: 'identity' };
+const FIX_LEVEL_UP: CompletenessFix = { page: 'advancement' };
+const FIX_SPELLS: CompletenessFix = { page: 'spells', subTab: 'prepared' };
+const FIX_COMPANIONS: CompletenessFix = { page: 'companions', subTab: 'creatures' };
+const FIX_INVENTORY: CompletenessFix = { page: 'inventory' };
+
+/** Origin items only the wizard can fix today, as `required` in the wizard and `recommended` on the sheet. */
+const WIZARD_ONLY_ORIGIN_IDS: ReadonlySet<string> = new Set([
+  'creation-languages',
+  'species-versatile',
+  'species-versatile-picks',
+  'background-tool',
+  'background-feat-picks',
+]);
+
+const ORIGIN_CITATIONS: Record<string, string> = {
+  'creation-languages': 'PHB 2024 "Choose Languages": Common plus two more',
+  'species-versatile': 'PHB 2024 "Human: Versatile": an Origin feat of your choice',
+  'species-versatile-picks': 'PHB 2024 "Human: Versatile" and the feat\u2019s own picks',
+  'background-tool': 'PHB 2024 "Backgrounds": a tool proficiency of your choice',
+  'background-feat-picks': 'PHB 2024 chapter 5 "Origin Feats" (Crafter, Musician, Skilled, Magic Initiate)',
+};
+
+function plural(n: number, one: string, many: string): string {
+  return n === 1 ? one : many;
+}
+
+/** The levels from 2 up to the character level with no recorded Hit Point choice. */
+export function unrecordedHpLevels(character: Character): number[] {
+  const recorded = new Set((character.advancement?.levels ?? []).filter((l) => l.hp !== undefined).map((l) => l.level));
+  const out: number[] = [];
+  for (let l = 2; l <= clampLevel(character.level); l += 1) if (!recorded.has(l)) out.push(l);
+  return out;
+}
+
+/** The origin-side items (species, languages, Versatile, background) judged for the given mode. */
+function originItems(character: Character, mode: 'wizard' | 'sheet'): CompletenessItem[] {
+  const background = backgroundOpenItems(
+    character.backgroundSelection?.id,
+    character.backgroundSelection?.toolProficiency,
+    backgroundFeatOwnChoices(character),
+  );
+  const species = speciesOpenItems(
+    character.species?.id,
+    (character.species ?? {}) as unknown as Record<string, string | undefined>,
+    character.languages?.chosen ?? [],
+    {
+      featId: character.species?.versatileFeat,
+      picks: character.species?.versatileFeatChoices,
+      backgroundFeatId: getBackground(character.backgroundSelection?.id)?.originFeatId,
+    },
+  );
+  return [...background, ...species].map((open): CompletenessItem => {
+    const wizardOnly = WIZARD_ONLY_ORIGIN_IDS.has(open.id);
+    const severity: CompletenessSeverity = !wizardOnly || mode === 'wizard' ? 'required' : 'recommended';
+    return {
+      id: open.id,
+      area: 'origin',
+      severity,
+      label: open.label,
+      reason: open.reason,
+      citation: ORIGIN_CITATIONS[open.id] ?? 'PHB 2024 chapter 4 "Species"',
+      ...(open.have !== undefined ? { have: open.have } : {}),
+      ...(open.need !== undefined ? { need: open.need } : {}),
+      fix: FIX_IDENTITY,
+      countsInBadge: true,
+      blocksWizardFinish: mode === 'wizard' && severity === 'required',
+      wizardStep: open.editTarget,
+      sheetEditable: !wizardOnly,
+    };
+  });
+}
+
 /**
- * Every open item for a character, required first. Pure. (Stub: the implementation lands with the
- * golden tests in FEAT-002 step 2.3.)
+ * Every open item for a character, required first, then recommended, then info (the order within a
+ * severity is the order the wizard lists them: origin, class, level, spells, equipment). Pure.
+ *
+ * Composes the existing primitives and invents no rule; each item names the book section behind it.
  */
-export function characterCompleteness(_character: Character, _opts: CompletenessOptions = {}): CompletenessItem[] {
-  return [];
+export function characterCompleteness(character: Character, opts: CompletenessOptions = {}): CompletenessItem[] {
+  const mode = opts.mode ?? 'sheet';
+  const extras = opts.wizardExtras ?? {};
+  const items: CompletenessItem[] = [];
+  const classes = allClasses(character);
+  const multi = classes.length >= 2;
+  const initialId = primaryClass(character)?.id;
+
+  const add = (
+    item: Omit<CompletenessItem, 'countsInBadge' | 'blocksWizardFinish' | 'sheetEditable'> &
+      Partial<Pick<CompletenessItem, 'blocksWizardFinish' | 'sheetEditable'>>,
+  ): void => {
+    items.push({
+      blocksWizardFinish: false,
+      sheetEditable: true,
+      ...item,
+      countsInBadge: item.severity !== 'info',
+    });
+  };
+  /** A required wizard item that blocks Finish in wizard mode. */
+  const blocking = (step: ReviewEditTarget | undefined): { wizardStep?: ReviewEditTarget; blocksWizardFinish: boolean } => ({
+    ...(step ? { wizardStep: step } : {}),
+    blocksWizardFinish: mode === 'wizard' && step !== undefined,
+  });
+
+  // Origin: species sub-choices, creation languages, Versatile, background tool and feat picks.
+  items.push(...originItems(character, mode));
+
+  // Class skills: the INITIAL class only (PHB 2024 "Multiclassing: Proficiencies").
+  const setup = pendingSetupChoices(character);
+  for (const item of setup) {
+    if (item.kind !== 'class-skills') continue;
+    const left = item.need - item.have;
+    const className = getClass(item.classId ?? initialId)?.name ?? 'class';
+    add({
+      id: `class-skills:${item.classId ?? initialId ?? ''}`,
+      area: 'proficiency',
+      severity: 'required',
+      label: 'Class skills',
+      reason: `pick ${left} more class ${plural(left, 'skill', 'skills')}`,
+      citation: `PHB 2024 "Core ${className} Traits": Skill Proficiencies`,
+      have: item.have,
+      need: item.need,
+      ...(item.classId ?? initialId ? { classId: item.classId ?? initialId } : {}),
+      fix: FIX_BUILD,
+      ...blocking('skills'),
+      wizardId: `class-skills-${item.classId ?? ''}`,
+    });
+  }
+
+  // Fighting Style (Fighter 1, Paladin 2, Ranger 2, Champion's extra style).
+  for (const slot of fightingStyleSlots(character).filter((s) => s.filled === undefined)) {
+    add({
+      id: `fighting-style:${slot.key}`,
+      area: 'class',
+      severity: 'required',
+      label: 'Fighting Style',
+      reason: `choose a ${slot.className} Fighting Style${slot.subclassFeature ? ` (${slot.subclassFeature})` : ''}`,
+      citation: `PHB 2024 "${slot.className}: Fighting Style"`,
+      have: 0,
+      need: 1,
+      classId: slot.classId,
+      fix: FIX_LEVEL_UP,
+      ...blocking('features'),
+      wizardId: `fighting-style-${slot.key}`,
+    });
+  }
+
+  // Class-feature choice groups at every level (Divine / Primal Order, invocations, Metamagic, ...).
+  for (const choice of pendingClassChoices(character)) {
+    const grant = CLASS_CHOICE_GRANTS.find((g) => g.key === choice.key);
+    const creation = CREATION_CHOICE_KEYS.includes(choice.key);
+    add({
+      id: `choice:${choice.key}`,
+      area: 'class',
+      severity: 'required',
+      label: choice.label,
+      reason: `pick ${choice.remaining} more ${choice.label}`,
+      citation: grant?.source ?? 'PHB 2024 class features',
+      have: choice.chosen,
+      need: choice.owed,
+      ...(grant ? { classId: grant.classId } : {}),
+      fix: FIX_LEVEL_UP,
+      ...blocking(creation ? 'features' : undefined),
+      wizardId: `choice-${choice.key}`,
+    });
+  }
+
+  // Multiclass proficiency picks (Bard skill and instrument, Ranger skill, Rogue skill).
+  for (const pick of pendingMulticlassPicks(character)) {
+    const className = getClass(pick.classId)?.name ?? pick.classId;
+    add({
+      id: `multiclass:${pick.classId}:${pick.kind}`,
+      area: 'proficiency',
+      severity: 'required',
+      label: pick.kind === 'skill' ? `${className} multiclass skill` : `${className} multiclass instrument`,
+      reason: `pick ${pick.remaining} more ${pick.kind === 'skill' ? plural(pick.remaining, 'skill', 'skills') : plural(pick.remaining, 'instrument', 'instruments')} for multiclassing into ${className}`,
+      citation: 'PHB 2024 "Multiclassing: Proficiencies"',
+      have: pick.chosen,
+      need: pick.owed,
+      classId: pick.classId,
+      fix: FIX_LEVEL_UP,
+    });
+  }
+
+  // Weapon Mastery at every level (it grows at Barbarian 4 and 10, Fighter 4, 10 and 16).
+  const mastery = masteryChoices(character);
+  if (mastery.cap > 0 && mastery.chosen.length < mastery.cap) {
+    const left = mastery.cap - mastery.chosen.length;
+    add({
+      id: 'mastery',
+      area: 'class',
+      severity: 'required',
+      label: 'Weapon Mastery',
+      reason: `pick ${left} more Weapon Mastery ${plural(left, 'weapon', 'weapons')}`,
+      citation: 'PHB 2024 "Weapon Mastery" and the class features table',
+      have: mastery.chosen.length,
+      need: mastery.cap,
+      fix: FIX_BUILD,
+      ...blocking('features'),
+      wizardId: 'weapon-mastery',
+    });
+  }
+
+  // Expertise (all levels) and feature languages: shared pools judged by their own modules.
+  const featurePicks = pendingFeaturePicks(character);
+  const expertise = expertiseStatus(character);
+  if (expertise.remaining > 0) {
+    const opener = featurePicks.find((p) => p.kind === 'expertise');
+    add({
+      id: 'expertise',
+      area: 'class',
+      severity: 'required',
+      label: 'Expertise',
+      reason: `pick ${expertise.remaining} more ${plural(expertise.remaining, 'skill', 'skills')} for Expertise`,
+      citation: [...new Set(expertise.earned.map((e) => e.grant.source))].join('; ') || 'PHB 2024 Expertise',
+      have: expertise.chosen,
+      need: expertise.owed,
+      fix: FIX_LEVEL_UP,
+      ...blocking(opener ? 'features' : undefined),
+      wizardId: `feature-expertise-${opener?.classId ?? ''}`,
+    });
+  }
+  const languages = languagePicksStatus(character);
+  if (languages.remaining > 0) {
+    const opener = featurePicks.find((p) => p.kind === 'languages');
+    add({
+      id: 'feature-languages',
+      area: 'class',
+      severity: 'required',
+      label: 'Feature languages',
+      reason: `pick ${languages.remaining} more feature ${plural(languages.remaining, 'language', 'languages')}`,
+      citation: 'PHB 2024 "Rogue: Thieves\u2019 Cant" and "Ranger: Deft Explorer"',
+      have: languages.chosen,
+      need: languages.owed,
+      fix: FIX_LEVEL_UP,
+      ...blocking(opener ? 'features' : undefined),
+      wizardId: `feature-languages-${opener?.classId ?? ''}`,
+    });
+  }
+
+  // Pact of the Tome (AS-15): three cantrips and two level 1 Ritual spells.
+  const tome = pactTomeProgress(character);
+  if (tome && tome.have < tome.need) {
+    const picks = pactTomePicks(character);
+    const parts: string[] = [];
+    if (picks.cantrips.length < PACT_TOME_CANTRIPS) {
+      const n = PACT_TOME_CANTRIPS - picks.cantrips.length;
+      parts.push(`${n} ${plural(n, 'cantrip', 'cantrips')}`);
+    }
+    if (picks.rituals.length < PACT_TOME_RITUALS) {
+      const n = PACT_TOME_RITUALS - picks.rituals.length;
+      parts.push(`${n} level 1 Ritual ${plural(n, 'spell', 'spells')}`);
+    }
+    add({
+      id: 'pact-of-the-tome',
+      area: 'spells',
+      severity: 'required',
+      label: 'Pact of the Tome',
+      reason: `pick ${parts.join(' and ')} for your Book of Shadows`,
+      citation: 'PHB 2024 "Warlock: Pact of the Tome" (p.156)',
+      have: tome.have,
+      need: tome.need,
+      classId: 'warlock',
+      fix: FIX_SPELLS,
+      ...blocking('spells'),
+      sheetEditable: false,
+      wizardId: 'pact-of-the-tome',
+    });
+  }
+
+  // Level: subclass per class entry, feat slots per slot, level-up and Hit Points.
+  for (const { entry, data } of subclassOwedEntries(character)) {
+    add({
+      id: `subclass:${data.id}`,
+      area: 'level',
+      severity: 'required',
+      label: `${data.name} subclass`,
+      reason: `choose a ${data.name} subclass (you reached ${data.name} level ${entry.level}; the subclass comes at ${data.name} level ${data.subclassLevel})`,
+      citation: `PHB 2024 "${data.name}: ${data.name} Subclass"`,
+      have: 0,
+      need: 1,
+      classId: data.id,
+      fix: FIX_LEVEL_UP,
+    });
+  }
+  for (const slot of unfilledFeatSlots(character)) {
+    const className = slot.classId ? getClass(slot.classId)?.name : undefined;
+    add({
+      id: slot.classId ? `slot:feat:${slot.level}:${slot.classId}` : `slot:feat:${slot.level}`,
+      area: 'level',
+      severity: 'required',
+      label: `Level ${slot.level} feat${className ? ` (${className})` : ''}`,
+      reason: `take the Ability Score Improvement feat or another feat you qualify for${className ? ` (${className} level ${slot.level})` : ` (level ${slot.level})`}`,
+      citation: 'PHB 2024 "Ability Score Improvement"',
+      have: 0,
+      need: 1,
+      ...(slot.classId ? { classId: slot.classId } : {}),
+      fix: FIX_LEVEL_UP,
+    });
+  }
+  if (levelingMode(character) === 'xp' && canLevelUp(character)) {
+    const level = clampLevel(character.level);
+    const behind = xpProgress(character).levelsBehind;
+    add({
+      id: `level-up:${level + 1}`,
+      area: 'level',
+      severity: 'recommended',
+      label: `Level ${level + 1} earned`,
+      reason:
+        behind >= 2
+          ? `apply level ${level + 1} (your XP has earned ${behind} levels; apply them one at a time)`
+          : `apply level ${level + 1} (your XP has reached its threshold)`,
+      citation: 'PHB 2024 "Character Advancement" and "Experience Points"',
+      fix: FIX_LEVEL_UP,
+    });
+  }
+  const unrecorded = unrecordedHpLevels(character);
+  if (character.houseRules?.rolledHp === true) {
+    // With the rolled HP house rule an unrecorded level really is a missing value.
+    for (const level of unrecorded) {
+      add({
+        id: `hp-unrecorded:${level}`,
+        area: 'level',
+        severity: 'recommended',
+        label: `Level ${level} Hit Points`,
+        reason: `record the Hit Points you rolled for level ${level}`,
+        citation: 'PHB 2024 "Gaining a Level"',
+        fix: FIX_LEVEL_UP,
+      });
+    }
+  } else if (unrecorded.length > 0) {
+    // The fixed value applies on its own, so nothing is owed (PHB 2024 "Gaining a Level").
+    add({
+      id: 'hp-unrecorded',
+      area: 'level',
+      severity: 'info',
+      label: 'Hit Points use the fixed value',
+      reason: `${unrecorded.length} ${plural(unrecorded.length, 'level has', 'levels have')} no recorded Hit Point choice, so the fixed value applies`,
+      citation: 'PHB 2024 "Gaining a Level"',
+      fix: FIX_LEVEL_UP,
+    });
+  }
+  const level = clampLevel(character.level);
+  if (level < MAX_LEVEL && proficiencyBonus(level + 1) > proficiencyBonus(level)) {
+    add({
+      id: 'pb-next',
+      area: 'level',
+      severity: 'info',
+      label: 'Proficiency Bonus rises next level',
+      reason: `level ${level + 1} raises your Proficiency Bonus from ${formatSigned(proficiencyBonus(level))} to ${formatSigned(proficiencyBonus(level + 1))}`,
+      citation: 'PHB 2024 "Character Advancement"',
+      fix: FIX_LEVEL_UP,
+    });
+  }
+
+  // Spells: cantrips, spellbook and prepared per caster class, Mystic Arcanum, illegal spells.
+  const spellLabel = { cantrips: 'cantrips', spellbook: 'spellbook spells', prepared: 'prepared spells' } as const;
+  for (const item of setup) {
+    if (item.kind === 'class-skills') continue;
+    const classId = item.classId ?? initialId ?? '';
+    const className = getClass(classId)?.name;
+    add({
+      id: `spells:${item.kind}:${classId}`,
+      area: 'spells',
+      severity: 'required',
+      label: `${multi && item.className ? `${item.className} ` : ''}${spellLabel[item.kind]}`,
+      reason: `${item.have} of ${item.need} ${spellLabel[item.kind]} chosen`,
+      citation:
+        item.kind === 'spellbook'
+          ? 'PHB 2024 "Wizard: Spellbook"'
+          : `PHB 2024 "${className ?? 'Class'}" features table (${item.kind === 'cantrips' ? 'Cantrips' : 'Prepared Spells'})`,
+      have: item.have,
+      need: item.need,
+      ...(classId ? { classId } : {}),
+      fix: FIX_SPELLS,
+      wizardStep: 'spells',
+      wizardId: `${item.kind}-${item.classId ?? ''}`,
+    });
+  }
+  for (const pick of pendingSpellPicks(character).filter((p) => p.kind === 'mystic-arcanum')) {
+    add({
+      id: `mystic-arcanum:${pick.spellLevel}`,
+      area: 'spells',
+      severity: 'required',
+      label: spellPickLabel(pick),
+      reason: `choose your level ${pick.spellLevel} Mystic Arcanum spell`,
+      citation: 'PHB 2024 "Warlock: Mystic Arcanum"',
+      have: pick.have,
+      need: pick.need,
+      classId: 'warlock',
+      fix: FIX_SPELLS,
+    });
+  }
+  const illegal = illegalSpellSelections(character);
+  if (illegal.length > 0) {
+    add({
+      id: 'illegal-spells',
+      area: 'spells',
+      severity: 'recommended',
+      label: 'Spells not on your class list',
+      reason: `remove or replace ${illegal.length} stored ${plural(illegal.length, 'spell that is', 'spells that are')} not on your class spell list`,
+      citation: 'PHB 2024 "Spellcasting": class spell lists',
+      have: 0,
+      need: illegal.length,
+      fix: FIX_SPELLS,
+    });
+  }
+
+  // Companion owed by a class feature but not on the sheet (Beast Master Primal Companion).
+  if (primalCompanionMissing(character)) {
+    add({
+      id: 'primal-companion',
+      area: 'class',
+      severity: 'recommended',
+      label: 'Primal Companion',
+      reason: 'add your Beast Master Primal Companion on the Companions page',
+      citation: 'PHB 2024 "Beast Master: Primal Companion" (level 3)',
+      classId: 'ranger',
+      fix: FIX_COMPANIONS,
+    });
+  }
+
+  // Equipment gaps of the wizard's draft (wizard mode only).
+  if (mode === 'wizard') {
+    const classId = classes[0]?.id;
+    const equipment = (entry: string, id: string): void =>
+      add({
+        id,
+        area: 'equipment',
+        severity: 'recommended',
+        label: entry,
+        reason: `you have not picked your ${entry} (you would start without it)`,
+        citation: 'PHB 2024 "Choose Starting Equipment"',
+        fix: FIX_INVENTORY,
+        wizardStep: 'equipment',
+        sheetEditable: false,
+      });
+    if (classId && extras.classOption) {
+      const option = classEquipmentOptions(classId).find((o) => o.id === extras.classOption);
+      if (option) {
+        for (const entry of resolveOptionItems(option, extras.classPicks ?? {}).missing) equipment(entry, `equipment-${entry}`);
+      }
+    }
+    // A background package entry that offers a pick (Acolyte Holy Symbol, Wayfarer Gaming Set).
+    const bgSel = character.backgroundSelection;
+    const bg = getBackground(bgSel?.id);
+    if (bg && bgSel?.equipmentChoice === 'A') {
+      for (const entry of backgroundPickEntries(bg)) {
+        if (extras.classPicks?.[BACKGROUND_PICK_PREFIX + entry]) continue;
+        equipment(entry, `background-equipment-${entry}`);
+      }
+    }
+  }
+
+  // Required first, then recommended, then info; emission order holds within a severity.
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => SEVERITY_RANK[a.item.severity] - SEVERITY_RANK[b.item.severity] || a.index - b.index)
+    .map(({ item }) => item);
 }
