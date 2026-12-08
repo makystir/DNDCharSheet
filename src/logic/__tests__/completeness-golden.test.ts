@@ -320,6 +320,13 @@ describe('class feature matrix sweep', () => {
     expect(find(items(done), 'boon-resistance:19')).toBeUndefined();
     expect(find(items(done), 'fiendish-resilience')).toBeUndefined();
   });
+  it('a cantrip invocation without a known Warlock cantrip owes one required item, none once chosen', () => {
+    const spellcasting = { byClass: { warlock: { cantrips: ['eldritch-blast'] } } };
+    const owedChar = make([{ id: 'warlock', level: 5 }], { classChoices: { 'warlock.invocations': ['agonizing-blast'] }, spellcasting } as never);
+    expect(find(items(owedChar), 'invocation-cantrip:agonizing-blast')).toMatchObject({ area: 'class', severity: 'required', have: 0, need: 1, countsInBadge: true });
+    const done = make([{ id: 'warlock', level: 5 }], { classChoices: { 'warlock.invocations': ['agonizing-blast#eldritch-blast'] }, spellcasting } as never);
+    expect(find(items(done), 'invocation-cantrip:agonizing-blast#eldritch-blast')).toBeUndefined();
+  });
   it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
     expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
   });

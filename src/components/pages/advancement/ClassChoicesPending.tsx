@@ -19,6 +19,7 @@ import { multiclassPickStatus, setMulticlassSkill } from '../../../logic/multicl
 import { alreadyGrantedText, proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
 import type { MulticlassPick } from '../../../logic/multiclass-picks';
 import { INVOCATION_CATALOG } from '../../../data/invocations';
+import { applyInvocationCantrip, invocationCantripHint, invocationCantripOptions, isCantripInvocation, pendingInvocationCantrips } from '../../../logic/invocation-params';
 import { getClass } from '../../../data/classes';
 import { CalculatedValue } from '../../shared/CalculatedValue';
 import { ContentTooltip } from '../../shared/ContentTooltip';
@@ -58,6 +59,44 @@ function entryName(options: ChoiceOptionView[], key: ClassChoiceKey, entry: stri
   return options.find((o) => o.id === entry)?.name ?? entry;
 }
 
+/**
+ * Cantrip invocations (Agonizing Blast, Eldritch Spear, Repelling Blast; PHB 2024 L6908-6914, L6948-6952, L7056-7060):
+ * name a known Warlock cantrip for one copy. With `entry` it completes a held copy that owes a cantrip; without it
+ * a new copy is added. A cantrip another copy of the same invocation already names is disabled with that copy named.
+ */
+function CantripInvocationPick({ character, onChange, id, name, entry }: { character: Character; onChange: (c: Character) => void; id: string; name: string; entry?: string }) {
+  const [cantrip, setCantrip] = useState('');
+  const options = invocationCantripOptions(character, id, entry);
+  const apply = () => {
+    const next = applyInvocationCantrip(character, id, cantrip, entry);
+    if (next === character) return;
+    onChange(next);
+    setCantrip('');
+  };
+  return (
+    <span className={styles.addRow}>
+      <select
+        className={styles.addInput}
+        value={cantrip}
+        aria-label={entry ? `${name}: cantrip for this copy` : `${name}: cantrip`}
+        title={`Choose ${invocationCantripHint(id)}`}
+        onChange={(e) => setCantrip(e.target.value)}
+      >
+        <option value="">{options.length === 0 ? 'No known Warlock cantrips' : 'Choose a cantrip'}</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id} disabled={o.blockedBy !== undefined}>
+            {o.name}
+            {o.blockedBy !== undefined ? ` (${alreadyGrantedText(o.blockedBy)})` : ''}
+          </option>
+        ))}
+      </select>
+      <button type="button" disabled={cantrip === ''} onClick={apply} aria-label={entry ? `Set cantrip for ${name}` : `Add ${name} with cantrip`}>
+        {entry ? 'Set' : 'Add'}
+      </button>
+      <span className={styles.hint}>Needs {invocationCantripHint(id)}.</span>
+    </span>
+  );
+}
 /** Repeatable invocations: add the invocation again with a different cantrip / Origin feat. */
 function RepeatInvocation({ character, onChange, id, name }: { character: Character; onChange: (c: Character) => void; id: string; name: string }) {
   const [param, setParam] = useState('');
@@ -133,7 +172,10 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
                 ({[...eligibility.reasons, ...(taken !== undefined ? [`already granted by ${taken}`] : [])].join('; ')})
               </span>
             )}
-            {isInvocation && INVOCATION_CATALOG[option.id]?.repeatable && (
+            {isInvocation && isCantripInvocation(option.id) && !disabled && (
+              <CantripInvocationPick character={character} onChange={onChange} id={option.id} name={option.name} />
+            )}
+            {isInvocation && INVOCATION_CATALOG[option.id]?.repeatable && !isCantripInvocation(option.id) && (
               <RepeatInvocation character={character} onChange={onChange} id={option.id} name={option.name} />
             )}
           </span>
@@ -147,6 +189,7 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
 function ChosenList({ character, onChange, status }: PickerProps) {
   const options = choiceOptionViews(character, status.key);
   if (status.entries.length === 0) return null;
+  const pendingCantrips = status.key === 'warlock.invocations' ? pendingInvocationCantrips(character) : [];
   return (
     <ul className={styles.chosen} aria-label={`${status.label} chosen`}>
       {status.entries.map((entry) => {
@@ -155,6 +198,9 @@ function ChosenList({ character, onChange, status }: PickerProps) {
         return (
           <li key={entry} className={styles.chip}>
             <span>{name}</span>
+            {pendingCantrips.includes(entry) && (
+              <CantripInvocationPick character={character} onChange={onChange} id={parseInvocationEntry(entry).id} name={name} entry={entry} />
+            )}
             {bad && <span className={styles.reason}>(prerequisite not met)</span>}
             <button
               type="button"

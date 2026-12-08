@@ -30,7 +30,7 @@ import { canLevelUp, levelingMode } from './advancement';
 import { unfilledFeatSlots, xpProgress } from './advancement-advisor';
 import { BACKGROUND_PICK_PREFIX, backgroundPickEntries } from './backgrounds';
 import { formatSigned } from './breakdown';
-import { CLASS_CHOICE_GRANTS, CREATION_CHOICE_KEYS, pendingClassChoices } from './class-choices';
+import { CLASS_CHOICE_GRANTS, CREATION_CHOICE_KEYS, parseInvocationEntry, pendingClassChoices } from './class-choices';
 import { allClasses, primaryClass, subclassOwedEntries } from './classes';
 import { primalCompanionMissing } from './companion-play';
 import { danglingStateNotes } from './dangling-state';
@@ -52,6 +52,8 @@ import { illegalSpellSelections } from './spellcasting';
 import { masteryChoices } from './weapon-mastery';
 import { weaponMasterKindOf, weaponMasterSelection } from './weapon-master';
 import { elementalAdeptSelections, elementalAdeptTypeOf } from './elemental-adept';
+import { INVOCATION_CATALOG } from '../data/invocations';
+import { pendingInvocationCantrips } from './invocation-params';
 import { boonComplete, boonSelection, boonTypesOf, fiendishResilienceType, hasFiendishResilience } from './resistance-picks';
 
 export type CompletenessArea = 'origin' | 'class' | 'level' | 'spells' | 'proficiency' | 'equipment';
@@ -372,6 +374,22 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: 0,
       need: 1,
       fix: { ...FIX_BUILD, anchor: 'elemental-adept-type' },
+    });
+  }
+  // Agonizing Blast, Eldritch Spear and Repelling Blast (PHB 2024 L6908-7060): each copy owes a known Warlock cantrip.
+  for (const entry of new Set(pendingInvocationCantrips(character))) {
+    const invName = INVOCATION_CATALOG[parseInvocationEntry(entry).id]?.name ?? entry;
+    add({
+      id: `invocation-cantrip:${entry}`,
+      area: 'class',
+      severity: 'required',
+      label: `${invName} cantrip`,
+      reason: `choose a known Warlock cantrip for ${invName}`,
+      citation: `PHB 2024 "${invName}" (Eldritch Invocation Options)`,
+      have: 0,
+      need: 1,
+      classId: 'warlock',
+      fix: { ...FIX_LEVEL_UP, anchor: 'class-choices' },
     });
   }
   // Boon of Energy Resistance (PHB 2024 L9156): two damage types are owed until chosen.
