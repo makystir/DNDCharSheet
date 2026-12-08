@@ -11,6 +11,12 @@ export interface DismissState {
   dismissed: string[];
   /** Suggestion id -> epoch ms until which it is snoozed. */
   snoozedUntil: Record<string, number>;
+  /**
+   * Suggestion id -> the `stateKey` the suggestion had when it was dismissed.
+   * A dismissed suggestion that carries a `stateKey` reappears when its
+   * current `stateKey` differs from the recorded one.
+   */
+  dismissedState?: Record<string, string>;
 }
 
 /**
@@ -29,7 +35,13 @@ export function visibleSuggestions(
 ): Suggestion[] {
   const dismissed = new Set(dismissState.dismissed);
   return raw.filter((s) => {
-    if (dismissed.has(s.id)) return false;
+    if (dismissed.has(s.id)) {
+      const recorded = dismissState.dismissedState?.[s.id];
+      // The state it reports changed since the dismissal: show it again.
+      const stateChanged =
+        s.stateKey !== undefined && recorded !== undefined && s.stateKey !== recorded;
+      if (!stateChanged) return false;
+    }
     const snoozedUntil = dismissState.snoozedUntil[s.id];
     if (snoozedUntil !== undefined && now < snoozedUntil) return false;
     return true;

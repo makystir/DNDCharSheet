@@ -86,6 +86,12 @@ export interface Suggestion {
    * the UI.
    */
   totals?: SuggestionTotal[];
+  /**
+   * Optional fingerprint of the state an info item reports. A dismissed
+   * suggestion with a `stateKey` reappears when this value differs from the one
+   * recorded at dismissal.
+   */
+  stateKey?: string;
 }
 
 export interface SuggestionTotal {
