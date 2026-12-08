@@ -185,7 +185,7 @@ describe('deterministicAdvisorSource mirrors the direct functions', () => {
 });
 
 // ─── Multiclass and milestone behaviour (AS-08, AS-09, user decision 1) ──────
-/** A multiclass character: entries are [classId, classLevel, subclassId?, ...]. */
+/** A multiclass character built from per-class entries (level is their sum). */
 function multiclassChar(
   entries: Array<{ id: string; level: number; subclassId?: SubclassId }>,
   feats: FeatSelection[] = [],
@@ -199,7 +199,7 @@ function multiclassChar(
     ...(e.subclassId ? { subclassId: e.subclassId } : {}),
   }));
   c.level = entries.reduce((n, e) => n + e.level, 0);
-  c.advancement = { ...(c.advancement ?? {}), mode, ...(feats.length > 0 ? { feats } : {}) } as Character['advancement'];
+  c.advancement = { leveling: { mode }, ...(feats.length > 0 ? { feats } : {}) };
   return c;
 }
 

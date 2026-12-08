@@ -42,9 +42,9 @@ function renderPanel(props: Partial<AssistantPanelProps> = {}) {
 
 const SUGGESTIONS: Suggestion[] = [
   {
-    id: 'advancement:ready',
+    id: 'advancement:level-up:2',
     title: 'You can level up',
-    rationale: 'Milestone mode.',
+    rationale: 'Your XP total has reached the next level threshold.',
     category: 'advancement',
     urgency: 'recommended',
     action: { kind: 'navigate', page: 'advancement' },
@@ -103,9 +103,9 @@ describe('AssistantPanel', () => {
     const { onDismiss, onSnooze } = renderPanel({ suggestions: [SUGGESTIONS[0]] });
     const dismissButtons = screen.getAllByRole('button', { name: 'Dismiss' });
     fireEvent.click(dismissButtons[0]);
-    expect(onDismiss).toHaveBeenCalledWith('advancement:ready');
+    expect(onDismiss).toHaveBeenCalledWith('advancement:level-up:2');
     fireEvent.click(screen.getAllByRole('button', { name: 'Snooze' })[0]);
-    expect(onSnooze).toHaveBeenCalledWith('advancement:ready');
+    expect(onSnooze).toHaveBeenCalledWith('advancement:level-up:2');
   });
 
   it('closes on Escape and on backdrop click', () => {

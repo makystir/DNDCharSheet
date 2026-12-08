@@ -256,10 +256,7 @@ export function advisorSuggestions(character: Character): AdvisorSuggestion[] {
         sections: [
           {
             label: 'Rule',
-            text:
-              levelingMode(character) === 'xp'
-                ? 'Your XP total has reached the next level\u2019s threshold — apply the level on the controls above (PHB 2024 "Character Advancement").'
-                : 'Milestone mode: the DM may grant the next level now (PHB 2024 "Character Advancement").',
+            text: 'Your XP total has reached the next level\u2019s threshold — apply the level on the controls above (PHB 2024 "Character Advancement").',
           },
         ],
       },

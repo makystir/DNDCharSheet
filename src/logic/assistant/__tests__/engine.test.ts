@@ -170,14 +170,67 @@ describe('advancement rule', () => {
     expect(advancementSuggestions(maxed)).toEqual([]);
   });
 
-  it('emits a single advancement nudge navigating to advancement when the advisor fires', () => {
-    const character = fighter(); // milestone, level 1 ⇒ canLevelUp true
-    expect(advisorSuggestions(character).length).toBeGreaterThan(0);
+  it('does not nag a milestone character to level up (no field records a DM award)', () => {
+    const character = fighter(); // milestone, level 1
+    expect(advancementSuggestions(character)).toEqual([]);
+  });
+
+  it('XP mode at the threshold emits a level-up item with the level in its id', () => {
+    const character = fighter({ advancement: { leveling: { mode: 'xp', xp: 300 } } });
+    const ids = advancementSuggestions(character).map((s) => s.id);
+    expect(ids).toContain('advancement:level-up:2');
+    expect(ids).toContain('advancement:level-earned:2');
+    for (const s of advancementSuggestions(character)) {
+      expect(s.category).toBe('advancement');
+      expect(s.action).toEqual({ kind: 'navigate', page: 'advancement' });
+      expect(s.urgency).toBe('recommended');
+    }
+  });
+
+  it('emits one suggestion per advisor item with class and level in the id', () => {
+    const character = makeCharacter({
+      level: 8,
+      classes: [
+        { id: 'fighter', level: 4 },
+        { id: 'wizard', level: 4 },
+      ],
+    });
     const out = advancementSuggestions(character);
-    expect(out).toHaveLength(1);
-    expect(out[0].category).toBe('advancement');
-    expect(out[0].action).toEqual({ kind: 'navigate', page: 'advancement' });
-    expect(out[0].urgency).toBe('recommended'); // can-level-up ⇒ actionable
+    expect(out.map((s) => s.id).sort()).toEqual(
+      [
+        'advancement:feat-slot:4:fighter',
+        'advancement:feat-slot:4:wizard',
+        'advancement:pb-next:9',
+        'advancement:subclass:fighter',
+        'advancement:subclass:wizard',
+      ].sort(),
+    );
+    expect(new Set(out.map((s) => s.id)).size).toBe(out.length);
+  });
+
+  it('dismissing one advancement item does not hide another', () => {
+    const character = makeCharacter({
+      level: 8,
+      classes: [
+        { id: 'fighter', level: 4 },
+        { id: 'wizard', level: 4 },
+      ],
+    });
+    const out = advancementSuggestions(character);
+    const visible = visibleSuggestions(
+      out,
+      { dismissed: ['advancement:subclass:fighter'], snoozedUntil: {} },
+      0,
+    );
+    expect(visible).toHaveLength(out.length - 1);
+    expect(visible.map((s) => s.id)).toContain('advancement:subclass:wizard');
+  });
+
+  it('the Proficiency Bonus heads-up is info with a stateKey', () => {
+    const character = makeCharacter({ level: 4, classes: [{ id: 'rogue', level: 4, subclassId: 'thief' }] });
+    const pb = advancementSuggestions(character).find((s) => s.id === 'advancement:pb-next:5');
+    expect(pb?.urgency).toBe('info');
+    expect(pb?.stateKey).toBeTruthy();
   });
 });
 

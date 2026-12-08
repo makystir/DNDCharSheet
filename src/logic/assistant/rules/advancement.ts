@@ -1,61 +1,82 @@
 import type { Character } from '../../../types/character';
-import { advisorSuggestions } from '../../advancement-advisor';
-import type { Suggestion } from '../types';
+import { advisorSuggestions, type AdvisorSuggestion } from '../../advancement-advisor';
+import type { Suggestion, SuggestionUrgency } from '../types';
 
 /**
- * Advancement-readiness suggestion.
+ * Advancement suggestions: ONE Assistant suggestion per A6c advisor item.
  *
- * REUSES the A6c advisor (`advisorSuggestions`, src/logic/advancement-advisor.ts)
- * — it does NOT recompute canLevelUp / feat slots / subclass choice. The advisor
- * already fires its deterministic suggestions for: an available level-up
- * (`can-level-up`), an open feat/ASI slot (`pending-feat-slot`), an unchosen
- * subclass at the subclass level (`choose-subclass`), an earned-but-unapplied
- * level (`level-earned-unapplied`), and a next-level Proficiency Bonus bump
- * (`pb-increases-next`).
+ * REUSES the advisor (`advisorSuggestions`, src/logic/advancement-advisor.ts);
+ * it does NOT recompute canLevelUp / feat slots / subclass choice. Each item
+ * gets its own id carrying the level and class it concerns, so dismissing or
+ * snoozing one never hides another:
+ *   advancement:subclass:<classId>
+ *   advancement:feat-slot:<level>:<classId>
+ *   advancement:level-up:<level>
+ *   advancement:level-earned:<level>
+ *   advancement:pb-next:<level>
  *
- * This module surfaces a single consolidated Assistant nudge whose action
- * NAVIGATES to the Advancement page (the existing, player-confirmed level-up
- * flow). Nothing mutates the character. Urgency is `recommended` when a level-up
- * or an open feat slot / unchosen subclass is pending (the player owes a
- * decision), otherwise `info` (a soft PB-bump heads-up).
+ * Every action NAVIGATES to the Advancement page (the existing,
+ * player-confirmed level-up flow). Nothing mutates the character. Owed
+ * decisions are `recommended`; the Proficiency Bonus heads-up is `info` and
+ * carries a `stateKey` so a dismissal returns when the bonus it reports changes.
  *
  * PHB 2024 "Character Advancement" (Docs/PlayersHandbook.md L1982-2003) +
- * "Gaining a Level" (L2011-2026) — all already verified by the A6c advisor.
+ * "Gaining a Level" (L2011-2026), all already verified by the A6c advisor.
  */
 export function advancementSuggestions(character: Character): Suggestion[] {
-  const advice = advisorSuggestions(character);
-  if (advice.length === 0) return [];
+  return advisorSuggestions(character).map(toSuggestion);
+}
 
-  const ids = new Set(advice.map((a) => a.id));
-  // A decision the player owes (apply a level / choose a feat / choose a
-  // subclass / apply an earned level) is an opinionated nudge; a lone PB-bump
-  // heads-up is informational.
-  const actionable =
-    ids.has('can-level-up') ||
-    ids.has('pending-feat-slot') ||
-    ids.has('choose-subclass') ||
-    ids.has('level-earned-unapplied');
-
-  // Prefer the most actionable advisor line's title; fall back to the first.
-  const lead =
-    advice.find((a) => a.id === 'can-level-up') ??
-    advice.find((a) => a.id === 'choose-subclass') ??
-    advice.find((a) => a.id === 'pending-feat-slot') ??
-    advice.find((a) => a.id === 'level-earned-unapplied') ??
-    advice[0];
-
-  return [
-    {
-      id: 'advancement:ready',
-      title: actionable ? lead.title : 'Advancement available',
-      rationale:
-        advice.length === 1
-          ? lead.content.sections[0]?.text ?? 'Review your advancement options.'
-          : `${advice.length} advancement items: ${advice.map((a) => a.title).join('; ')}.`,
-      category: 'advancement',
-      urgency: actionable ? 'recommended' : 'info',
-      action: { kind: 'navigate', page: 'advancement' },
-      citation: 'PHB 2024 "Character Advancement"',
-    },
-  ];
+function toSuggestion(item: AdvisorSuggestion): Suggestion {
+  const rationale = item.content.sections[0]?.text ?? item.title;
+  const base = {
+    title: item.title,
+    rationale,
+    category: 'advancement' as const,
+    action: { kind: 'navigate' as const, page: 'advancement' as const },
+  };
+  const recommended: SuggestionUrgency = 'recommended';
+  switch (item.id) {
+    case 'choose-subclass':
+      return {
+        ...base,
+        id: `advancement:subclass:${item.classId ?? 'unknown'}`,
+        urgency: recommended,
+        // PHB 2024 class chapters: "<Class> Subclass" at the subclass level.
+        citation: 'PHB 2024 class features: Subclass',
+      };
+    case 'pending-feat-slot':
+      return {
+        ...base,
+        id: `advancement:feat-slot:${item.level ?? 0}:${item.classId ?? 'unknown'}`,
+        urgency: recommended,
+        // PHB 2024 class features: "Ability Score Improvement".
+        citation: 'PHB 2024 "Ability Score Improvement"',
+      };
+    case 'can-level-up':
+      return {
+        ...base,
+        id: `advancement:level-up:${item.level ?? 0}`,
+        urgency: recommended,
+        // PHB 2024 "Character Advancement" table: XP thresholds.
+        citation: 'PHB 2024 "Character Advancement"',
+      };
+    case 'level-earned-unapplied':
+      return {
+        ...base,
+        id: `advancement:level-earned:${item.level ?? 0}`,
+        urgency: recommended,
+        // PHB 2024 "Gaining a Level": levels are gained one at a time.
+        citation: 'PHB 2024 "Gaining a Level"',
+      };
+    case 'pb-increases-next':
+      return {
+        ...base,
+        id: `advancement:pb-next:${item.level ?? 0}`,
+        urgency: 'info',
+        stateKey: item.title,
+        // PHB 2024 "Character Advancement" table: Proficiency Bonus column.
+        citation: 'PHB 2024 "Character Advancement"',
+      };
+  }
 }
