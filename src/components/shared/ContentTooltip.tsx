@@ -34,7 +34,7 @@ export function ContentTooltip({ content, children, className, ariaLabel }: Cont
   const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
   const tooltipId = useId();
   // Tap-safe open/close logic shared by every tooltip trigger (UX report P1).
-  const { open, close: hide, triggerProps } = useTooltipTrigger(tooltipId);
+  const { open, close: hide, triggerProps, tooltipProps } = useTooltipTrigger(tooltipId);
 
   return (
     <>
@@ -49,7 +49,7 @@ export function ContentTooltip({ content, children, className, ariaLabel }: Cont
         {children}
       </button>
       {open && triggerEl && (
-        <Tooltip id={tooltipId} anchorEl={triggerEl} title={content.title} onClose={hide}>
+        <Tooltip id={tooltipId} anchorEl={triggerEl} title={content.title} onClose={hide} {...tooltipProps}>
           <div className={styles.sections}>
             {content.sections.map((s, i) => (
               <div key={i} className={styles.section}>

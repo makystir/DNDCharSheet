@@ -34,7 +34,7 @@ export function CalculatedValue({
   const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
   const tooltipId = useId();
   // Tap-safe open/close logic shared by every tooltip trigger (UX report P1).
-  const { open, close: hide, triggerProps } = useTooltipTrigger(tooltipId);
+  const { open, close: hide, triggerProps, tooltipProps } = useTooltipTrigger(tooltipId);
 
   const rows = breakdown.components.map((c, i) => (
     <div key={i} className={styles.row}>
@@ -61,6 +61,7 @@ export function CalculatedValue({
           anchorEl={triggerEl}
           title={label}
           onClose={hide}
+          {...tooltipProps}
         >
           <div className={styles.rows}>{rows}</div>
           <div className={styles.formula}>{formatEquation(breakdown)}</div>

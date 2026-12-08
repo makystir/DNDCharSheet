@@ -28,7 +28,7 @@ export function CoinWeightValue({ coins, children, className }: CoinWeightValueP
   const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
   const tooltipId = useId();
   // Tap-safe open/close logic shared by every tooltip trigger (UX report P1).
-  const { open, close: hide, triggerProps } = useTooltipTrigger(tooltipId);
+  const { open, close: hide, triggerProps, tooltipProps } = useTooltipTrigger(tooltipId);
 
   return (
     <>
@@ -42,7 +42,7 @@ export function CoinWeightValue({ coins, children, className }: CoinWeightValueP
         {children}
       </button>
       {open && triggerEl && (
-        <Tooltip id={tooltipId} anchorEl={triggerEl} title="Coin weight" onClose={hide}>
+        <Tooltip id={tooltipId} anchorEl={triggerEl} title="Coin weight" onClose={hide} {...tooltipProps}>
           <CoinWeightBreakdownContent coins={coins} />
         </Tooltip>
       )}

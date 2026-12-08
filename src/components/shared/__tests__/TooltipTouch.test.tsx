@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { HOVER_CLOSE_DELAY_MS } from '../../../hooks/useTooltipTrigger';
 import '@testing-library/jest-dom';
 import { CalculatedValue } from '../CalculatedValue';
 import { ContentTooltip } from '../ContentTooltip';
@@ -91,6 +92,7 @@ describe('tooltip trigger on touch', () => {
 
 describe('tooltip trigger on desktop', () => {
   it('opens on mouse hover, stays open through a click, closes on leave', () => {
+    vi.useFakeTimers();
     render(
       <CalculatedValue label="Test" breakdown={breakdown}>
         7
@@ -103,6 +105,10 @@ describe('tooltip trigger on desktop', () => {
     fireEvent.click(trigger);
     expect(screen.getByRole('tooltip')).toBeInTheDocument();
     fireEvent.mouseLeave(trigger);
+    // The close is delayed (hover bridge); it happens once the delay has passed.
+    act(() => {
+      vi.advanceTimersByTime(HOVER_CLOSE_DELAY_MS);
+    });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 

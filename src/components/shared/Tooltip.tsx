@@ -9,6 +9,9 @@ export interface TooltipProps {
   children: ReactNode;
   onClose: () => void;
   id: string;
+  /** Hover bridge: the trigger's hook passes these so hovering the tooltip keeps it open. */
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }
 
 interface Placement {
@@ -100,7 +103,7 @@ function layout(el: HTMLElement, anchorEl: HTMLElement): void {
   place(onScreen(rect, el.offsetWidth, vh - 2 * MARGIN));
 }
 
-export function Tooltip({ anchorEl, title, children, onClose, id }: TooltipProps) {
+export function Tooltip({ anchorEl, title, children, onClose, id, onMouseEnter, onMouseLeave }: TooltipProps) {
   const tooltipRef = useRef<HTMLDivElement>(null);
 
   // Lay out from the real rendered size before the browser paints (no flash at the
@@ -182,6 +185,8 @@ export function Tooltip({ anchorEl, title, children, onClose, id }: TooltipProps
       role="tooltip"
       tabIndex={-1}
       onBlur={handleBlur}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       className={styles.tooltip}
     >
       <div className={styles.title}>{title}</div>
