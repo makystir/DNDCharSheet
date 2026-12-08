@@ -21,6 +21,7 @@
  */
 
 import type { PageSection } from '../components/layout/navItems';
+import type { Character } from '../types/character';
 import type { CreationDraftExtras, ReviewEditTarget } from './creation-open-items';
 
 export type CompletenessArea = 'origin' | 'class' | 'level' | 'spells' | 'proficiency' | 'equipment';
@@ -69,4 +70,12 @@ export interface CompletenessOptions {
   mode?: 'wizard' | 'sheet';
   /** Wizard-only state the built character does not show yet (equipment option and picks). */
   wizardExtras?: CreationDraftExtras;
+}
+
+/**
+ * Every open item for a character, required first. Pure. (Stub: the implementation lands with the
+ * golden tests in FEAT-002 step 2.3.)
+ */
+export function characterCompleteness(_character: Character, _opts: CompletenessOptions = {}): CompletenessItem[] {
+  return [];
 }

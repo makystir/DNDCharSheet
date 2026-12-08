@@ -1,0 +1,196 @@
+import { describe, it, expect } from 'vitest';
+import { createCharacter } from '../../storage/character-store';
+import type { Character, ClassEntry, SkillId } from '../../types/character';
+import { SPELL_CATALOG } from '../../data/spells';
+import { characterCompleteness } from '../completeness';
+import type { CompletenessItem, CompletenessOptions } from '../completeness';
+import { choiceOptionIds } from '../class-choices';
+import { pactTomeCantripPool, pactTomeRitualPool } from '../pact-tome';
+
+/**
+ * The 22 golden rows of the assistant audit (report.md section 6). Each row builds a
+ * character with createCharacter plus overrides and names the items it expects.
+ * Rows 9 (Blessed Warrior) and 22 (attunement, armour training) are todo: they need
+ * state or rules the model does not read yet (owner noted on each).
+ */
+
+function make(classes: ClassEntry[], over: Partial<Character> = {}): Character {
+  return {
+    ...createCharacter('T'),
+    level: classes.reduce((sum, c) => sum + c.level, 0),
+    classes,
+    ...over,
+  };
+}
+
+const items = (c: Character, opts?: CompletenessOptions): CompletenessItem[] => characterCompleteness(c, opts);
+const find = (list: CompletenessItem[], id: string): CompletenessItem | undefined => list.find((i) => i.id === id);
+const idsOf = (list: CompletenessItem[]): string[] => list.map((i) => i.id);
+
+const FIGHTER_SKILLS: SkillId[] = ['athletics', 'perception'];
+const archery = { featId: 'archery', level: 0, grantedBy: 'fighter' };
+
+/** A legal wizard-list spell of the given levels, for filling a spellbook. */
+const wizardSpells = (min: number, max: number) =>
+  SPELL_CATALOG.filter((s) => s.level >= min && s.level <= max && (s.classes as readonly string[]).includes('wizard')).map(
+    (s) => s.id,
+  );
+
+describe('completeness golden rows', () => {
+  it('1: level 1 Fighter with 2 skills, a style and 3 masteries owes nothing', () => {
+    const c = make([{ id: 'fighter', level: 1, skillChoices: FIGHTER_SKILLS }], {
+      weaponMasteries: ['greatsword', 'longsword', 'handaxe'],
+      advancement: { feats: [archery] },
+    });
+    expect(items(c)).toEqual([]);
+  });
+
+  it('2: Fighter with 1 of 2 skills, no style and no masteries owes three required items', () => {
+    const c = make([{ id: 'fighter', level: 1, skillChoices: ['athletics'] }]);
+    const list = items(c);
+    expect(find(list, 'class-skills:fighter')).toMatchObject({ have: 1, need: 2, severity: 'required', countsInBadge: true });
+    expect(find(list, 'fighting-style:fighter')).toMatchObject({ have: 0, need: 1, severity: 'required' });
+    expect(find(list, 'mastery')).toMatchObject({ have: 0, need: 3, severity: 'required' });
+    expect(list.filter((i) => i.severity === 'required')).toHaveLength(3);
+  });
+
+  it('3: level 1 Cleric with no Divine Order, cantrips or prepared spells', () => {
+    const list = items(make([{ id: 'cleric', level: 1, skillChoices: ['insight', 'religion'] }]));
+    expect(find(list, 'choice:cleric.divineOrder')).toMatchObject({ have: 0, need: 1 });
+    expect(find(list, 'spells:cantrips:cleric')).toMatchObject({ have: 0, need: 3, severity: 'required', area: 'spells' });
+    expect(find(list, 'spells:prepared:cleric')).toMatchObject({ have: 0, need: 4 });
+  });
+
+  it('4: level 3 Fighter in milestone mode owes a subclass and no level-up item', () => {
+    const list = items(make([{ id: 'fighter', level: 3, skillChoices: FIGHTER_SKILLS }]));
+    expect(find(list, 'subclass:fighter')).toMatchObject({ severity: 'required', area: 'level', classId: 'fighter' });
+    expect(idsOf(list).some((id) => id.startsWith('level-up:'))).toBe(false);
+  });
+
+  it('5: Fighter 1 / Wizard 2 (character level 3) owes no subclass', () => {
+    const list = items(make([{ id: 'fighter', level: 1 }, { id: 'wizard', level: 2 }]));
+    expect(idsOf(list).some((id) => id.startsWith('subclass:'))).toBe(false);
+  });
+
+  it('6: Fighter 2 / Wizard 3 without a Wizard subclass owes only the Wizard subclass', () => {
+    const list = items(make([{ id: 'fighter', level: 2 }, { id: 'wizard', level: 3 }]));
+    expect(idsOf(list).filter((id) => id.startsWith('subclass:'))).toEqual(['subclass:wizard']);
+  });
+
+  it('7: Fighter 4 / Rogue 4 with one feat stored for level 4 owes the Rogue slot', () => {
+    const c = make([{ id: 'fighter', level: 4 }, { id: 'rogue', level: 4 }], {
+      advancement: { feats: [{ featId: 'ability-score-improvement', level: 4 }] },
+    });
+    const slots = idsOf(items(c)).filter((id) => id.startsWith('slot:feat:'));
+    expect(slots).toEqual(['slot:feat:4:rogue']);
+  });
+
+  it('8: Fighter 4 with no ASI taken owes the feat slot, and mastery is 0 of 4', () => {
+    const c = make([{ id: 'fighter', level: 4, skillChoices: FIGHTER_SKILLS }], {
+      weaponMasteries: ['greatsword', 'longsword', 'handaxe'],
+      advancement: { feats: [archery] },
+    });
+    const list = items(c);
+    expect(find(list, 'slot:feat:4:fighter')).toMatchObject({ severity: 'required' });
+    expect(find(list, 'mastery')).toMatchObject({ have: 3, need: 4 });
+  });
+
+  it.todo('9: Blessed Warrior Paladin owes no Fighting Style and two Cleric cantrips (owner: FEAT-005, AS-10)');
+
+  it('10: Wizard 5 with 12 spellbook spells owes 14', () => {
+    const c = make([{ id: 'wizard', level: 5, skillChoices: ['arcana', 'history'] }], {
+      spellcasting: { byClass: { wizard: { spellbook: wizardSpells(1, 3).slice(0, 12) } } },
+    });
+    expect(find(items(c), 'spells:spellbook:wizard')).toMatchObject({ have: 12, need: 14 });
+  });
+
+  it('11: Warlock 11 without a Mystic Arcanum owes the level 6 pick', () => {
+    const list = items(make([{ id: 'warlock', level: 11 }]));
+    expect(find(list, 'mystic-arcanum:6')).toMatchObject({ have: 0, need: 1, area: 'spells' });
+  });
+
+  it('12: Warlock 5 with Pact of the Tome and 3 of 5 picks sends the player to Spells', () => {
+    const cantrips = pactTomeCantripPool().slice(0, 2).map((s) => s.id);
+    const rituals = pactTomeRitualPool().slice(0, 1).map((s) => s.id);
+    const c = make([{ id: 'warlock', level: 5 }], {
+      classChoices: { 'warlock.invocations': ['pact-of-the-tome'] },
+      spellcasting: { pactTome: { cantrips, rituals } },
+    });
+    expect(find(items(c), 'pact-of-the-tome')).toMatchObject({ have: 3, need: 5, fix: { page: 'spells' } });
+  });
+
+  it('13: Barbarian 3 without Primal Knowledge', () => {
+    const list = items(make([{ id: 'barbarian', level: 3 }]));
+    expect(find(list, 'choice:barbarian.primalKnowledge')).toMatchObject({ have: 0, need: 1 });
+  });
+
+  it('14: Bard 2 and Bard 9 with no Expertise owe 2 and 4', () => {
+    expect(find(items(make([{ id: 'bard', level: 2 }])), 'expertise')).toMatchObject({ have: 0, need: 2 });
+    expect(find(items(make([{ id: 'bard', level: 9 }])), 'expertise')).toMatchObject({ have: 0, need: 4 });
+  });
+
+  it('15: Rogue 6 with the level 1 Expertise done owes 2 more', () => {
+    const skills: SkillId[] = ['stealth', 'acrobatics', 'perception', 'athletics'];
+    const c = make([{ id: 'rogue', level: 6, skillChoices: skills }], {
+      skills: { stealth: { proficient: true, expertise: true }, acrobatics: { proficient: true, expertise: true } },
+    });
+    expect(find(items(c), 'expertise')).toMatchObject({ have: 2, need: 4 });
+  });
+
+  it('16: Sorcerer 10 with 2 Metamagic options owes 4', () => {
+    const picks = (choiceOptionIds('sorcerer.metamagic') ?? []).slice(0, 2) as string[];
+    const c = make([{ id: 'sorcerer', level: 10 }], { classChoices: { 'sorcerer.metamagic': picks } });
+    expect(find(items(c), 'choice:sorcerer.metamagic')).toMatchObject({ have: 2, need: 4 });
+  });
+
+  it('17: Wizard 18 and 20 with Spell Mastery and Signature Spells unchosen owe 2 each', () => {
+    const at18 = items(make([{ id: 'wizard', level: 18 }]));
+    expect(find(at18, 'choice:wizard.spellMastery')).toMatchObject({ have: 0, need: 2 });
+    expect(find(at18, 'choice:wizard.signatureSpells')).toBeUndefined();
+    const at20 = items(make([{ id: 'wizard', level: 20 }]));
+    expect(find(at20, 'choice:wizard.spellMastery')).toMatchObject({ have: 0, need: 2 });
+    expect(find(at20, 'choice:wizard.signatureSpells')).toMatchObject({ have: 0, need: 2 });
+  });
+
+  it('18: an imported level 5 Fighter with fixed HP gets an info line, not a badge item', () => {
+    const list = items(make([{ id: 'fighter', level: 5, skillChoices: FIGHTER_SKILLS }]));
+    const hp = list.filter((i) => i.id.startsWith('hp-unrecorded'));
+    expect(hp).toHaveLength(1);
+    expect(hp[0]).toMatchObject({ severity: 'info', countsInBadge: false });
+  });
+
+  it('19: a complete milestone level 1 Barbarian owes nothing', () => {
+    const c = make([{ id: 'barbarian', level: 1, skillChoices: ['athletics', 'perception'] }], {
+      weaponMasteries: ['greataxe', 'handaxe'],
+      advancement: { leveling: { mode: 'milestone' } },
+    });
+    expect(items(c)).toEqual([]);
+  });
+
+  it('20: an XP-mode level 2 character with XP above the level 3 threshold gets one level-up item', () => {
+    const c = make([{ id: 'barbarian', level: 2, skillChoices: ['athletics', 'perception'] }], {
+      weaponMasteries: ['greataxe', 'handaxe'],
+      advancement: { leveling: { mode: 'xp', xp: 1000 } },
+    });
+    const levelUps = items(c).filter((i) => i.id.startsWith('level-up:'));
+    expect(levelUps).toHaveLength(1);
+    expect(levelUps[0]).toMatchObject({ id: 'level-up:3', area: 'level' });
+  });
+
+  it('21: an imported Human with no Versatile feat is recommended on the sheet (mode sheet) and required in the wizard', () => {
+    const c = make([{ id: 'barbarian', level: 1, skillChoices: ['athletics', 'perception'] }], {
+      species: { id: 'human' },
+    });
+    const sheet = find(items(c, { mode: 'sheet' }), 'species-versatile');
+    expect(sheet).toMatchObject({
+      severity: 'recommended',
+      blocksWizardFinish: false,
+      countsInBadge: true,
+      fix: { page: 'character', subTab: 'identity' },
+    });
+    const wizard = find(items(c, { mode: 'wizard' }), 'species-versatile');
+    expect(wizard).toMatchObject({ severity: 'required', blocksWizardFinish: true });
+  });
+
+  it.todo('22: four attuned items and Heavy armour equipped without training give info items (owner: FEAT-005, AS-16 if adopted)');
+});
