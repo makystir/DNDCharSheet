@@ -8,6 +8,7 @@ import { applyBackground } from '../../../../logic/backgrounds';
 import { characterCompleteness } from '../../../../logic/completeness';
 import { toolProficiencyList } from '../../../../logic/tool-proficiencies';
 import { versatileSelection } from '../../../../logic/origin-feats';
+import { spellsForClass } from '../../../../data/spells';
 
 /** Holds the character in state so an edit reads back the way the sheet does. */
 let latest: Character;
@@ -100,5 +101,19 @@ describe('OriginChoicesCard', () => {
     expect(latest.backgroundSelection?.toolProficiency).toBe(tool);
     const level0 = (latest.advancement?.feats ?? []).find((f) => f.level === 0 && f.featId === 'crafter');
     expect(level0?.choices?.tools).toEqual([tool, "Mason's Tools"]);
+  });
+
+
+  it('completes Magic Initiate picks for an Acolyte on the sheet', () => {
+    const acolyte = withBackground('acolyte');
+    expect(openIds(acolyte)).toContain('background-feat-picks');
+    render(<Harness initial={acolyte} />);
+    const cantrips = spellsForClass('cleric').filter((s) => s.level === 0).slice(0, 2);
+    const level1 = spellsForClass('cleric').filter((s) => s.level === 1)[0];
+    fireEvent.change(screen.getByLabelText('Magic Initiate (Cleric) spellcasting ability (background)'), { target: { value: 'wis' } });
+    for (const s of cantrips) fireEvent.click(screen.getByRole('checkbox', { name: s.name }));
+    fireEvent.click(screen.getByRole('checkbox', { name: level1.name }));
+    expect(latest.advancement?.feats?.find((f) => f.level === 0)?.choices?.spells?.ability).toBe('wis');
+    expect(openIds(latest)).not.toContain('background-feat-picks');
   });
 });
