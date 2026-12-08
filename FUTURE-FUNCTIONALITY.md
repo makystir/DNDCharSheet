@@ -107,3 +107,5 @@ Full status for every id is in .agents/tasks/wizard-audit/resolution.md.
 - **Species and feat spells outside the Spells page (SPEC-03).** The Combat spellcasting quick card, Overview spellcasting, Overview Now and the print layout still read class spells only.
 - **Starting level (FLOW-33), alignment prompt (FLOW-30) and appearance tables (FLOW-31).** FLOW-30 and FLOW-31 were skipped by the user. Starting level is deferred app-wide.
 - **Other citation comments.** The ~p. comments for Sorcerer, Wizard and Warlock in spellcasting.ts and spell-progression.ts were not re-verified.
+## Assistant audit fixes: deferred items
+- **Concentration on a spell that is no longer prepared (AS-16).** Not implemented: the Concentration rules (PHB 2024 L20767-20775) list only another Concentration effect, damage and Incapacitated or Dead as ways to lose it, and say nothing about preparing spells, so no book sentence supports a warning. Revisit if a Sage Advice entry covers it.

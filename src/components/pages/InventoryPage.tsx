@@ -479,7 +479,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
       </Card>
 
       {/* ── Armor & Shields (single-select suit + single shield) ── */}
-      <Card>
+      <Card anchor="armor">
         <SectionHeader
           icon={ShieldIcon}
           title="Armor & Shields"

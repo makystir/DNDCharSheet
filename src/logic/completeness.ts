@@ -33,6 +33,7 @@ import { formatSigned } from './breakdown';
 import { CLASS_CHOICE_GRANTS, CREATION_CHOICE_KEYS, pendingClassChoices } from './class-choices';
 import { allClasses, primaryClass, subclassOwedEntries } from './classes';
 import { primalCompanionMissing } from './companion-play';
+import { danglingStateNotes } from './dangling-state';
 import { backgroundOpenItems, speciesOpenItems } from './origin-open-items';
 import type { ReviewEditTarget } from './origin-open-items';
 import { expertiseStatus } from './expertise';
@@ -87,6 +88,8 @@ export interface CompletenessItem {
   sheetEditable: boolean;
   /** The id the wizard's open-items list used before this model existed (kept so wizard test ids do not change). */
   wizardId?: string;
+  /** For info items: changes when the situation the item reports changes, so a dismissed item returns (the Assistant reads it). */
+  stateKey?: string;
 }
 
 export interface CompletenessOptions {
@@ -553,6 +556,20 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       citation: 'PHB 2024 "Beast Master: Primal Companion" (level 3)',
       classId: 'ranger',
       fix: { ...FIX_COMPANIONS, anchor: 'primal-companion' },
+    });
+  }
+
+  // Dangling state (AS-16): info only, never counted in the badge. Verified book wording only (dangling-state.ts).
+  for (const note of danglingStateNotes(character)) {
+    add({
+      id: `dangling:${note.id}`,
+      area: 'equipment',
+      severity: 'info',
+      label: note.label,
+      reason: note.reason,
+      citation: note.citation,
+      fix: { ...FIX_INVENTORY, anchor: note.anchor },
+      stateKey: note.stateKey,
     });
   }
 

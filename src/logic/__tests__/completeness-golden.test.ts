@@ -11,7 +11,7 @@ import { pactTomeCantripPool, pactTomeRitualPool } from '../pact-tome';
 /**
  * The 22 golden rows of the assistant audit (report.md section 6). Each row builds a
  * character with createCharacter plus overrides and names the items it expects.
- * Row 22 (attunement, armour training) is todo until the dangling-state items land.
+ * Rows 9 (Blessed Warrior) and 22 (dangling state) are FEAT-005.
  */
 
 function make(classes: ClassEntry[], over: Partial<Character> = {}): Character {
@@ -214,7 +214,35 @@ describe('completeness golden rows', () => {
     expect(wizard).toMatchObject({ severity: 'required', blocksWizardFinish: true });
   });
 
-  it.todo('22: four attuned items and Heavy armour equipped without training give info items (owner: FEAT-005, AS-16 if adopted)');
+  it('22: four attuned items, Heavy armour and a Shield without training give info items (AS-16)', () => {
+    const ring = (n: number) => ({ id: `ring${n}`, kind: 'equipment' as const, name: `Ring ${n}`, quantity: 1, attuned: true });
+    const base = make([{ id: 'wizard', level: 1, skillChoices: ['arcana', 'history'] }], {
+      inventory: [
+        ring(1),
+        ring(2),
+        ring(3),
+        ring(4),
+        { id: 'plate', kind: 'armor', catalogId: 'plate-armor', quantity: 1 },
+        { id: 'shield', kind: 'armor', catalogId: 'shield', quantity: 1 },
+      ],
+      equipped: { armorItemId: 'plate', shieldItemId: 'shield' },
+    });
+    const list = items(base);
+    const info = list.filter((i) => i.id.startsWith('dangling:'));
+    expect(idsOf(info)).toEqual(['dangling:attunement-over-limit', 'dangling:armor-untrained', 'dangling:shield-untrained']);
+    for (const i of info) expect(i).toMatchObject({ severity: 'info', countsInBadge: false, area: 'equipment' });
+    expect(find(list, 'dangling:attunement-over-limit')?.reason).toContain('4 magic items and the limit is 3');
+    expect(find(list, 'dangling:armor-untrained')?.reason).toContain('Plate Armor without heavy armor training');
+    expect(find(list, 'dangling:attunement-over-limit')?.fix).toEqual({ page: 'inventory', anchor: 'attunement' });
+    // Three attuned items and trained armour give nothing.
+    const fine = make([{ id: 'fighter', level: 1, skillChoices: FIGHTER_SKILLS }], {
+      weaponMasteries: ['greatsword', 'longsword', 'handaxe'],
+      advancement: { feats: [archery] },
+      inventory: [ring(1), ring(2), ring(3), { id: 'plate', kind: 'armor', catalogId: 'plate-armor', quantity: 1 }, { id: 'shield', kind: 'armor', catalogId: 'shield', quantity: 1 }],
+      equipped: { armorItemId: 'plate', shieldItemId: 'shield' },
+    });
+    expect(items(fine)).toEqual([]);
+  });
 });
 
 /**

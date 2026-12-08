@@ -37,7 +37,7 @@ export function AttunementCard({ character, nameOf, onToggle, message }: Attunem
   const count = attunedItems(character).length;
   const countBreakdown = attunedCountBreakdown(character, nameOf);
   return (
-    <Card>
+    <Card anchor="attunement">
       <SectionHeader icon={Link2} title="Attunement" />
       <p className={styles.summary}>
         Attuned to{' '}

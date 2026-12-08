@@ -58,12 +58,15 @@ function buttonLabel(item: CompletenessItem): string {
   if (id === 'background-tool') return 'Choose tool proficiency';
   if (id === 'background-feat-picks') return 'Choose feat picks';
   if (id.startsWith('species-') || id.startsWith('background-')) return 'Open Personal Details';
+  if (id === 'dangling:attunement-over-limit') return 'Review Attunement';
+  if (id === 'dangling:armor-untrained' || id === 'dangling:shield-untrained') return 'Review worn armor';
   if (item.fix.page === 'inventory') return 'Open Inventory';
   return 'Fix this';
 }
 
 /** The numbers an info item reports (levels, Hit Point counts, bonuses), so rewording its text never resurfaces a dismissed item. */
 function stateKeyOf(item: CompletenessItem): string {
+  if (item.stateKey) return [item.id, item.stateKey].join('|');
   return [item.id, (item.reason.match(/[+-]?\d+/g) ?? []).join(',')].join('|');
 }
 function capitalize(text: string): string {

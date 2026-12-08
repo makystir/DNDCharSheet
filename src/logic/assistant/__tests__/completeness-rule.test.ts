@@ -56,3 +56,29 @@ describe('Assistant count agrees with the Level Up badge', () => {
     expect(pendingChoiceCount(c)).toBe(badgeSuggestions(c).length);
   });
 });
+describe('Dangling-state suggestions (AS-16)', () => {
+  const overAttuned = (): Character => ({
+    ...bare('fighter', 1),
+    inventory: [1, 2, 3, 4].map((n) => ({ id: `r${n}`, kind: 'equipment' as const, name: `Ring ${n}`, quantity: 1, attuned: true })),
+  });
+
+  it('is an info suggestion that can be dismissed, with a one-tap link to the Attunement card', () => {
+    const s = getSuggestions(overAttuned(), { inCombat: false }).find((x) => x.id === 'missing:dangling:attunement-over-limit');
+    expect(s).toBeDefined();
+    expect(s).toMatchObject({ urgency: 'info', dismissible: true, citation: expect.stringContaining('p.217') });
+    expect(s?.action).toMatchObject({ kind: 'navigate', page: 'inventory', anchor: 'attunement' });
+    expect(s?.stateKey).toContain('4|3');
+  });
+
+  it('comes back as a different state when a fifth item is attuned', () => {
+    const five = overAttuned();
+    five.inventory = [...(five.inventory ?? []), { id: 'r5', kind: 'equipment', name: 'Ring 5', quantity: 1, attuned: true }];
+    const a = getSuggestions(overAttuned(), { inCombat: false }).find((x) => x.id === 'missing:dangling:attunement-over-limit');
+    const b = getSuggestions(five, { inCombat: false }).find((x) => x.id === 'missing:dangling:attunement-over-limit');
+    expect(a?.stateKey).not.toBe(b?.stateKey);
+  });
+
+  it('never adds to the Level Up badge', () => {
+    expect(pendingChoiceCount(overAttuned())).toBe(pendingChoiceCount(bare('fighter', 1)));
+  });
+});
