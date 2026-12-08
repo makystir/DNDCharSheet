@@ -37,8 +37,12 @@ export function encumbranceSuggestions(character: Character): Suggestion[] {
 
   if (level === 'neutral') return []; // within capacity ⇒ silent
 
-  // Over plain capacity is critical (you cannot carry it); the opt-in variant
-  // bands are informational speed-penalty nudges.
+  // Over plain capacity stays critical (AS-22, verified on the PHB 2024 page
+  // image, Rules Glossary "Carrying Capacity", printed p.362): capacity is "the
+  // maximum weight in pounds that you can carry", and "While dragging, lifting,
+  // or pushing weight in excess of the maximum weight you can carry, your Speed
+  // can be no more than 5 feet." The opt-in variant bands are informational
+  // speed-penalty nudges.
   const urgency = level === 'over' ? 'critical' : 'info';
   const title =
     level === 'over'
@@ -53,7 +57,7 @@ export function encumbranceSuggestions(character: Character): Suggestion[] {
       title,
       rationale:
         level === 'over'
-          ? 'Your carried weight exceeds your carrying capacity (Strength × 15).'
+          ? 'Your carried weight exceeds your carrying capacity (Strength × 15), the most you can carry. While dragging, lifting, or pushing more than that, your Speed can be no more than 5 feet.'
           : 'Variant Encumbrance (house rule): your carried weight crosses a speed-penalty threshold.',
       category: 'encumbrance',
       urgency,

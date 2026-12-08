@@ -248,6 +248,8 @@ describe('encumbrance rule (PHB Carrying Capacity)', () => {
     expect(s.category).toBe('encumbrance');
     expect(s.action).toEqual({ kind: 'navigate', page: 'inventory' });
     expect(s.citation).toBe('PHB 2024 "Carrying Capacity"');
+    // AS-22: critical because the PHB states a consequence (Speed at most 5 feet).
+    expect(s.rationale).toContain('Speed can be no more than 5 feet');
     // The total carries the SAME Breakdown the logic produced (not recomputed).
     expect(s.totals?.[0].breakdown).toEqual(current);
     expect(s.totals?.[0].display).toBe(`${current.total} / ${capacity.total} lb`);
