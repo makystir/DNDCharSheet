@@ -72,7 +72,7 @@ function owedCounts(character: Character): Map<string, number> {
     if (n > 0) counts.set(label, (counts.get(label) ?? 0) + n);
   };
   add('Feat or Ability Score Improvement', p.unfilledFeatLevels.length);
-  add('Subclass', p.subclassDue ? 1 : 0);
+  add('Subclass', p.subclassDue.length);
   add('Fighting Style', p.unfilledFightingStyles.length);
   add('Expertise', p.expertise.remaining);
   add('Languages', p.languagePicks.remaining);

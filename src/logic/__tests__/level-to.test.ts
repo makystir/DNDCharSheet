@@ -47,7 +47,7 @@ describe('level-to (bring me to level N)', () => {
     expect(all.some((label) => /spell/i.test(label))).toBe(true);
     const result = applyLevelsTo(start, 5, { hp: fixed, timestamp: 1 }) as Character;
     const owed = pendingChoices(result);
-    expect(owed.subclassDue).toBe(true);
+    expect(owed.subclassDue).toEqual(['wizard']);
     expect(owed.unfilledFeatLevels).toEqual([4]);
     expect(owed.spellPicks.length).toBeGreaterThan(0);
   });

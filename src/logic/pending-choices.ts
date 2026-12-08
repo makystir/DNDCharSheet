@@ -9,7 +9,7 @@
 
 import type { Character } from '../types/character';
 import { clampLevel } from './abilities';
-import { resolveClass, resolveSubclass } from './classes';
+import { subclassOwedEntries } from './classes';
 import { featSlotAssignments, fightingStyleSlots } from './feats';
 import { featSlotLevels } from './advancement';
 import { expertiseStatus } from './expertise';
@@ -24,8 +24,8 @@ export interface PendingChoices {
   unfilledFightingStyles: ReturnType<typeof fightingStyleSlots>;
   /** Levels with an open feat / Ability Score Improvement slot. */
   unfilledFeatLevels: number[];
-  /** A subclass is due (level reached, none chosen). */
-  subclassDue: boolean;
+  /** Ids of the classes that owe a subclass (that class's own level reached, none chosen). */
+  subclassDue: string[];
   /** Levels 2+ with no recorded Hit Point choice. */
   unrecordedHpLevels: number[];
   expertise: ReturnType<typeof expertiseStatus>;
@@ -41,14 +41,13 @@ export interface PendingChoices {
 
 /** Collects every owed choice for a character. */
 export function pendingChoices(character: Character): PendingChoices {
-  const cls = resolveClass(character);
-  const subclass = resolveSubclass(character);
   const level = clampLevel(character.level);
 
   const unfilledFeatLevels = featSlotAssignments(character, featSlotLevels(character))
     .filter((a) => a.filled === undefined)
     .map((a) => a.level);
-  const subclassDue = cls !== undefined && level >= cls.subclassLevel && subclass === undefined;
+  // PHB 2024 "Multiclassing": each class gains its subclass at its OWN level.
+  const subclassDue = subclassOwedEntries(character).map(({ data }) => data.id);
   const recordedHpLevels = new Set(
     (character.advancement?.levels ?? []).filter((l) => l.hp !== undefined).map((l) => l.level),
   );
@@ -75,7 +74,7 @@ export function pendingChoices(character: Character): PendingChoices {
   const total =
     unfilledFightingStyles.length +
     unfilledFeatLevels.length +
-    (subclassDue ? 1 : 0) +
+    subclassDue.length +
     unrecordedHpLevels.length +
     (expertise.remaining > 0 ? 1 : 0) +
     (languagePicks.remaining > 0 ? 1 : 0) +

@@ -183,3 +183,87 @@ describe('deterministicAdvisorSource mirrors the direct functions', () => {
     expect(sync.suggestions.map((s) => s.id)).toEqual(advisorSuggestions(character).map((s) => s.id));
   });
 });
+
+// ─── Multiclass and milestone behaviour (AS-08, AS-09, user decision 1) ──────
+/** A multiclass character: entries are [classId, classLevel, subclassId?, ...]. */
+function multiclassChar(
+  entries: Array<{ id: string; level: number; subclassId?: SubclassId }>,
+  feats: FeatSelection[] = [],
+  mode: 'milestone' | 'xp' = 'milestone',
+): Character {
+  const c = createCharacter('MC');
+  c.classes = entries.map((e) => ({
+    id: e.id as ClassId,
+    level: e.level,
+    skillChoices: [],
+    ...(e.subclassId ? { subclassId: e.subclassId } : {}),
+  }));
+  c.level = entries.reduce((n, e) => n + e.level, 0);
+  c.advancement = { ...(c.advancement ?? {}), mode, ...(feats.length > 0 ? { feats } : {}) } as Character['advancement'];
+  return c;
+}
+
+const ASI = (level: number): FeatSelection => ({
+  featId: 'ability-score-improvement' as FeatId,
+  level,
+});
+
+describe('advisorSuggestions for multiclass characters', () => {
+  it('Fighter 1 / Wizard 2 owes no subclass (total level 3 is not a class level 3)', () => {
+    const c = multiclassChar([
+      { id: 'fighter', level: 1 },
+      { id: 'wizard', level: 2 },
+    ]);
+    expect(advisorSuggestions(c).filter((s) => s.id === 'choose-subclass')).toEqual([]);
+  });
+
+  it('Fighter 2 / Wizard 3 without a Wizard subclass owes exactly the wizard one', () => {
+    const c = multiclassChar([
+      { id: 'fighter', level: 2 },
+      { id: 'wizard', level: 3 },
+    ]);
+    const owed = advisorSuggestions(c).filter((s) => s.id === 'choose-subclass');
+    expect(owed.map((s) => s.classId)).toEqual(['wizard']);
+  });
+
+  it('a Fighter 3 with a subclass and a Wizard 3 without owes only the wizard one', () => {
+    const c = multiclassChar([
+      { id: 'fighter', level: 3, subclassId: 'champion' },
+      { id: 'wizard', level: 3 },
+    ]);
+    expect(advisorSuggestions(c).filter((s) => s.id === 'choose-subclass').map((s) => s.classId)).toEqual(['wizard']);
+  });
+
+  it('Fighter 4 / Rogue 4 with one feat taken at 4 leaves the rogue slot open', () => {
+    const c = multiclassChar(
+      [
+        { id: 'fighter', level: 4, subclassId: 'champion' },
+        { id: 'rogue', level: 4, subclassId: 'thief' },
+      ],
+      [ASI(4)],
+    );
+    const slots = advisorSuggestions(c).filter((s) => s.id === 'pending-feat-slot');
+    expect(slots.map((s) => [s.level, s.classId])).toEqual([[4, 'rogue']]);
+  });
+
+  it('Fighter 4 / Rogue 4 with no feat has one open slot per class', () => {
+    const c = multiclassChar([
+      { id: 'fighter', level: 4, subclassId: 'champion' },
+      { id: 'rogue', level: 4, subclassId: 'thief' },
+    ]);
+    const slots = advisorSuggestions(c).filter((s) => s.id === 'pending-feat-slot');
+    expect(slots.map((s) => s.classId)).toEqual(['fighter', 'rogue']);
+  });
+});
+
+describe('can-level-up by leveling mode', () => {
+  it('milestone characters get no can-level-up item', () => {
+    const c = charWith('fighter', 5, { mode: 'milestone', hasSubclass: true, filledFeatSlotLevels: [4] });
+    expect(advisorSuggestions(c).map((s) => s.id)).not.toContain('can-level-up');
+  });
+
+  it('XP characters at the next threshold still get it', () => {
+    const c = charWith('wizard', 1, { mode: 'xp', xp: 300 });
+    expect(advisorSuggestions(c).map((s) => s.id)).toContain('can-level-up');
+  });
+});

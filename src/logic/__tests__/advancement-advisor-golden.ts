@@ -380,8 +380,8 @@ export const UPCOMING_CASES: UpcomingCase[] = [
 //                              owes; PHB 2024: subclass at level 3.)
 //   - 'pending-feat-slot'    : at least one asi-marker slot at/below the current
 //                              level has no feat selected (an open ASI/feat).
-//   - 'can-level-up'         : canLevelUp(character) is true (milestone always
-//                              below 20; XP when the next threshold is reached).
+//   - 'can-level-up'         : XP mode AND the next threshold is reached. Milestone mode
+//                              never emits it (no field records that the DM awarded a level).
 //   - 'level-earned-unapplied': XP mode AND levelsBehind >= 1 (XP sits above the
 //                              next threshold; apply the pending level).
 //   - 'pb-increases-next'    : the next level raises the Proficiency Bonus.
@@ -407,16 +407,16 @@ export interface SuggestionCase {
 export const SUGGESTION_CASES: SuggestionCase[] = [
   {
     // PB(3)=+2, PB(4)=+2 → 3→4 does NOT raise PB, so pb-increases-next is ABSENT.
-    name: 'Fighter 3, milestone, no subclass → choose-subclass + can-level-up (no PB bump 3→4)',
-    cite: 'Subclass at level 3; milestone permits level-up below 20; PB +2 at both 3 and 4',
+    name: 'Fighter 3, milestone, no subclass → choose-subclass, no can-level-up (no PB bump 3→4)',
+    cite: 'Subclass at level 3; milestone mode never emits can-level-up (no field records a DM award); PB +2 at both 3 and 4',
     classId: 'fighter',
     level: 3,
     mode: 'milestone',
     xp: 0,
     hasSubclass: false,
     filledFeatSlotLevels: [],
-    expectPresent: ['choose-subclass', 'can-level-up'],
-    expectAbsent: ['pending-feat-slot', 'level-earned-unapplied', 'pb-increases-next'],
+    expectPresent: ['choose-subclass'],
+    expectAbsent: ['can-level-up', 'pending-feat-slot', 'level-earned-unapplied', 'pb-increases-next'],
   },
   {
     name: 'Fighter 3, milestone, subclass chosen → no choose-subclass (no PB bump 3→4)',
@@ -427,8 +427,8 @@ export const SUGGESTION_CASES: SuggestionCase[] = [
     xp: 0,
     hasSubclass: true,
     filledFeatSlotLevels: [],
-    expectPresent: ['can-level-up'],
-    expectAbsent: ['choose-subclass', 'pending-feat-slot', 'level-earned-unapplied', 'pb-increases-next'],
+    expectPresent: [],
+    expectAbsent: ['can-level-up', 'choose-subclass', 'pending-feat-slot', 'level-earned-unapplied', 'pb-increases-next'],
   },
   {
     // PB(4)=+2, PB(5)=+3 → 4→5 DOES raise PB, so pb-increases-next is PRESENT.
@@ -440,8 +440,8 @@ export const SUGGESTION_CASES: SuggestionCase[] = [
     xp: 0,
     hasSubclass: true,
     filledFeatSlotLevels: [],
-    expectPresent: ['pending-feat-slot', 'can-level-up', 'pb-increases-next'],
-    expectAbsent: ['choose-subclass', 'level-earned-unapplied'],
+    expectPresent: ['pending-feat-slot', 'pb-increases-next'],
+    expectAbsent: ['can-level-up', 'choose-subclass', 'level-earned-unapplied'],
   },
   {
     name: 'Fighter 4, subclass chosen, feat slot filled → no pending-feat-slot; PB bump 4→5',
@@ -452,8 +452,8 @@ export const SUGGESTION_CASES: SuggestionCase[] = [
     xp: 0,
     hasSubclass: true,
     filledFeatSlotLevels: [4],
-    expectPresent: ['can-level-up', 'pb-increases-next'],
-    expectAbsent: ['pending-feat-slot', 'choose-subclass', 'level-earned-unapplied'],
+    expectPresent: ['pb-increases-next'],
+    expectAbsent: ['can-level-up', 'pending-feat-slot', 'choose-subclass', 'level-earned-unapplied'],
   },
   {
     name: 'Wizard 1, XP mode, 300 XP → level earned but unapplied + can-level-up',
@@ -500,7 +500,7 @@ export const SUGGESTION_CASES: SuggestionCase[] = [
     xp: 0,
     hasSubclass: true,
     filledFeatSlotLevels: [4],
-    expectPresent: ['pb-increases-next', 'can-level-up'],
-    expectAbsent: ['pending-feat-slot', 'choose-subclass', 'level-earned-unapplied'],
+    expectPresent: ['pb-increases-next'],
+    expectAbsent: ['can-level-up', 'pending-feat-slot', 'choose-subclass', 'level-earned-unapplied'],
   },
 ];

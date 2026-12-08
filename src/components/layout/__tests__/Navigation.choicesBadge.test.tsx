@@ -60,7 +60,7 @@ describe('pendingChoices', () => {
     const sum =
       p.unfilledFightingStyles.length +
       p.unfilledFeatLevels.length +
-      (p.subclassDue ? 1 : 0) +
+      p.subclassDue.length +
       p.unrecordedHpLevels.length +
       (p.expertise.remaining > 0 ? 1 : 0) +
       (p.languagePicks.remaining > 0 ? 1 : 0) +

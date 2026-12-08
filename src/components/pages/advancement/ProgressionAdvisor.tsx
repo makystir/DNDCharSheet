@@ -244,7 +244,7 @@ function SuggestionList({ suggestions }: { suggestions: ReturnType<typeof adviso
   return (
     <ul className={styles.suggestionList} aria-label="Advisor suggestions">
       {suggestions.map((s) => (
-        <li key={s.id} className={styles.suggestionItem}>
+        <li key={`${s.id}:${s.classId ?? ''}:${s.level ?? ''}`} className={styles.suggestionItem}>
           <ContentTooltip content={s.content}>{s.title}</ContentTooltip>
           <SuggestionAction id={s.id} />
         </li>

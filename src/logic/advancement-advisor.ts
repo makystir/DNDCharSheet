@@ -30,17 +30,19 @@
 import type { Character } from '../types/character';
 import type { TooltipContent } from './tooltip-content';
 import { clampLevel, proficiencyBonus, MAX_LEVEL } from './abilities';
-import { primaryClass, resolveClass } from './classes';
+import { subclassOwedEntries } from './classes';
+import { getClass } from '../data/classes';
 import { formatSigned } from './breakdown';
 import {
   canLevelUp,
   characterXp,
   featSlotLevels,
+  featSlots,
   levelingMode,
   xpForLevel,
   xpToLevel,
 } from './advancement';
-import { characterFeats } from './feats';
+import { featSlotAssignments } from './feats';
 
 // ─── XP-progress projection (xpProgress) ─────────────────────────────────────
 
@@ -160,6 +162,10 @@ export type AdvisorSuggestionId =
  */
 export interface AdvisorSuggestion {
   id: AdvisorSuggestionId;
+  /** The class this item concerns (subclass owed, or the class that granted a feat slot). */
+  classId?: string;
+  /** The level this item concerns (a feat slot's marker level, or the level earned / next). */
+  level?: number;
   /** A one-line summary for the list item. */
   title: string;
   /** Structured, cited explanation for a ContentTooltip. */
@@ -167,24 +173,20 @@ export interface AdvisorSuggestion {
 }
 
 /**
- * Whether a subclass is RECORDED on the character (a stored subclassId), as
- * distinct from resolveSubclass which is additionally level-gated. The
- * choose-subclass suggestion fires only at/above the subclass level, so at that
- * point a recorded id is exactly a resolvable subclass.
+ * The asi-marker slots at/below each class's level that have NO feat selected
+ * yet, each tagged with the class that granted it. Uses the same slot set and
+ * pairing as the Choices Pending list (featSlotLevels + featSlotAssignments), so
+ * a feat taken at level 4 fills exactly one of two level-4 slots in a multiclass
+ * character (PHB 2024 "Multiclassing": ASI markers are per class). Slots are
+ * paired with classes in stored class order for equal levels, so the first class
+ * listed has its slot filled first.
  */
-function hasSubclassRecorded(character: Character): boolean {
-  return primaryClass(character)?.subclassId !== undefined;
-}
-
-/**
- * The asi-marker slot levels at/below the current level that have NO feat
- * selected yet (an open ASI/feat). Reuses A6a's featSlotLevels for the slot set
- * and the A6b feat selections (advancement.feats, matched by slot level).
- */
-function unfilledFeatSlotLevels(character: Character): number[] {
-  const feats = characterFeats(character);
-  const filled = new Set(feats.map((f) => f.level));
-  return featSlotLevels(character).filter((level) => !filled.has(level));
+function unfilledFeatSlots(character: Character): Array<{ level: number; classId?: string }> {
+  const slots = featSlots(character);
+  return featSlotAssignments(character, featSlotLevels(character))
+    .map((assignment, index) => ({ assignment, classId: slots[index]?.classId }))
+    .filter(({ assignment }) => assignment.filled === undefined)
+    .map(({ assignment, classId }) => ({ level: assignment.level, classId }));
 }
 
 /**
@@ -199,50 +201,55 @@ function unfilledFeatSlotLevels(character: Character): number[] {
  */
 export function advisorSuggestions(character: Character): AdvisorSuggestion[] {
   const level = clampLevel(character.level);
-  const cls = resolveClass(character);
   const suggestions: AdvisorSuggestion[] = [];
 
   // 'choose-subclass' — PHB 2024: a subclass is chosen at the class's subclass
   // level (3 for every 2024 class) and is a choice the player owes until made.
-  if (cls !== undefined && level >= cls.subclassLevel && !hasSubclassRecorded(character)) {
+  // Judged per class entry by that class's own level (PHB 2024 "Multiclassing"),
+  // one suggestion per owing class.
+  for (const { entry, data } of subclassOwedEntries(character)) {
     suggestions.push({
       id: 'choose-subclass',
-      title: 'Choose a subclass',
+      classId: data.id,
+      title: `Choose a ${data.name} subclass`,
       content: {
         title: 'Subclass choice',
         sections: [
           {
             label: 'Rule',
-            text: `You reach the subclass level (${cls.subclassLevel}) but have not recorded a ${cls.name} subclass yet (PHB 2024 "${cls.name}: ${cls.name} Subclass").`,
+            text: `You reach the subclass level (${data.subclassLevel}) in ${data.name} (class level ${entry.level}) but have not recorded a ${data.name} subclass yet (PHB 2024 "${data.name}: ${data.name} Subclass").`,
           },
         ],
       },
     });
   }
 
-  // 'pending-feat-slot' — an asi-marker slot already gained has no feat chosen.
-  const unfilled = unfilledFeatSlotLevels(character);
-  if (unfilled.length > 0) {
-    const levelsText = unfilled.join(', ');
+  // 'pending-feat-slot' — one per asi-marker slot already gained with no feat
+  // chosen, paired with feats the same way the Choices Pending list does.
+  for (const slot of unfilledFeatSlots(character)) {
     suggestions.push({
       id: 'pending-feat-slot',
-      title: unfilled.length === 1 ? `Choose a feat for level ${levelsText}` : `Choose feats for levels ${levelsText}`,
+      level: slot.level,
+      ...(slot.classId !== undefined ? { classId: slot.classId } : {}),
+      title: `Choose a feat for level ${slot.level}${slot.classId !== undefined ? ` (${getClass(slot.classId)?.name ?? slot.classId})` : ''}`,
       content: {
         title: 'Open feat / ASI slot',
         sections: [
           {
             label: 'Rule',
-            text: `An Ability Score Improvement slot is open with no feat selected (levels ${levelsText}). Take the Ability Score Improvement feat or another you qualify for (PHB 2024 "Ability Score Improvement").`,
+            text: `An Ability Score Improvement slot is open with no feat selected (level ${slot.level}). Take the Ability Score Improvement feat or another you qualify for (PHB 2024 "Ability Score Improvement").`,
           },
         ],
       },
     });
   }
-
-  // 'can-level-up' — A6a canLevelUp (milestone below 20; XP at the next threshold).
-  if (canLevelUp(character)) {
+  // 'can-level-up' — XP mode only: the XP total has reached the next threshold.
+  // Milestone mode has no field recording that the DM awarded a level, so the
+  // advisor stays silent there rather than nag every milestone character.
+  if (levelingMode(character) === 'xp' && canLevelUp(character)) {
     suggestions.push({
       id: 'can-level-up',
+      level: level + 1,
       title: 'You can level up',
       content: {
         title: 'Level up available',
@@ -264,6 +271,7 @@ export function advisorSuggestions(character: Character): AdvisorSuggestion[] {
   if (levelingMode(character) === 'xp' && progress.levelsBehind >= 1) {
     suggestions.push({
       id: 'level-earned-unapplied',
+      level: progress.earnedLevel,
       title: `Level ${progress.earnedLevel} earned but not applied`,
       content: {
         title: 'Earned level pending',
@@ -284,6 +292,7 @@ export function advisorSuggestions(character: Character): AdvisorSuggestion[] {
     if (nextPb > currentPb) {
       suggestions.push({
         id: 'pb-increases-next',
+      level: level + 1,
         title: `Next level raises your Proficiency Bonus (${formatSigned(currentPb)} \u2192 ${formatSigned(nextPb)})`,
         content: {
           title: 'Proficiency Bonus increase',

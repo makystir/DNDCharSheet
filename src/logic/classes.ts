@@ -102,6 +102,21 @@ export function entrySubclass(entry: ClassEntry): SubclassData | undefined {
 }
 
 /**
+ * The class entries that OWE a subclass choice: the entry's own class level has
+ * reached the class's subclassLevel and no valid subclass is recorded on it
+ * (PHB 2024 "Multiclassing": a subclass is gained at that class's subclass
+ * level, so each class is judged by its own level, not the total character
+ * level). Stored class order.
+ */
+export function subclassOwedEntries(
+  character: Character,
+): Array<{ entry: ClassEntry; data: ClassData }> {
+  return resolveClasses(character)
+    .filter(({ entry, data }) => entry.level >= data.subclassLevel && entrySubclass(entry) === undefined)
+    .map(({ entry, data }) => ({ entry, data }));
+}
+
+/**
  * Every resolved subclass across ALL of the character's class entries (not just
  * the primary), in stored class order. {@link resolveSubclass} reads only the
  * primary class; multiclass characters use this to surface a subclass chosen on

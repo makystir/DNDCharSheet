@@ -306,14 +306,14 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
           <p className={styles.placeholder}>No outstanding choices.</p>
         ) : (
           <ul className={styles.pendingList}>
-            {subclassDue && (
-              <li className={styles.pendingItem}>
-                Subclass not chosen (due at level {cls?.subclassLevel}).{' '}
+            {subclassDue.map((classId) => (
+              <li key={`subclass-${classId}`} className={styles.pendingItem}>
+                Subclass not chosen ({getClass(classId)?.name}, due at class level {getClass(classId)?.subclassLevel}).{' '}
                 <a className={styles.inlineLink} href="#character/build">
                   Choose on Class &amp; Features
                 </a>
               </li>
-            )}
+            ))}
             {unfilledFightingStyles.map((s) => (
               <li key={`fighting-style-${s.key}`} className={styles.pendingItem} data-testid={`pending-fighting-style-${s.key}`}>
                 Fighting Style feat not chosen ({s.className}). Pick one in the Fighting Style card on this page.{' '}
