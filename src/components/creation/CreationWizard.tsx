@@ -12,7 +12,6 @@ import type { ClassId } from '../../data/classes';
 import { SPECIES_LIST, getSpecies } from '../../data/species';
 import type { SpeciesChoiceSpec, SpeciesId } from '../../data/species';
 import { BACKGROUND_LIST, BACKGROUND_OPTION_B_GOLD, getBackground } from '../../data/backgrounds';
-import { getFeat } from '../../data/feats';
 import type { BackgroundId } from '../../data/backgrounds';
 import { BackgroundDetails } from './BackgroundDetails';
 import { ClassCompare } from './ClassCompare';
@@ -52,8 +51,6 @@ import {
   knownLanguages,
   featureLanguageGrants,
   LANGUAGES,
-  CREATION_LANGUAGE_CHOICES,
-  rollStandardLanguage,
 } from '../../logic/languages';
 import {
   generateName,
@@ -108,9 +105,8 @@ import {
   speciesLanguageSuggestions,
   suggestedBackgroundIncrease,
   suggestedSpeciesSpellAbility,
-  toolChoicesFor,
 } from '../../logic/creation-guidance';
-import { resolveAbilityTooltip, resolveLanguageTooltip, resolveSkillTooltip } from '../../logic/tooltip-content';
+import { resolveAbilityTooltip, resolveSkillTooltip } from '../../logic/tooltip-content';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
 import { SKILLS } from '../../types/character';
 import type { SkillId as WizardSkillId } from '../../types/character';
@@ -118,7 +114,7 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { SegmentedControl } from '../shared/SegmentedControl';
 import { StepIndicator } from '../combat/StepIndicator';
-import { choiceOptions, formatLanguage } from '../pages/sheet-helpers';
+import { choiceOptions } from '../pages/sheet-helpers';
 import { SkillsStep } from './SkillsStep';
 import {
   dropDuplicateSkillPicks,
@@ -161,11 +157,13 @@ import {
 } from '../../logic/creation-features';
 import { ClassFeaturesStep } from './ClassFeaturesStep';
 import { OriginFeatChoices, type OriginFeatPicks } from './OriginFeatChoices';
+import { LanguagePicker } from './LanguagePicker';
+import { BackgroundToolPicker } from './BackgroundToolPicker';
+import { VersatileFeatPicker } from './VersatileFeatPicker';
 import {
   EMPTY_ORIGIN_PICKS,
   originFeatHasPicks,
   versatileFeatAllowed,
-  versatileFeatOptions,
 } from '../../logic/origin-feats';
 import { BACKGROUND_PICK_PREFIX, backgroundEquipmentPicks, backgroundToolName } from '../../logic/backgrounds';
 import { OpenItemsNotice } from './OpenItemsNotice';
@@ -700,24 +698,6 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setVersatileFeat('');
     setVersatilePicks(EMPTY_ORIGIN_PICKS);
     reconcileSkillPicks({ speciesId: id, speciesChoices: {} });
-  };
-
-  // FLOW-06: roll a language on the PHB Standard Languages d12 table (logic/languages.ts).
-  const [languageRoll, setLanguageRoll] = useState<{ roll: number; language: string } | null>(null);
-  const rollLanguage = () => {
-    const result = rollStandardLanguage(createDefaultRng(), chosenLanguages);
-    if (!result || chosenLanguages.length >= CREATION_LANGUAGE_CHOICES) return;
-    setLanguageRoll(result);
-    setChosenLanguages((prev) => (prev.length >= CREATION_LANGUAGE_CHOICES ? prev : [...prev, result.language]));
-  };
-  const toggleLanguage = (lang: string) => {
-    setChosenLanguages((prev) => {
-      if (prev.includes(lang)) return prev.filter((l) => l !== lang);
-      // PHB 2024 "Choose Languages" (L1627): Common + exactly two chosen. Never
-      // add beyond the cap (the UI also disables unchecked boxes at the cap).
-      if (prev.length >= CREATION_LANGUAGE_CHOICES) return prev;
-      return [...prev, lang];
-    });
   };
 
   // The feature-driven language grant for the chosen class at level 1 (the
@@ -1473,41 +1453,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             </div>
           )}
 
-          <label className={styles.fieldLabel} htmlFor="wiz-tool">
-            Tool Proficiency: {background.tool.label}
-          </label>
-          {background.tool.category ? (
-            <>
-              <select
-                id="wiz-tool"
-                className={styles.select}
-                value={toolProficiency}
-                aria-label="Tool proficiency choice"
-                onChange={(e) => setToolProficiency(e.target.value)}
-              >
-                <option value="">— Choose a tool —</option>
-                {toolChoicesFor(background.tool.category).map((tool) => (
-                  <option key={tool.name} value={tool.name}>
-                    {tool.name}
-                  </option>
-                ))}
-              </select>
-              {(() => {
-                const chosenTool = toolChoicesFor(background.tool.category).find((x) => x.name === toolProficiency);
-                return chosenTool?.description ? (
-                  <p className={styles.hint} data-testid="wiz-tool-description">
-                    {chosenTool.description}
-                  </p>
-                ) : (
-                  <p className={styles.hint}>
-                    You&apos;re proficient with the kind you pick, so you add your Proficiency Bonus when you use it.
-                  </p>
-                );
-              })()}
-            </>
-          ) : (
-            <p className={styles.hint}>{background.tool.label}</p>
-          )}
+          <BackgroundToolPicker background={background} value={toolProficiency} onChange={setToolProficiency} id="wiz-tool" />
         </fieldset>
       )}
       {background && (
@@ -1608,39 +1554,15 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
 
       {speciesId === 'human' && (
         <>
-          <div className={styles.speciesChoiceRow}>
-            <label className={styles.speciesChoiceLabel} htmlFor="wiz-species-versatileFeat">
-              Versatile (Origin feat)
-            </label>
-            <select
-              id="wiz-species-versatileFeat"
-              className={`${styles.selectSmall} ${styles.speciesChoiceSelect}`}
-              value={versatileFeat}
-              aria-label="Versatile Origin feat"
-              onChange={(e) => {
-                setVersatileFeat(e.target.value);
-                setVersatilePicks(EMPTY_ORIGIN_PICKS);
-              }}
-            >
-              <option value="">choose…</option>
-              {versatileFeatOptions().map((f) => {
-                // PHB 2024 "Parts of a Feat" (L8364): only a Repeatable feat can be taken twice.
-                const allowed = versatileFeatAllowed(f.id, background?.originFeatId);
-                return (
-                  <option key={f.id} value={f.id} disabled={!allowed && versatileFeat !== f.id}>
-                    {f.name}
-                    {!allowed ? `  (your ${background?.name} background already gives it)` : ''}
-                  </option>
-                );
-              })}
-            </select>
-            <span className={styles.hint}>Human Versatile: Skilled is recommended.</span>
-          </div>
-          {versatileFeat !== '' && !originFeatHasPicks(versatileFeat) && (
-            <p className={styles.hint} data-testid="versatile-feat-effect">
-              {getFeat(versatileFeat)?.effect}
-            </p>
-          )}
+          <VersatileFeatPicker
+            value={versatileFeat}
+            onChange={(featId) => {
+              setVersatileFeat(featId);
+              setVersatilePicks(EMPTY_ORIGIN_PICKS);
+            }}
+            backgroundFeatId={background?.originFeatId}
+            backgroundName={background?.name}
+          />
           {versatileFeat !== '' && (
             <OriginFeatChoices
               featId={versatileFeat}
@@ -1653,61 +1575,17 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
           )}
         </>
       )}
-      <fieldset className={styles.fieldset}>
-        <legend className={styles.fieldLabel}>
-          Languages (Common + choose {CREATION_LANGUAGE_CHOICES})
-        </legend>
-        <p className={styles.hint}>
-          Known:{' '}
-          {knownLanguages({
-            classes: classId === '' ? undefined : [{ id: classId as ClassId, level: 1 }],
-            level: 1,
-            languages: { chosen: chosenLanguages, granted: grantedLanguages },
-          } as Character)
-            .map(formatLanguage)
-            .join(', ')}
-          {' — '}
-          {chosenLanguages.length} of {CREATION_LANGUAGE_CHOICES} chosen
-        </p>
-        {languageSuggestions.length > 0 && (
-          <p className={styles.hint} role="note" data-testid="wiz-language-suggestion">
-            Spoken by {species?.name ?? 'your'} folk: {languageSuggestions.map(formatLanguage).join(', ')}. A
-            natural pick if your character grew up among them.
-          </p>
-        )}
-        <p className={styles.hint}>Hover or tap a language to see who speaks it.</p>
-        <button type="button" className={styles.rollBtn} disabled={chosenLanguages.length >= CREATION_LANGUAGE_CHOICES} onClick={rollLanguage}>
-          Roll a language (d12)
-        </button>
-        {languageRoll && (
-          <p className={styles.hint} data-testid="wiz-language-roll" aria-live="polite">
-            Rolled {languageRoll.roll} on the d12 Standard Languages table: {formatLanguage(languageRoll.language)}.
-          </p>
-        )}
-        <div className={styles.langGrid}>
-          {LANGUAGES.map((lang) => {
-            const selected = chosenLanguages.includes(lang);
-            // PHB 2024 "Choose Languages" (L1627): Common + exactly two chosen.
-            // Once the cap is reached, the remaining options are disabled so the
-            // player cannot pick a third (the toggle handler enforces this too).
-            const atCap = chosenLanguages.length >= CREATION_LANGUAGE_CHOICES;
-            return (
-              <label key={lang} className={styles.checkRow}>
-                <input
-                  type="checkbox"
-                  checked={selected}
-                  disabled={!selected && atCap}
-                  aria-label={formatLanguage(lang)}
-                  onChange={() => toggleLanguage(lang)}
-                />
-                <MaybeContentTooltip content={resolveLanguageTooltip(lang)} ariaLabel={`About ${formatLanguage(lang)}`}>
-                  {formatLanguage(lang)}
-                </MaybeContentTooltip>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <LanguagePicker
+        chosen={chosenLanguages}
+        onChange={setChosenLanguages}
+        known={knownLanguages({
+          classes: classId === '' ? undefined : [{ id: classId as ClassId, level: 1 }],
+          level: 1,
+          languages: { chosen: chosenLanguages, granted: grantedLanguages },
+        } as Character)}
+        suggestions={languageSuggestions}
+        speciesName={species?.name}
+      />
     </div>
   );
 
