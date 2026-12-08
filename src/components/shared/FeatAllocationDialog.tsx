@@ -7,6 +7,8 @@ import { effectiveSkillTraining } from '../../logic/skills';
 import { FAST_CRAFTING_TOOLS, INSTRUMENT_NAMES, TOOL_NAMES } from '../../logic/origin-feats';
 import { alreadyGrantedText, expertiseAlreadyGranted, grantedReason, proficienciesAlreadyGranted } from '../../logic/proficiency-granted';
 import { savingThrowProficiency } from '../../logic/saving-throws';
+import { featNeedsSpellPicks, featSpellProgress, type FeatSpellPicks } from '../../logic/feat-spell-rules';
+import { FeatSpellPickFields } from './FeatSpellPickFields';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import styles from './FeatAllocationDialog.module.css';
@@ -46,8 +48,9 @@ const TOOL_PREFIX = 'tool:';
  *    Expert, Boon of Skill) and the lore/observer skill choice (Keen Mind,
  *    Observant: proficiency if lacking, Expertise if already proficient).
  *
- * Spell, damage-type and weapon choices (Magic Initiate, Elemental Adept...)
- * are not collected here; they stay in the feat's description.
+ * Spell picks (Magic Initiate, Fey-Touched, Shadow-Touched, Ritual Caster) are collected by FeatSpellPickFields.
+ * Damage-type and weapon choices (Elemental Adept, Weapon Master...) are not collected here yet; they stay in the
+ * feat's description.
  *
  * NO rule is computed here; the ASI shape is validated by isAsiAllocationValid
  * and the caps come from the feat's abilityIncrease.max.
@@ -100,6 +103,9 @@ export function FeatAllocationDialog({
     [loreChoice],
   );
   const [lore, setLore] = useState<SkillId | ''>('');
+  // ── Spell picks (Magic Initiate, Fey-Touched, Shadow-Touched, Ritual Caster).
+  const needsSpells = featNeedsSpellPicks(feat.id);
+  const [spellPicks, setSpellPicks] = useState<FeatSpellPicks>({ cantrips: [], level1: [] });
 
   // ── ASI toggle handler: cycle 0 → 2 for the first ability, else 0 → 1.
   const setAsiAmount = (ability: Ability, amount: number) => {
@@ -139,6 +145,7 @@ export function FeatAllocationDialog({
   // The source of anything already granted, named in the option label (wizard audit Q2).
   const skillHeld = useMemo(() => (character ? proficienciesAlreadyGranted(character, 'skill') : {}), [character]);
   const toolHeld = useMemo(() => (character ? proficienciesAlreadyGranted(character, 'tool') : {}), [character]);
+  const spellHeld = useMemo(() => (character ? proficienciesAlreadyGranted(character, 'spell') : {}), [character]);
   const expertiseHeld = useMemo(() => (character ? expertiseAlreadyGranted(character) : {}), [character]);
   const skillHeldBy = (id: SkillId): string | undefined => (character ? skillHeld[id] : undefined);
   const toolHeldBy = (name: string): string | undefined => grantedReason(toolHeld, name);
@@ -174,7 +181,16 @@ export function FeatAllocationDialog({
   };
 
   // ── Whether the current allocation is a complete, legal choice.
+  const spellsComplete = (() => {
+    if (!needsSpells) return true;
+    const { have, need } = featSpellProgress(
+      { featId: feat.id, level: slotLevel, choices: { spells: spellPicks } },
+      character?.level ?? slotLevel,
+    );
+    return have >= need;
+  })();
   const picksComplete =
+    spellsComplete &&
     skills.length === skillCount &&
     tools.length === toolCount &&
     mixed.length === mixedCount &&
@@ -208,6 +224,7 @@ export function FeatAllocationDialog({
     if (choiceSkills.length > 0) choices.skills = choiceSkills;
     if (choiceExpertise.length > 0) choices.expertise = choiceExpertise;
     if (choiceTools.length > 0) choices.tools = choiceTools;
+    if (needsSpells) choices.spells = { cantrips: spellPicks.cantrips, level1: spellPicks.level1, ...(spellPicks.ability ? { ability: spellPicks.ability } : {}) };
     if (Object.keys(choices).length > 0) selection.choices = choices;
     onConfirm(selection);
   };
@@ -337,6 +354,21 @@ export function FeatAllocationDialog({
           <p className={styles.fixedNote}>
             Increases {ABILITY_NAMES[inc.ability]} by {inc.amount} (max {inc.max}).
           </p>
+        )}
+
+        {/* ── Spell picks (Magic Initiate, Fey-Touched, Shadow-Touched, Ritual Caster) ── */}
+        {needsSpells && (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>Choose the spells {feat.name} grants</legend>
+            <FeatSpellPickFields
+              featId={feat.id}
+              featName={feat.name}
+              picks={spellPicks}
+              onChange={setSpellPicks}
+              characterLevel={character?.level ?? slotLevel}
+              unavailable={spellHeld}
+            />
+          </fieldset>
         )}
 
         {/* ── Free skill proficiencies (Skill Expert) ──────────────────────── */}

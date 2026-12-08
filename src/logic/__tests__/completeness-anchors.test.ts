@@ -28,6 +28,7 @@ const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string
   { match: /^feature-languages$/, file: 'pages/advancement/LanguagePicksPending.tsx', marker: (a) => `id="fix-${a}"` },
   { match: /^spell-picks-.+-(cantrips|prepared|spellbook)$/, file: 'pages/SpellsPage.tsx', marker: (a) => `-${a.split('-').pop()}\`}` },
   { match: /^(mystic-arcanum|illegal-spells)$/, file: 'pages/SpellsPage.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^feat-spell-picks$/, file: 'pages/spells/FeatSpellPicksCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^pact-of-the-tome$/, file: 'pages/spells/PactTomeCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^primal-companion$/, file: 'companions/CreaturesTab.tsx', marker: (a) => `anchor="${a}"` },
 ];
@@ -60,7 +61,13 @@ describe('completeness fix anchors', () => {
     for (const item of characterCompleteness(arcanum)) if (item.fix.anchor) anchors.add(item.fix.anchor);
     const tome = { ...bare('warlock', 5), classChoices: { 'warlock.invocations': ['pact-of-the-tome'] } } as unknown as Character;
     for (const item of characterCompleteness(tome)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    const featSpells = {
+      ...bare('fighter', 4),
+      advancement: { feats: [{ featId: 'fey-touched', level: 4, abilityIncreases: { cha: 1 } }] },
+    } as unknown as Character;
+    for (const item of characterCompleteness(featSpells)) if (item.fix.anchor) anchors.add(item.fix.anchor);
     expect(anchors).toContain('pact-of-the-tome');
+    expect(anchors).toContain('feat-spell-picks');
     expect(anchors.size).toBeGreaterThan(5);
     for (const anchor of anchors) {
       const target = TARGETS.find((t) => t.match.test(anchor));

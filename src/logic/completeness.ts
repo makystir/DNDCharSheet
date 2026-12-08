@@ -41,6 +41,8 @@ import { fightingStyleCantripsOwed, fightingStyleSlotOpen, fightingStyleSlots } 
 import { FIGHTING_STYLE_ALTERNATIVE_CANTRIPS } from './fighting-style-alternative';
 import { languagePicksStatus } from './language-picks';
 import { pendingMulticlassPicks } from './multiclass-picks';
+import { pendingFeatSpellPicks } from './feat-spell-picks';
+import { featLevel1Count, featSpellRule, legalFeatSpellPicks } from './feat-spell-rules';
 import { backgroundFeatOwnChoices } from './origin-feats';
 import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomePicks, pactTomeProgress } from './pact-tome';
 import { pendingSpellPicks, spellPickLabel } from './spell-picks-pending';
@@ -403,6 +405,35 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       ...blocking('spells'),
       sheetEditable: false,
       wizardId: 'pact-of-the-tome',
+    });
+  }
+
+  // Spells a feat in a later feat slot takes (Magic Initiate, Fey-Touched, Shadow-Touched, Ritual Caster).
+  for (const owed of pendingFeatSpellPicks(character)) {
+    const { selection } = owed;
+    const rule = featSpellRule(selection.featId);
+    const picks = legalFeatSpellPicks(selection);
+    const level1Need = rule ? featLevel1Count(rule, character.level) : 0;
+    const parts: string[] = [];
+    if (rule && picks.cantrips.length < rule.cantrips) {
+      const n = rule.cantrips - picks.cantrips.length;
+      parts.push(`${n} ${plural(n, 'cantrip', 'cantrips')}`);
+    }
+    if (picks.level1.length < level1Need) {
+      const n = level1Need - picks.level1.length;
+      parts.push(`${n} level 1 ${rule?.ritualOnly ? 'Ritual ' : ''}${plural(n, 'spell', 'spells')}`);
+    }
+    if (rule?.abilityFrom === 'chosen' && !picks.ability) parts.push('the spellcasting ability');
+    add({
+      id: `feat-spells:${selection.level}:${selection.featId}`,
+      area: 'spells',
+      severity: 'required',
+      label: `${owed.featName} spells`,
+      reason: `pick ${parts.join(', ')} for ${owed.featName} (level ${selection.level} feat)`,
+      citation: `PHB 2024 chapter 5 "${owed.featName.replace(/ \(.*\)$/, '')}"`,
+      have: owed.have,
+      need: owed.need,
+      fix: { ...FIX_SPELLS, subTab: 'summary', anchor: 'feat-spell-picks' },
     });
   }
 

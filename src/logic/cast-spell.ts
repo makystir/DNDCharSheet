@@ -13,6 +13,7 @@ import type { Character } from '../types/character';
 import { addEffect } from './combat-effects';
 import { setConcentrating } from './concentration';
 import { appendEvent } from './event-log';
+import { grantedSpellSources } from './granted-spells';
 import { knownSpellsByClass } from './known-spells';
 import { parseSpellDuration } from './spell-duration';
 import { planCast, spendForCast, type CastPlan, type SlotCastPlan } from './spell-slot-spend';
@@ -58,12 +59,14 @@ export function trackSpellEffect(character: Character, offer: TrackOffer, id: st
  * Paladin, Ranger, Sorcerer, Warlock, Wizard) with a Ritual-tagged spell prepared can use it, so there is no per-class
  * flag. The Warlock's Pact of the Tome rituals count as prepared (known-spells.ts). Wizard "Ritual Adept" (level 1):
  * a Ritual-tagged spell in the spellbook can be cast as a Ritual without being prepared.
- * (The Ritual Caster feat's always-prepared level 1 spells are not modelled by the app.)
+ * The always-prepared spells of a feat (Ritual Caster, Magic Initiate, Fey-Touched, Shadow-Touched; PHB 2024 chapter 5)
+ * count as prepared too.
  */
 export function canCastAsRitual(character: Character, spellId: string): boolean {
   const spell = getSpell(spellId);
   if (!spell || !spell.ritual) return false;
   if (knownSpellsByClass(character).some((c) => c.prepared.includes(spellId as SpellId))) return true;
+  if (grantedSpellSources(character).some((s) => s.origin === 'feat' && s.alwaysPrepared && s.spells.includes(spellId as SpellId))) return true;
   return (character.spellcasting?.byClass?.wizard?.spellbook ?? []).some((id) => id === spellId);
 }
 

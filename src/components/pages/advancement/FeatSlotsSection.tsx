@@ -10,6 +10,7 @@ import {
   effectiveAbilityScores,
 } from '../../../logic/feats';
 import { featSlotLevels } from '../../../logic/advancement';
+import { featNeedsSpellPicks } from '../../../logic/feat-spell-rules';
 import { Card } from '../../shared/Card';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { ContentTooltip } from '../../shared/ContentTooltip';
@@ -46,6 +47,7 @@ function featNeedsPicks(feat: FeatData): boolean {
     g.tools > 0 ||
     g.skillsOrTools > 0 ||
     g.expertise > 0 ||
+    featNeedsSpellPicks(feat.id) ||
     feat.mechanics.choices.some((c) => c.key === 'skill-proficiency-or-expertise')
   );
 }

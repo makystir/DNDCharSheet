@@ -20,13 +20,15 @@
  *  - Magic Initiate p.201: two cantrips and one level 1 spell from the Cleric, Druid or
  *    Wizard list; Int, Wis or Cha chosen when the feat is selected; the level 1 spell is
  *    always prepared and can be cast once per Long Rest without a slot.
+ *  - Fey-Touched, Shadow-Touched, Ritual Caster, Telekinetic and Telepathic (PHB 2024 chapter 5
+ *    "Feat List"): see feat-spell-rules.ts. Their ability is the one the feat increased.
  *
  * Spell save DC and spell attack bonus follow PHB 2024 ch.7 "Spellcasting":
  * 8 + Proficiency Bonus + ability modifier, and Proficiency Bonus + ability modifier.
  *
  * Pure: no React, no storage.
  */
-import type { Ability, Character, FeatSelection } from '../types/character';
+import type { Ability, Character } from '../types/character';
 import { ABILITY_NAMES } from '../types/character';
 import { getFeat } from '../data/feats';
 import { getSpecies } from '../data/species';
@@ -37,7 +39,7 @@ import { abilityModifier, proficiencyBonus } from './abilities';
 import type { Breakdown } from './breakdown';
 import { exhaustionLevelOf, withExhaustion } from './conditions';
 import { characterFeats, effectiveAbilityScores } from './feats';
-import { magicInitiateList } from './origin-feats';
+import { featSpellAbility, featSpellRule, legalFeatSpellPicks } from './feat-spell-rules';
 import { hasPactOfTheTome, pactTomePicks } from './pact-tome';
 import { anySpellcaster } from './spellcasting';
 
@@ -147,23 +149,33 @@ function featSources(character: Character): GrantedSpellSource[] {
   for (const selection of characterFeats(character)) {
     const n = seen.get(selection.featId) ?? 0;
     seen.set(selection.featId, n + 1);
-    if (!magicInitiateList(selection.featId)) continue;
+    const rule = featSpellRule(selection.featId);
+    if (!rule) continue;
     const feat = getFeat(selection.featId);
-    const picks: FeatSelection['choices'] = selection.choices;
-    const spells = picks?.spells;
+    const picks = legalFeatSpellPicks(selection);
     // Same owner key as resourceTrackers (resources.ts), so the free cast reads the same pool.
     const ownerKey = n === 0 ? `feat:${selection.featId}` : `feat:${selection.featId}@${n}`;
-    const level1 = (spells?.level1 ?? []).filter((id) => getSpell(id)?.level === 1);
+    const fixedSpells = rule.fixedSpells.filter((id) => getSpell(id) !== undefined);
+    const freeCasts: GrantedFreeCast[] = [];
+    // Resource ids follow the feat's `uses` (data/feats.ts): one pool, or one tracker per variant (Fey-Touched, Shadow-Touched).
+    if (rule.freeCast === 'level1') {
+      for (const spellId of picks.level1) freeCasts.push({ spellId, per: 'long-rest', resource: `${ownerKey}.free-cast` });
+    } else if (rule.freeCast === 'chosen-and-fixed') {
+      for (const spellId of picks.level1) freeCasts.push({ spellId, per: 'long-rest', resource: `${ownerKey}.free-cast#0` });
+      for (const spellId of fixedSpells) freeCasts.push({ spellId, per: 'long-rest', resource: `${ownerKey}.free-cast#1` });
+    } else if (rule.freeCast === 'fixed-only') {
+      for (const spellId of fixedSpells) freeCasts.push({ spellId, per: 'long-rest', resource: `${ownerKey}.detect-thoughts` });
+    }
     out.push({
       id: ownerKey,
       origin: 'feat',
       originId: selection.featId,
       label: feat?.name ?? selection.featId,
-      ability: spells?.ability,
-      cantrips: (spells?.cantrips ?? []).filter((id) => getSpell(id)?.level === 0),
-      spells: level1,
+      ability: featSpellAbility(selection),
+      cantrips: [...picks.cantrips, ...fixedSpells.filter((id) => getSpell(id)?.level === 0)],
+      spells: [...picks.level1, ...fixedSpells.filter((id) => (getSpell(id)?.level ?? 0) > 0)],
       alwaysPrepared: true,
-      freeCasts: level1.map((spellId) => ({ spellId, per: 'long-rest', resource: `${ownerKey}.free-cast` })),
+      freeCasts,
       upcoming: [],
     });
   }

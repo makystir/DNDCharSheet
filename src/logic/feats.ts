@@ -30,6 +30,7 @@ import { clampLevel } from './abilities';
 import { allClasses, classProficiencies, entrySubclass } from './classes';
 import { anySpellcaster, spellcastingClasses } from './spellcasting';
 import { versatileSelection } from './origin-feats';
+import { invalidFeatSpellPicks } from './feat-spell-rules';
 import { featSelectionConflicts, proficienciesAlreadyGranted } from './proficiency-granted';
 import type { SpellId } from '../data/spells';
 import {
@@ -519,6 +520,8 @@ export function applyFeat(
     const picked = getFeat(selection.featId);
     if (picked && picked.repeatable !== true && characterFeats(character).some((f) => f.featId === selection.featId)) return character;
     if (featSelectionConflicts(character, selection).length > 0) return character;
+    // Spell picks of Magic Initiate, Fey-Touched, Shadow-Touched and Ritual Caster must be legal for the feat.
+    if (invalidFeatSpellPicks(character, selection) !== undefined) return character;
   }
   const existing = storedFeats(character);
   const feats = [...existing, selection];

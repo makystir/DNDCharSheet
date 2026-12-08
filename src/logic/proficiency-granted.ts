@@ -32,6 +32,7 @@ import { choiceGrantedSkills } from './class-choice-effects';
 import { CLASS_CHOICE_GRANTS } from './class-choices';
 import { characterFeats } from './feats';
 import { alternativeCantripsForClass } from './fighting-style-alternative';
+import { featSpellRule } from './feat-spell-rules';
 import { grantedSpellSources } from './granted-spells';
 import { COMMON_LANGUAGE, featureLanguageGrants } from './languages';
 import { backgroundFeatOwnChoices, magicInitiateList, sanitizeFeatChoices } from './origin-feats';
@@ -256,7 +257,11 @@ function spellsGranted(character: Character, excluding: readonly PickSource[]): 
     for (const id of [...feats.versatile.cantrips, ...feats.versatile.level1]) add(id, `your ${featName(feats.versatile.featId)} feat picks (Versatile)`);
   }
   for (const f of feats.others) {
-    if (magicInitiateList(f.featId) && !skip.has(f.key ?? '')) for (const id of [...f.cantrips, ...f.level1]) add(id, `your ${featName(f.featId)} feat`);
+    const rule = featSpellRule(f.featId);
+    if (!rule) continue;
+    if (!skip.has(f.key ?? '')) for (const id of [...f.cantrips, ...f.level1]) add(id, `your ${featName(f.featId)} feat`);
+    // The spells the feat always grants (Misty Step, Invisibility, Mage Hand, Detect Thoughts) are held even while its own picks are edited.
+    for (const id of rule.fixedSpells) add(id, `your ${featName(f.featId)} feat`);
   }
   for (const { entry, data } of resolveClasses(character)) {
     if (!skip.has(`class-spells:${entry.id}`)) {
@@ -423,7 +428,7 @@ export function featSelectionConflicts(character: Character, selection: FeatSele
   for (const id of choices.skills ?? []) check('skill', id, skills[id as SkillId]);
   for (const name of choices.tools ?? []) check('tool', name, grantedReason(tools, name));
   for (const id of choices.expertise ?? []) check('expertise', id, expertise[id as SkillId]);
-  if (magicInitiateList(selection.featId)) {
+  if (featSpellRule(selection.featId)) {
     for (const id of [...(choices.spells?.cantrips ?? []), ...(choices.spells?.level1 ?? [])]) check('spell', id, spells[id]);
   }
   return out;
@@ -557,7 +562,7 @@ export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
     spellGroups.push({ source: 'versatile-feat', label: `your ${featName(feats.versatile.featId)} feat picks (Versatile)`, items: [...feats.versatile.cantrips, ...feats.versatile.level1] });
   }
   for (const f of feats.others) {
-    if (magicInitiateList(f.featId)) spellGroups.push({ source: f.key ?? '', label: `your ${featName(f.featId)} feat`, items: [...f.cantrips, ...f.level1] });
+    if (featSpellRule(f.featId)) spellGroups.push({ source: f.key ?? '', label: `your ${featName(f.featId)} feat`, items: [...f.cantrips, ...f.level1] });
   }
   const tome = character.spellcasting?.pactTome;
   spellGroups.push({ source: 'pact-tome', label: 'your Pact of the Tome picks', items: [...(tome?.cantrips ?? []), ...(tome?.rituals ?? [])] });

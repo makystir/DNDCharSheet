@@ -18,6 +18,8 @@ import { SectionHeader } from '../../shared/SectionHeader';
 import { SpellName } from '../../shared/SpellName';
 import { CastSpellControl } from '../../shared/CastSpellControl';
 import { CalculatedValue } from '../../shared/CalculatedValue';
+import { featNeedsCantrips, featNeedsLevel1 } from '../../../logic/feat-spell-rules';
+import { FeatSpellPicksCard } from './FeatSpellPicksCard';
 import styles from './KnownSpellsCard.module.css';
 
 export interface GrantedSpellsCardProps {
@@ -110,15 +112,19 @@ function SourceBlock({
           No spellcasting ability chosen yet (Intelligence, Wisdom or Charisma), so no save DC or spell attack is shown.
         </p>
       )}
-      <h5 className={styles.groupHeading}>Cantrips ({source.cantrips.length})</h5>
-      {source.cantrips.length === 0 ? (
-        <p className={styles.empty}>No cantrips chosen yet.</p>
-      ) : (
-        <ul className={styles.list} aria-label={`${source.label} cantrips`}>
-          {source.cantrips.map(row)}
-        </ul>
+      {(source.origin !== 'feat' || source.cantrips.length > 0 || featNeedsCantrips(source.originId)) && (
+        <>
+          <h5 className={styles.groupHeading}>Cantrips ({source.cantrips.length})</h5>
+          {source.cantrips.length === 0 ? (
+            <p className={styles.empty}>No cantrips chosen yet.</p>
+          ) : (
+            <ul className={styles.list} aria-label={`${source.label} cantrips`}>
+              {source.cantrips.map(row)}
+            </ul>
+          )}
+        </>
       )}
-      {(source.spells.length > 0 || source.origin === 'feat') && (
+      {(source.spells.length > 0 || (source.origin === 'feat' && featNeedsLevel1(source.originId))) && (
         <>
           <h5 className={styles.groupHeading}>Spells ({source.spells.length})</h5>
           {source.spells.length === 0 ? (
@@ -160,6 +166,7 @@ export function GrantedSpellsCard({ character, onChange, onNotify }: GrantedSpel
   if (sources.length === 0) return null;
   return (
     <>
+      {onChange && <FeatSpellPicksCard character={character} onChange={onChange} />}
       {species.length > 0 && (
         <Card>
           <SectionHeader icon={Sparkles} title="Species spells" />
