@@ -36,6 +36,7 @@ import { SKILLS } from '../types/character';
 import { getClass } from '../data/classes';
 import { allClasses } from './classes';
 import { featGrantedExpertise } from './feats';
+import { expertiseAlreadyGranted } from './proficiency-granted';
 import { effectiveSkillTraining, getSkillTraining } from './skills';
 
 /** One class feature that grants Expertise picks. */
@@ -165,6 +166,8 @@ export function setSkillExpertise(
   value: boolean,
 ): Character {
   if (value && !effectiveSkillTraining(character, skillId).proficient) return character;
+  // Expertise cannot be taken twice in the same skill (PHB 2024 glossary "Expertise"): a feat that already grants it blocks the flag.
+  if (value && expertiseAlreadyGranted(character)[skillId] !== undefined) return character;
   const current: SkillTraining = getSkillTraining(character, skillId);
   return {
     ...character,

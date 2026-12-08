@@ -48,6 +48,7 @@ import { ProgressionAdvisor } from './advancement/ProgressionAdvisor';
 import { BringToLevel } from './advancement/BringToLevel';
 import { RetrainingCard } from './advancement/RetrainingCard';
 import { RedeemCodeBox } from '../shared/RedeemCodeBox';
+import { DuplicateFlagsNote } from './advancement/DuplicateFlagsNote';
 import { ExpertisePending, ExpertiseOverNote } from './advancement/ExpertisePending';
 import { FeatureLanguagesSection, LanguagePicksPending, LanguagePicksOverNote } from './advancement/LanguagePicksPending';
 import {
@@ -393,6 +394,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
         <LanguagePicksOverNote status={languagePicks} />
         <ClassChoicesOverNote statuses={classChoices} />
         <MulticlassPicksOverNote character={character} />
+        <DuplicateFlagsNote character={character} />
         {!hpCountsAsOwed && unrecordedHpLevels.length > 0 && (
           // PHB 2024 "Gaining a Level" step 2: "Instead of rolling, you can use the fixed
           // value shown in the Fixed Hit Points by Class table." Not an owed choice.

@@ -11,6 +11,7 @@ import {
   skillSwapOptions,
   subclassSwapPreview,
 } from '../../../logic/retraining';
+import { alreadyGrantedText } from '../../../logic/proficiency-granted';
 import { Card } from '../../shared/Card';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { CalculatedValue } from '../../shared/CalculatedValue';
@@ -84,6 +85,11 @@ export function RetrainingCard({ character, onChange, now, onNotify }: Retrainin
                   {opt.replacements.map((id) => (
                     <option key={id} value={id}>
                       {skillName(id)}
+                    </option>
+                  ))}
+                  {opt.blocked.map((b) => (
+                    <option key={b.id} value={b.id} disabled>
+                      {skillName(b.id)} ({alreadyGrantedText(b.source)})
                     </option>
                   ))}
                 </select>

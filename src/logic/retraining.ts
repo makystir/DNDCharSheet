@@ -22,6 +22,7 @@ import { applyCurrencyDelta, validateDelta, ZERO_CURRENCY } from './currency';
 import { characterCoins } from './encumbrance';
 import { appendLogEntry, setSubclassAt } from './advancement';
 import { resolveClasses } from './classes';
+import { proficienciesAlreadyGranted } from './proficiency-granted';
 import { effectiveSkillTraining } from './skills';
 import type { Breakdown } from './breakdown';
 
@@ -41,8 +42,10 @@ export interface SkillSwapOption {
   className: string;
   /** The class skill proficiency that would be replaced. */
   current: SkillId;
-  /** Skills the class offers at 1st level that the character is not already proficient in. */
+  /** Skills the class offers at 1st level that no source already grants. */
   replacements: SkillId[];
+  /** Offered skills left out because another source already grants them, with that source in words. */
+  blocked: { id: SkillId; source: string }[];
 }
 
 /** Every class skill pick that could be swapped, with its allowed replacements. Empty when the rule is off. */
@@ -52,10 +55,12 @@ export function skillSwapOptions(character: Character): SkillSwapOption[] {
   resolveClasses(character).forEach(({ entry, data }, classIndex) => {
     const from = data.skillChoices.from;
     const offered: SkillId[] = from === 'any' ? SKILLS.map((s) => s.id) : from;
-    const replacements = offered.filter((id) => !effectiveSkillTraining(character, id).proficient);
+    const granted = proficienciesAlreadyGranted(character, 'skill');
+    const replacements = offered.filter((id) => granted[id] === undefined && !effectiveSkillTraining(character, id).proficient);
     for (const current of entry.skillChoices ?? []) {
       if (replacements.length === 0) continue;
-      options.push({ classIndex, classId: data.id as ClassId, className: data.name, current, replacements });
+      const blocked = offered.flatMap((id) => (granted[id] === undefined || id === current ? [] : [{ id, source: granted[id] as string }]));
+      options.push({ classIndex, classId: data.id as ClassId, className: data.name, current, replacements, blocked });
     }
   });
   return options;

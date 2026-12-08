@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Character } from '../../types/character';
 import { allFeats, type FeatData, type FeatCategory } from '../../data/feats';
 import { canTakeFeat, type FeatBlockReason } from '../../logic/feats';
+import { featTakenFrom } from '../../logic/proficiency-granted';
 import { resolveFeatTooltip } from '../../logic/tooltip-content';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import styles from './FeatPicker.module.css';
@@ -45,7 +46,7 @@ const CATEGORY_ORDER: FeatCategory[] = ['general', 'origin', 'fighting-style', '
 const ASI_SLOT_CATEGORIES: FeatCategory[] = ['general', 'origin', 'fighting-style', 'epic-boon'];
 
 /** The reason text shown on an ineligible (disabled) feat. */
-function blockReasonText(reason: FeatBlockReason | undefined, feat: FeatData): string {
+function blockReasonText(reason: FeatBlockReason | undefined, feat: FeatData, character: Character): string {
   switch (reason) {
     case 'level':
       return `Requires level ${feat.prerequisite?.minLevel ?? '?'}`;
@@ -62,7 +63,7 @@ function blockReasonText(reason: FeatBlockReason | undefined, feat: FeatData): s
     case 'fighting-style':
       return 'Requires a Fighting Style feature';
     case 'already-taken':
-      return 'Already taken (not repeatable)';
+      return `Already taken (not repeatable): ${featTakenFrom(character, feat.id) ?? 'on this character'}`;
     default:
       return 'Unavailable';
   }
@@ -140,7 +141,7 @@ export function FeatPicker({
           <span className={styles.featName}>{feat.name}</span>
           <span className={styles.featCategory}>{CATEGORY_LABEL[feat.category]}</span>
           {!eligible && (
-            <span className={styles.blockReason}>{blockReasonText(gate.reason, feat)}</span>
+            <span className={styles.blockReason}>{blockReasonText(gate.reason, feat, character)}</span>
           )}
         </button>
         {isExpanded && eligible && content && (

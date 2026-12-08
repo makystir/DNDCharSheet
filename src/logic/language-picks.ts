@@ -18,6 +18,7 @@ import {
   LANGUAGES,
   featureLanguageGrants,
 } from './languages';
+import { proficienciesAlreadyGranted } from './proficiency-granted';
 
 export interface LanguagePicksStatus {
   /** Feature "choose N" picks granted by the reached class features. */
@@ -77,4 +78,21 @@ export function featureLanguageOptions(character: Character): string[] {
   return LANGUAGES.filter(
     (l) => !fixedKeys.has(l) && l !== COMMON_LANGUAGE && (picks.has(l) || !creation.has(l)),
   );
+}
+
+/**
+ * Tick or untick one feature language (stored in `languages.granted`). Ticking a language another source already
+ * grants (a creation language, a fixed class language, Common) returns the character unchanged (wizard audit Q2).
+ */
+export function setFeatureLanguage(character: Character, language: string, on: boolean): Character {
+  const key = norm(language);
+  const granted = (character.languages?.granted ?? []).map(norm);
+  if (on) {
+    if (granted.includes(key)) return character;
+    if (proficienciesAlreadyGranted(character, 'language', ['feature-languages'])[key] !== undefined) return character;
+  }
+  return {
+    ...character,
+    languages: { chosen: character.languages?.chosen ?? [], granted: on ? [...granted, key] : granted.filter((g) => g !== key) },
+  };
 }

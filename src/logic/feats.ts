@@ -30,6 +30,7 @@ import { clampLevel } from './abilities';
 import { allClasses, classProficiencies, entrySubclass } from './classes';
 import { anySpellcaster, spellcastingClasses } from './spellcasting';
 import { versatileSelection } from './origin-feats';
+import { featSelectionConflicts, proficienciesAlreadyGranted } from './proficiency-granted';
 import type { SpellId } from '../data/spells';
 import {
   FIGHTING_STYLE_ALTERNATIVE_CANTRIPS,
@@ -512,6 +513,13 @@ export function applyFeat(
   selection: FeatSelection,
   timestamp: number,
 ): Character {
+  // A feat slot pick is refused when the feat is not Repeatable and already taken, or when it picks a skill, tool,
+  // Expertise or spell the character already has (wizard audit Q2). Class feature feats (level 0) are gated by canTakeFeat.
+  if (selection.level > 0 && selection.grantedBy === undefined) {
+    const picked = getFeat(selection.featId);
+    if (picked && picked.repeatable !== true && characterFeats(character).some((f) => f.featId === selection.featId)) return character;
+    if (featSelectionConflicts(character, selection).length > 0) return character;
+  }
   const existing = storedFeats(character);
   const feats = [...existing, selection];
   const feat = getFeat(selection.featId);
@@ -585,9 +593,11 @@ export function applyFightingStyleAlternative(
   const def = slot ? fightingStyleAlternativeFor(slot.classId, slot.key) : undefined;
   if (!slot || !def) return character;
   const base = slot.filled ? removeFeat(character, 0, timestamp, slot.filled.featId) : character;
+  // A cantrip another source already grants is refused (the picker disables it with the source).
+  const heldElsewhere = proficienciesAlreadyGranted(base, 'spell', [`fighting-style-alt:${slot.classId}`]);
   const next = setFightingStyleAlternative(base, slotKey, {
     kind: def.kind,
-    cantrips: cleanAlternativeCantrips(def, cantrips),
+    cantrips: cleanAlternativeCantrips(def, cantrips).filter((id) => heldElsewhere[id] === undefined),
   });
   if (slot.alternative) return next;
   const log = next.advancement?.log ?? [];

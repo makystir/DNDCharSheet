@@ -17,6 +17,7 @@
 import type { Character, SkillId } from '../types/character';
 import { SKILLS } from '../types/character';
 import { resolveClasses } from './classes';
+import { proficienciesAlreadyGranted } from './proficiency-granted';
 
 export interface MulticlassPick {
   classId: string;
@@ -67,4 +68,26 @@ export function multiclassPickStatus(character: Character): MulticlassPick[] {
 /** Multiclass picks still to make. */
 export function pendingMulticlassPicks(character: Character): MulticlassPick[] {
   return multiclassPickStatus(character).filter((p) => p.remaining > 0);
+}
+
+/**
+ * Add or remove a multiclass skill pick on class entry `classId`. Adding a skill another source already grants
+ * (background, species, feats, class feature choices, another class) or one the class does not offer returns the
+ * character unchanged (wizard audit Q2); removing is always allowed.
+ */
+export function setMulticlassSkill(character: Character, classId: string, skill: SkillId, on: boolean): Character {
+  const entry = (character.classes ?? []).find((e) => e.id === classId);
+  if (!entry) return character;
+  const current: SkillId[] = entry.skillChoices ?? [];
+  if (on) {
+    if (current.includes(skill)) return character;
+    const offered = multiclassPickStatus(character).find((p) => p.classId === classId && p.kind === 'skill')?.from;
+    if (offered !== undefined && !offered.includes(skill)) return character;
+    if (proficienciesAlreadyGranted(character, 'skill', [`class-skills:${classId}`])[skill] !== undefined) return character;
+  }
+  const next = on ? [...current, skill] : current.filter((s) => s !== skill);
+  return {
+    ...character,
+    classes: (character.classes ?? []).map((e) => (e.id === classId ? { ...e, skillChoices: next.length > 0 ? next : undefined } : e)),
+  };
 }

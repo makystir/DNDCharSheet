@@ -20,7 +20,8 @@
  * Pure: no React, no storage. The skill rules stay in skill-picks.ts and are reused here.
  */
 
-import type { Character, ClassChoiceKey, SkillId } from '../types/character';
+import type { Character, ClassChoiceKey, FeatSelection, SkillId } from '../types/character';
+import { SKILLS } from '../types/character';
 import { getBackground } from '../data/backgrounds';
 import { ARTISANS_TOOLS, MUSICAL_INSTRUMENTS } from '../data/class-options';
 import { getFeat } from '../data/feats';
@@ -28,12 +29,14 @@ import { getSpell } from '../data/spells';
 import { backgroundToolDisplayName } from './backgrounds';
 import { classProficiencies, resolveClasses } from './classes';
 import { choiceGrantedSkills } from './class-choice-effects';
+import { CLASS_CHOICE_GRANTS } from './class-choices';
 import { characterFeats } from './feats';
 import { alternativeCantripsForClass } from './fighting-style-alternative';
 import { grantedSpellSources } from './granted-spells';
 import { COMMON_LANGUAGE, featureLanguageGrants } from './languages';
 import { backgroundFeatOwnChoices, magicInitiateList, sanitizeFeatChoices } from './origin-feats';
 import { skillsAlreadyGranted } from './skill-picks';
+import { effectiveSkillTraining } from './skills';
 import { classAlwaysPreparedSpells } from './spellcasting';
 
 export type ProficiencyKind = 'skill' | 'tool' | 'language' | 'spell';
@@ -43,7 +46,8 @@ export type ProficiencyKind = 'skill' | 'tool' | 'language' | 'spell';
  * 'class-skills', 'species-skill', 'background-feat', 'versatile-feat', 'background-tool',
  * 'creation-languages', 'feature-languages', 'pact-tome', 'species-spells', `class-spells:<classId>`,
  * `fighting-style-alt:<classId>` and
- * `class-choice:<ClassChoiceKey>`.
+ * `class-choice:<ClassChoiceKey>`, `class-skills:<classId>` (one class entry's skill picks) and
+ * `feat:<level>:<featId>` (the picks of one later feat, see `featPickSource`).
  */
 export type PickSource = string;
 
@@ -64,6 +68,8 @@ export const alreadyGrantedText = (source: string): string => `already granted b
 
 interface FeatPicks {
   featId: string;
+  /** Exclusion id of a feat taken later: `feat:<level>:<featId>`. */
+  key?: string;
   skills: string[];
   tools: string[];
   cantrips: string[];
@@ -105,6 +111,7 @@ function featPicksBySource(character: Character): { background?: FeatPicks; vers
     const c = selection.choices;
     result.others.push({
       featId: selection.featId,
+      key: featPickSource(selection),
       skills: [...(c?.skills ?? [])],
       tools: [...(c?.tools ?? [])],
       cantrips: [...(c?.spells?.cantrips ?? [])],
@@ -113,6 +120,9 @@ function featPicksBySource(character: Character): { background?: FeatPicks; vers
   }
   return result;
 }
+
+/** The pick source id of a feat taken in a slot (or as a class feature), for the excluding list. */
+export const featPickSource = (selection: { featId: string; level: number }): string => `feat:${selection.level}:${selection.featId}`;
 
 const featName = (id: string): string => getFeat(id)?.name ?? id;
 
@@ -132,7 +142,9 @@ function skillsGranted(character: Character, excluding: readonly PickSource[]): 
       backgroundId: character.backgroundSelection?.id ?? '',
       speciesId: character.species?.id ?? '',
       speciesChoices,
-      classSkills: skip.has('class-skills') ? [] : (character.classes ?? []).flatMap((c) => c.skillChoices ?? []),
+      classSkills: skip.has('class-skills')
+        ? []
+        : (character.classes ?? []).filter((c) => !skip.has(`class-skills:${c.id}`)).flatMap((c) => c.skillChoices ?? []),
       originSkills,
     },
     skip.has('species-skill') ? 'species' : 'none',
@@ -142,7 +154,7 @@ function skillsGranted(character: Character, excluding: readonly PickSource[]): 
     out[id] = out[id] === undefined ? source : `${out[id]} and ${source}`;
   };
   // Skills later feats and class feature choices grant (Skill Expert, Primal Knowledge, Student of War, ...).
-  for (const f of feats.others) for (const skill of f.skills) add(skill, `your ${featName(f.featId)} feat`);
+  for (const f of feats.others) for (const skill of skip.has(f.key ?? '') ? [] : f.skills) add(skill, `your ${featName(f.featId)} feat`);
   const withoutOwn: Character = { ...character, classChoices: { ...(character.classChoices ?? {}) } };
   for (const source of skip) {
     if (source.startsWith('class-choice:')) delete withoutOwn.classChoices?.[source.slice('class-choice:'.length) as ClassChoiceKey];
@@ -200,7 +212,7 @@ function toolsGranted(character: Character, excluding: readonly PickSource[]): R
   if (!skip.has('versatile-feat') && feats.versatile) {
     for (const t of feats.versatile.tools) add(t, `your ${featName(feats.versatile.featId)} feat picks (Versatile)`);
   }
-  for (const f of feats.others) for (const t of f.tools) add(t, `your ${featName(f.featId)} feat`);
+  for (const f of feats.others) for (const t of skip.has(f.key ?? '') ? [] : f.tools) add(t, `your ${featName(f.featId)} feat`);
   return out;
 }
 
@@ -244,7 +256,7 @@ function spellsGranted(character: Character, excluding: readonly PickSource[]): 
     for (const id of [...feats.versatile.cantrips, ...feats.versatile.level1]) add(id, `your ${featName(feats.versatile.featId)} feat picks (Versatile)`);
   }
   for (const f of feats.others) {
-    if (magicInitiateList(f.featId)) for (const id of [...f.cantrips, ...f.level1]) add(id, `your ${featName(f.featId)} feat`);
+    if (magicInitiateList(f.featId) && !skip.has(f.key ?? '')) for (const id of [...f.cantrips, ...f.level1]) add(id, `your ${featName(f.featId)} feat`);
   }
   for (const { entry, data } of resolveClasses(character)) {
     if (!skip.has(`class-spells:${entry.id}`)) {
@@ -345,4 +357,218 @@ export function findDuplicatePicks(
 /** "Thieves' Tools was removed from your Musician feat picks: your Criminal background already grants it." */
 export function removedPickText(r: RemovedPick): string {
   return `${r.item} was removed from ${r.fromLabel} because ${r.grantedBy} already grants it. Choose a different one.`;
+}
+
+// ─── Feats and Expertise ─────────────────────────────────────────────────────
+
+/**
+ * Where a feat the character already has comes from, in words, or undefined when it is not taken.
+ * Used by the feat picker to name the source on a non-repeatable feat (PHB 2024 "Parts of a Feat").
+ */
+export function featTakenFrom(character: Character, featId: string): string | undefined {
+  const bg = getBackground(character.backgroundSelection?.id);
+  const held = characterFeats(character).find((f) => f.featId === featId);
+  if (!held) return undefined;
+  if (held.choices?.notes === HUMAN_VERSATILE_NOTE) return 'your Human Versatile feat';
+  if (held.level === 0 && held.grantedBy === undefined && bg?.originFeatId === featId) return `your ${bg.name} background`;
+  if (held.grantedBy !== undefined) return 'your Fighting Style';
+  return `your level ${held.level} feat`;
+}
+
+/**
+ * Skills the character already has Expertise in, with the source in words: an Expertise feat or the class
+ * feature (the stored flag). Expertise cannot be taken twice in the same skill (PHB 2024 glossary "Expertise").
+ */
+export function expertiseAlreadyGranted(character: Character): Partial<Record<SkillId, string>> {
+  const out: Partial<Record<SkillId, string>> = {};
+  const fromFeats: Partial<Record<SkillId, string>> = {};
+  for (const selection of characterFeats(character)) {
+    if (selection.level === 0) continue;
+    for (const id of selection.choices?.expertise ?? []) fromFeats[id as SkillId] ??= `your ${featName(selection.featId)} feat`;
+  }
+  for (const skill of SKILLS) {
+    if (!effectiveSkillTraining(character, skill.id).expertise) continue;
+    out[skill.id] = fromFeats[skill.id] ?? 'your class Expertise';
+  }
+  return out;
+}
+
+/** A pick in a feat selection that another source already grants. */
+export interface FeatPickConflict {
+  kind: 'skill' | 'tool' | 'expertise' | 'spell';
+  item: string;
+  /** What already grants it, in words. */
+  source: string;
+}
+
+/**
+ * Picks in a feat selection that the character already has, so a pure apply function or an import can refuse
+ * them. The selection is not yet part of `character`. A pick repeated inside the selection counts too.
+ */
+export function featSelectionConflicts(character: Character, selection: FeatSelection): FeatPickConflict[] {
+  const out: FeatPickConflict[] = [];
+  const choices = selection.choices;
+  if (!choices) return out;
+  const skills = proficienciesAlreadyGranted(character, 'skill');
+  const tools = proficienciesAlreadyGranted(character, 'tool');
+  const spells = proficienciesAlreadyGranted(character, 'spell');
+  const expertise = expertiseAlreadyGranted(character);
+  const seen = new Set<string>();
+  const check = (kind: FeatPickConflict['kind'], item: string, held: string | undefined) => {
+    const key = `${kind}:${kind === 'tool' ? proficiencyKey(item) : item}`;
+    if (held !== undefined) out.push({ kind, item, source: held });
+    else if (seen.has(key)) out.push({ kind, item, source: `your ${featName(selection.featId)} feat` });
+    seen.add(key);
+  };
+  for (const id of choices.skills ?? []) check('skill', id, skills[id as SkillId]);
+  for (const name of choices.tools ?? []) check('tool', name, grantedReason(tools, name));
+  for (const id of choices.expertise ?? []) check('expertise', id, expertise[id as SkillId]);
+  if (magicInitiateList(selection.featId)) {
+    for (const id of [...(choices.spells?.cantrips ?? []), ...(choices.spells?.level1 ?? [])]) check('spell', id, spells[id]);
+  }
+  return out;
+}
+
+// ─── Flags for duplicates a saved character already has ──────────────────────
+
+/** An existing duplicate on a character, shown as a notice. Nothing is removed: the player picks a replacement. */
+export interface DuplicateFlag {
+  kind: ProficiencyKind | 'feat';
+  /** Display name of the doubled pick. */
+  item: string;
+  /** The notice, naming both sources. */
+  text: string;
+}
+
+interface FlagGroup {
+  /** The pick source id, as passed in `excluding`. */
+  source: PickSource;
+  label: string;
+  items: readonly string[];
+}
+
+const title = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+function flagsForGroups(
+  character: Character,
+  kind: ProficiencyKind,
+  groups: readonly FlagGroup[],
+  nameOf: (item: string) => string,
+): DuplicateFlag[] {
+  const out: DuplicateFlag[] = [];
+  const flaggedLabels = new Map<string, Set<string>>();
+  for (const group of groups) {
+    const unique = [...new Set(group.items)];
+    if (unique.length === 0) continue;
+    const granted = proficienciesAlreadyGranted(character, kind as 'tool', [group.source]) as Record<string, string | undefined>;
+    for (const item of unique) {
+      const other = kind === 'tool' || kind === 'language' ? grantedReason(granted as Record<string, string>, item) : granted[item];
+      if (other === undefined) continue;
+      const itemKey = kind === 'tool' || kind === 'language' ? proficiencyKey(item) : item;
+      // The other side of a pair that was already flagged from its own group is not reported again.
+      const mirrored = [...(flaggedLabels.get(itemKey) ?? [])].some((label) => other.includes(label));
+      if (mirrored) continue;
+      (flaggedLabels.get(itemKey) ?? flaggedLabels.set(itemKey, new Set()).get(itemKey)!).add(group.label);
+      const name = nameOf(item);
+      out.push({ kind, item: name, text: `${name} is picked in ${group.label} but ${other} already grants it. Choose a different one.` });
+    }
+  }
+  return out;
+}
+
+/**
+ * Every pick that duplicates another source on a character that is already saved (an old save, an import, or a
+ * change that came later, such as a species spell unlocking at level 3). Nothing is removed or rewritten: the
+ * flags are shown so the player chooses a replacement ("Existing picks are never taken away from a saved
+ * character"). Also flags a feat taken twice that is not Repeatable.
+ */
+export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
+  const out: DuplicateFlag[] = [];
+  const feats = featPicksBySource(character);
+  const classes = resolveClasses(character);
+  const skillName = (id: string) => SKILLS.find((s) => s.id === id)?.name ?? id;
+  const spellName = (id: string) => getSpell(id)?.name ?? id;
+  const choiceGroups = (keys: readonly ClassChoiceKey[], toItems: (id: string) => string | undefined): FlagGroup[] =>
+    keys.map((key) => ({
+      source: `class-choice:${key}`,
+      label: `your ${CLASS_CHOICE_GRANTS.find((g) => g.key === key)?.label ?? key} picks`,
+      items: (character.classChoices?.[key] ?? []).map(toItems).filter((x): x is string => x !== undefined),
+    }));
+  const featGroups = (what: 'skills' | 'tools'): FlagGroup[] => [
+    ...(feats.background ? [{ source: 'background-feat', label: `your ${featName(feats.background.featId)} feat picks (background)`, items: feats.background[what] }] : []),
+    ...(feats.versatile ? [{ source: 'versatile-feat', label: `your ${featName(feats.versatile.featId)} feat picks (Versatile)`, items: feats.versatile[what] }] : []),
+    ...feats.others.map((f) => ({ source: f.key ?? '', label: `your ${featName(f.featId)} feat`, items: f[what] })),
+  ];
+
+  const species: Record<string, string> = {};
+  for (const [k, v] of Object.entries(character.species ?? {})) if (typeof v === 'string') species[k] = v;
+  const speciesSkills = ['keenSensesSkill', 'skillfulSkill'].map((k) => species[k]).filter((x): x is string => typeof x === 'string');
+  out.push(
+    ...flagsForGroups(
+      character,
+      'skill',
+      [
+        ...classes.map(({ entry, data }) => ({ source: `class-skills:${entry.id}`, label: `your ${data.name} skill picks`, items: entry.skillChoices ?? [] })),
+        { source: 'species-skill', label: 'your species skill pick', items: speciesSkills },
+        ...featGroups('skills'),
+        ...choiceGroups(['barbarian.primalKnowledge', 'fighter.studentOfWarSkill', 'bard.loreSkills', 'ranger.glamourSkill'], (id) => id),
+      ],
+      skillName,
+    ),
+  );
+
+  const bgTool = character.backgroundSelection?.toolProficiency;
+  out.push(
+    ...flagsForGroups(
+      character,
+      'tool',
+      [
+        { source: 'background-tool', label: `your ${getBackground(character.backgroundSelection?.id)?.name ?? 'background'} tool`, items: bgTool ? [backgroundToolDisplayName(bgTool)] : [] },
+        ...featGroups('tools').map((g) => (g.source === 'background-feat' && bgTool ? { ...g, items: g.items.filter((t) => t !== backgroundToolDisplayName(bgTool)) } : g)),
+        ...choiceGroups(TOOL_CHOICE_KEYS, toolNameForOption),
+      ],
+      (name) => name,
+    ),
+  );
+
+  const { chooseCount } = featureLanguageGrants(character);
+  out.push(
+    ...flagsForGroups(
+      character,
+      'language',
+      [
+        { source: 'creation-languages', label: 'your two chosen languages', items: character.languages?.chosen ?? [] },
+        { source: 'feature-languages', label: 'your class feature language picks', items: (character.languages?.granted ?? []).slice(0, chooseCount) },
+      ],
+      title,
+    ),
+  );
+
+  const spellGroups: FlagGroup[] = [];
+  for (const { entry, data } of classes) {
+    const bucket = character.spellcasting?.byClass?.[entry.id];
+    spellGroups.push({ source: `class-spells:${entry.id}`, label: `your ${data.name} spells`, items: [...(bucket?.cantrips ?? []), ...(bucket?.spellbook ?? []), ...(bucket?.prepared ?? [])] });
+    spellGroups.push({ source: `fighting-style-alt:${entry.id}`, label: `your ${data.name} fighting style cantrips`, items: alternativeCantripsForClass(character, entry.id) });
+  }
+  if (feats.background && magicInitiateList(feats.background.featId)) {
+    spellGroups.push({ source: 'background-feat', label: `your ${featName(feats.background.featId)} feat picks (background)`, items: [...feats.background.cantrips, ...feats.background.level1] });
+  }
+  if (feats.versatile && magicInitiateList(feats.versatile.featId)) {
+    spellGroups.push({ source: 'versatile-feat', label: `your ${featName(feats.versatile.featId)} feat picks (Versatile)`, items: [...feats.versatile.cantrips, ...feats.versatile.level1] });
+  }
+  for (const f of feats.others) {
+    if (magicInitiateList(f.featId)) spellGroups.push({ source: f.key ?? '', label: `your ${featName(f.featId)} feat`, items: [...f.cantrips, ...f.level1] });
+  }
+  const tome = character.spellcasting?.pactTome;
+  spellGroups.push({ source: 'pact-tome', label: 'your Pact of the Tome picks', items: [...(tome?.cantrips ?? []), ...(tome?.rituals ?? [])] });
+  out.push(...flagsForGroups(character, 'spell', spellGroups, spellName));
+
+  const counts = new Map<string, number>();
+  for (const f of characterFeats(character)) counts.set(f.featId, (counts.get(f.featId) ?? 0) + 1);
+  for (const [featId, n] of counts) {
+    const feat = getFeat(featId);
+    if (n < 2 || !feat || feat.repeatable === true) continue;
+    out.push({ kind: 'feat', item: feat.name, text: `${feat.name} is taken ${n} times but it is not Repeatable. Replace the extra copy with a different feat.` });
+  }
+  return out;
 }

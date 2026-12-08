@@ -3,7 +3,16 @@ import { SKILLS } from '../../../types/character';
 import { expertiseStatus, setSkillExpertise } from '../../../logic/expertise';
 import type { ExpertiseStatus } from '../../../logic/expertise';
 import { effectiveSkillTraining } from '../../../logic/skills';
+import { alreadyGrantedText, expertiseAlreadyGranted } from '../../../logic/proficiency-granted';
 import styles from './ExpertisePending.module.css';
+
+/** Skills whose Expertise a feat grants (the class flag is the player's own pick and stays editable). */
+function featExpertiseSources(character: Character): Partial<Record<SkillId, string>> {
+  const held = expertiseAlreadyGranted(character);
+  const out: Partial<Record<SkillId, string>> = {};
+  for (const [id, source] of Object.entries(held)) if (source.endsWith(' feat')) out[id as SkillId] = source;
+  return out;
+}
 
 export interface ExpertisePendingProps {
   character: Character;
@@ -33,6 +42,7 @@ export function ExpertisePending({ character, onChange, status }: ExpertisePendi
     return s.restrictedTo === undefined || s.restrictedTo.includes(skill.id);
   });
 
+  const featHeld = featExpertiseSources(character);
   const toggle = (id: SkillId, value: boolean) => onChange(setSkillExpertise(character, id, value));
 
   return (
@@ -50,14 +60,18 @@ export function ExpertisePending({ character, onChange, status }: ExpertisePendi
           <legend className={styles.legend}>Expertise skills</legend>
           {choices.map((skill) => {
             const t = effectiveSkillTraining(character, skill.id);
+            // Expertise a feat already grants cannot be taken again in the same skill (PHB 2024 glossary).
+            const fromFeat = featHeld[skill.id];
             return (
               <label key={skill.id} className={styles.option}>
                 <input
                   type="checkbox"
                   checked={t.expertise}
+                  disabled={fromFeat !== undefined}
                   onChange={(e) => toggle(skill.id, e.target.checked)}
                 />
                 {skill.name}
+                {fromFeat !== undefined && <span> ({alreadyGrantedText(fromFeat)})</span>}
               </label>
             );
           })}

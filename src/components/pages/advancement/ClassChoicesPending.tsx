@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import type { Character, ClassChoiceKey, SkillId } from '../../../types/character';
 import { SKILLS } from '../../../types/character';
 import {
@@ -15,7 +15,8 @@ import {
 import type { ChoiceStatus } from '../../../logic/class-choices';
 import { choiceOptionUnavailable, choiceOptionViews, landGrantedSpellNames } from '../../../logic/class-choice-options';
 import type { ChoiceOptionView } from '../../../logic/class-choice-options';
-import { multiclassPickStatus } from '../../../logic/multiclass-picks';
+import { multiclassPickStatus, setMulticlassSkill } from '../../../logic/multiclass-picks';
+import { alreadyGrantedText, proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
 import type { MulticlassPick } from '../../../logic/multiclass-picks';
 import { INVOCATION_CATALOG } from '../../../data/invocations';
 import { getClass } from '../../../data/classes';
@@ -281,44 +282,34 @@ export function ClassChoicesSection({
 
 // ── Multiclass skill / instrument picks ──────────────────────────────────────
 
-function setEntrySkills(character: Character, classId: string, skills: SkillId[]): Character {
-  return {
-    ...character,
-    classes: (character.classes ?? []).map((e) =>
-      e.id === classId ? { ...e, skillChoices: skills.length > 0 ? skills : undefined } : e,
-    ),
-  };
-}
-
 function MulticlassSkillPicker({ character, onChange, pick }: { character: Character; onChange: (c: Character) => void; pick: MulticlassPick }) {
   const entry = (character.classes ?? []).find((e) => e.id === pick.classId);
   const current: SkillId[] = entry?.skillChoices ?? [];
   const className = getClass(pick.classId)?.name ?? pick.classId;
+  // A skill another source already grants (background, species, feats, other classes) is disabled with the source.
+  const taken = proficienciesAlreadyGranted(character, 'skill', [`class-skills:${pick.classId}`]);
   return (
     <fieldset className={styles.group}>
       <legend className={styles.legend}>{className} multiclass skill</legend>
-      {SKILLS.filter((s) => pick.from?.includes(s.id)).map((skill) => (
-        <label key={skill.id} className={styles.option}>
-          <input
-            type="checkbox"
-            checked={current.includes(skill.id)}
-            onChange={() =>
-              onChange(
-                setEntrySkills(
-                  character,
-                  pick.classId,
-                  current.includes(skill.id) ? current.filter((s) => s !== skill.id) : [...current, skill.id],
-                ),
-              )
-            }
-          />
-          {skill.name}
-        </label>
-      ))}
+      {SKILLS.filter((s) => pick.from?.includes(s.id)).map((skill) => {
+        const checked = current.includes(skill.id);
+        const source = checked ? undefined : taken[skill.id];
+        return (
+          <label key={skill.id} className={styles.option}>
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={source !== undefined}
+              onChange={() => onChange(setMulticlassSkill(character, pick.classId, skill.id, !checked))}
+            />
+            {skill.name}
+            {source !== undefined && <span className={styles.reason}> ({alreadyGrantedText(source)})</span>}
+          </label>
+        );
+      })}
     </fieldset>
   );
 }
-
 /** Multiclass proficiency picks (Bard, Ranger, Rogue taken as a non-initial class) in Choices Pending. */
 export function MulticlassPicksPending({
   character,

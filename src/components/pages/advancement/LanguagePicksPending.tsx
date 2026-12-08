@@ -1,5 +1,5 @@
-﻿import type { Character } from '../../../types/character';
-import { languagePicksStatus } from '../../../logic/language-picks';
+import type { Character } from '../../../types/character';
+import { languagePicksStatus, setFeatureLanguage } from '../../../logic/language-picks';
 import { LANGUAGES } from '../../../logic/languages';
 import { alreadyGrantedText, proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
 import type { LanguagePicksStatus } from '../../../logic/language-picks';
@@ -25,13 +25,7 @@ export function FeatureLanguagePicker({ character, onChange }: { character: Char
   const options = LANGUAGES;
   const heldBy = proficienciesAlreadyGranted(character, 'language', ['feature-languages']);
 
-  const toggle = (id: string, on: boolean) => {
-    const next = on ? [...granted, id] : granted.filter((g) => g !== id);
-    onChange({
-      ...character,
-      languages: { chosen: character.languages?.chosen ?? [], granted: next },
-    });
-  };
+  const toggle = (id: string, on: boolean) => onChange(setFeatureLanguage(character, id, on));
 
   return (
     <fieldset className={styles.group}>

@@ -31,6 +31,7 @@ import {
 } from '../data/class-options';
 import { allClasses, entrySubclass } from './classes';
 import { landTypeOptions } from './class-choice-effects';
+import { choiceOptionUnavailable } from './class-choice-options';
 import type { Breakdown } from './breakdown';
 
 export interface ChoiceGrant {
@@ -385,6 +386,13 @@ function withChoices(character: Character, next: ClassChoices): Character {
 
 /** Replace one group's entries; an empty list removes the key (and the whole field when empty). */
 export function setClassChoice(character: Character, key: ClassChoiceKey, ids: readonly string[]): Character {
+  // A skill or tool another source already grants is refused (wizard audit Q2). Picks already held stay.
+  const held = character.classChoices?.[key] ?? [];
+  const added = ids.filter((id) => !held.includes(id));
+  if (added.length > 0) {
+    const taken = choiceOptionUnavailable(character, key);
+    if (added.some((id) => taken[id] !== undefined)) return character;
+  }
   const next: ClassChoices = { ...(character.classChoices ?? {}) };
   if (ids.length === 0) delete next[key];
   else next[key] = [...ids];

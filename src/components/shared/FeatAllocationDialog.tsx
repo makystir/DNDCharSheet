@@ -5,6 +5,7 @@ import type { FeatData } from '../../data/feats';
 import { isAsiAllocationValid } from '../../logic/feats';
 import { effectiveSkillTraining } from '../../logic/skills';
 import { FAST_CRAFTING_TOOLS, INSTRUMENT_NAMES, TOOL_NAMES } from '../../logic/origin-feats';
+import { alreadyGrantedText, expertiseAlreadyGranted, grantedReason, proficienciesAlreadyGranted } from '../../logic/proficiency-granted';
 import { savingThrowProficiency } from '../../logic/saving-throws';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -135,6 +136,13 @@ export function FeatAllocationDialog({
   const alreadyExpert = (id: SkillId): boolean =>
     character ? effectiveSkillTraining(character, id).expertise : false;
 
+  // The source of anything already granted, named in the option label (wizard audit Q2).
+  const skillHeld = useMemo(() => (character ? proficienciesAlreadyGranted(character, 'skill') : {}), [character]);
+  const toolHeld = useMemo(() => (character ? proficienciesAlreadyGranted(character, 'tool') : {}), [character]);
+  const expertiseHeld = useMemo(() => (character ? expertiseAlreadyGranted(character) : {}), [character]);
+  const skillHeldBy = (id: SkillId): string | undefined => (character ? skillHeld[id] : undefined);
+  const toolHeldBy = (name: string): string | undefined => grantedReason(toolHeld, name);
+
   const mixedSkills = mixed.filter((m) => m.startsWith(SKILL_PREFIX)).map((m) => m.slice(SKILL_PREFIX.length) as SkillId);
   const mixedTools = mixed.filter((m) => m.startsWith(TOOL_PREFIX)).map((m) => m.slice(TOOL_PREFIX.length));
   const loreIsExpertise = lore !== '' && alreadyProficient(lore);
@@ -143,9 +151,11 @@ export function FeatAllocationDialog({
   const newlyProficient = (id: SkillId): boolean =>
     grants.allSkills || skills.includes(id) || mixedSkills.includes(id) || (lore === id && !loreIsExpertise);
 
+  // Skills that already have Expertise are listed disabled with their source (Expertise cannot repeat).
   const expertiseOptions = SKILLS.filter(
     (s) => (alreadyProficient(s.id) || newlyProficient(s.id)) && !alreadyExpert(s.id),
   );
+  const expertiseTaken = SKILLS.filter((s) => alreadyExpert(s.id) && expertiseHeld[s.id] !== undefined);
 
   // ── Build the ability increases from the chosen shape.
   const buildIncreases = (): Partial<Record<Ability, number>> | undefined => {
@@ -348,10 +358,10 @@ export function FeatAllocationDialog({
                   <option
                     key={s.id}
                     value={s.id}
-                    disabled={(skills.includes(s.id) && skills[i] !== s.id) || alreadyProficient(s.id)}
+                    disabled={(skills.includes(s.id) && skills[i] !== s.id) || alreadyProficient(s.id) || skillHeldBy(s.id) !== undefined}
                   >
                     {s.name}
-                    {alreadyProficient(s.id) ? ' (already proficient)' : ''}
+                    {skillHeldBy(s.id) !== undefined ? ` (${alreadyGrantedText(skillHeldBy(s.id) as string)})` : alreadyProficient(s.id) ? ' (already proficient)' : ''}
                   </option>
                 ))}
               </select>
@@ -375,8 +385,9 @@ export function FeatAllocationDialog({
               >
                 <option value="">— Choose —</option>
                 {toolOptions.map((name) => (
-                  <option key={name} value={name} disabled={tools.includes(name) && tools[i] !== name}>
+                  <option key={name} value={name} disabled={(tools.includes(name) && tools[i] !== name) || toolHeldBy(name) !== undefined}>
                     {name}
+                    {toolHeldBy(name) !== undefined ? ` (${alreadyGrantedText(toolHeldBy(name) as string)})` : ''}
                   </option>
                 ))}
               </select>
@@ -404,11 +415,12 @@ export function FeatAllocationDialog({
                       value={`${SKILL_PREFIX}${s.id}`}
                       disabled={
                         (mixed.includes(`${SKILL_PREFIX}${s.id}`) && mixed[i] !== `${SKILL_PREFIX}${s.id}`) ||
-                        alreadyProficient(s.id)
+                        alreadyProficient(s.id) ||
+                        skillHeldBy(s.id) !== undefined
                       }
                     >
                       {s.name}
-                      {alreadyProficient(s.id) ? ' (already proficient)' : ''}
+                      {skillHeldBy(s.id) !== undefined ? ` (${alreadyGrantedText(skillHeldBy(s.id) as string)})` : alreadyProficient(s.id) ? ' (already proficient)' : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -417,9 +429,13 @@ export function FeatAllocationDialog({
                     <option
                       key={name}
                       value={`${TOOL_PREFIX}${name}`}
-                      disabled={mixed.includes(`${TOOL_PREFIX}${name}`) && mixed[i] !== `${TOOL_PREFIX}${name}`}
+                      disabled={
+                        (mixed.includes(`${TOOL_PREFIX}${name}`) && mixed[i] !== `${TOOL_PREFIX}${name}`) ||
+                        toolHeldBy(name) !== undefined
+                      }
                     >
                       {name}
+                      {toolHeldBy(name) !== undefined ? ` (${alreadyGrantedText(toolHeldBy(name) as string)})` : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -480,6 +496,11 @@ export function FeatAllocationDialog({
                     disabled={expertisePicks.includes(s.id) && expertisePicks[i] !== s.id}
                   >
                     {s.name}
+                  </option>
+                ))}
+                {expertiseTaken.map((s) => (
+                  <option key={s.id} value={s.id} disabled>
+                    {s.name} ({alreadyGrantedText(expertiseHeld[s.id] as string)})
                   </option>
                 ))}
               </select>
