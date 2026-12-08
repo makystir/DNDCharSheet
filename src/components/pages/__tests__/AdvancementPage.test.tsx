@@ -373,7 +373,7 @@ describe('AdvancementPage Expertise', () => {
 });
 describe('AdvancementPage class-feature choices', () => {
   it('counts owed class choices in Choices Pending and shows the Class Choices card', () => {
-    renderStateful({ level: 2, classes: [{ id: 'sorcerer', level: 2 }] });
+    renderStateful({ level: 2, classes: [{ id: 'sorcerer', level: 2, skillChoices: ['arcana', 'deception'] }] });
     expect(screen.getByRole('heading', { name: /Choices Pending \(3\)/ })).toBeInTheDocument(); // Metamagic + Sorcerer cantrips + prepared spells (Spells page); unrecorded HP uses the fixed value (AS-11)
     expect(screen.getByRole('heading', { name: /Class Choices \(1\)/ })).toBeInTheDocument();
     const item = screen.getByTestId('pending-choice-sorcerer.metamagic');
@@ -422,7 +422,9 @@ describe('AdvancementPage - Progression Advisor subclass link', () => {
       level: 3,
       classes: [{ id: 'fighter', level: 3, subclassId: 'champion' }],
     });
-    expect(screen.queryByRole('link', { name: 'Choose on Class & Features' })).toBeNull();
+    // No subclass suggestion or pending row (the card may still link class skills to the same page).
+    expect(screen.queryByText('Choose a Fighter subclass')).toBeNull();
+    expect(screen.queryByText(/Subclass not chosen/)).toBeNull();
   });
 });
 
@@ -526,7 +528,11 @@ describe('AdvancementPage - layout', () => {
   });
 
   it('keeps a quiet Choices Pending note at the bottom when nothing is owed', () => {
-    renderStateful({ level: 1, classes: [{ id: 'barbarian', level: 1 }] });
+    renderStateful({
+      level: 1,
+      classes: [{ id: 'barbarian', level: 1, skillChoices: ['athletics', 'perception'] }],
+      weaponMasteries: ['greataxe', 'handaxe'],
+    });
     const quiet = screen.getByRole('region', { name: /^Choices Pending \(0\)/ });
     expect(within(quiet).getByText('No outstanding choices.')).toBeInTheDocument();
     expect(screen.queryByText(/Action needed/)).toBeNull();
@@ -619,5 +625,16 @@ describe('AdvancementPage - DM code card (O10)', () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByLabelText('Paste a code from your DM')).toBeInTheDocument();
+  });
+});
+
+describe('AdvancementPage Choices Pending lists every badge item (FEAT-002)', () => {
+  it('lists class skills and Weapon Mastery as link rows and counts them in the heading', () => {
+    renderStateful({ level: 1, classes: [{ id: 'barbarian', level: 1 }] });
+    // Class skills (0 of 2) and Weapon Mastery (0 of 2) have no picker on this page: each is a link row.
+    const skills = screen.getByTestId('pending-other-class-skills:barbarian');
+    expect(within(skills).getByRole('link', { name: 'Choose on Class & Features' })).toHaveAttribute('href', '#character/build');
+    expect(screen.getByTestId('pending-other-mastery')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Choices Pending \(2\)/ })).toBeInTheDocument();
   });
 });

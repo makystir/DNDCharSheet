@@ -9,6 +9,7 @@
 
 import type { Character } from '../types/character';
 import { characterCompleteness, unrecordedHpLevels as unrecordedHp } from './completeness';
+import type { CompletenessItem } from './completeness';
 import { subclassOwedEntries } from './classes';
 import { featSlotAssignments, fightingStyleSlots } from './feats';
 import { featSlotLevels } from './advancement';
@@ -42,9 +43,30 @@ export interface PendingChoices {
   pendingMulticlassCount: number;
   spellPicks: ReturnType<typeof pendingSpellPicks>;
   illegalSpells: ReturnType<typeof illegalSpellSelections>;
+  /**
+   * Badge items of the completeness model that have no dedicated row on the Level Up page (class
+   * skills, Weapon Mastery, Pact of the Tome, origin items, an earned level, a Primal Companion).
+   * The page lists them as link rows so its heading count matches the nav badge.
+   */
+  otherItems: CompletenessItem[];
   /** The number of badge items of the completeness model (what the nav badge shows). */
   total: number;
 }
+
+/** Ids (exact or prefix) of the model items the Level Up page already shows with their own pickers or rows. */
+const ROWS_ON_LEVEL_UP: readonly string[] = [
+  'subclass:',
+  'fighting-style:',
+  'slot:feat:',
+  'hp-unrecorded:',
+  'expertise',
+  'feature-languages',
+  'choice:',
+  'multiclass:',
+  'spells:',
+  'mystic-arcanum:',
+  'illegal-spells',
+];
 
 /** Collects every owed choice for a character. */
 export function pendingChoices(character: Character): PendingChoices {
@@ -71,7 +93,9 @@ export function pendingChoices(character: Character): PendingChoices {
   // A class with the Fighting Style feature that has not picked its feat yet.
   const unfilledFightingStyles = fightingStyleSlots(character).filter((s) => s.filled === undefined);
 
-  const total = pendingChoiceCount(character);
+  const badgeItems = characterCompleteness(character).filter((item) => item.countsInBadge);
+  const total = badgeItems.length;
+  const otherItems = badgeItems.filter((item) => !ROWS_ON_LEVEL_UP.some((prefix) => item.id === prefix || item.id.startsWith(prefix)));
 
   return {
     unfilledFightingStyles,
@@ -86,6 +110,7 @@ export function pendingChoices(character: Character): PendingChoices {
     pendingMulticlassCount,
     spellPicks,
     illegalSpells,
+    otherItems,
     total,
   };
 }

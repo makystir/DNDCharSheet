@@ -40,6 +40,7 @@ import {
 } from '../../logic/advancement';
 import { canUndoLevel } from '../../logic/level-undo';
 import { ScrollLink } from '../shared/ScrollLink';
+import { fixLink } from './fix-link';
 import { LevelUndoDialog } from './advancement/LevelUndoDialog';
 import { FeatSlotsSection } from './advancement/FeatSlotsSection';
 import { FightingStyleSection } from './advancement/FightingStyleSection';
@@ -262,6 +263,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
     spellPicks,
     illegalSpells,
     unfilledFightingStyles,
+    otherItems,
     total: pendingCount,
   } = pendingChoices(character);
 
@@ -366,6 +368,20 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                 </a>
               </li>
             )}
+            {otherItems.map((item) => (
+              <li key={item.id} className={styles.pendingItem} data-testid={`pending-other-${item.id}`}>
+                {item.label}: {item.reason}.{' '}
+                {item.id.startsWith('level-up:') ? (
+                  <ScrollLink targetId="adv-section-level" fallbackHref="#advancement" className={styles.inlineLink}>
+                    Go to Level &amp; Experience
+                  </ScrollLink>
+                ) : (
+                  <a className={styles.inlineLink} href={fixLink(item.fix).href}>
+                    {fixLink(item.fix).text}
+                  </a>
+                )}
+              </li>
+            ))}
           </ul>
         )}
         <ExpertiseOverNote status={expertise} />

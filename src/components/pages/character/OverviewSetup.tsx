@@ -2,10 +2,11 @@ import { ClipboardList } from 'lucide-react';
 import type { Character } from '../../../types/character';
 import { getClass } from '../../../data/classes';
 import { characterCompleteness } from '../../../logic/completeness';
-import type { CompletenessFix, CompletenessItem } from '../../../logic/completeness';
+import type { CompletenessItem } from '../../../logic/completeness';
 import { allClasses } from '../../../logic/classes';
 import { Card } from '../../shared/Card';
 import { SectionHeader } from '../../shared/SectionHeader';
+import { fixLink } from '../fix-link';
 import { OverviewLinkAnchor } from './OverviewShared';
 import styles from './OverviewSetup.module.css';
 
@@ -34,22 +35,6 @@ function rowTestId(item: CompletenessItem): string {
       return 'overview-setup-weapon-mastery';
     default:
       return `overview-setup-${item.id}`;
-  }
-}
-
-/** Where the "Choose on ..." link goes and what it says. */
-function destination(fix: CompletenessFix): { href: string; text: string } {
-  switch (fix.page) {
-    case 'spells':
-      return { href: '#spells/prepared', text: 'Choose on Spells' };
-    case 'companions':
-      return { href: '#companions/creatures', text: 'Add on Companions' };
-    case 'character':
-      return fix.subTab === 'build'
-        ? { href: '#character/build', text: 'Choose on Class & Features' }
-        : { href: '#character/identity', text: 'Choose in Personal Details' };
-    default:
-      return { href: '#advancement', text: 'Choose on Level Up' };
   }
 }
 
@@ -102,7 +87,7 @@ export function OverviewSetup({ character }: OverviewSetupProps) {
       </p>
       <ul className={styles.list} aria-label="Open choices">
         {rows.map((item) => {
-          const link = destination(item.fix);
+          const link = fixLink(item.fix);
           return (
             <li key={item.id} className={styles.row} data-testid={rowTestId(item)}>
               <span className={styles.label}>{rowLabel(item, multi)}</span>
