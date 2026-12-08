@@ -31,6 +31,7 @@ const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string
   { match: /^mystic-arcanum$/, file: 'pages/spells/MysticArcanumCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^feat-spell-picks$/, file: 'pages/spells/FeatSpellPicksCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^elemental-adept-type$/, file: 'combat/ElementalAdeptCard.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^class-flavor$/, file: 'pages/character/ClassFlavorCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^chosen-resistances$/, file: 'combat/ChosenResistancesCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^weapon-master-kind$/, file: 'combat/WeaponMasterKindCard.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^savant-spells$/, file: 'pages/spells/SavantSpellsCard.tsx', marker: (a) => `anchor="${a}"` },
@@ -87,6 +88,9 @@ describe('completeness fix anchors', () => {
     for (const item of characterCompleteness(savant)) if (item.fix.anchor) anchors.add(item.fix.anchor);
     const lore = { ...bare('bard', 6), classes: [{ id: 'bard', level: 6, subclassId: 'lore' }] } as unknown as Character;
     for (const item of characterCompleteness(lore)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    const feyWanderer = { ...bare('ranger', 3), classes: [{ id: 'ranger', level: 3, subclassId: 'feyWanderer' }] } as unknown as Character;
+    for (const item of characterCompleteness(feyWanderer)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    expect(anchors).toContain('class-flavor');
     expect(anchors).toContain('savant-spells');
     expect(anchors).toContain('magical-discoveries');
     expect(anchors.size).toBeGreaterThan(5);

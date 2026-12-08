@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import { createCharacter } from '../../storage/character-store';
 import type { Character, ClassEntry, SkillId } from '../../types/character';
 import { SPELL_CATALOG } from '../../data/spells';
@@ -355,7 +355,23 @@ describe('class feature matrix sweep', () => {
     expect(find(items(bard(6, 'lore', [pool[0], pool[1]])), 'magical-discoveries')).toBeUndefined();
     expect(find(items(bard(5, 'lore')), 'magical-discoveries')).toBeUndefined();
     expect(find(items(bard(6, 'dance')), 'magical-discoveries')).toBeUndefined();
-  });  it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
+  });
+  it('Fey Wanderer Ranger 3 has an info-only Feywild Gift item: not counted, gone once chosen, absent otherwise', () => {
+    const ranger = (level: number, subclassId: string, feywildGift?: number) =>
+      make([{ id: 'ranger', level, subclassId } as ClassEntry], feywildGift === undefined ? {} : { feywildGift });
+    expect(find(items(ranger(3, 'feyWanderer')), 'class-flavor:feywild-gift')).toMatchObject({
+      area: 'class',
+      severity: 'info',
+      countsInBadge: false,
+      blocksWizardFinish: false,
+      fix: { page: 'character', subTab: 'identity', anchor: 'class-flavor' },
+    });
+    expect(find(items(ranger(3, 'feyWanderer', 4)), 'class-flavor:feywild-gift')).toBeUndefined();
+    expect(find(items(ranger(3, 'feyWanderer', 9)), 'class-flavor:feywild-gift')).toBeDefined();
+    expect(find(items(ranger(2, 'feyWanderer')), 'class-flavor:feywild-gift')).toBeUndefined();
+    expect(find(items(ranger(3, 'hunter')), 'class-flavor:feywild-gift')).toBeUndefined();
+  });
+  it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
     expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
   });
 });

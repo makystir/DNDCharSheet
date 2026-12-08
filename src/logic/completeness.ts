@@ -57,6 +57,7 @@ import { elementalAdeptSelections, elementalAdeptTypeOf } from './elemental-adep
 import { INVOCATION_CATALOG } from '../data/invocations';
 import { pendingInvocationCantrips } from './invocation-params';
 import { pendingLessons } from './invocation-feats';
+import { unchosenClassFlavors } from './class-flavor';
 import { boonComplete, boonSelection, boonTypesOf, fiendishResilienceType, hasFiendishResilience } from './resistance-picks';
 
 export type CompletenessArea = 'origin' | 'class' | 'level' | 'spells' | 'proficiency' | 'equipment';
@@ -437,6 +438,20 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: 0,
       need: 1,
       fix: { ...FIX_BUILD, anchor: 'chosen-resistances' },
+    });
+  }
+  // Cosmetic subclass blessings (Feywild Gift, Manifestation of Order): optional, info only, never owed or counted.
+  for (const trait of unchosenClassFlavors(character)) {
+    add({
+      id: `class-flavor:${trait.id}`,
+      area: 'class',
+      severity: 'info',
+      label: trait.label,
+      reason: `choose or roll your cosmetic ${trait.label} (it changes no rule)`,
+      citation: trait.citation,
+      classId: trait.classId,
+      fix: { ...FIX_IDENTITY, anchor: 'class-flavor' },
+      stateKey: trait.id,
     });
   }
   // Expertise (all levels) and feature languages: shared pools judged by their own modules.

@@ -8,6 +8,7 @@ import { classFeaturesByLevelTagged } from '../../../logic/classes';
 import { characterFeats } from '../../../logic/feats';
 import { speciesTraits } from '../../../logic/species';
 import { allResistances } from '../../../logic/resistance-picks';
+import { classFlavorForFeature } from '../../../logic/class-flavor';
 import { knownLanguages } from '../../../logic/languages';
 import { formatLanguage } from '../sheet-helpers';
 import { Card } from '../../shared/Card';
@@ -205,6 +206,14 @@ export function OverviewTraits({ character }: OverviewTraitsProps) {
                       </MaybeContentTooltip>
                     </span>
                     <span className={styles.muted}>{subclassName ? `${subclassName}, ` : ''}Level {feature.level}</span>
+                    {(() => {
+                      const flavor = classFlavorForFeature(character, feature.name);
+                      return flavor ? (
+                        <span className={styles.muted} data-testid="overview-class-flavor">
+                          {flavor.tableName}: {flavor.text}
+                        </span>
+                      ) : null;
+                    })()}
                   </li>
                 ))}
               </ul>

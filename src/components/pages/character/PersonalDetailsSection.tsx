@@ -30,6 +30,7 @@ import {
 } from '../../../logic/character-description';
 import { primaryClass } from '../../../logic/classes';
 import { OriginChoicesCard } from './OriginChoicesCard';
+import { ClassFlavorCard } from './ClassFlavorCard';
 import { createDefaultRng } from '../../../logic/random';
 import styles from './PersonalDetailsSection.module.css';
 
@@ -610,6 +611,7 @@ export function PersonalDetailsSection({
         </div>
       </div>
       <OriginChoicesCard character={character} onChange={onChange} />
+      <ClassFlavorCard character={character} onChange={onChange} />
       {showPromptDialog && (
         <PortraitPromptDialog character={character} onClose={() => setShowPromptDialog(false)} />
       )}

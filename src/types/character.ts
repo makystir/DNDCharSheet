@@ -1282,7 +1282,14 @@ export interface Character {
    * chosen after a Short or Long Rest (PHB 2024 L7299-7301). Additive-optional; no `_v` bump. Read through
    * `fiendishResilienceType`, which ignores an invalid value.
    */
-  fiendishResilience?: string;  /**
+  fiendishResilience?: string;
+  /**
+   * Fey Wanderer (Ranger 3) Feywild Gift: the row (1-6) of the PHB 2024 Feywild Gifts table, a cosmetic fey blessing
+   * with no rules effect (L5728). Additive-optional; no `_v` bump. Read through `classFlavorRow`, which ignores an
+   * invalid value.
+   */
+  feywildGift?: number;
+  /**
    * Advancement / level-up state (Stage A6a): per-level HP choices, the
    * leveling mode + XP, and a minimal audit log. Absent = milestone leveling,
    * no per-level records, HP computed as today (a valid prior state).
