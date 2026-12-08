@@ -34,6 +34,7 @@ import { invalidFeatSpellPicks } from './feat-spell-rules';
 import { invalidWeaponMasterPick, WEAPON_MASTER_FEAT_ID } from './weapon-master';
 import { invalidElementalAdeptPick } from './elemental-adept';
 import { invalidBoonPick } from './resistance-picks';
+import { activeInvocationFeats } from './invocation-feats';
 import { featSelectionConflicts, proficienciesAlreadyGranted } from './proficiency-granted';
 import type { SpellId } from '../data/spells';
 import {
@@ -59,7 +60,10 @@ export function storedFeats(character: Character): FeatSelection[] {
  */
 export function characterFeats(character: Character): FeatSelection[] {
   const versatile = versatileSelection(character.species);
-  return versatile ? [...storedFeats(character), versatile] : storedFeats(character);
+  const base = versatile ? [...storedFeats(character), versatile] : storedFeats(character);
+  // Origin feats granted by Lessons of the First Ones (PHB 2024 L6998-7002) count like any other feat.
+  const lessons = activeInvocationFeats(character);
+  return lessons.length > 0 ? [...base, ...lessons] : base;
 }
 
 /** A per-increase cap for a feat: 30 for Epic Boon, otherwise 20 (General/ASI). */

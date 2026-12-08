@@ -922,6 +922,12 @@ export interface AdvancementState {
    * Score Improvement". Additive-optional; no CURRENT_VERSION bump.
    */
   feats?: FeatSelection[];
+  /**
+   * Origin feats granted by Lessons of the First Ones (PHB 2024 L6998-7002), one per copy of the invocation, outside
+   * the level slots (level 0). A selection counts only while a held invocation entry names its feat. Additive-optional;
+   * no CURRENT_VERSION bump.
+   */
+  invocationFeats?: FeatSelection[];
   /** Leveling model + XP. Absent = milestone (the RAW-neutral default). */
   leveling?: { mode: 'milestone' | 'xp'; xp?: number };
   /** Minimal append-only audit trail, oldest-first (UI reverses). */

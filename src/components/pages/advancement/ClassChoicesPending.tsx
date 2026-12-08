@@ -4,7 +4,6 @@ import { SKILLS } from '../../../types/character';
 import {
   choiceOwedBreakdown,
   choiceStatus,
-  formatInvocationEntry,
   invocationEligibility,
   parseInvocationEntry,
   removeClassChoice,
@@ -18,7 +17,10 @@ import type { ChoiceOptionView } from '../../../logic/class-choice-options';
 import { multiclassPickStatus, setMulticlassSkill } from '../../../logic/multiclass-picks';
 import { alreadyGrantedText, proficienciesAlreadyGranted } from '../../../logic/proficiency-granted';
 import type { MulticlassPick } from '../../../logic/multiclass-picks';
-import { INVOCATION_CATALOG } from '../../../data/invocations';
+import { applyLessonsFeat, LESSONS_INVOCATION_ID, lessonsFeatOptions, pendingLessons } from '../../../logic/invocation-feats';
+import { getFeat } from '../../../data/feats';
+import { effectiveAbilityScores } from '../../../logic/feats';
+import { FeatAllocationDialog } from '../../shared/FeatAllocationDialog';
 import { applyInvocationCantrip, invocationCantripHint, invocationCantripOptions, isCantripInvocation, pendingInvocationCantrips } from '../../../logic/invocation-params';
 import { getClass } from '../../../data/classes';
 import { CalculatedValue } from '../../shared/CalculatedValue';
@@ -97,36 +99,55 @@ function CantripInvocationPick({ character, onChange, id, name, entry }: { chara
     </span>
   );
 }
-/** Repeatable invocations: add the invocation again with a different cantrip / Origin feat. */
-function RepeatInvocation({ character, onChange, id, name }: { character: Character; onChange: (c: Character) => void; id: string; name: string }) {
-  const [param, setParam] = useState('');
-  const label = INVOCATION_CATALOG[id]?.param === 'origin-feat' ? 'Origin feat' : 'Cantrip';
-  const add = () => {
-    const value = param.trim();
-    if (value.length === 0 || value.length > 40 || value.includes('#')) return;
-    const entry = formatInvocationEntry(id, value);
-    if ((character.classChoices?.['warlock.invocations'] ?? []).includes(entry)) return;
-    onChange(toggleClassChoice(character, 'warlock.invocations', entry));
-    setParam('');
-  };
+/**
+ * Lessons of the First Ones (PHB 2024 L6998-7002): pick the Origin feat one copy grants. The feat's own picks (skills,
+ * tools, spells) are asked for in the feat dialog. With `entry` it completes a held copy that owes a feat; without it a
+ * new copy is added. A feat another copy names, or one already held and not Repeatable, is disabled with its source.
+ */
+function LessonsFeatPick({ character, onChange, name, entry }: { character: Character; onChange: (c: Character) => void; name: string; entry?: string }) {
+  const [featId, setFeatId] = useState('');
+  const [open, setOpen] = useState(false);
+  const options = lessonsFeatOptions(character, entry);
+  const feat = featId ? getFeat(featId) : undefined;
   return (
     <span className={styles.addRow}>
-      <input
+      <select
         className={styles.addInput}
-        value={param}
-        maxLength={40}
-        aria-label={`${name}: ${label}`}
-        placeholder={`${label} for another ${name}`}
-        onChange={(e) => setParam(e.target.value)}
-      />
-      <button type="button" onClick={add} aria-label={`Add ${name} with ${label.toLowerCase()}`}>
-        Add
+        value={featId}
+        aria-label={entry ? `${name}: Origin feat for this copy` : `${name}: Origin feat`}
+        onChange={(e) => setFeatId(e.target.value)}
+      >
+        <option value="">Choose an Origin feat</option>
+        {options.map((o) => (
+          <option key={o.feat.id} value={o.feat.id} disabled={o.blockedBy !== undefined}>
+            {o.feat.name}
+            {o.blockedBy !== undefined ? ` (${alreadyGrantedText(o.blockedBy)})` : ''}
+          </option>
+        ))}
+      </select>
+      <button type="button" disabled={feat === undefined} onClick={() => setOpen(true)} aria-label={entry ? `Set Origin feat for ${name}` : `Add ${name} with Origin feat`}>
+        {entry ? 'Set' : 'Add'}
       </button>
+      {open && feat && (
+        <FeatAllocationDialog
+          effectiveBefore={effectiveAbilityScores(character)}
+          feat={feat}
+          slotLevel={0}
+          character={character}
+          onCancel={() => setOpen(false)}
+          onConfirm={(selection) => {
+            setOpen(false);
+            const next = applyLessonsFeat(character, selection, entry);
+            if (next !== character) {
+              onChange(next);
+              setFeatId('');
+            }
+          }}
+        />
+      )}
     </span>
   );
-}
-
-/** The option list of one choice group: checkboxes (radios for single picks), invocations show prerequisites. */
+}/** The option list of one choice group: checkboxes (radios for single picks), invocations show prerequisites. */
 export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) {
   const options = choiceOptionViews(character, status.key);
   // A skill or tool another source already grants cannot be picked again (wizard audit Q2).
@@ -175,8 +196,8 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
             {isInvocation && isCantripInvocation(option.id) && !disabled && (
               <CantripInvocationPick character={character} onChange={onChange} id={option.id} name={option.name} />
             )}
-            {isInvocation && INVOCATION_CATALOG[option.id]?.repeatable && !isCantripInvocation(option.id) && (
-              <RepeatInvocation character={character} onChange={onChange} id={option.id} name={option.name} />
+            {isInvocation && option.id === LESSONS_INVOCATION_ID && !disabled && (
+              <LessonsFeatPick character={character} onChange={onChange} name={option.name} />
             )}
           </span>
         );
@@ -189,6 +210,7 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
 function ChosenList({ character, onChange, status }: PickerProps) {
   const options = choiceOptionViews(character, status.key);
   if (status.entries.length === 0) return null;
+  const lessonsOwing = status.key === 'warlock.invocations' ? pendingLessons(character) : [];
   const pendingCantrips = status.key === 'warlock.invocations' ? pendingInvocationCantrips(character) : [];
   return (
     <ul className={styles.chosen} aria-label={`${status.label} chosen`}>
@@ -200,6 +222,9 @@ function ChosenList({ character, onChange, status }: PickerProps) {
             <span>{name}</span>
             {pendingCantrips.includes(entry) && (
               <CantripInvocationPick character={character} onChange={onChange} id={parseInvocationEntry(entry).id} name={name} entry={entry} />
+            )}
+            {lessonsOwing.includes(entry) && (
+              <LessonsFeatPick character={character} onChange={onChange} name={name} entry={entry} />
             )}
             {bad && <span className={styles.reason}>(prerequisite not met)</span>}
             <button

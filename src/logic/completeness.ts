@@ -54,6 +54,7 @@ import { weaponMasterKindOf, weaponMasterSelection } from './weapon-master';
 import { elementalAdeptSelections, elementalAdeptTypeOf } from './elemental-adept';
 import { INVOCATION_CATALOG } from '../data/invocations';
 import { pendingInvocationCantrips } from './invocation-params';
+import { pendingLessons } from './invocation-feats';
 import { boonComplete, boonSelection, boonTypesOf, fiendishResilienceType, hasFiendishResilience } from './resistance-picks';
 
 export type CompletenessArea = 'origin' | 'class' | 'level' | 'spells' | 'proficiency' | 'equipment';
@@ -386,6 +387,21 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       label: `${invName} cantrip`,
       reason: `choose a known Warlock cantrip for ${invName}`,
       citation: `PHB 2024 "${invName}" (Eldritch Invocation Options)`,
+      have: 0,
+      need: 1,
+      classId: 'warlock',
+      fix: { ...FIX_LEVEL_UP, anchor: 'class-choices' },
+    });
+  }
+  // Lessons of the First Ones (PHB 2024 L6998-7002): each copy owes an Origin feat.
+  for (const entry of new Set(pendingLessons(character))) {
+    add({
+      id: `lessons-feat:${entry}`,
+      area: 'class',
+      severity: 'required',
+      label: 'Lessons of the First Ones feat',
+      reason: 'choose the Origin feat this copy of Lessons of the First Ones grants',
+      citation: 'PHB 2024 "Lessons of the First Ones" (Eldritch Invocation Options)',
       have: 0,
       need: 1,
       classId: 'warlock',
