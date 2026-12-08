@@ -24,6 +24,7 @@ export type SuggestionCategory =
   | 'combat' // at-risk combat state: 0-HP death saves, broken Concentration
   | 'health' // HP / rest review: low HP with Hit Dice, Exhaustion present
   | 'encumbrance' // carried weight over carrying capacity
+  | 'setup' // missing choices the character still owes (Finish your character)
   | 'advancement' // ready-to-level, open feat slot, unchosen subclass
   | 'resource'; // spendable / reliability nudges (file backup)
 
@@ -42,9 +43,11 @@ export type SuggestionUrgency = 'critical' | 'recommended' | 'info';
  * never performs the action — it only describes it.
  */
 export type SuggestionAction =
-  // Calls the existing navigate(page, subTab) threaded through App.tsx.
-  // `page` is a real PageSection; `subTab` is a sub-tab key for that page.
-  | { kind: 'navigate'; page: PageSection; subTab?: string | null }
+  // Calls the existing navigate(page, subTab, anchor) threaded through App.tsx.
+  // `page` is a real PageSection; `subTab` is a sub-tab key for that page;
+  // `anchor` names the element `fix-<anchor>` to scroll to and focus; `label`
+  // is the button text carried as data (the panel falls back to a page label).
+  | { kind: 'navigate'; page: PageSection; subTab?: string | null; anchor?: string; label?: string }
   // Opens the shared B7 RollDialog seeded with a d20 test. The fields mirror
   // RollDialogProps exactly (label / dc / initialMode); the Exhaustion level
   // is read by the shell from the active character (the dialog always takes
@@ -92,6 +95,17 @@ export interface Suggestion {
    * recorded at dismissal.
    */
   stateKey?: string;
+  /**
+   * Whether the player may dismiss the suggestion (default true). Missing-choice
+   * items that count in the Level Up badge are snooze-only (`false`).
+   */
+  dismissible?: boolean;
+  /**
+   * Optional sort key inside a category group, before `id`: 0 required, 1
+   * recommended, 2 info. Lets required completeness items sort above
+   * recommended ones that share an urgency.
+   */
+  priority?: number;
 }
 
 export interface SuggestionTotal {

@@ -16,6 +16,8 @@ export interface SuggestionItemProps {
  * Human label for a primary/secondary action button.
  */
 function actionLabel(action: SuggestionAction): string {
+  // A navigate action may carry its own, more specific label (missing-choice items).
+  if (action.kind === 'navigate' && action.label) return action.label;
   if (action.kind === 'roll') return `Roll: ${action.label}`;
   if (action.kind === 'backup-file') return 'Back up now';
   // navigate
@@ -98,13 +100,15 @@ export function SuggestionItem({ suggestion, onAction, onDismiss, onSnooze }: Su
       {suggestion.citation && <div className={styles.citation}>{suggestion.citation}</div>}
 
       <div className={styles.dismissControls}>
-        <button
-          type="button"
-          className={styles.dismissButton}
-          onClick={() => onDismiss(suggestion.id)}
-        >
-          Dismiss
-        </button>
+        {suggestion.dismissible !== false && (
+          <button
+            type="button"
+            className={styles.dismissButton}
+            onClick={() => onDismiss(suggestion.id)}
+          >
+            Dismiss
+          </button>
+        )}
         <button
           type="button"
           className={styles.snoozeButton}

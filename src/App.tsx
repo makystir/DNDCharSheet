@@ -467,7 +467,7 @@ function App() {
   }, [refreshAssistantNow]);
 
   const dispatchAssistantAction = useAssistantActions({
-    navigate: (p, subTab) => navigate(p, subTab ?? undefined),
+    navigate: (p, subTab, anchor) => navigate(p, subTab ?? undefined, anchor ?? undefined),
     openRoll: openAssistantRoll,
     onFileBackedUp: handleFileBackedUp,
   });

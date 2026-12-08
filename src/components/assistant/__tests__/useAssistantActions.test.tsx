@@ -18,7 +18,7 @@ describe('useAssistantActions dispatcher', () => {
 
     result.current({ kind: 'navigate', page: 'advancement' });
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('advancement', undefined);
+    expect(navigate).toHaveBeenCalledWith('advancement', undefined, undefined);
     expect(openRoll).not.toHaveBeenCalled();
   });
 
@@ -28,9 +28,16 @@ describe('useAssistantActions dispatcher', () => {
     const { result } = renderHook(() => useAssistantActions({ navigate, openRoll }));
 
     result.current({ kind: 'navigate', page: 'character', subTab: 'skills' });
-    expect(navigate).toHaveBeenCalledWith('character', 'skills');
+    expect(navigate).toHaveBeenCalledWith('character', 'skills', undefined);
   });
 
+  it('forwards an anchor through navigate', () => {
+    const navigate = vi.fn();
+    const openRoll = vi.fn();
+    const { result } = renderHook(() => useAssistantActions({ navigate, openRoll }));
+    result.current({ kind: 'navigate', page: 'character', subTab: 'build', anchor: 'weapon-mastery', label: 'Choose Weapon Mastery' });
+    expect(navigate).toHaveBeenCalledWith('character', 'build', 'weapon-mastery');
+  });
   it('seeds the RollDialog for a roll action (label/dc/initialMode), without navigating', () => {
     const navigate = vi.fn();
     const openRoll = vi.fn<(seed: AssistantRollSeed) => void>();

@@ -20,12 +20,14 @@ import type { Suggestion, SuggestionCategory, SuggestionContext, SuggestionUrgen
 const IN_COMBAT_GROUP_ORDER: SuggestionCategory[] = [
   'combat',
   'health',
+  'setup',
   'encumbrance',
   'advancement',
   'resource',
 ];
 
 const OUT_OF_COMBAT_GROUP_ORDER: SuggestionCategory[] = [
+  'setup',
   'advancement',
   'health',
   'encumbrance',
@@ -52,6 +54,8 @@ export function orderSuggestions(raw: Suggestion[], context: SuggestionContext):
     if (groupDelta !== 0) return groupDelta;
     const urgencyDelta = URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency];
     if (urgencyDelta !== 0) return urgencyDelta;
+    const priorityDelta = (a.priority ?? 0) - (b.priority ?? 0);
+    if (priorityDelta !== 0) return priorityDelta;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 }

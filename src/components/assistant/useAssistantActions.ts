@@ -18,7 +18,7 @@ export interface AssistantRollSeed {
 
 export interface UseAssistantActionsArgs {
   /** The existing navigate(page, subTab) threaded through App.tsx. */
-  navigate: (page: PageSection, subTab?: string | null) => void;
+  navigate: (page: PageSection, subTab?: string | null, anchor?: string | null) => void;
   /** Opens the shell's B7 `RollDialog` seeded for a suggestion's roll action. */
   openRoll: (seed: AssistantRollSeed) => void;
   /**
@@ -45,7 +45,7 @@ export function useAssistantActions({
     (action: SuggestionAction) => {
       switch (action.kind) {
         case 'navigate':
-          navigate(action.page, action.subTab);
+          navigate(action.page, action.subTab, action.anchor);
           break;
         case 'roll':
           // Seed the shared RollDialog; the player resolves and logs the roll.

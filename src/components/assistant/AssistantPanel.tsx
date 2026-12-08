@@ -29,6 +29,7 @@ const CATEGORY_LABELS: Record<SuggestionCategory, string> = {
   combat: 'Combat',
   health: 'Health & Rest',
   encumbrance: 'Encumbrance',
+  setup: 'Finish your character',
   advancement: 'Level Up',
   resource: 'Data & Backup',
 };
