@@ -336,7 +336,26 @@ describe('class feature matrix sweep', () => {
     });
     expect(find(items(done), 'lessons-feat:lessons-of-the-first-ones#alert')).toBeUndefined();
   });
-  it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
+  it('Wizard Savant owes 2 at Wizard 3 and 3 at Wizard 5, none once chosen or without a Savant subclass', () => {
+    const evo = (lvl: number) => wizardSpells(lvl, lvl).filter((id) => SPELL_CATALOG.find((s) => s.id === id)?.school === 'evocation');
+    const evoker = (level: number, savantSpells: SpellId[] = []) =>
+      make([{ id: 'wizard', level, subclassId: 'evoker' } as ClassEntry], { spellcasting: { savantSpells } as never });
+    expect(find(items(evoker(3)), 'savant-spells')).toMatchObject({ area: 'spells', severity: 'required', have: 0, need: 2, countsInBadge: true });
+    expect(find(items(evoker(5)), 'savant-spells')).toMatchObject({ have: 0, need: 3 });
+    expect(find(items(evoker(3, [evo(1)[0], evo(1)[1]])), 'savant-spells')).toBeUndefined();
+    expect(find(items(evoker(5, [evo(1)[0], evo(1)[1], evo(3)[0]])), 'savant-spells')).toBeUndefined();
+    expect(find(items(make([{ id: 'wizard', level: 5 }])), 'savant-spells')).toBeUndefined();
+    expect(find(items(make([{ id: 'wizard', level: 3, subclassId: 'evoker' } as ClassEntry])), 'savant-spells')?.fix.anchor).toBe('savant-spells');
+  });
+  it('Lore Bard Magical Discoveries owes 2 at Bard 6, none once chosen, at Bard 5 or for other colleges', () => {
+    const pool = SPELL_CATALOG.filter((s) => s.level === 1 && (s.classes as readonly string[]).includes('cleric') && !(s.classes as readonly string[]).includes('bard')).map((s) => s.id);
+    const bard = (level: number, subclassId: string, magicalDiscoveries: SpellId[] = []) =>
+      make([{ id: 'bard', level, subclassId } as ClassEntry], { spellcasting: { magicalDiscoveries, magicalDiscoveriesAt: level } as never });
+    expect(find(items(bard(6, 'lore')), 'magical-discoveries')).toMatchObject({ area: 'spells', severity: 'required', have: 0, need: 2, countsInBadge: true });
+    expect(find(items(bard(6, 'lore', [pool[0], pool[1]])), 'magical-discoveries')).toBeUndefined();
+    expect(find(items(bard(5, 'lore')), 'magical-discoveries')).toBeUndefined();
+    expect(find(items(bard(6, 'dance')), 'magical-discoveries')).toBeUndefined();
+  });  it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
     expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
   });
 });
