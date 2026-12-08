@@ -51,7 +51,7 @@ export function LanguagePicksPending({ character, onChange, status }: LanguagePi
   if (s.remaining === 0) return null;
 
   return (
-    <li className={styles.item} data-testid="pending-languages">
+    <li className={styles.item} data-testid="pending-languages" id="fix-feature-languages" tabIndex={-1}>
       <span>
         Choose {s.remaining} more language{s.remaining === 1 ? '' : 's'} ({s.chosen} of {s.owed}{' '}
         chosen) — from your class features (Thieves&apos; Cant, Deft Explorer)

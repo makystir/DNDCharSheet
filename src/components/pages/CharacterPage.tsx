@@ -377,7 +377,7 @@ export function CharacterPage({
             </div>
 
             {selectedClass && (primaryClass(character)?.level ?? 0) >= selectedClass.subclassLevel && (
-              <div className={styles.speciesField}>
+              <div className={styles.speciesField} id={`fix-subclass-${selectedClass.id}`} tabIndex={-1}>
                 <label className={styles.fieldLabel} htmlFor="subclass-select">
                   Subclass
                 </label>
@@ -418,7 +418,7 @@ export function CharacterPage({
           )}
 
           {selectedClass && classSkillOptions.length > 0 && (
-            <div className={styles.classSkills}>
+            <div className={styles.classSkills} id="fix-class-skills" tabIndex={-1}>
               <span className={styles.fieldLabel}>
                 Skill Proficiencies — choose {selectedClass.skillChoices.count} (
                 {chosenClassSkills.length} chosen)
@@ -490,6 +490,8 @@ export function CharacterPage({
             perClassSections.map(({ entry, data, subclassName, byLevel }) => (
               <div
                 key={entry.id}
+                id={classEntries.indexOf(entry) > 0 ? `fix-subclass-${data.id}` : undefined}
+                tabIndex={classEntries.indexOf(entry) > 0 ? -1 : undefined}
                 className={styles.featureList}
                 aria-label={`${data.name} Features`}
               >
@@ -577,7 +579,9 @@ export function CharacterPage({
           with the class build, not on the Combat page (weapon cards there keep
           their mastery chip). Shown only to a class with Weapon Mastery. */}
       {masteryChoices(character).cap > 0 && (
-        <WeaponMasteryChooser character={character} onChange={onChange} />
+        <div id="fix-weapon-mastery" tabIndex={-1}>
+          <WeaponMasteryChooser character={character} onChange={onChange} />
+        </div>
       )}
         </>
       )}

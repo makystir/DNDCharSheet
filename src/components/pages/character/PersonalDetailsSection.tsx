@@ -277,7 +277,7 @@ export function PersonalDetailsSection({
           onGeneratePrompt={() => setShowPromptDialog(true)}
         />
         <div className={styles.detailsColumn}>
-          <Card>
+          <Card anchor="personal-details">
             <SectionHeader
               icon={User}
               title="Personal Details"

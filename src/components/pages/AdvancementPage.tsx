@@ -293,7 +293,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
   const showClassChoices = classChoices.length > 0 || languagePicks.owed > 0 || languagePicks.chosen > 0;
   const pendingCard = (
     <section id="adv-section-pending" tabIndex={-1} aria-labelledby="adv-pending-title">
-      <Card className={owed ? styles.pendingAlert : undefined}>
+      <Card anchor="choices-pending" className={owed ? styles.pendingAlert : undefined}>
         <SectionHeader
           icon={owed ? TriangleAlert : ListChecks}
           titleId="adv-pending-title"
@@ -914,7 +914,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
 
       {/* ── Class choices (Metamagic, Invocations, Maneuvers, orders, ...) ──── */}
       {showClassChoices && (
-        <Card id="adv-section-class-choices">
+        <Card id="adv-section-class-choices" anchor="class-choices">
           <SectionHeader icon={ScrollText} title={`Class Choices (${classChoices.length})`} />
           <ClassChoicesSection character={character} onChange={onChange} statuses={classChoices} />
           <FeatureLanguagesSection character={character} onChange={onChange} />

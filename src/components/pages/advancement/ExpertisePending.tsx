@@ -36,7 +36,7 @@ export function ExpertisePending({ character, onChange, status }: ExpertisePendi
   const toggle = (id: SkillId, value: boolean) => onChange(setSkillExpertise(character, id, value));
 
   return (
-    <li className={styles.item} data-testid="pending-expertise">
+    <li className={styles.item} data-testid="pending-expertise" id="fix-expertise" tabIndex={-1}>
       <span>
         Choose {s.remaining} more Expertise skill{s.remaining === 1 ? '' : 's'} ({s.chosen} of{' '}
         {s.owed} chosen) — from {sources}

@@ -165,7 +165,7 @@ function originItems(character: Character, mode: 'wizard' | 'sheet'): Completene
       citation: ORIGIN_CITATIONS[open.id] ?? 'PHB 2024 chapter 4 "Species"',
       ...(open.have !== undefined ? { have: open.have } : {}),
       ...(open.need !== undefined ? { need: open.need } : {}),
-      fix: FIX_IDENTITY,
+      fix: { ...FIX_IDENTITY, anchor: 'personal-details' },
       countsInBadge: true,
       blocksWizardFinish: mode === 'wizard' && severity === 'required',
       wizardStep: open.editTarget,
@@ -224,7 +224,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: item.have,
       need: item.need,
       ...(item.classId ?? initialId ? { classId: item.classId ?? initialId } : {}),
-      fix: FIX_BUILD,
+      fix: { ...FIX_BUILD, anchor: 'class-skills' },
       ...blocking('skills'),
       wizardId: `class-skills-${item.classId ?? ''}`,
     });
@@ -242,7 +242,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: 0,
       need: 1,
       classId: slot.classId,
-      fix: FIX_LEVEL_UP,
+      fix: { ...FIX_LEVEL_UP, anchor: 'fighting-style' },
       ...blocking('features'),
       wizardId: `fighting-style-${slot.key}`,
     });
@@ -262,7 +262,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: choice.chosen,
       need: choice.owed,
       ...(grant ? { classId: grant.classId } : {}),
-      fix: FIX_LEVEL_UP,
+      fix: { ...FIX_LEVEL_UP, anchor: 'class-choices' },
       ...blocking(creation ? 'features' : undefined),
       wizardId: `choice-${choice.key}`,
     });
@@ -281,7 +281,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: pick.chosen,
       need: pick.owed,
       classId: pick.classId,
-      fix: FIX_LEVEL_UP,
+      fix: { ...FIX_LEVEL_UP, anchor: 'choices-pending' },
     });
   }
 
@@ -298,7 +298,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       citation: 'PHB 2024 "Weapon Mastery" and the class features table',
       have: mastery.chosen.length,
       need: mastery.cap,
-      fix: FIX_BUILD,
+      fix: { ...FIX_BUILD, anchor: 'weapon-mastery' },
       ...blocking('features'),
       wizardId: 'weapon-mastery',
     });
@@ -318,7 +318,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       citation: [...new Set(expertise.earned.map((e) => e.grant.source))].join('; ') || 'PHB 2024 Expertise',
       have: expertise.chosen,
       need: expertise.owed,
-      fix: FIX_LEVEL_UP,
+      fix: { ...FIX_LEVEL_UP, anchor: 'expertise' },
       ...blocking(opener ? 'features' : undefined),
       wizardId: `feature-expertise-${opener?.classId ?? ''}`,
     });
@@ -335,7 +335,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       citation: 'PHB 2024 "Rogue: Thieves\u2019 Cant" and "Ranger: Deft Explorer"',
       have: languages.chosen,
       need: languages.owed,
-      fix: FIX_LEVEL_UP,
+      fix: { ...FIX_LEVEL_UP, anchor: 'feature-languages' },
       ...blocking(opener ? 'features' : undefined),
       wizardId: `feature-languages-${opener?.classId ?? ''}`,
     });
@@ -383,7 +383,8 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: 0,
       need: 1,
       classId: data.id,
-      fix: FIX_LEVEL_UP,
+      // The subclass select lives on Class & Features (the Level Up page only links to it).
+      fix: { ...FIX_BUILD, anchor: `subclass-${data.id}` },
     });
   }
   for (const slot of unfilledFeatSlots(character)) {
@@ -398,7 +399,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: 0,
       need: 1,
       ...(slot.classId ? { classId: slot.classId } : {}),
-      fix: FIX_LEVEL_UP,
+      fix: { ...FIX_LEVEL_UP, anchor: 'feat-slots' },
     });
   }
   if (levelingMode(character) === 'xp' && canLevelUp(character)) {
@@ -475,7 +476,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: item.have,
       need: item.need,
       ...(classId ? { classId } : {}),
-      fix: FIX_SPELLS,
+      fix: { ...FIX_SPELLS, anchor: `spell-picks-${classId}-${item.kind}` },
       wizardStep: 'spells',
       wizardId: `${item.kind}-${item.classId ?? ''}`,
     });
@@ -519,7 +520,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       reason: 'add your Beast Master Primal Companion on the Companions page',
       citation: 'PHB 2024 "Beast Master: Primal Companion" (level 3)',
       classId: 'ranger',
-      fix: FIX_COMPANIONS,
+      fix: { ...FIX_COMPANIONS, anchor: 'primal-companion' },
     });
   }
 

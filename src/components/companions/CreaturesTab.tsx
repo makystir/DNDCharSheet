@@ -103,7 +103,7 @@ export function CreaturesTab({ character, onChange, undo }: CreaturesTabProps) {
 
   return (
     <RecordFocusContext.Provider value={addedId ?? linkedFocus}>
-      <Card>
+      <Card anchor="primal-companion">
         <SectionHeader
           icon={PawPrint}
           title={

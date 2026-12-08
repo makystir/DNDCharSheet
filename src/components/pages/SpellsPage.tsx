@@ -994,7 +994,7 @@ export function SpellsPage({
       {activeSubTab === 'prepared' && !isMulticlass && (
         <>
           {cantripCap > 0 && (
-            <Card>
+            <Card anchor={`spell-picks-${primaryId}-cantrips`}>
               <CollapsibleSection title="Cantrips" storageKey="dnd-collapse-cantrips">
                 <p className={styles.capLabel}>
                   Known cantrips — choose{' '}
@@ -1027,7 +1027,7 @@ export function SpellsPage({
             </Card>
           )}
 
-          <Card>
+          <Card anchor={`spell-picks-${primaryId}-prepared`}>
             <CollapsibleSection title="Prepared Spells" storageKey="dnd-collapse-prepared">
               <p className={styles.capLabel}>
                 Prepared — choose{' '}
@@ -1084,7 +1084,7 @@ export function SpellsPage({
           </Card>
 
           {usesSpellbook && (
-            <Card>
+            <Card anchor={`spell-picks-${primaryId}-spellbook`}>
               <CollapsibleSection title="Spellbook" storageKey="dnd-collapse-spellbook">
                 <SpellbookAllowance level={primaryEntry?.level ?? 1} count={(perClass.spellbook ?? []).length} />
                 <SpellPickList
@@ -1362,7 +1362,7 @@ function PreparedClassSection({
   return (
     <>
       {cantripCap > 0 && (
-        <Card>
+        <Card anchor={`spell-picks-${entry.id}-cantrips`}>
           <CollapsibleSection
             title={`${className} — Cantrips`}
             storageKey={`dnd-collapse-cantrips-${entry.id}`}
@@ -1398,7 +1398,7 @@ function PreparedClassSection({
         </Card>
       )}
 
-      <Card>
+      <Card anchor={`spell-picks-${entry.id}-prepared`}>
         <CollapsibleSection
           title={`${className} — Prepared Spells`}
           storageKey={`dnd-collapse-prepared-${entry.id}`}
@@ -1457,7 +1457,7 @@ function PreparedClassSection({
       </Card>
 
       {usesSpellbook && (
-        <Card>
+        <Card anchor={`spell-picks-${entry.id}-spellbook`}>
           <CollapsibleSection
             title={`${className} — Spellbook`}
             storageKey={`dnd-collapse-spellbook-${entry.id}`}

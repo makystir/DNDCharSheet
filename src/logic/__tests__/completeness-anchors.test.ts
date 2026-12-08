@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createCharacter } from '../../storage/character-store';
+import type { Character } from '../../types/character';
+import type { ClassId } from '../../data/classes';
+import { characterCompleteness } from '../completeness';
+import { CLASS_KEYS } from './completeness-expected';
+
+/**
+ * Every fix anchor the completeness model emits must exist as an element id
+ * `fix-<anchor>` on its page. The mapping below names the component that carries
+ * each anchor; the test reads that source file for the matching marker.
+ * Anchors with no row here (level-up, hp, pact-of-the-tome, wizard-only origin items)
+ * are not emitted: they navigate to the page only.
+ */
+const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string }[] = [
+  { match: /^class-skills$/, file: 'pages/CharacterPage.tsx', marker: () => 'id="fix-class-skills"' },
+  { match: /^weapon-mastery$/, file: 'pages/CharacterPage.tsx', marker: () => 'id="fix-weapon-mastery"' },
+  { match: /^subclass-.+$/, file: 'pages/CharacterPage.tsx', marker: () => 'fix-subclass-${' },
+  { match: /^personal-details$/, file: 'pages/character/PersonalDetailsSection.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^choices-pending$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^class-choices$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^feat-slots$/, file: 'pages/advancement/FeatSlotsSection.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^fighting-style$/, file: 'pages/advancement/FightingStyleSection.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^expertise$/, file: 'pages/advancement/ExpertisePending.tsx', marker: (a) => `id="fix-${a}"` },
+  { match: /^feature-languages$/, file: 'pages/advancement/LanguagePicksPending.tsx', marker: (a) => `id="fix-${a}"` },
+  { match: /^spell-picks-.+-(cantrips|prepared|spellbook)$/, file: 'pages/SpellsPage.tsx', marker: (a) => `-${a.split('-').pop()}\`}` },
+  { match: /^primal-companion$/, file: 'companions/CreaturesTab.tsx', marker: (a) => `anchor="${a}"` },
+];
+
+const read = (file: string): string => readFileSync(join(process.cwd(), 'src', 'components', file), 'utf8');
+
+const bare = (classId: string, level: number): Character => ({
+  ...createCharacter('Bare'),
+  level,
+  classes: [{ id: classId as ClassId, level }],
+});
+
+describe('completeness fix anchors', () => {
+  it('every emitted anchor has a target component carrying its id', () => {
+    const anchors = new Set<string>();
+    for (const classId of CLASS_KEYS) {
+      for (const level of [1, 3, 5, 11, 20]) {
+        for (const item of characterCompleteness(bare(classId, level))) {
+          if (item.fix.anchor) anchors.add(item.fix.anchor);
+        }
+      }
+    }
+    const withRanger = { ...bare('ranger', 3), species: { id: 'human' } } as unknown as Character;
+    for (const item of characterCompleteness(withRanger)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    expect(anchors.size).toBeGreaterThan(5);
+    for (const anchor of anchors) {
+      const target = TARGETS.find((t) => t.match.test(anchor));
+      expect(target, `no target mapped for anchor ${anchor}`).toBeDefined();
+      expect(read(target!.file), `${anchor} in ${target!.file}`).toContain(target!.marker(anchor));
+    }
+  });
+});
