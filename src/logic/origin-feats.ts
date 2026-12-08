@@ -25,6 +25,7 @@ import { getBackground } from '../data/backgrounds';
 import { EQUIPMENT_LIST } from '../data/equipment';
 import { allFeats, getFeat, type FeatData } from '../data/feats';
 import { getSpell, type SpellId } from '../data/spells';
+import { getWeapon } from '../data/weapons';
 
 /** Fast Crafting Artisan's Tools (PHB 2024 "Crafter", Fast Crafting table L8476). */
 export const FAST_CRAFTING_TOOLS: readonly string[] = [
@@ -194,6 +195,12 @@ export function sanitizeFeatChoices(value: unknown): FeatSelection['choices'] | 
     // Keep the block while any pick is made; the ability is optional until chosen.
     if (cantrips.length > 0 || level1.length > 0 || validAbility) {
       out.spells = { cantrips, level1, ...(validAbility ? { ability: ability as 'int' | 'wis' | 'cha' } : {}) };
+    }
+  }
+  if (typeof raw.weaponMastery === 'string' && getWeapon(raw.weaponMastery) !== undefined) {
+    out.weaponMastery = raw.weaponMastery;
+    if (typeof raw.weaponMasteryRestAt === 'number' && Number.isFinite(raw.weaponMasteryRestAt) && raw.weaponMasteryRestAt >= 0) {
+      out.weaponMasteryRestAt = raw.weaponMasteryRestAt;
     }
   }
   return Object.keys(out).length > 0 ? out : undefined;

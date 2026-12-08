@@ -18,6 +18,7 @@ import {
   resolveMasteryLockedTooltip,
   resolveWeaponMasteryTooltip,
 } from '../../logic/tooltip-content';
+import { weaponMasterKind } from '../../logic/weapon-master';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
@@ -76,6 +77,8 @@ export function WeaponMasteryChooser({ character, onChange }: WeaponMasteryChoos
   }
 
   const eligible = WEAPON_LIST.filter((w) => !chosen.includes(w.id) && masteryEligibleForCharacter(character, w));
+  // The kind the Weapon Master feat already unlocks cannot also take a class slot.
+  const featKind = weaponMasterKind(character);
 
   const handleAdd = () => {
     if (!pick) return;
@@ -173,8 +176,8 @@ export function WeaponMasteryChooser({ character, onChange }: WeaponMasteryChoos
           >
             <option value="">Choose a weapon</option>
             {eligible.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name} ({titleCase(w.mastery)})
+              <option key={w.id} value={w.id} disabled={w.id === featKind}>
+                {w.name} ({titleCase(w.mastery)}){w.id === featKind ? ' (your Weapon Master feat)' : ''}
               </option>
             ))}
           </select>

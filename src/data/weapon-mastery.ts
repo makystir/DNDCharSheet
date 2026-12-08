@@ -13,8 +13,9 @@
  * Every other class has no Weapon Mastery feature, so every mastery is locked.
  *
  * A mastery property is "usable only by a character who has a feature, such as
- * Weapon Mastery, that unlocks the property" (L9352). Species, feats and subclass
- * features that also unlock masteries are not modelled (flagged in the A5d summary).
+ * Weapon Mastery, that unlocks the property" (L9352). The Weapon Master feat (L9056-9062) unlocks one
+ * more kind and is modelled in logic/weapon-master.ts. Species and subclass features that also unlock
+ * masteries are not modelled (flagged in the A5d summary).
  */
 import type { ClassId } from './classes';
 

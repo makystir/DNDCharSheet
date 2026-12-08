@@ -12,7 +12,7 @@
  */
 import type { Character } from '../types/character';
 import { MYSTIC_ARCANUM_LEVELS } from '../data/spell-progression';
-import { getSpell, spellsForClass } from '../data/spells';
+import { getSpell, spellsForClass, type SpellId } from '../data/spells';
 import type { CatalogSpell } from '../data/spells';
 import { allClasses } from './classes';
 import { proficienciesAlreadyGranted } from './proficiency-granted';
@@ -40,8 +40,8 @@ export function arcanumSpellOptions(spellLevel: number): CatalogSpell[] {
 export function applyMysticArcanum(character: Character, spellLevel: number, spellId: string | undefined): Character {
   if (!warlockArcanumLevels(character).includes(spellLevel)) return character;
   const sc = character.spellcasting ?? {};
-  const arcana = { ...(sc.mysticArcana ?? {}) };
-  const expended = { ...(sc.mysticArcanaExpended ?? {}) };
+  const arcana: Partial<Record<number, SpellId>> = { ...(sc.mysticArcana ?? {}) };
+  const expended: Partial<Record<number, boolean>> = { ...(sc.mysticArcanaExpended ?? {}) };
   if (spellId === undefined) {
     delete arcana[spellLevel];
     delete expended[spellLevel];
@@ -49,10 +49,10 @@ export function applyMysticArcanum(character: Character, spellLevel: number, spe
     const spell = getSpell(spellId);
     if (!spell || spell.level !== spellLevel || !(spell.classes as readonly string[]).includes('warlock')) return character;
     if (proficienciesAlreadyGranted(character, 'spell', [arcanumPickSource(spellLevel)])[spellId] !== undefined) return character;
-    if (arcana[spellLevel] !== spellId) delete expended[spellLevel];
-    arcana[spellLevel] = spellId;
+    if (arcana[spellLevel] !== spell.id) delete expended[spellLevel];
+    arcana[spellLevel] = spell.id;
   }
-  const next = { ...sc, mysticArcana: arcana, mysticArcanaExpended: expended };
+  const next: NonNullable<Character['spellcasting']> = { ...sc, mysticArcana: arcana, mysticArcanaExpended: expended };
   if (Object.keys(arcana).length === 0) delete next.mysticArcana;
   if (Object.keys(expended).length === 0) delete next.mysticArcanaExpended;
   return { ...character, spellcasting: next };
@@ -62,10 +62,10 @@ export function applyMysticArcanum(character: Character, spellLevel: number, spe
 export function setMysticArcanumExpended(character: Character, spellLevel: number, expended: boolean): Character {
   const sc = character.spellcasting ?? {};
   if (expended && sc.mysticArcana?.[spellLevel] === undefined) return character;
-  const next = { ...(sc.mysticArcanaExpended ?? {}) };
+  const next: Partial<Record<number, boolean>> = { ...(sc.mysticArcanaExpended ?? {}) };
   if (expended) next[spellLevel] = true;
   else delete next[spellLevel];
-  const spellcasting = { ...sc, mysticArcanaExpended: next };
+  const spellcasting: NonNullable<Character['spellcasting']> = { ...sc, mysticArcanaExpended: next };
   if (Object.keys(next).length === 0) delete spellcasting.mysticArcanaExpended;
   return { ...character, spellcasting };
 }

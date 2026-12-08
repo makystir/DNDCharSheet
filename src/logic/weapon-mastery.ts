@@ -31,6 +31,7 @@ import { allClasses, resolveClass } from './classes';
 import { characterProficientWithWeapon, classProficientWithWeapon } from './attacks';
 import type { Breakdown } from './breakdown';
 import { resolveWeapon } from './weapons';
+import { weaponMasterEligible, weaponMasterKind } from './weapon-master';
 
 /** How many weapon kinds a class can master at a class level (0 = no Weapon Mastery). */
 export function masteryCount(classId: string | undefined, level: number): number {
@@ -146,6 +147,11 @@ export function masteryChoices(character: Character): {
 export function weaponMasteryStatus(character: Character, weaponId: string): MasteryStatus {
   const cap = characterMasteryCap(character);
   const locked = (reason: MasteryLockReason): MasteryStatus => ({ usable: false, reason, explanation: LOCK_TEXT[reason], cap });
+  // Weapon Master feat (PHB 2024 L9056-9062): unlocks the mastery property of its one chosen kind, for any class.
+  if (weaponId !== '' && weaponId === weaponMasterKind(character)) {
+    const kind = getWeapon(weaponId);
+    if (kind && weaponMasterEligible(character, kind)) return { usable: true, explanation: 'Unlocked by your Weapon Master feat.', cap };
+  }
   if (!resolveClass(character)) return locked('no-class');
   if (cap === 0) return locked('no-feature');
   const chosen = uniqueChosen(character);
@@ -177,6 +183,8 @@ export function chooseWeaponMastery(character: Character, weaponId: string): Cho
   if (cap === 0) return { character, ok: false, reason: 'no-feature' };
   const weapon = getWeapon(weaponId);
   if (!weapon) return { character, ok: false, reason: 'unknown-weapon' };
+  // Already unlocked by the Weapon Master feat (a second source of the same kind is not taken).
+  if (weaponId === weaponMasterKind(character)) return { character, ok: false, reason: 'already-chosen' };
   if (!masteryEligibleForCharacter(character, weapon)) return { character, ok: false, reason: 'not-eligible' };
   const chosen = uniqueChosen(character);
   if (chosen.includes(weaponId)) return { character, ok: false, reason: 'already-chosen' };

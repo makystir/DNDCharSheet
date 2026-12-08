@@ -290,6 +290,15 @@ describe('class feature matrix sweep', () => {
     expect(find(items(make([{ id: 'wizard', level: 2 }])), 'expertise')).toMatchObject({ have: 0, need: 1 });
   });
 
+  it('Weapon Master feat without a weapon kind owes one required item, for a class with no Weapon Mastery too', () => {
+    const feats = [{ featId: 'weapon-master', level: 4, abilityIncreases: { str: 1 } }];
+    const wizard = make([{ id: 'wizard', level: 4, skillChoices: ['arcana', 'history'] }], { advancement: { feats } });
+    expect(find(items(wizard), 'weapon-master:4')).toMatchObject({ area: 'class', severity: 'required', have: 0, need: 1, countsInBadge: true });
+    const chosen = make([{ id: 'wizard', level: 4, skillChoices: ['arcana', 'history'] }], {
+      advancement: { feats: [{ ...feats[0], choices: { weaponMastery: 'quarterstaff' } }] },
+    });
+    expect(find(items(chosen), 'weapon-master:4')).toBeUndefined();
+  });
   it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
     expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
   });

@@ -24,6 +24,8 @@ import { OverviewVitals } from './character/OverviewVitals';
 import { OverviewRest } from './character/OverviewRest';
 import { SubclassDetails } from './character/SubclassDetails';
 import { WeaponMasteryChooser } from '../combat/WeaponMasteryChooser';
+import { WeaponMasterKindCard } from '../combat/WeaponMasterKindCard';
+import { weaponMasterSelection } from '../../logic/weapon-master';
 import { masteryChoices } from '../../logic/weapon-mastery';
 import { OverviewInspiration } from './character/OverviewInspiration';
 import { OverviewSpellcasting } from './character/OverviewSpellcasting';
@@ -582,6 +584,10 @@ export function CharacterPage({
         <div id="fix-weapon-mastery" tabIndex={-1}>
           <WeaponMasteryChooser character={character} onChange={onChange} />
         </div>
+      )}
+      {/* Weapon Master feat: its one weapon kind (any class; PHB 2024 L9056-9062). */}
+      {weaponMasterSelection(character) !== undefined && (
+        <WeaponMasterKindCard character={character} onChange={onChange} />
       )}
         </>
       )}

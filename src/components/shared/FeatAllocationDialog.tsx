@@ -9,6 +9,7 @@ import { alreadyGrantedText, expertiseAlreadyGranted, grantedReason, proficienci
 import { savingThrowProficiency } from '../../logic/saving-throws';
 import { featNeedsSpellPicks, featSpellProgress, type FeatSpellPicks } from '../../logic/feat-spell-rules';
 import { FeatSpellPickFields } from './FeatSpellPickFields';
+import { weaponMasterOptions, WEAPON_MASTER_FEAT_ID } from '../../logic/weapon-master';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import styles from './FeatAllocationDialog.module.css';
@@ -106,6 +107,10 @@ export function FeatAllocationDialog({
   // ── Spell picks (Magic Initiate, Fey-Touched, Shadow-Touched, Ritual Caster).
   const needsSpells = featNeedsSpellPicks(feat.id);
   const [spellPicks, setSpellPicks] = useState<FeatSpellPicks>({ cantrips: [], level1: [] });
+  // Weapon Master: the one Simple or Martial weapon kind the feat unlocks (PHB 2024 L9056-9062).
+  const needsWeaponKind = feat.id === WEAPON_MASTER_FEAT_ID;
+  const [weaponKind, setWeaponKind] = useState('');
+  const weaponKindOptions = useMemo(() => (needsWeaponKind && character ? weaponMasterOptions(character) : []), [needsWeaponKind, character]);
 
   // ── ASI toggle handler: cycle 0 → 2 for the first ability, else 0 → 1.
   const setAsiAmount = (ability: Ability, amount: number) => {
@@ -191,6 +196,7 @@ export function FeatAllocationDialog({
   })();
   const picksComplete =
     spellsComplete &&
+    (!needsWeaponKind || weaponKind !== '') &&
     skills.length === skillCount &&
     tools.length === toolCount &&
     mixed.length === mixedCount &&
@@ -225,6 +231,7 @@ export function FeatAllocationDialog({
     if (choiceExpertise.length > 0) choices.expertise = choiceExpertise;
     if (choiceTools.length > 0) choices.tools = choiceTools;
     if (needsSpells) choices.spells = { cantrips: spellPicks.cantrips, level1: spellPicks.level1, ...(spellPicks.ability ? { ability: spellPicks.ability } : {}) };
+    if (needsWeaponKind && weaponKind !== '') choices.weaponMastery = weaponKind;
     if (Object.keys(choices).length > 0) selection.choices = choices;
     onConfirm(selection);
   };
@@ -371,6 +378,26 @@ export function FeatAllocationDialog({
           </fieldset>
         )}
 
+        {/* Weapon Master: the one weapon kind the feat unlocks. A kind the class Weapon Mastery list already unlocks is disabled with its source. */}
+        {needsWeaponKind && (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>Choose a Simple or Martial weapon you are proficient with</legend>
+            <select
+              className={styles.select}
+              value={weaponKind}
+              aria-label="Weapon Master weapon"
+              onChange={(e) => setWeaponKind(e.target.value)}
+            >
+              <option value="">Choose a weapon</option>
+              {weaponKindOptions.map(({ weapon, blockedBy }) => (
+                <option key={weapon.id} value={weapon.id} disabled={blockedBy !== undefined}>
+                  {weapon.name}
+                  {blockedBy !== undefined ? ` (${alreadyGrantedText(blockedBy)})` : ''}
+                </option>
+              ))}
+            </select>
+          </fieldset>
+        )}
         {/* ── Free skill proficiencies (Skill Expert) ──────────────────────── */}
         {skillCount > 0 && (
           <fieldset className={styles.fieldset}>

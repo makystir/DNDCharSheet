@@ -26,6 +26,7 @@ import { getBackground } from '../data/backgrounds';
 import { ARTISANS_TOOLS, MUSICAL_INSTRUMENTS } from '../data/class-options';
 import { getFeat } from '../data/feats';
 import { getSpell } from '../data/spells';
+import { getWeapon } from '../data/weapons';
 import { backgroundToolDisplayName } from './backgrounds';
 import { classProficiencies, resolveClasses } from './classes';
 import { choiceGrantedSkills } from './class-choice-effects';
@@ -404,7 +405,7 @@ export function expertiseAlreadyGranted(character: Character): Partial<Record<Sk
 
 /** A pick in a feat selection that another source already grants. */
 export interface FeatPickConflict {
-  kind: 'skill' | 'tool' | 'expertise' | 'spell';
+  kind: 'skill' | 'tool' | 'expertise' | 'spell' | 'mastery';
   item: string;
   /** What already grants it, in words. */
   source: string;
@@ -435,6 +436,11 @@ export function featSelectionConflicts(character: Character, selection: FeatSele
   if (featSpellRule(selection.featId)) {
     for (const id of [...(choices.spells?.cantrips ?? []), ...(choices.spells?.level1 ?? [])]) check('spell', id, spells[id]);
   }
+  // Weapon Master (PHB 2024 L9056-9062): the weapon kind may not already be unlocked by the class Weapon Mastery list.
+  if (selection.featId === 'weapon-master' && choices.weaponMastery !== undefined) {
+    const id = choices.weaponMastery;
+    check('mastery', id, (character.weaponMasteries ?? []).includes(id) ? 'your class Weapon Mastery list' : undefined);
+  }
   return out;
 }
 
@@ -442,7 +448,7 @@ export function featSelectionConflicts(character: Character, selection: FeatSele
 
 /** An existing duplicate on a character, shown as a notice. Nothing is removed: the player picks a replacement. */
 export interface DuplicateFlag {
-  kind: ProficiencyKind | 'feat';
+  kind: ProficiencyKind | 'feat' | 'mastery';
   /** Display name of the doubled pick. */
   item: string;
   /** The notice, naming both sources. */
@@ -581,6 +587,13 @@ export function characterDuplicateFlags(character: Character): DuplicateFlag[] {
     const feat = getFeat(featId);
     if (n < 2 || !feat || feat.repeatable === true) continue;
     out.push({ kind: 'feat', item: feat.name, text: `${feat.name} is taken ${n} times but it is not Repeatable. Replace the extra copy with a different feat.` });
+  }
+  // Weapon Master's weapon kind already unlocked by the class Weapon Mastery list (PHB 2024 L9056-9062).
+  for (const f of characterFeats(character)) {
+    const id = f.featId === 'weapon-master' ? f.choices?.weaponMastery : undefined;
+    if (id === undefined || !(character.weaponMasteries ?? []).includes(id)) continue;
+    const name = getWeapon(id)?.name ?? id;
+    out.push({ kind: 'mastery', item: name, text: `${name} is picked in your Weapon Master feat but your class Weapon Mastery list already unlocks it. Choose a different weapon.` });
   }
   return out;
 }

@@ -96,3 +96,12 @@ A2/A3 (build Fey Touched and Shadow-Touched granted-spell sources), A4 (Ritual C
 ## 6. Evidence limits
 
 PHB Evocation and Illusion Savant text was not re-read on the PDF; the app's data cites L7732 and L7760. Feat printed page numbers other than Ritual Caster (p.206-207), Lessons (p.156), Fiendish Resilience (p.162), Magical Discoveries (p.66), Abjurer and Diviner Savant (p.172-173) and Feywild Gifts (p.124) are given as `Docs\PlayersHandbook.md` line numbers. Nothing was run in a browser.
+
+
+## User decision (orchestrator, after the inventory)
+
+BUILD the two cosmetic pickers in slice d3 (Feywild Gift and Clockwork Manifestation of Order); do not skip them. They change no numbers: store the choice as written in the PHB 2024 (verify the tables and wording on the page image; cite book and section), show it on the sheet where the trait is described, make it optional (info-level in the completeness model: not required, does not block and does not count as owed), and include it in exports and share links.
+
+## Slice c decision (orchestrator): Weapon Master
+
+Option A. A separate feat entry: one kind id stored on the feat selection (`choices.weaponMastery`), picked in the Level Up feat dialog, shown as its own card on Character > Build, no change to the class cap, works for any class, a kind the class list already has is disabled with the source named. Changing the kind is the printed rule (PHB 2024 L9056-9062, after a Long Rest), NOT a retraining house rule: a change is allowed once `lastLongRestAt` is later than the rest recorded with the pick (`choices.weaponMasteryRestAt`). Retraining does not affect it.

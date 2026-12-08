@@ -877,6 +877,13 @@ export interface FeatSelection {
      * ability; PHB 2024 p.201). Optional; `ability` is absent until the player picks it.
      */
     spells?: { cantrips: SpellId[]; level1: SpellId[]; ability?: Ability };
+    /**
+     * Weapon Master: the weapon catalog id whose mastery property the feat unlocks (PHB 2024 L9056-9062). Optional;
+     * absent until chosen. Changeable after a Long Rest.
+     */
+    weaponMastery?: string;
+    /** `Character.lastLongRestAt` (0 when none) when `weaponMastery` was last chosen; a later rest unlocks a change. */
+    weaponMasteryRestAt?: number;
   };
   /**
    * The class id whose Fighting Style feature granted this feat (Fighter,

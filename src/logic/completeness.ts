@@ -50,6 +50,7 @@ import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
 import { classEquipmentOptions, resolveOptionItems } from './starting-equipment';
 import { illegalSpellSelections } from './spellcasting';
 import { masteryChoices } from './weapon-mastery';
+import { weaponMasterKindOf, weaponMasterSelection } from './weapon-master';
 
 export type CompletenessArea = 'origin' | 'class' | 'level' | 'spells' | 'proficiency' | 'equipment';
 
@@ -341,6 +342,21 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
     });
   }
 
+  // Weapon Master feat (PHB 2024 L9056-9062): the one weapon kind is owed until chosen. Works for any class.
+  const weaponMaster = weaponMasterSelection(character);
+  if (weaponMaster && weaponMasterKindOf(weaponMaster) === undefined) {
+    add({
+      id: `weapon-master:${weaponMaster.level}`,
+      area: 'class',
+      severity: 'required',
+      label: 'Weapon Master weapon',
+      reason: 'choose the Simple or Martial weapon kind your Weapon Master feat unlocks',
+      citation: 'PHB 2024 "Weapon Master" feat (Mastery Property)',
+      have: 0,
+      need: 1,
+      fix: { ...FIX_BUILD, anchor: 'weapon-master-kind' },
+    });
+  }
   // Expertise (all levels) and feature languages: shared pools judged by their own modules.
   const featurePicks = pendingFeaturePicks(character);
   const expertise = expertiseStatus(character);
