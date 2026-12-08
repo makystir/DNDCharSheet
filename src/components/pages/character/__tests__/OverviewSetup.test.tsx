@@ -3,6 +3,7 @@ import { render, screen, cleanup, within } from '@testing-library/react';
 import { OverviewSetup } from '../OverviewSetup';
 import { createCharacter } from '../../../../storage/character-store';
 import type { Character } from '../../../../types/character';
+import { characterCompleteness } from '../../../../logic/completeness';
 
 afterEach(cleanup);
 
@@ -187,5 +188,30 @@ describe('OverviewSetup rows the card did not show before (AS-12, AS-15, AS-07)'
     const row = screen.getByTestId('overview-setup-pact-of-the-tome');
     expect(row).toHaveTextContent('0 of 5');
     expect(within(row).getByRole('link')).toHaveAttribute('href', '#spells/prepared');
+  });
+});
+
+describe('OverviewSetup agrees with the completeness model (cross-surface)', () => {
+  it('renders one row per model item of the card areas, each with a unique test id', () => {
+    const characters: Character[] = [
+      { ...createCharacter('a'), level: 1, classes: [{ id: 'wizard', level: 1, skillChoices: ['arcana'] }] },
+      { ...createCharacter('b'), level: 4, classes: [{ id: 'fighter', level: 4 }] },
+      { ...createCharacter('c'), level: 9, classes: [{ id: 'bard', level: 9 }] },
+      { ...createCharacter('d'), level: 3, classes: [{ id: 'cleric', level: 1 }, { id: 'rogue', level: 2 }] },
+      { ...createCharacter('e'), level: 5, classes: [{ id: 'warlock', level: 5 }], classChoices: { 'warlock.invocations': ['pact-of-the-tome'] } },
+    ];
+    for (const c of characters) {
+      const expected = characterCompleteness(c).filter(
+        (i) =>
+          i.severity !== 'info' &&
+          ['origin', 'class', 'proficiency', 'spells'].includes(i.area) &&
+          (i.area !== 'origin' || i.sheetEditable),
+      );
+      const { container, unmount } = render(<OverviewSetup character={c} />);
+      const rows = Array.from(container.querySelectorAll('li[data-testid]'));
+      expect(rows, c.name).toHaveLength(expected.length);
+      expect(new Set(rows.map((r) => r.getAttribute('data-testid'))).size, c.name).toBe(rows.length);
+      unmount();
+    }
   });
 });
