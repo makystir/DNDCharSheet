@@ -95,10 +95,8 @@ import { AssistantProvider } from './components/assistant/AssistantContext';
 import { AssistantPanel } from './components/assistant/AssistantPanel';
 import { useAssistantActions } from './components/assistant/useAssistantActions';
 import type { AssistantRollSeed } from './components/assistant/useAssistantActions';
-import { dismissStore } from './components/assistant/dismissStore';
+import { useAssistantDismissals } from './components/assistant/useAssistantDismissals';
 import { getSuggestions } from './logic/assistant/engine';
-import { visibleSuggestions } from './logic/assistant/visible';
-import type { DismissState } from './logic/assistant/visible';
 import type { SuggestionContext } from './logic/assistant/types';
 import { getLastBackupAt } from './storage/backup-reminder';
 import type { D20Mode } from './logic/dice';
@@ -453,12 +451,6 @@ function App() {
   const [assistantRollSeed, setAssistantRollSeed] = useState<AssistantRollSeed | null>(null);
   const [assistantNow, setAssistantNow] = useState(() => Date.now());
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(() => getLastBackupAt());
-  // A monotonically increasing version bumped whenever the persisted dismiss/
-  // snooze record changes (dismiss, snooze, or a prune that actually trimmed
-  // something). The visible-list memo reads the store fresh keyed by this
-  // version, so there is no duplicated dismiss state in React to keep in sync
-  // (and no setState inside the prune effect).
-  const [dismissVersion, setDismissVersion] = useState(0);
 
   const openAssistantRoll = useCallback((seed: AssistantRollSeed) => {
     setAssistantRollSeed(seed);
@@ -487,49 +479,13 @@ function App() {
     return getSuggestions(readyCharacter ?? undefined, context);
   }, [readyCharacter, lastBackupAt, assistantNow]);
 
-  // Prune dismissed/snoozed ids that are no longer emitted, so a suggestion
-  // reappears when its condition re-triggers. This is a STORAGE write only; it
-  // feeds no React state directly. When the prune actually trims the record it
-  // bumps `dismissVersion`, which re-keys the visible-list memo below so the
-  // reappearance is reflected. pruneDismissed is a no-op write when nothing
-  // changed, so the version only advances on a real change.
-  useEffect(() => {
-    const activeIds = new Set<string>(rawSuggestions.map((s) => s.id));
-    const before = dismissStore.read();
-    const pruned = dismissStore.pruneDismissed(activeIds);
-    if (
-      before.dismissed.length !== pruned.dismissed.length ||
-      Object.keys(before.snoozedUntil).length !== Object.keys(pruned.snoozedUntil).length
-    ) {
-      // Intentional setState-in-effect: reconciling React with the EXTERNAL
-      // localStorage dismiss store (the sanctioned use — same pattern as
-      // useMediaQuery.ts / Tooltip.tsx). The store was just trimmed of ids the
-      // engine no longer emits so a dismissed suggestion reappears when its
-      // condition re-triggers; bumping the version re-keys the visible-list
-      // memo to reflect the trimmed record. Guarded so it fires only on a real
-      // change (pruneDismissed is a no-op write otherwise), so it cannot loop.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDismissVersion((v) => v + 1);
-    }
-  }, [rawSuggestions]);
-
-  // The dismiss/snooze-filtered list the panel + badge both consume (one source
-  // ⇒ the count and the panel always agree). Reads the dismiss record fresh,
-  // re-keyed by `dismissVersion` so a dismiss/snooze/prune re-filters.
-  const visibleAssistantSuggestions = useMemo(() => {
-    void dismissVersion; // re-key on any dismiss/snooze/prune change
-    const dismiss: DismissState = dismissStore.read();
-    return visibleSuggestions(rawSuggestions, dismiss, assistantNow);
-  }, [rawSuggestions, assistantNow, dismissVersion]);
-
-  const dismissSuggestion = useCallback((id: string) => {
-    dismissStore.dismiss(id);
-    setDismissVersion((v) => v + 1);
-  }, []);
-  const snoozeSuggestion = useCallback((id: string) => {
-    dismissStore.snooze(id, Date.now());
-    setDismissVersion((v) => v + 1);
-  }, []);
+  // Per-character dismiss/snooze (AS-03): prune only runs for a READY character,
+  // and only touches that character's record.
+  const {
+    visible: visibleAssistantSuggestions,
+    dismiss: dismissSuggestion,
+    snooze: snoozeSuggestion,
+  } = useAssistantDismissals(readyCharacter?.id ?? null, rawSuggestions, assistantNow);
 
   // A character produced by the WelcomeScreen (wizard / random / skip): adopt
   // it (persist + make active via the manager), close the management sheet if
