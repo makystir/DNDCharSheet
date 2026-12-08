@@ -24,6 +24,8 @@ export interface SkillsStepProps {
   speciesId: SpeciesId | '';
   /** Species sub-choices picked on the Species step (e.g. skillfulSkill). */
   speciesChoices: Record<string, string>;
+  /** Skills picked for an Origin feat (Skilled) on the Background step or Human Versatile. */
+  originSkills?: readonly SkillId[];
   /** The class skills picked so far. */
   chosen: SkillId[];
   onChange: (next: SkillId[]) => void;
@@ -50,6 +52,7 @@ export function SkillsStep({
   backgroundId,
   speciesId,
   speciesChoices,
+  originSkills = [],
   chosen,
   onChange,
   removed = [],
@@ -64,7 +67,7 @@ export function SkillsStep({
 
   // Skills already held from the background or species, with the source named.
   // A held skill cannot be picked again: it would add nothing (see skill-picks.ts).
-  const held = skillsAlreadyGranted({ backgroundId, speciesId, speciesChoices, classSkills: chosen }, 'class');
+  const held = skillsAlreadyGranted({ backgroundId, speciesId, speciesChoices, classSkills: chosen, originSkills }, 'class');
   const speciesSkills = speciesGrantedSkills({
     species: speciesId === '' ? undefined : { id: speciesId, ...speciesChoices },
   } as Character);

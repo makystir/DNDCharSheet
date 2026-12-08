@@ -82,3 +82,29 @@ describe('dropDuplicateSkillPicks', () => {
     expect(r.removed).toEqual([]);
   });
 });
+
+describe('skillsAlreadyGranted: every source together', () => {
+  it('reads background, species, origin feat (Skilled / Versatile) and class picks', () => {
+    const granted = skillsAlreadyGranted(
+      draft({
+        speciesChoices: { skillfulSkill: 'stealth' },
+        originSkills: ['arcana', 'nature', 'history'],
+        classSkills: ['athletics'],
+      }),
+    );
+    expect(granted).toEqual({
+      insight: 'your Acolyte background',
+      religion: 'your Acolyte background',
+      stealth: 'Human: Skillful',
+      arcana: 'your Skilled feat picks',
+      nature: 'your Skilled feat picks',
+      history: 'your Skilled feat picks',
+      athletics: 'your class skill picks',
+    });
+  });
+  it('drops a class pick that a Skilled pick now grants', () => {
+    const r = dropDuplicateSkillPicks(draft({ originSkills: ['athletics'], classSkills: ['athletics', 'survival'] }));
+    expect(r.classSkills).toEqual(['survival']);
+    expect(r.removed).toEqual([{ skill: 'athletics', from: 'class', grantedBy: 'your Skilled feat picks' }]);
+  });
+});

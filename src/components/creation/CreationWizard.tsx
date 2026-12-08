@@ -2249,6 +2249,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         backgroundId={backgroundId}
         speciesId={speciesId}
         speciesChoices={speciesChoices}
+        originSkills={[...originPicks.skills, ...versatilePicks.skills]}
         chosen={skillChoices}
         onChange={(next) => {
           setSkillChoices(next);
