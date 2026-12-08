@@ -47,4 +47,21 @@ describe('ClassFlavorCard', () => {
     expect(screen.getByTestId('class-flavor-current-feywild-gift')).toHaveTextContent('Horns or antlers sprout from your head.');
     expect(screen.getByLabelText('Change Feywild Gift')).toBeInTheDocument();
   });
+
+  it('saves a Clockwork Soul Manifestation of Order and clears its info item', () => {
+    const start: Character = {
+      ...createCharacter('Clock'),
+      level: 3,
+      classes: [{ id: 'sorcerer', level: 3, subclassId: 'clockwork' } as ClassEntry],
+    };
+    expect(openIds(start)).toContain('class-flavor:manifestation-of-order');
+    render(<Harness initial={start} />);
+    const select = screen.getByLabelText('Choose your Manifestation of Order') as HTMLSelectElement;
+    expect(select.options).toHaveLength(7);
+    fireEvent.change(select, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Choose' }));
+    expect(latest.manifestationOfOrder).toBe(2);
+    expect(openIds(latest)).not.toContain('class-flavor:manifestation-of-order');
+    expect(screen.getByTestId('class-flavor-current-manifestation-of-order')).toHaveTextContent('The hands of a clock spin in your eyes.');
+  });
 });

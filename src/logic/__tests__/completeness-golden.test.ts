@@ -371,6 +371,19 @@ describe('class feature matrix sweep', () => {
     expect(find(items(ranger(2, 'feyWanderer')), 'class-flavor:feywild-gift')).toBeUndefined();
     expect(find(items(ranger(3, 'hunter')), 'class-flavor:feywild-gift')).toBeUndefined();
   });
+  it('Clockwork Soul Sorcerer 3 has an info-only Manifestation of Order item, gone once chosen', () => {
+    const sorcerer = (level: number, subclassId: string, manifestationOfOrder?: number) =>
+      make([{ id: 'sorcerer', level, subclassId } as ClassEntry], manifestationOfOrder === undefined ? {} : { manifestationOfOrder });
+    expect(find(items(sorcerer(3, 'clockwork')), 'class-flavor:manifestation-of-order')).toMatchObject({
+      area: 'class',
+      severity: 'info',
+      countsInBadge: false,
+      fix: { page: 'character', subTab: 'identity', anchor: 'class-flavor' },
+    });
+    expect(find(items(sorcerer(3, 'clockwork', 2)), 'class-flavor:manifestation-of-order')).toBeUndefined();
+    expect(find(items(sorcerer(2, 'clockwork')), 'class-flavor:manifestation-of-order')).toBeUndefined();
+    expect(find(items(sorcerer(3, 'wild')), 'class-flavor:manifestation-of-order')).toBeUndefined();
+  });
   it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
     expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
   });

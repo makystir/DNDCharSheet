@@ -29,7 +29,7 @@ export interface ClassFlavorTrait {
   /** The class feature whose line shows the pick on the Overview. */
   featureName: string;
   /** Sheet field that stores the 1-6 row. */
-  field: 'feywildGift';
+  field: 'feywildGift' | 'manifestationOfOrder';
   classId: string;
   subclassId: string;
   /** Class level at which the feature (and so the pick) starts: both are level 3 features. */
@@ -58,6 +58,25 @@ export const CLASS_FLAVOR_TRAITS: readonly ClassFlavorTrait[] = [
       'Your shadow dances while no one is looking directly at it.',
       'Horns or antlers sprout from your head.',
       'Your skin and hair change color each dawn.',
+    ],
+  },
+  {
+    id: 'manifestation-of-order',
+    label: 'Manifestation of Order',
+    tableName: 'Manifestations of Order',
+    featureName: 'Clockwork Spells',
+    field: 'manifestationOfOrder',
+    classId: 'sorcerer',
+    subclassId: 'clockwork',
+    level: 3,
+    citation: 'PHB 2024 "Clockwork Soul: Clockwork Spells" (Manifestations of Order table)',
+    rows: [
+      'Spectral cogwheels hover behind you.',
+      'The hands of a clock spin in your eyes.',
+      'Your skin glows with a brassy sheen.',
+      'Floating equations and geometric objects overlay your body.',
+      'Your Spellcasting Focus temporarily takes the form of a Tiny clockwork mechanism.',
+      'The ticking of gears or ringing of a clock can be heard by you and those affected by your magic.',
     ],
   },
 ];

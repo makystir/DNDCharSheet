@@ -1290,6 +1290,11 @@ export interface Character {
    */
   feywildGift?: number;
   /**
+   * Clockwork Soul (Sorcerer 3) Manifestation of Order: the row (1-6) of the PHB 2024 Manifestations of Order table, a
+   * cosmetic effect with no rules effect (L6607). Additive-optional; no `_v` bump. Read through `classFlavorRow`.
+   */
+  manifestationOfOrder?: number;
+  /**
    * Advancement / level-up state (Stage A6a): per-level HP choices, the
    * leveling mode + XP, and a minimal audit log. Absent = milestone leveling,
    * no per-level records, HP computed as today (a valid prior state).
