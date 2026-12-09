@@ -1,36 +1,34 @@
-import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { HitPointsCard } from '../HitPointsCard';
 import { CombatPage } from '../../pages/CombatPage';
 import type { Character } from '../../../types/character';
 import { createCharacter } from '../../../storage/character-store';
 import { DICE_ENTRY_MODE_KEY } from '../../../hooks/useDiceEntryMode';
-
+import { CharacterHarness, makeCharacter } from '../../../test-utils/render-helpers';
 let latest: Character;
 let changes = 0;
-
-function Harness({ initial }: { initial: Character }) {
-  const [character, setCharacter] = useState<Character>(initial);
+function Harness({ initial, full = false }: { initial: Character; full?: boolean }) {
   return (
-    <CombatPage
-      character={character}
+    <CharacterHarness
+      initial={initial}
       onChange={(next) => {
         latest = next;
         changes += 1;
-        setCharacter(next);
       }}
-    />
+    >
+      {(character, onChange) => (full ? <CombatPage character={character} onChange={onChange} /> : <HitPointsCard character={character} onChange={onChange} />)}
+    </CharacterHarness>
   );
 }
-
 /** A character with a manual HP maximum of 20 (no class needed). */
-function renderPage(overrides: Partial<Character> = {}) {
-  const initial = { ...createCharacter('Tester'), hpMax: 20, ...overrides };
+/** `full` renders the whole Combat page, for the few tests that read badges owned by other cards (conditions list). */
+function renderPage(overrides: Partial<Character> = {}, full = false) {
+  const initial = makeCharacter({ hpMax: 20, ...overrides });
   latest = initial;
   changes = 0;
-  render(<Harness initial={initial} />);
+  render(<Harness initial={initial} full={full} />);
 }
-
 function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
@@ -61,6 +59,14 @@ describe('HP card', () => {
     expect(screen.getByRole('progressbar', { name: 'Hit Points' })).toHaveAttribute('aria-valuenow', '8');
   });
 
+  it('is part of the Combat page, where damage taken reaches the Hit Points readout (shell-level integration)', () => {
+    const initial = makeCharacter({ hpMax: 20 });
+    render(<CharacterHarness initial={initial}>{(character, onChange) => <CombatPage character={character} onChange={onChange} />}</CharacterHarness>);
+    expect(screen.getByTestId('hp-readout')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Damage amount'), { target: { value: '5' } });
+    click('Apply 5 damage');
+    expect(within(screen.getByTestId('hp-readout')).getByRole('button', { name: /Current HP/ })).toHaveTextContent('15');
+  });
   it('treats an absent currentHp as at maximum', () => {
     renderPage();
     expect(within(screen.getByTestId('hp-readout')).getByRole('button', { name: /Current HP/ })).toHaveTextContent('20');
@@ -147,7 +153,7 @@ describe('HP card', () => {
   });
 
   it('Temp HP do not wake a character at 0 HP', () => {
-    renderPage({ currentHp: 0 });
+    renderPage({ currentHp: 0 }, true);
     type('Temporary Hit Points amount', '6');
     click('Add Temp HP');
     expect(latest.tempHp).toBe(6);
@@ -296,7 +302,7 @@ describe('Take Damage preview', () => {
 
 describe('Derived Unconscious badges and Knock out', () => {
   it('shows read-only "from 0 HP" badges for Unconscious, Incapacitated and Prone, never stored', () => {
-    renderPage({ currentHp: 0 });
+    renderPage({ currentHp: 0 }, true);
     for (const id of ['unconscious', 'incapacitated', 'prone']) {
       const badge = screen.getByTestId(`derived-${id}`);
       expect(within(badge).getByText('from 0 HP')).toBeInTheDocument();
@@ -307,20 +313,20 @@ describe('Derived Unconscious badges and Knock out', () => {
   });
 
   it('does not show derived badges above 0 HP', () => {
-    renderPage({ currentHp: 1 });
+    renderPage({ currentHp: 1 }, true);
     expect(screen.queryByTestId('derived-unconscious')).toBeNull();
     expect(screen.getByTestId('affecting-you-empty')).toBeInTheDocument();
   });
 
   it('does not duplicate Unconscious when it is also stored', () => {
-    renderPage({ currentHp: 0, conditions: [{ id: 'unconscious' }] });
+    renderPage({ currentHp: 0, conditions: [{ id: 'unconscious' }] }, true);
     expect(screen.getByTestId('active-unconscious')).toBeInTheDocument();
     expect(screen.queryByTestId('derived-unconscious')).toBeNull();
     expect(screen.getByTestId('derived-prone')).toBeInTheDocument();
   });
 
   it('healing from 0 HP removes the derived badges because they were never stored', () => {
-    renderPage({ currentHp: 0 });
+    renderPage({ currentHp: 0 }, true);
     type('Healing amount', '3');
     click('Heal');
     expect(latest.currentHp).toBe(3);
@@ -329,7 +335,7 @@ describe('Derived Unconscious badges and Knock out', () => {
   });
 
   it('Knock out asks first, then sets 1 HP and WRITES Unconscious with a Short Rest note', () => {
-    renderPage();
+    renderPage({}, true);
     click('Knock out');
     expect(changes).toBe(0);
     expect(screen.getByRole('dialog', { name: 'Confirmation' })).toHaveTextContent(/Hit Points become 1/);
@@ -343,7 +349,7 @@ describe('Derived Unconscious badges and Knock out', () => {
   });
 
   it('cancelling the Knock out confirmation changes nothing', () => {
-    renderPage();
+    renderPage({}, true);
     click('Knock out');
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
     expect(changes).toBe(0);
@@ -423,7 +429,7 @@ describe('Death Saves widget', () => {
 
   it('three successes make the character Stable, which has its own state and tooltip', () => {
     localStorage.setItem(DICE_ENTRY_MODE_KEY, 'manual');
-    renderPage({ currentHp: 0, deathSaves: { successes: 2, failures: 0 } });
+    renderPage({ currentHp: 0, deathSaves: { successes: 2, failures: 0 } }, true);
     click('Enter death save result');
     fireEvent.change(screen.getByLabelText('Your d20 roll'), { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
