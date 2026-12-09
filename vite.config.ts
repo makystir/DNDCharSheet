@@ -51,7 +51,7 @@ export default defineConfig({
     unstubEnvs: true,
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'lcov'],
+      reporter: ['text-summary', 'json-summary', 'lcov'],
     },
     projects: [
       {

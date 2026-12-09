@@ -56,3 +56,4 @@ Docs/
 *.PDF
 
 /.vitest/
+coverage/

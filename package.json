@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,8 @@
     "test:logic": "vitest run --project node",
     "test:changed": "vitest run --changed",
     "test:related": "vitest related --run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src",
     "gen:spells": "node scripts/generate-spells.ts",
     "gen:spells:check": "node scripts/generate-spells.ts --check",
     "gen:spell-damage": "node scripts/extract-spell-damage.ts",
@@ -41,6 +43,7 @@
     "@types/react-dom": "^19.2.3",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitejs/plugin-react": "^6.0.1",
+    "@vitest/coverage-v8": "^5.0.5",
     "eslint": "^10.11.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
