@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import App from '../../../App';
 import { DM_MODE_KEY } from '../../../logic/dm-mode';
@@ -161,6 +161,8 @@ describe('DM backup nudge', () => {
     seedDmData(1);
     URL.createObjectURL = () => 'blob:test';
     URL.revokeObjectURL = () => {};
+    // jsdom cannot navigate to a blob URL; stub the anchor click the download uses.
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     await renderDmApp();
     fireEvent.click(screen.getByRole('button', { name: 'Back up now' }));
     expect(window.location.hash).toBe('#dm/settings');
@@ -168,6 +170,7 @@ describe('DM backup nudge', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     fireEvent.click(screen.getByRole('button', { name: /Export DM data/ }));
+    expect(anchorClick).toHaveBeenCalledTimes(1);
     expect(getDmLastExportAt()).not.toBeNull();
     expect(screen.queryByTestId('dm-backup-nudge')).not.toBeInTheDocument();
   });

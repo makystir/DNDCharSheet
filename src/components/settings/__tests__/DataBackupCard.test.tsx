@@ -109,6 +109,8 @@ describe('DataBackupCard', () => {
 
     const assembleSpy = vi.spyOn(backupService, 'assembleBackup');
     const downloadSpy = vi.spyOn(backupService, 'downloadBackup');
+    // jsdom cannot navigate to a blob URL; stub the anchor click the download uses.
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const user = userEvent.setup();
 
     render(<DataBackupCard {...baseProps()} />);
@@ -118,6 +120,7 @@ describe('DataBackupCard', () => {
       expect(assembleSpy).toHaveBeenCalledTimes(1);
       expect(downloadSpy).toHaveBeenCalledTimes(1);
     });
+    expect(anchorClick).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Backup downloaded — 1 character saved\./)).toBeInTheDocument();
   });
 
