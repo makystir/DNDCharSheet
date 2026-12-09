@@ -28,6 +28,7 @@ describe('class overview (PHB 2024 "Class Overview" table)', () => {
     expect(Object.keys(CLASS_OVERVIEW).sort()).toEqual(CLASS_LIST.map((c) => c.id).sort());
   });
 
+  // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
   it.skipIf(!existsSync(PHB))('matches every row of the PHB table', () => {
     const start = phbLines.findIndex((l) => /^\| Class\s+\| Likes/.test(l));
     expect(start).toBeGreaterThan(-1);
@@ -51,6 +52,7 @@ describe('species summaries', () => {
     expect(Object.keys(SPECIES_INFO).sort()).toEqual(SPECIES_LIST.map((s) => s.id).sort());
   });
 
+  // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
   it.skipIf(!existsSync(PHB))("cite the line of that species' PHB introduction", () => {
     for (const s of SPECIES_LIST) {
       const n = citedLine(SPECIES_INFO[s.id].source);
@@ -70,6 +72,7 @@ describe('alignment summaries', () => {
     for (const a of ALIGNMENTS) expect(ALIGNMENT_INFO[a], a).toBeDefined();
   });
 
+  // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
   it.skipIf(!existsSync(PHB))('cite the PHB line describing that alignment', () => {
     for (const a of ALIGNMENTS) {
       const text = line(citedLine(ALIGNMENT_INFO[a].source));

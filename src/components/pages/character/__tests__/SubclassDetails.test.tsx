@@ -16,6 +16,7 @@ describe('subclass summaries', () => {
     expect(Object.keys(SUBCLASS_INFO).sort()).toEqual(ids);
   });
 
+  // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
   it.skipIf(!existsSync(PHB))("cite a PHB line in that subclass's introduction", () => {
     const lines = readFileSync(PHB, 'utf8').split(/\r?\n/);
     for (const c of CLASS_LIST) {

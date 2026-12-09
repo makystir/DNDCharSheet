@@ -45,6 +45,7 @@ describe('feature turn options oracle', () => {
     }
   });
 
+  // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
   it.skipIf(!existsSync(PHB))('the cited PHB line prints the activation words', () => {
     const lines = readFileSync(PHB, 'utf8').split('\n');
     for (const g of golden) {

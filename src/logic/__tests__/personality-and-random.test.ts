@@ -157,6 +157,7 @@ describe('character description tables', () => {
     }
   });
 
+  // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
   it.skipIf(!existsSync(PHB))('take the alignment traits from the PHB table, row by row', () => {
     const lines = readFileSync(PHB, 'utf8').split(/\r?\n/);
     const start = lines.findIndex((l) => /^\| Alignment\s+\| ld4/.test(l));
