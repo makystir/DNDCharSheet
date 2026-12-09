@@ -119,3 +119,15 @@ All inventory rows are built (.agents/tasks/missing-pickers/inventory.md). What 
 - **Quick Ritual casting (Ritual Caster, O06).** The spell picks exist; casting from a book without preparing is still not modelled.
 - **Per-use choices with no stored pick.** Rage of the Wilds animal, Divine Fury type, Starry Form constellation, Steps of the Fey effect, Wild Magic Surge effect, Elemental Epitome resistance and Divine Intervention spell are made at the table. No count or list in the book needs storing.
 - **Stale lines above.** The "Magic Initiate on the sheet (FEAT-05)" and High Elf swap wording in the Wizard audit section is superseded: both pickers now exist on the sheet.
+
+
+## Test suite: deferred O8, shared jsdom between component files
+
+Source: .agents/tasks/test-suite-evaluation/report.md. Component files each pay about 1.6 s to create a jsdom
+environment (239 files). Running them with `isolate: false` cut a full run from 87.8 s to 49.3 s in the
+evaluation but failed 104 files, because DOM, localStorage and module caches (`creatureCache`,
+`cachedItems`, `quick-rules` cache, `shopCache`, listener sets) leak between files ("Found multiple
+elements with the role button"). Next step: with the global cleanup from group 1 in place, run
+`--no-isolate` per folder (start with `src/components/shared`), fix leaks, then opt folders in with a
+separate jsdom project; also try `pool: 'vmThreads'`. Risk: high (order-dependent failures); verify with
+`--sequence.shuffle` at least twice per folder.

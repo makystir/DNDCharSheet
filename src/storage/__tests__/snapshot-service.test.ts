@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { indexedDB } from 'fake-indexeddb';
 import type { BackupFile } from '../backup-types';

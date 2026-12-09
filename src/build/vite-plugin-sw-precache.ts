@@ -4,8 +4,8 @@ import { join, relative, posix, resolve } from 'node:path';
 import { readdir } from 'node:fs/promises';
 import { build as viteBuild } from 'vite';
 import type { Plugin, ResolvedConfig } from 'vite';
-import type { SWPrecachePluginOptions } from './types';
-import type { PrecacheEntry } from '../sw/types';
+import type { SWPrecachePluginOptions } from './types.ts';
+import type { PrecacheEntry } from '../sw/types.ts';
 
 /**
  * Regex to detect filenames with embedded content hashes.

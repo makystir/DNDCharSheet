@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { saveLastSubTab, loadLastSubTab } from '../sub-tab-store';
 

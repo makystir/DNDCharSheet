@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { base64ToBlob, blobToBase64, isValidPortraitDataUrl } from '../portrait-codec';
 

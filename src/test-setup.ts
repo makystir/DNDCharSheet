@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
+import { afterEach } from 'vitest';
 
 // jsdom does not implement matchMedia; the shell (useMediaQuery, PageTransition,
 // Navigation) reads it. Provide a minimal non-matching stub so components render
@@ -28,3 +29,15 @@ if (typeof Element !== 'undefined') {
     Element.prototype.scrollTo = () => {};
   }
 }
+
+// Global cleanup so no test sees storage or DOM state left by the previous one.
+// Mock and stub restoration (restoreMocks, unstubGlobals, unstubEnvs) is set in
+// vite.config.ts. Per-file localStorage.clear() calls are now redundant.
+afterEach(() => {
+  if (typeof localStorage !== 'undefined') localStorage.clear();
+  if (typeof sessionStorage !== 'undefined') sessionStorage.clear();
+  if (typeof document !== 'undefined') {
+    document.body.style.cssText = '';
+    document.documentElement.style.cssText = '';
+  }
+});

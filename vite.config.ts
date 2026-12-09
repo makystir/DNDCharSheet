@@ -1,7 +1,7 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import { swPrecachePlugin } from './src/build/vite-plugin-sw-precache'
+import { swPrecachePlugin } from './src/build/vite-plugin-sw-precache.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -41,9 +41,53 @@ export default defineConfig({
     // many times per case; under jsdom and parallel load these can legitimately
     // exceed the 5s default. 15s leaves headroom while still catching a hang.
     testTimeout: 15000,
+    // maxWorkers is left at the default (one per thread). Measured on an idle
+    // machine: cap 12 = 63.7 to 66.6 s, cap 16 = 60 to 73 s, default (19) = 57.6 s,
+    // so a cap was not faster. See .agents/tasks/test-suite-evaluation/progress.md.
+    // Global cleanup: every test starts with the mocks and stubbed globals
+    // (vi.spyOn, vi.stubGlobal, vi.stubEnv) restored.
+    restoreMocks: true,
+    unstubGlobals: true,
+    unstubEnvs: true,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
     },
+    projects: [
+      {
+        // Pure logic, data and storage tests do not need a DOM: node starts far
+        // faster than jsdom (about 1.6 s per file) and these files do not share
+        // state, so the worker is reused (isolate: false). Files in these
+        // folders that need a DOM opt in with // @vitest-environment jsdom.
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          isolate: false,
+          include: [
+            'src/logic/**/*.test.{ts,tsx}',
+            'src/data/**/*.test.{ts,tsx}',
+            'src/storage/**/*.test.{ts,tsx}',
+            'src/styles/**/*.test.{ts,tsx}',
+            'scripts/**/*.test.{ts,tsx}',
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'jsdom',
+          environment: 'jsdom',
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: [
+            '**/node_modules/**',
+            'src/logic/**',
+            'src/data/**',
+            'src/storage/**',
+            'src/styles/**',
+          ],
+        },
+      },
+    ],
   },
 })
