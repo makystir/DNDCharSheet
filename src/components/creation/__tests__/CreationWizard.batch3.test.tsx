@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { WelcomeScreen } from '../WelcomeScreen';
 import { ABILITIES } from '../../../types/character';
 import { chooseSpecies, pickClassSkills, chooseBackground } from './wizard-test-helpers';
+import { goTo as driverGoTo } from '../../../test-utils/wizard-driver';
 
 const next = () => fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
 const NAMES: Record<string, string> = {
@@ -14,10 +15,7 @@ const NAMES: Record<string, string> = {
   wis: 'Wisdom',
   cha: 'Charisma',
 };
-function goTo(heading: RegExp) {
-  for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: heading }); i++) next();
-  expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
-}
+const goTo = (heading: RegExp) => driverGoTo(heading, next);
 /** Assign the standard array on the Ability Scores step. */
 function assignScores() {
   ABILITIES.forEach((a, i) => {

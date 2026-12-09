@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Ability, Character, ClassSpellcasting, FeatSelection, SkillId } from '../../types/character';
 import {
@@ -482,7 +482,11 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const currentStepId = steps[step].id;
 
   /** Every open item for the character as it would be created now (Review, Finish, step warnings). */
-  const openItems = (): CreationOpenItem[] => creationOpenItems(buildCharacter(), { classOption, classPicks });
+  // One preview per render: building the character is the costly part, and the pickers below reuse it.
+  // The wizard state is constant within a render and buildCharacter() builds fresh objects, so one preview serves every caller.
+  let renderPreview: Character | undefined;
+  const previewOnce = (): Character => (renderPreview ??= buildCharacter());
+  const openItems = (): CreationOpenItem[] => creationOpenItems(previewOnce(), { classOption, classPicks });
 
   /**
    * What still has to be done before Next (or Finish) works on this step, in
@@ -542,7 +546,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   // species change removes a proficiency, drop its Expertise entry too (FLOW-18).
   // Adjusting state during render (React's documented pattern for derived state).
   if (features.expertise && features.expertise.length > 0 && classId !== '') {
-    const pruned = pruneExpertise(buildCharacter(), features);
+    const pruned = pruneExpertise(previewOnce(), features);
     if (pruned !== features) setFeatures(pruned);
   }
   // Cantrip picks never exceed the class cap plus the Thaumaturge / Magician extra:
@@ -550,7 +554,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const pickedCantrips = spellPicks.cantrips ?? [];
   if (classId !== '' && hasSpellsStep && pickedCantrips.length > 0) {
     const cap =
-      (startingChoicesFor(classId)?.spells?.cantrips ?? 0) + extraCantrips(buildCharacter(), classId);
+      (startingChoicesFor(classId)?.spells?.cantrips ?? 0) + extraCantrips(previewOnce(), classId);
     if (pickedCantrips.length > cap) {
       const required = startingSpellPools(classId)?.required ?? [];
       setSpellPicks({ ...spellPicks, cantrips: capCantripPicks(pickedCantrips, required, cap) });
@@ -559,9 +563,6 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   // A tool, language, spell or Origin feat skill pick that another source now grants (after a new
   // background, Origin feat or Class Features pick) is removed and named, so the player chooses a
   // replacement (wizard audit Q2). Same render-time pattern as the Expertise pruning above.
-  // One preview per render: building the character is the costly part, and the pickers below reuse it.
-  let renderPreview: Character | undefined;
-  const previewOnce = (): Character => (renderPreview ??= buildCharacter());
   if (classId !== '' && backgroundId !== '') {
     const cleaned = reconcileWizardDuplicates({
       preview: previewOnce(),
@@ -960,7 +961,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   // render-time helpers below are initialised).
   function heldToolsNow(featId: string | undefined, excluding: PickSource[]): Record<string, string> {
     if (originFeatNeeds(featId).tools === 0) return {};
-    return classId !== '' && backgroundId !== '' ? proficienciesAlreadyGranted(buildCharacter(), 'tool', excluding) : {};
+    return classId !== '' && backgroundId !== '' ? proficienciesAlreadyGranted(previewOnce(), 'tool', excluding) : {};
   }
   // A function declaration (hoisted): missingForStep('review') runs during render, before this point.
   function buildCharacter(): Character {
@@ -2285,7 +2286,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
    * (names). A hint on the Equipment step; never blocks.
    */
   const masteryGaps = (): string[] => {
-    const built = buildCharacter();
+    const built = previewOnce();
     const owned = new Set((built.inventory ?? []).map((i) => i.catalogId).filter(Boolean));
     return (built.weaponMasteries ?? []).filter((id) => !owned.has(id)).map((id) => getWeapon(id)?.name ?? id);
   };
@@ -2295,7 +2296,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       <h2 className={styles.stepTitle}>Step {stepNumber('equipment')}: Equipment</h2>
       <OpenItemsNotice items={stepItems('equipment')} />
       <EquipmentStep
-        granted={choiceGrantedProficiencies(buildCharacter())}
+        granted={choiceGrantedProficiencies(previewOnce())}
         masteryGaps={masteryGaps()}
         classId={classId}
         background={background}
@@ -2304,7 +2305,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         classPicks={classPicks}
         onClassPick={(entry, name) => setClassPicks((p) => ({ ...p, [entry]: name }))}
         backgroundTool={toolProficiency}
-        carriedCharacter={buildCharacter()}
+        carriedCharacter={previewOnce()}
         backgroundChoice={equipmentChoice}
         onBackgroundChoice={chooseBackgroundEquipment}
         cart={cart}
@@ -2351,7 +2352,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       <OpenItemsNotice items={stepItems('features')} />
       <ClassFeaturesStep
         classId={classId}
-        preview={buildCharacter()}
+        preview={previewOnce()}
         onChange={(next) => {
           const picked = extractWizardFeatures(next, classId);
           // The Monk's tool proficiency is also the tool in the starting equipment (PHB 2024 Core Monk Traits).
@@ -2378,8 +2379,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         value={spellPicks}
         onChange={setSpellPicks}
         // Divine Order Thaumaturge / Primal Order Magician (Class Features step) add a cantrip.
-        extraCantrips={classId ? extraCantrips(buildCharacter(), classId) : 0}
-        extraCantripSource={classId ? extraCantripLabel(buildCharacter(), classId) : undefined}
+        extraCantrips={classId ? extraCantrips(previewOnce(), classId) : 0}
+        extraCantripSource={classId ? extraCantripLabel(previewOnce(), classId) : undefined}
         // Warlock invocations (PHB 2024 p.156): the Tome adds picks, the Chain adds Find Familiar.
         withPactTome={classId === 'warlock' && warlockHasInvocation('pact-of-the-tome')}
         extraAlways={classId === 'warlock' && warlockHasInvocation('pact-of-the-chain') ? ['find-familiar'] : []}
@@ -2394,7 +2395,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('review')}: Review</h2>
       <ReviewStep
-        character={buildCharacter()}
+        character={previewOnce()}
         openItems={openItems()}
         coinsBreakdown={startingCoinsBreakdown(
           classEquipmentOptions(classId).find((o) => o.id === classOption)?.goldGp ?? 0,

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
@@ -6,6 +6,7 @@ import type { Character } from '../../../types/character';
 import { masteryChoices } from '../../../logic/weapon-mastery';
 import { WIZARD_DRAFT_KEY, type WizardDraft } from '../../../logic/wizard-draft';
 import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground } from './wizard-test-helpers';
+import { goTo as driverGoTo } from '../../../test-utils/wizard-driver';
 
 // Step order: Class, Background, Species, Skills, Ability Scores, Class Features
 // (conditional), Equipment, Spells (conditional), Details, Review.
@@ -22,10 +23,7 @@ const NAMES: Record<string, string> = {
 const nextBtn = () => screen.getByRole('button', { name: /^(Next|Finish)$/ });
 const next = () => fireEvent.click(nextBtn());
 /** Press Next at most 10 times until the heading appears (never hangs). */
-function goTo(heading: RegExp) {
-  for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: heading }); i++) next();
-  expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
-}
+const goTo = (heading: RegExp) => driverGoTo(heading, next);
 const stepNumber = (heading: RegExp): number => {
   const text = screen.getByRole('heading', { name: heading }).textContent ?? '';
   return Number(/Step (\d+):/.exec(text)?.[1]);

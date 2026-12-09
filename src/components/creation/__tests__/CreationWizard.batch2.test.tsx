@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import { WIZARD_DRAFT_KEY } from '../../../logic/wizard-draft';
 import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground } from './wizard-test-helpers';
+import { goTo as driverGoTo } from '../../../test-utils/wizard-driver';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
@@ -21,10 +22,7 @@ const NAMES: Record<string, string> = {
   wis: 'Wisdom',
   cha: 'Charisma',
 };
-function goTo(heading: RegExp) {
-  for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: heading }); i++) next();
-  expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
-}
+const goTo = (heading: RegExp) => driverGoTo(heading, next);
 /** Class, Background and Species done; lands on Skills. */
 function throughSpecies(classId = 'fighter') {
   fireEvent.change(screen.getByLabelText('Class'), { target: { value: classId } });

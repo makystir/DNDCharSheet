@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { ABILITIES } from '../../../types/character';
 import type { Character } from '../../../types/character';
 import { chooseSpecies, completeFeatures, pickClassSkills, chooseBackground } from './wizard-test-helpers';
+import { goTo as driverGoTo } from '../../../test-utils/wizard-driver';
 
 function next() {
   fireEvent.click(screen.getByRole('button', { name: /^(Next|Finish)$/ }));
@@ -24,10 +25,7 @@ const NAMES: Record<string, string> = {
 };
 
 /** Press Next until the heading appears; fail (never hang) if it doesn't. */
-function goTo(heading: RegExp) {
-  for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: heading }); i++) next();
-  expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
-}
+const goTo = (heading: RegExp) => driverGoTo(heading, next);
 
 function origin() {
   chooseBackground('acolyte');

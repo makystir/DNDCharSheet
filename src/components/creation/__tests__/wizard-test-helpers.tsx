@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+﻿import { fireEvent, screen, within } from '@testing-library/react';
 
 /**
  * Finish the Species step the way a player must: pick the species, answer every
@@ -22,9 +22,7 @@ export function pickClassSkills(): void {
   for (let guard = 0; guard < 20; guard++) {
     const m = /(\d+) of (\d+)/.exec(screen.getByTestId('skills-counter').textContent ?? '');
     if (!m || Number(m[1]) >= Number(m[2])) return;
-    const box = screen
-      .getAllByRole('checkbox')
-      .find((b) => !(b as HTMLInputElement).checked && !(b as HTMLInputElement).disabled);
+    const box = document.querySelector<HTMLInputElement>('input[type=checkbox]:not(:checked):not(:disabled)');
     if (!box) return;
     fireEvent.click(box);
   }
