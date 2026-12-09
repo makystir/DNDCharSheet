@@ -139,7 +139,9 @@ describe('Navigation routing (shell)', () => {
   it('responds to an external hash change (deep link / back-forward)', async () => {
     await renderApp();
     history.replaceState(null, '', '#settings');
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
     await screen.findByRole('button', { name: /Switch to/ }, PAGE_SWITCH_WAIT);
     expect(navButton('Settings')).toHaveAttribute('aria-current', 'page');
   });
@@ -336,7 +338,9 @@ describe('Conditional, level-gated Spells tab', () => {
 
     // Drive to #spells via an external hash change (deep link / back-forward).
     history.replaceState(null, '', '#spells');
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
     await screen.findByText('Spell Save DC', undefined, { timeout: 10000 });
     await waitFor(() => expect(window.location.hash).toBe('#spells'));
 

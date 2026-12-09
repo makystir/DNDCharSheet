@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { RedeemCodeBox } from '../RedeemCodeBox';
 import { encodeAward, type AwardPayload } from '../../../logic/dm-awards';
 import { characterXp } from '../../../logic/advancement';
@@ -43,9 +43,12 @@ function Harness({ initial, onChange }: { initial: Character; onChange: (c: Char
   );
 }
 
+// Checking a code decodes it asynchronously; await it inside act so the state update is flushed in the act scope.
 async function paste(value: string) {
   fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value } });
-  fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+  });
 }
 
 describe('RedeemCodeBox: award codes', () => {

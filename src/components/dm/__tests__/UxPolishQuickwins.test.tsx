@@ -120,6 +120,8 @@ describe('Save-failure banner (D-B1)', () => {
     seedCampaign();
     render(<Routed initial="journal" />);
     expect(screen.queryByText(/would not save your latest changes/)).toBeNull();
+    // The failed write is logged with console.error (expected); silence it for this test only.
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const real = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
       if (key === DM_DATA_KEY) throw new DOMException('full', 'QuotaExceededError');
@@ -130,6 +132,7 @@ describe('Save-failure banner (D-B1)', () => {
     // Still there on another page, and only once.
     fireEvent.click(screen.getByRole('button', { name: /^Treasure/ }));
     expect(screen.getAllByText(/would not save your latest changes/)).toHaveLength(1);
+    expect(logged).toHaveBeenCalledWith(`localStorage quota exceeded when writing key "${DM_DATA_KEY}".`);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { WelcomeScreen } from '../WelcomeScreen';
 import { buildTransferLink, buildShareLink } from '../../../logic/share-link';
@@ -50,13 +50,15 @@ describe('WelcomeScreen transfer link (O25)', () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} onAdopt={onAdopt} onRestored={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add a character from a transfer link' }));
     fireEvent.change(screen.getByLabelText('Transfer link'), { target: { value: link } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add character' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add character' }));
+    });
   }
   it('adds the character from a pasted transfer link as a new character', async () => {
     const onAdopt = vi.fn(async (c: Character) => c);
     const built = await buildTransferLink({ ...createCharacter('Mover'), level: 3 }, where);
     await pasteAndAdd(built.href, onAdopt);
-    await vi.waitFor(() => expect(onAdopt).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onAdopt).toHaveBeenCalledTimes(1));
     expect(onAdopt.mock.calls[0][0].name).toBe('Mover');
   });
   it('refuses an ordinary read-only link and adds nothing', async () => {

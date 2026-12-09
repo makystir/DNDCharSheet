@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useState } from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { SWUpdateProvider } from '../../../hooks/useSWUpdate';
 import { DmShell } from '../DmShell';
 import { DM_DATA_KEY } from '../../../storage/dm-store';
@@ -66,7 +66,9 @@ describe('Handouts', () => {
     fireEvent.change(screen.getByLabelText('Handout title'), { target: { value: 'Torn letter' } });
     fireEvent.change(screen.getByLabelText('Handout text'), { target: { value: 'Beware the mill.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save handout' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create code for Torn letter' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create code for Torn letter' }));
+    });
     const box = (await screen.findByLabelText('Handout code for Torn letter')) as HTMLTextAreaElement;
     expect(await decodeHandoutCode(box.value)).toEqual({ ok: true, handout: { title: 'Torn letter', text: 'Beware the mill.' } });
   });

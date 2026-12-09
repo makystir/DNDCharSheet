@@ -643,8 +643,8 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                     </ContentTooltip>
                   </li>
                 )}
-                {preview.features.map((f) => (
-                  <li key={f}>{f}</li>
+                {preview.features.map((f, i) => (
+                  <li key={`${i}-${f}`}>{f}</li>
                 ))}
                 {preview.speciesSpells.map((id) => (
                   <li key={`species-${id}`}>

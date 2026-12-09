@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Suspense } from 'react';
@@ -51,6 +51,8 @@ describe('PageLoader', () => {
 
 describe('LazyErrorBoundary', () => {
   it('renders a retry affordance when a child throws', () => {
+    // React and jsdom report the thrown error through console.error (expected); silence it for this test only.
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     function Throws(): never {
       throw new Error('boom');
     }
@@ -59,6 +61,8 @@ describe('LazyErrorBoundary', () => {
         <Throws />
       </LazyErrorBoundary>,
     );
+    expect(logged).toHaveBeenCalled();
+    expect(logged.mock.calls.some((args) => args.some((a) => String(a).includes('boom')))).toBe(true);
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
 import { CreaturesTab } from '../CreaturesTab';
 import type { Character, CompanionRecord } from '../../../types/character';
 import { plainCharacter, rangerCharacter, track, undoStub } from './helpers';
@@ -70,7 +70,7 @@ describe('CreaturesTab: add and remove', () => {
 
     // Running the undo callback restores the record at its index.
     const [, item, index, restore] = vi.mocked(undo.show).mock.calls[0];
-    restore(item, index);
+    act(() => restore(item, index));
     expect(latest.current.companions).toHaveLength(1);
   });
 });
