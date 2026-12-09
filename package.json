@@ -33,6 +33,13 @@
     "react-dom": "^19.2.4"
   },
   "//typescript-eslint-compat": "typescript-eslint@8.70.1 imports the TS compiler API directly and refuses TS 7.0 (peer-dep >=4.8.4 <6.1.0). Per the TS 7.0 migration guide (https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0), we alias `typescript` -> @typescript/typescript6 (the re-exported 6.0 API, so ESLint's parser works) and `@typescript/native` -> real typescript@7.0.2 (which still provides the `tsc` binary, so `npx tsc` / `npm run typecheck` / build type-check on 7.0.2). TODO: remove both aliases and restore a plain `\"typescript\": \"7.0.2\"` once typescript-eslint ships stable-API support for TS >=7.1 (tracking: https://github.com/typescript-eslint/typescript-eslint/issues/10940).",
+  "//overrides": "@typescript-eslint/typescript-estree >=8.73 (needed: <=8.72.2 pulls a minimatch with an open advisory) declares an optional peer `@typescript/native` of 7.1.0-dev/beta+. Our root alias pins 7.0.2, so npm 10 (Node 22 in CI) fails `npm ci` wanting a 7.1 dev build in the lockfile. This override points that peer at the root alias. Remove together with the '//typescript-eslint-compat' aliases.",
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "@typescript/native": "$@typescript/native"
+    }
+  },
+  "//npm": "Lockfile is generated with npm 10 (the npm bundled with Node 22 in .nvmrc / CI); pages.yml installs npm@10 before `npm ci`. Regenerate with `npx npm@10 install`.",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^7.0.1",
