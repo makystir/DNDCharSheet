@@ -370,7 +370,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
         </div>
       </div>
 
-      <HouseRuleIndicator houseRules={character.houseRules} only={['variantEncumbrance']} />
+      <HouseRuleIndicator houseRules={character.houseRules} only={['variantEncumbrance', 'mergeStartingDuplicates', 'sellBackStartingEquipment']} />
       <AttunementCard character={character} nameOf={itemName} onToggle={toggleAttuned} message={attuneMessage} />
       {/* Loot (UX report P16, P10): coins, recent changes and the one "Redeem code" entry sit at the top, where loot is found. */}
       <LootCard

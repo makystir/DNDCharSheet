@@ -23,6 +23,8 @@ import { passivePerceptionBreakdown } from '../../logic/passive-checks';
 import { speedBreakdown } from '../../logic/species';
 import { knownLanguages } from '../../logic/languages';
 import { formatCopper, purseToCopper } from '../../logic/starting-equipment';
+import { refundsBreakdown, soldBreakdown } from '../../logic/starting-equipment-plan';
+import type { StartingPlan } from '../../logic/starting-equipment-plan';
 import { CarriedWeight } from './CarriedWeight';
 import { creationOpenItems } from '../../logic/creation-open-items';
 import type { CreationOpenItem, ReviewEditTarget } from '../../logic/creation-open-items';
@@ -57,6 +59,8 @@ export interface ReviewStepProps {
   openItems?: CreationOpenItem[];
   /** How the starting coins add up (class gold + background gold - spent), for the Coins tooltip. */
   coinsBreakdown?: Breakdown;
+  /** The starting equipment plan: what was merged, sold back and bought (house rules). Absent for a plain review. */
+  startingPlan?: StartingPlan;
   /** Jump back to the step that owns a section. Omitted, no Edit links show. */
   onEdit?: (target: ReviewEditTarget) => void;
 }
@@ -81,7 +85,7 @@ const itemTooltip = (item: InventoryItem) =>
  * has an Edit link back to the step that owns it. "Still open" lists required
  * choices (the wizard blocks Finish on them) and warnings, each with an Edit button.
  */
-export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: ReviewStepProps) {
+export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan, onEdit }: ReviewStepProps) {
   const cls = getClass(primaryClass(character)?.id);
   const species = getSpecies(character.species?.id);
   const background = getBackground(character.backgroundSelection?.id);
@@ -413,6 +417,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: Rev
               purse
             )}
           </p>
+          {startingPlan && <StartingChanges plan={startingPlan} />}
           <p className={styles.hint} data-testid="review-carried">
             <CarriedWeight character={character} />
           </p>
@@ -481,5 +486,89 @@ export function ReviewStep({ character, openItems, coinsBreakdown, onEdit }: Rev
           )}
         </div>
       )}    </div>
+  );
+}
+
+/**
+ * What the starting-equipment house rules changed: duplicates merged and refunded, items sold back, gear
+ * bought, and the purse. Marks the inventory as customized when the player sold something back.
+ */
+function StartingChanges({ plan }: { plan: StartingPlan }) {
+  const sold = plan.lines.filter((l) => l.sold > 0);
+  const nothing = plan.dropped.length === 0 && plan.keptDuplicates.length === 0 && sold.length === 0 && plan.purchases.length === 0;
+  if (nothing) return null;
+  return (
+    <div data-testid="review-start-changes">
+      {plan.customized && (
+        <p className={styles.hint} data-testid="review-customized">
+          <strong>Customized inventory:</strong> you sold starting gear back and bought your own.
+        </p>
+      )}
+      {plan.dropped.length > 0 && (
+        <>
+          <p className={styles.hint}>Duplicates merged (the background copy was dropped and refunded):</p>
+          <ul className={styles.grantedList} aria-label="Merged duplicates">
+            {plan.dropped.map((d) => (
+              <li key={d.key}>
+                {d.name}
+                {d.quantity > 1 ? ` × ${d.quantity}` : ''}: refund{' '}
+                <CalculatedValue label={` refund`} breakdown={d.breakdown}>
+                  {formatCopper(d.refundCopper)}
+                </CalculatedValue>
+              </li>
+            ))}
+          </ul>
+          <p className={styles.hint}>
+            Total refunded:{' '}
+            <CalculatedValue label="Duplicate refunds" breakdown={refundsBreakdown(plan)}>
+              {formatCopper(plan.purse.refundCopper)}
+            </CalculatedValue>
+          </p>
+        </>
+      )}
+      {plan.keptDuplicates.map((k) => (
+        <p key={k.name} className={styles.hint} role="note">
+          {k.note}
+        </p>
+      ))}
+      {sold.length > 0 && (
+        <>
+          <p className={styles.hint}>Sold back:</p>
+          <ul className={styles.grantedList} aria-label="Sold back">
+            {sold.map((l) => (
+              <li key={l.key}>
+                {l.name}
+                {l.sold > 1 ? ` × ${l.sold}` : ''}:{' '}
+                {l.breakdown ? (
+                  <CalculatedValue label={` sold for`} breakdown={l.breakdown}>
+                    {formatCopper(l.soldCopper)}
+                  </CalculatedValue>
+                ) : (
+                  formatCopper(l.soldCopper)
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.hint}>
+            Total sold back:{' '}
+            <CalculatedValue label="Sold back" breakdown={soldBreakdown(plan)}>
+              {formatCopper(plan.purse.soldCopper)}
+            </CalculatedValue>
+          </p>
+        </>
+      )}
+      {plan.purchases.length > 0 && (
+        <>
+          <p className={styles.hint}>Bought:</p>
+          <ul className={styles.grantedList} aria-label="Bought">
+            {plan.purchases.map((b) => (
+              <li key={b.key}>
+                {b.name} × {b.count}: {formatCopper(b.costCopper)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }

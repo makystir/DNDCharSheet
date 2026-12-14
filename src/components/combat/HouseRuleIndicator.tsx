@@ -64,6 +64,18 @@ const RULES: readonly RuleInfo[] = [
     byDefault: true,
   },
   {
+    key: 'mergeStartingDuplicates',
+    label: 'Merge duplicate starting equipment',
+    detail: "The background's copy of an item the class also gives is dropped and its PHB price refunded (not the book rule: the PHB gives both sets)",
+    byDefault: false,
+  },
+  {
+    key: 'sellBackStartingEquipment',
+    label: 'Sell back starting equipment',
+    detail: 'Starting class and background gear can be sold back for its PHB price and the gold spent in the Equipment step shop',
+    byDefault: false,
+  },
+  {
     key: 'sidekicks',
     label: 'Sidekicks',
     detail: "Tasha's Cauldron of Everything (2020, 5e 2014 rules) sidekicks are enabled",

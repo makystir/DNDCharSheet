@@ -386,6 +386,24 @@ export interface HouseRules {
    */
   replacementProficiency?: boolean;
   /**
+   * Character creation: when the class set and the background set give the same catalog item, the
+   * background's copy is dropped and its PHB price refunded to the starting purse.
+   *
+   * RULES-COMPLIANCE NOTE (rule 1 / rule 4): PHB 2024 "Choose Starting Equipment" (Docs/PlayersHandbook.md
+   * L1602-1606) gives both sets in full, so this is NOT the book rule. The rules-compliance steering asks
+   * variants to be opt-in; the owner chose to turn this one ON by default for new characters. The wizard
+   * stores the value it used. Absent = on while creating (old drafts); only `false` keeps both copies.
+   */
+  mergeStartingDuplicates?: boolean;
+  /**
+   * Character creation: the player may sell auto-configured class and background starting gear back for its
+   * PHB price and spend the gold in the Equipment step shop.
+   *
+   * RULES-COMPLIANCE NOTE (rule 1 / rule 4): not in the PHB 2024, which only lets you spend starting coins
+   * (L1602-1606). An OPT-IN house rule, OFF by default. Absent = off.
+   */
+  sellBackStartingEquipment?: boolean;
+  /**
    * When true, a multiclass that FAILS the ability-score prerequisite (PHB 2024
    * "Multiclassing: Prerequisites" — a score of at least 13 in the primary
    * ability of each class) is PERMITTED with a warning instead of being blocked.

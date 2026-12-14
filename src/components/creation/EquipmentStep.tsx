@@ -23,6 +23,16 @@ import {
   shopCatalog,
 } from '../../logic/starting-equipment';
 import type { Cart, ClassOptionId, GrantedTraining, ShopEntry, ShopSection } from '../../logic/starting-equipment';
+import {
+  DEFAULT_STARTING_RULES,
+  buildStartingPlan,
+  refundsBreakdown,
+  sellMore,
+  soldBreakdown,
+  undoSell,
+} from '../../logic/starting-equipment-plan';
+import type { StartingPlan, StartingRules } from '../../logic/starting-equipment-plan';
+import { HouseRuleIndicator } from '../combat/HouseRuleIndicator';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { SegmentedControl } from '../shared/SegmentedControl';
@@ -56,6 +66,15 @@ export interface EquipmentStepProps {
   granted?: GrantedTraining;
   /** Names of Weapon Mastery weapons the starting gear does not include (a hint, never a block). */
   masteryGaps?: string[];
+  /** The starting equipment plan (merged duplicates, sell-backs, purse). Built from the other props when absent. */
+  plan?: StartingPlan;
+  /** The starting equipment house rules. Default: merge duplicates on, sell back off. */
+  startRules?: StartingRules;
+  /** Called when a house rule is switched. The rule toggles are hidden when absent. */
+  onStartRules?: (rules: StartingRules) => void;
+  /** Pieces sold back per starting-equipment line. */
+  sellBack?: Record<string, number>;
+  onSellBack?: (next: Record<string, number>) => void;
 }
 
 const SECTION_LABEL: Record<ShopSection, string> = {
@@ -111,6 +130,11 @@ export function EquipmentStep({
   scores,
   granted,
   masteryGaps = [],
+  plan: planProp,
+  startRules = DEFAULT_STARTING_RULES,
+  onStartRules,
+  sellBack = {},
+  onSellBack,
 }: EquipmentStepProps) {
   const cls = getClass(classId);
   const options = useMemo(() => classEquipmentOptions(classId), [classId]);
@@ -121,19 +145,38 @@ export function EquipmentStep({
   if (!cls || !option) return <p className={styles.hint}>Choose a class first.</p>;
   if (!background) return <p className={styles.hint}>Select a background first.</p>;
 
+  const plan =
+    planProp ??
+    buildStartingPlan({
+      classId,
+      classOption,
+      classPicks,
+      background,
+      backgroundChoice,
+      toolProficiency: backgroundTool,
+      rules: startRules,
+      sellBack,
+      cart,
+    });
   const backgroundGold =
     backgroundChoice === 'A' ? background.equipment.packageGold : BACKGROUND_OPTION_B_GOLD;
-  const budgetCopper = gpToCopper(option.goldGp) + gpToCopper(backgroundGold);
+  const budgetCopper = plan.purse.budgetCopper;
   const spentCopper = cartCopper(cart);
   const remainingCopper = budgetCopper - spentCopper;
 
+  // PHB 2024 "Choose Starting Equipment" gold, plus duplicate refunds and sell-backs when those house rules apply.
   const breakdown: Breakdown = {
     total: remainingCopper / 100,
     components: [
       { label: `${cls.name} equipment gold`, value: option.goldGp },
       { label: `${background.name} equipment gold`, value: backgroundGold },
+      ...(plan.purse.refundCopper > 0 ? [{ label: 'Duplicate refunds', value: plan.purse.refundCopper / 100 }] : []),
+      ...(startRules.sellBack ? [{ label: 'Sold back', value: plan.purse.soldCopper / 100 }] : []),
       { label: 'Spent on purchases', value: -spentCopper / 100 },
     ],
+  };
+  const changeSellBack = (next: Record<string, number> | undefined) => {
+    if (next) onSellBack?.(next);
   };
 
   const pickEntries = backgroundPickEntries(background);
@@ -298,6 +341,157 @@ export function EquipmentStep({
           </ul>
         ) : (
           <p className={styles.hint}>Take {BACKGROUND_OPTION_B_GOLD} GP instead of the package.</p>
+        )}
+      </section>
+
+      <section className={styles.equipBlock} aria-label="Starting equipment house rules">
+        <h3 className={styles.guidanceTitle}>Starting equipment rules</h3>
+        <HouseRuleIndicator
+          houseRules={{
+            mergeStartingDuplicates: startRules.mergeDuplicates,
+            sellBackStartingEquipment: startRules.sellBack,
+          }}
+          only={['mergeStartingDuplicates', 'sellBackStartingEquipment']}
+        />
+        {onStartRules && (
+          <>
+            <label className={styles.ruleRow}>
+              <input
+                type="checkbox"
+                checked={startRules.mergeDuplicates}
+                aria-label="Merge duplicate starting equipment (house rule)"
+                onChange={(e) => onStartRules({ ...startRules, mergeDuplicates: e.target.checked })}
+              />
+              <span>Merge duplicate starting equipment: drop the background&apos;s duplicate and refund its PHB cost</span>
+            </label>
+            <label className={styles.ruleRow}>
+              <input
+                type="checkbox"
+                checked={startRules.sellBack}
+                aria-label="Sell back starting equipment (house rule)"
+                onChange={(e) => onStartRules({ ...startRules, sellBack: e.target.checked })}
+              />
+              <span>Sell back starting equipment for its PHB cost</span>
+            </label>
+            <p className={styles.hint}>
+              The PHB gives both the class and the background set in full and has no rule for merging them or for
+              selling starting gear back, so these are house rules (PHB 2024 &quot;Choose Starting Equipment&quot;).
+              Merging is on by default. With a rule off, the book applies.
+            </p>
+          </>
+        )}
+
+        {plan.dropped.length > 0 && (
+          <div role="status" aria-label="Merged duplicates" data-testid="equip-merged">
+            <strong>Duplicates merged</strong>
+            <ul className={styles.cartList} aria-label="Dropped duplicates">
+              {plan.dropped.map((d) => (
+                <li key={d.key} className={styles.cartRow}>
+                  <span>
+                    {d.name}
+                    {d.quantity > 1 ? ` \u00d7 ${d.quantity}` : ''}: the {background.name} copy was dropped because your{' '}
+                    {cls.name} equipment already has it. Refund:
+                  </span>
+                  <span className={styles.shopCost}>
+                    <CalculatedValue label={`${d.name} refund`} breakdown={d.breakdown}>
+                      {gpText(d.refundCopper)}
+                    </CalculatedValue>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className={styles.budget}>
+              Total refunded:{' '}
+              <CalculatedValue label="Duplicate refunds" breakdown={refundsBreakdown(plan)}>
+                {gpText(plan.purse.refundCopper)}
+              </CalculatedValue>
+            </p>
+          </div>
+        )}
+        {plan.keptDuplicates.length > 0 && (
+          <ul className={styles.pkgList} role="note" aria-label="Duplicates kept">
+            {plan.keptDuplicates.map((k) => (
+              <li key={k.name}>{k.note}</li>
+            ))}
+          </ul>
+        )}
+
+        {startRules.sellBack && (
+          <>
+            <strong>Your starting gear</strong>
+            <p className={styles.hint}>
+              Sell back any starting item for its PHB price and spend the gold in the shop below. You can undo a
+              sale until you finish, as long as you still have the gold to cover it.
+            </p>
+            {plan.lines.length === 0 && <p className={styles.hint}>Your choices give no starting gear to sell.</p>}
+            <ul className={styles.cartList} aria-label="Starting gear to sell back">
+              {plan.lines.map((line) => {
+                const item = { id: line.key, kind: line.kind, catalogId: line.catalogId, name: line.name, quantity: line.quantity };
+                const tip = resolveWeaponTooltip(item) ?? resolveArmorTooltip(item) ?? resolveItemTooltip(item);
+                const keep = line.quantity - line.sold;
+                const undone = undoSell(plan, line, sellBack);
+                return (
+                  <li key={line.key} className={styles.cartRow}>
+                    <span>
+                      <MaybeContentTooltip content={tip} ariaLabel={`About ${line.name}`}>
+                        {line.name}
+                      </MaybeContentTooltip>
+                      {line.quantity > 1 ? ` \u00d7 ${line.quantity}` : ''}
+                      {' '}
+                      <span className={styles.hint}>
+                        ({line.source === 'class' ? cls.name : background.name}
+                        {line.sold > 0 ? `, keeping ${keep}, sold ${line.sold}` : ''})
+                      </span>
+                      {line.unsellableReason && <span className={styles.hint}> {line.unsellableReason}</span>}
+                    </span>
+                    {line.valueCopper !== undefined && (
+                      <span className={styles.shopCost}>
+                        {line.sold > 0 ? (
+                          line.breakdown ? (
+                            <CalculatedValue label={`${line.name} sold for`} breakdown={line.breakdown}>
+                              {gpText(line.soldCopper)}
+                            </CalculatedValue>
+                          ) : null
+                        ) : (
+                          gpText(line.valueCopper)
+                        )}
+                      </span>
+                    )}
+                    {line.valueCopper !== undefined && (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.bgChoose}
+                          aria-label={`Sell back ${line.step > 1 ? `${line.step} ` : 'one '}${line.name}`}
+                          disabled={line.sold >= line.quantity}
+                          onClick={() => changeSellBack(sellMore(line, sellBack))}
+                        >
+                          Sell
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.bgChoose}
+                          aria-label={`Undo selling ${line.name}`}
+                          disabled={undone === undefined}
+                          onClick={() => changeSellBack(undone)}
+                        >
+                          Undo
+                        </button>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {plan.purse.soldCopper > 0 && (
+              <p className={styles.budget}>
+                Total sold back:{' '}
+                <CalculatedValue label="Sold back" breakdown={soldBreakdown(plan)}>
+                  {gpText(plan.purse.soldCopper)}
+                </CalculatedValue>
+              </p>
+            )}
+          </>
         )}
       </section>
 

@@ -11,7 +11,7 @@ import { CLASS_LIST, getClass } from '../../data/classes';
 import type { ClassId } from '../../data/classes';
 import { SPECIES_LIST, getSpecies } from '../../data/species';
 import type { SpeciesChoiceSpec, SpeciesId } from '../../data/species';
-import { BACKGROUND_LIST, BACKGROUND_OPTION_B_GOLD, getBackground } from '../../data/backgrounds';
+import { BACKGROUND_LIST, getBackground } from '../../data/backgrounds';
 import type { BackgroundId } from '../../data/backgrounds';
 import { BackgroundDetails } from './BackgroundDetails';
 import { ClassCompare } from './ClassCompare';
@@ -23,13 +23,17 @@ import {
   classEquipmentOptions,
   grantStartingEquipment,
   newItemId,
-  resolveOptionItems,
-  startingBudgetCopper,
-  startingCoinsBreakdown,
-  trimCartToBudget,
   trinketItem,
 } from '../../logic/starting-equipment';
 import type { Cart, ClassOptionId } from '../../logic/starting-equipment';
+import {
+  DEFAULT_STARTING_RULES,
+  buildStartingPlan,
+  normalizeStartingState,
+  purseBreakdown,
+  startingRulesFrom,
+} from '../../logic/starting-equipment-plan';
+import type { StartingInput, StartingRules } from '../../logic/starting-equipment-plan';
 import { createCharacter } from '../../storage/character-store';
 import { abilityModifier } from '../../logic/abilities';
 import {
@@ -397,13 +401,38 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   // type' item, and the gear bought with the starting gold.
   const [classOption, setClassOption] = useState<ClassOptionId>('A');
   const [classPicks, setClassPicks] = useState<Record<string, string>>({});
-  const [cart, setCart] = useState<Cart>({});
+  // Purchases and sell-backs as last stored. The wizard reads the cleaned values below instead.
+  const [storedCart, setCart] = useState<Cart>({});
+  // House rules for the starting equipment (merge duplicates ON, sell back OFF by default) and the
+  // pieces sold back per line (see starting-equipment-plan.ts).
+  const [startRules, setStartRules] = useState<StartingRules>(DEFAULT_STARTING_RULES);
+  const [storedSellBack, setSellBack] = useState<Record<string, number>>({});
   // Free trinket: its d100 result (1-100), or null for none.
   const [trinketRoll, setTrinketRoll] = useState<number | null>(null);
 
   const background = getBackground(backgroundId || undefined);
   const species = getSpecies(speciesId || undefined);
 
+  // The starting equipment for the current choices. Purchases and sell-backs are cleaned against the
+  // current class option, background, picks and rules (derived, not synced in an effect), so a changed
+  // choice drops a sell-back that no longer exists and trims purchases the purse cannot cover.
+  // Memoized so the cleaned values keep their identity between renders (the draft autosave depends on them).
+  const startingInputValue = useMemo((): StartingInput => {
+    const base = { classId, classOption, classPicks, background, backgroundChoice: equipmentChoice, toolProficiency, rules: startRules };
+    return { ...base, ...normalizeStartingState({ ...base, sellBack: storedSellBack, cart: storedCart }) };
+  }, [classId, classOption, classPicks, background, equipmentChoice, toolProficiency, startRules, storedSellBack, storedCart]);
+  const { cart, sellBack } = startingInputValue;
+  const startingInput = (): StartingInput => startingInputValue;
+  const startPlan = useMemo(() => buildStartingPlan(startingInputValue), [startingInputValue]);
+  const changeCart = (key: string, delta: number) => {
+    const next = { ...cart, [key]: Math.max(0, (cart[key] ?? 0) + delta) };
+    if (next[key] === 0) delete next[key];
+    setCart(next);
+  };
+  const changeSellBack = (next: Record<string, number>) => {
+    setSellBack(next);
+    setCart(cart);
+  };
   // ─── Derived: deterministic, read-only class guidance (suggest, never apply)
   // All values come from class data + transcribed PHB tables (class-guidance.ts).
   const guidance = useMemo(
@@ -681,17 +710,6 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setCart({});
   };
 
-  // Starting gold available to spend: the class option's gold + the background's.
-  const budgetFor = (
-    option: ClassOptionId,
-    bgId: BackgroundId | '',
-    bgChoice: EquipmentChoice,
-  ): number => {
-    const classGold = classEquipmentOptions(classId).find((o) => o.id === option)?.goldGp ?? 0;
-    const bg = getBackground(bgId || undefined);
-    const bgGold = !bg ? 0 : bgChoice === 'A' ? bg.equipment.packageGold : BACKGROUND_OPTION_B_GOLD;
-    return startingBudgetCopper(classGold, bgGold);
-  };
   /**
    * Drop skill picks that duplicate another source once the background or species
    * changed (FLOW-17). The dropped picks come back as required open items (the
@@ -714,23 +732,14 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       setVersatileFeat('');
       setVersatilePicks(EMPTY_ORIGIN_PICKS);
     }
-    // A different background changes the gold; drop purchases that no longer fit.
-    setCart((c) => trimCartToBudget(c, budgetFor(classOption, id, equipmentChoice)));
+    // A different background changes the gold and the items; the effect below drops purchases and
+    // sell-backs that no longer fit.
   };
   const chooseClassOption = (option: ClassOptionId) => {
     setClassOption(option);
-    setCart((c) => trimCartToBudget(c, budgetFor(option, backgroundId, equipmentChoice)));
   };
   const chooseBackgroundEquipment = (choice: EquipmentChoice) => {
     setEquipmentChoice(choice);
-    setCart((c) => trimCartToBudget(c, budgetFor(classOption, backgroundId, choice)));
-  };
-  const changeCart = (key: string, delta: number) => {
-    setCart((c) => {
-      const next = { ...c, [key]: Math.max(0, (c[key] ?? 0) + delta) };
-      if (next[key] === 0) delete next[key];
-      return next;
-    });
   };
 
   const setAllocationAmount = (ability: Ability, amount: number) => {
@@ -1030,6 +1039,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     // Background via the audited A6b path. For a category tool the player's
     // chosen tool id (if any) is passed; equipment resolves with the default
     // resolver (option A drops unresolved choices, as FEAT-001 documents).
+    const inventoryBeforeBackground = character.inventory ?? [];
     character = applyBackground(
       character,
       backgroundId as BackgroundId,
@@ -1053,15 +1063,33 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
 
     // Class starting equipment (the lettered option), plus anything bought with
     // the starting gold. PHB 2024 "Choose Starting Equipment".
+    // The background's items come from the plan: a copy the class set already gives is dropped (house
+    // rule "Merge duplicate starting equipment") and sold-back pieces are removed (house rule "Sell back
+    // starting equipment"). Both are explained in starting-equipment-plan.ts.
+    const plan = buildStartingPlan(startingInput());
+    if (backgroundId !== '' && equipmentChoice === 'A') {
+      character = { ...character, inventory: [...inventoryBeforeBackground, ...plan.backgroundItems] };
+    }
     const classEquip = classEquipmentOptions(classId).find((o) => o.id === classOption);
     if (classEquip) {
-      const granted = resolveOptionItems(classEquip, classPicks);
       const bought = cartItems(cart, newItemId);
       character = grantStartingEquipment(character, {
-        items: [...granted.items, ...bought],
+        items: [...plan.classItems, ...bought],
         goldGp: classEquip.goldGp,
         spentCopper: cartCopper(cart),
+        extraCopper: plan.purse.refundCopper + plan.purse.soldCopper,
       });
+    }
+    // Record the house rules that changed this character's starting gear.
+    if (plan.dropped.length > 0 || plan.customized) {
+      character = {
+        ...character,
+        houseRules: {
+          ...character.houseRules,
+          ...(plan.dropped.length > 0 ? { mergeStartingDuplicates: true } : {}),
+          ...(plan.customized ? { sellBackStartingEquipment: true } : {}),
+        },
+      };
     }
 
     // The free trinket (PHB 2024 "Trinkets"): a Tiny keepsake with no price.
@@ -1179,6 +1207,9 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setClassOption(d.classOption as ClassOptionId);
     setClassPicks(d.classPicks);
     setCart(d.cart);
+    // Older drafts have neither field: merge duplicates ON, nothing sold back.
+    setStartRules(startingRulesFrom(d.startRules));
+    setSellBack(d.sellBack ?? {});
     setTrinketRoll(d.trinketRoll);
     setFeatures((d.features ?? {}) as WizardFeatures);
     // The step list depends on the resumed class, so resolve the saved step ids against it.
@@ -1231,6 +1262,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       classOption,
       classPicks,
       cart,
+      startRules,
+      sellBack,
       trinketRoll,
       features: features as WizardDraft['features'],
       ...(abilityMethod === 'roll'
@@ -1253,7 +1286,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     savedDraft, steps, step, furthest, name, classId, backgroundId, allocation, speciesId, speciesChoices,
     chosenLanguages, grantedLanguages, toolProficiency, skillChoices, spellPicks, abilityMethod,
     arrayAssignment, pointBuyScores, rolledPool, rolledAssignment, gender, alignment, details,
-    equipmentChoice, classOption, classPicks, cart, trinketRoll, features, originPicks, versatileFeat, versatilePicks,
+    equipmentChoice, classOption, classPicks, cart, startRules, sellBack, trinketRoll, features, originPicks, versatileFeat, versatilePicks,
     rollVariant, gridCells, gridLineId, rollInfo,
   ]);
 
@@ -2313,6 +2346,11 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         trinketRoll={trinketRoll}
         onTrinketRoll={setTrinketRoll}
         scores={effectiveScores}
+        plan={startPlan}
+        startRules={startRules}
+        onStartRules={setStartRules}
+        sellBack={sellBack}
+        onSellBack={changeSellBack}
       />
     </div>
   );
@@ -2397,11 +2435,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       <ReviewStep
         character={previewOnce()}
         openItems={openItems()}
-        coinsBreakdown={startingCoinsBreakdown(
-          classEquipmentOptions(classId).find((o) => o.id === classOption)?.goldGp ?? 0,
-          !background ? 0 : equipmentChoice === 'A' ? background.equipment.packageGold : BACKGROUND_OPTION_B_GOLD,
-          cartCopper(cart),
-        )}
+        coinsBreakdown={purseBreakdown(startPlan)}
+        startingPlan={startPlan}
         onEdit={editStep}
       />
     </div>

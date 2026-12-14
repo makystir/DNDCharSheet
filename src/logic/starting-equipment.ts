@@ -402,12 +402,13 @@ export function autoEquipChoices(
 /** Applies starting items, gold and auto-equipped armor to a character. */
 export function grantStartingEquipment(
   character: Character,
-  grant: { items: InventoryItem[]; goldGp: number; spentCopper: number },
+  grant: { items: InventoryItem[]; goldGp: number; spentCopper: number; extraCopper?: number },
 ): Character {
   const existing = character.coins ?? { ...ZERO_CURRENCY };
+  // extraCopper: duplicate refunds and sell-backs (starting-equipment-plan.ts), both house rules.
   const copper = Math.max(
     0,
-    purseToCopper(existing) + gpToCopper(grant.goldGp) - grant.spentCopper,
+    purseToCopper(existing) + gpToCopper(grant.goldGp) + (grant.extraCopper ?? 0) - grant.spentCopper,
   );
   const classId = character.classes?.[0]?.id ?? '';
   const inventory = [...(character.inventory ?? []), ...grant.items];

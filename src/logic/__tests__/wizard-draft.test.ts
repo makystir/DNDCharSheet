@@ -336,3 +336,38 @@ describe('roll variant in the draft (FLOW-12)', () => {
     expect(isWizardDraft({ ...draft(), roll: 'x' })).toBe(false);
   });
 });
+
+describe('starting equipment house rules in drafts', () => {
+  const wiz = (overrides: Partial<WizardDraft> = {}) =>
+    draft({ classId: 'wizard', backgroundId: 'acolyte', classOption: 'A', equipmentChoice: 'A', classPicks: {}, cart: {}, ...overrides });
+
+  it('loads an old draft with neither new field unchanged (merge on, nothing sold)', () => {
+    const old = wiz({ cart: { 'equipment:rope': 3 } });
+    expect(old.startRules).toBeUndefined();
+    expect(isWizardDraft(old)).toBe(true);
+    const clean = sanitizeWizardDraft(old);
+    expect(clean.cart).toEqual({ 'equipment:rope': 3 });
+    expect(clean.sellBack).toBeUndefined();
+  });
+
+  it('rejects a malformed rules block', () => {
+    expect(isWizardDraft({ ...wiz(), startRules: { mergeDuplicates: 'yes' } })).toBe(false);
+    expect(isWizardDraft({ ...wiz(), sellBack: { 'class|weapon:dagger': 'x' } })).toBe(false);
+  });
+
+  it('counts the duplicate refund in the purse when trimming the cart', () => {
+    // Wizard A 5 GP + Acolyte 8 GP + 1 GP refund for the dropped Robe = 14 GP of 1 GP Ropes.
+    expect(sanitizeWizardDraft(wiz({ cart: { 'equipment:rope': 14 } })).cart).toEqual({ 'equipment:rope': 14 });
+    const off = sanitizeWizardDraft(wiz({ cart: { 'equipment:rope': 14 }, startRules: { mergeDuplicates: false } }));
+    expect(off.cart).toEqual({ 'equipment:rope': 13 });
+  });
+
+  it('keeps sell-backs only while sell back is on, clamped to what exists', () => {
+    const on = sanitizeWizardDraft(wiz({ startRules: { sellBack: true }, sellBack: { 'class|weapon:dagger': 9, 'class|weapon:gone': 1 } }));
+    expect(on.sellBack).toEqual({ 'class|weapon:dagger': 2 });
+    // Two Daggers sold = +4 GP of purse, so 18 GP of purchases fit.
+    expect(sanitizeWizardDraft(wiz({ startRules: { sellBack: true }, sellBack: { 'class|weapon:dagger': 2 }, cart: { 'equipment:rope': 18 } })).cart).toEqual({ 'equipment:rope': 18 });
+    const off = sanitizeWizardDraft(wiz({ sellBack: { 'class|weapon:dagger': 2 } }));
+    expect(off.sellBack).toEqual({});
+  });
+});

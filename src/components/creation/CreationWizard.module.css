@@ -798,3 +798,24 @@
   font-weight: 700;
   outline: 2px solid var(--accent-gold);
 }
+
+/* Starting equipment house rule toggles: a 44px tap row. */
+.ruleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.ruleRow input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ruleRow span {
+  flex: 1;
+  min-width: 0;
+}

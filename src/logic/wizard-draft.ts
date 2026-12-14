@@ -2,13 +2,13 @@ import { getClass } from '../data/classes';
 import { getBackground } from '../data/backgrounds';
 import { getSpecies } from '../data/species';
 import { spellsForClass } from '../data/spells';
-import { BACKGROUND_OPTION_B_GOLD } from '../data/backgrounds';
 import type { SkillId } from '../types/character';
 import { standardArray } from './ability-score-generation';
 import { originFeatNeeds, sanitizeFeatChoices, versatileFeatAllowed } from './origin-feats';
 import { dropDuplicateSkillPicks } from './skill-picks';
 import { sanitizePactTome } from './pact-tome';
-import { classEquipmentOptions, startingBudgetCopper, trimCartToBudget } from './starting-equipment';
+import { classEquipmentOptions } from './starting-equipment';
+import { normalizeStartingState, startingRulesFrom } from './starting-equipment-plan';
 
 /**
  * A saved, unfinished character-creation wizard, so closing or reloading the
@@ -52,6 +52,10 @@ export interface WizardDraft {
   classOption: string;
   classPicks: Record<string, string>;
   cart: Record<string, number>;
+  /** House rules for the starting equipment (optional: older drafts have none: merge duplicates ON, sell back OFF). */
+  startRules?: { mergeDuplicates?: boolean; sellBack?: boolean };
+  /** Pieces sold back per starting-equipment line (optional: older drafts have none). */
+  sellBack?: Record<string, number>;
   trinketRoll: number | null;
   /** Class Features step picks (optional: older drafts have none). */
   features?: {
@@ -181,6 +185,11 @@ export function isWizardDraft(value: unknown): value is WizardDraft {
     typeof d.classOption === 'string' &&
     isStrRecord(d.classPicks) &&
     isNumRecord(d.cart) &&
+    (d.sellBack === undefined || isNumRecord(d.sellBack)) &&
+    (d.startRules === undefined ||
+      (isObj(d.startRules) &&
+        (d.startRules.mergeDuplicates === undefined || typeof d.startRules.mergeDuplicates === 'boolean') &&
+        (d.startRules.sellBack === undefined || typeof d.startRules.sellBack === 'boolean'))) &&
     (d.trinketRoll === null || (isInt(d.trinketRoll, 1) && (d.trinketRoll as number) <= 100)) &&
     isFeatures(d.features) &&
     isOrigin(d.origin) &&
@@ -327,15 +336,21 @@ export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
   const options = classEquipmentOptions(d.classId);
   const option = options.find((o) => o.id === d.classOption);
   const classOption = option ? d.classOption : 'A';
-  const classGold = (option ?? options.find((o) => o.id === 'A'))?.goldGp ?? 0;
   const background = getBackground(d.backgroundId || undefined);
-  const backgroundGold = !background
-    ? 0
-    : d.equipmentChoice === 'A'
-      ? background.equipment.packageGold
-      : BACKGROUND_OPTION_B_GOLD;
-  const wholeCart = Object.fromEntries(Object.entries(d.cart).filter(([, n]) => Number.isInteger(n) && n > 0));
-  const cart = trimCartToBudget(wholeCart, startingBudgetCopper(classGold, backgroundGold));
+  // The purse is the starting gold plus duplicate refunds and sell-backs (house rules), so the cart and
+  // the sell-backs are cleaned against the same plan the wizard uses.
+  const rules = startingRulesFrom(d.startRules);
+  const { cart, sellBack } = normalizeStartingState({
+    classId: d.classId,
+    classOption,
+    classPicks: d.classPicks,
+    background,
+    backgroundChoice: d.equipmentChoice,
+    toolProficiency: d.toolProficiency,
+    rules,
+    sellBack: d.sellBack ?? {},
+    cart: d.cart,
+  });
   const origin = sanitizeOrigin(d);
   const picks = dropDuplicateSkillPicks({
     backgroundId: d.backgroundId,
@@ -352,6 +367,7 @@ export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
     ...d,
     classOption,
     cart,
+    ...(d.sellBack === undefined && Object.keys(sellBack).length === 0 ? {} : { sellBack }),
     arrayAssignment: clampAssignment(d.arrayAssignment, standardArray().length),
     rolledAssignment: clampAssignment(d.rolledAssignment, d.rolledPool?.length ?? 0),
     spellPicks: sanitizeDraftSpellPicks(d),

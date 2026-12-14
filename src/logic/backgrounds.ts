@@ -15,7 +15,7 @@
  * abilities by 2 and another by 1, OR increase all three by 1; none above 20.
  */
 
-import type { Ability, Character, FeatSelection, SkillId } from '../types/character';
+import type { Ability, Character, FeatSelection, InventoryItem, SkillId } from '../types/character';
 import { BACKGROUND_CATALOG, getBackground, type BackgroundData, type BackgroundId } from '../data/backgrounds';
 import { applyFeat, effectiveAbilityScores } from './feats';
 import { resolveEquipment, resolveEquipmentRandom, type ResolvedItem } from './equipment-resolver';
@@ -161,6 +161,31 @@ export function backgroundEquipmentPicks(picks: Record<string, string>): Record<
   return out;
 }
 
+/**
+ * The inventory items a background's option A package resolves to.
+ * BG-11 / BG-12: a 'same as above' entry is the tool the player picked; any other entry that
+ * offers a choice uses the stored pick (else the optional rng, else it is skipped).
+ */
+export function backgroundPackageItems(
+  bg: BackgroundData,
+  toolName: string | undefined,
+  equipmentPicks?: Record<string, string>,
+  rng?: RNG,
+): InventoryItem[] {
+  const resolve = (entry: string): ResolvedItem[] => (rng ? resolveEquipmentRandom(entry, rng) : resolveEquipment(entry));
+  const resolveEntry = (entry: string): ResolvedItem[] => {
+    if (toolName && SAME_AS_ABOVE[entry] !== undefined && SAME_AS_ABOVE[entry] === bg.tool.category) {
+      return resolveEquipment(toolName);
+    }
+    const picked = equipmentPicks?.[entry];
+    return picked ? resolveEquipment(picked) : resolve(entry);
+  };
+  return bg.equipment.packageItems
+    .flatMap(resolveEntry)
+    .filter((r) => r.kind !== 'choice')
+    .map((r) => (r as Exclude<ResolvedItem, { kind: 'choice' }>).item);
+}
+
 /** Option B's flat gold. PHB 2024 "Parts of a Background" (L7820). */
 const OPTION_B_GOLD = 50;
 
@@ -244,21 +269,7 @@ export function applyBackground(
       coins: applyCurrencyDelta(currentCoins, { ...ZERO_CURRENCY, gp: OPTION_B_GOLD }),
     };
   } else {
-    const resolve = (entry: string): ResolvedItem[] =>
-      choices.rng ? resolveEquipmentRandom(entry, choices.rng) : resolveEquipment(entry);
-    // BG-11 / BG-12: a 'same as above' entry is the tool the player picked; any other entry that
-    // offers a choice uses the stored pick.
-    const resolveEntry = (entry: string): ResolvedItem[] => {
-      if (toolName && SAME_AS_ABOVE[entry] !== undefined && SAME_AS_ABOVE[entry] === bg.tool.category) {
-        return resolveEquipment(toolName);
-      }
-      const picked = choices.equipmentPicks?.[entry];
-      return picked ? resolveEquipment(picked) : resolve(entry);
-    };
-    const resolved = bg.equipment.packageItems.flatMap(resolveEntry);
-    const granted = resolved
-      .filter((r) => r.kind !== 'choice')
-      .map((r) => (r as Exclude<ResolvedItem, { kind: 'choice' }>).item);
+    const granted = backgroundPackageItems(bg, toolName, choices.equipmentPicks, choices.rng);
     next = {
       ...next,
       inventory: [...(next.inventory ?? []), ...granted],
