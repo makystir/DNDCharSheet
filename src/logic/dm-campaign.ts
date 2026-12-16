@@ -12,7 +12,7 @@
  * down unless a rule says otherwise). It is a convenience figure, not a rule.
  */
 import type { Character } from '../types/character';
-import type { DmAward, DmCampaign, DmCombatant, DmData, DmEncounter, DmManualStats, DmPartyMember } from '../types/dm';
+import type { DmAward, DmCampaign, DmCombatant, DmData, DmEncounter, DmManualStats, DmNote, DmPartyMember } from '../types/dm';
 import { awardIdFromUuid, MAX_AWARDS } from './dm-awards';
 import { customIdOfKey } from './dm-encounter';
 import type { Breakdown } from './breakdown';
@@ -426,6 +426,21 @@ export function campaignExportFileName(name: string, now: Date): string {
   return `dm-campaign-${slug(name)}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
 
+const NOTE_LINK_FIELDS = ['parentId', 'placeId', 'giverId', 'leaderId'] as const;
+
+/** Point a note's typed links (place, parent, quest giver, faction leader) at the copies' new ids; a link to a missing note is dropped. */
+function remapNoteLinks(note: DmNote, noteIds: Map<string, string>): DmNote {
+  const next: DmNote = { ...note };
+  for (const f of NOTE_LINK_FIELDS) {
+    const old = note[f];
+    if (old === undefined) continue;
+    const mapped = noteIds.get(old);
+    if (mapped) next[f] = mapped;
+    else delete next[f];
+  }
+  return next;
+}
+
 /**
  * A copy of a campaign with new ids on everything that has one (campaign, party members, encounters, combatants,
  * journal entries, awards) and every reference between them remapped. `[[links]]` match by title, so they need no change.
@@ -465,6 +480,12 @@ export function cloneCampaign(source: DmCampaign, input: { newId: () => string; 
       combatants,
       activeId: e.activeId === null ? null : (combatantIds.get(e.activeId) ?? null),
     };
+    // An imported encounter's place is a journal note: follow its new id, or drop the link.
+    if (e.placeId !== undefined) {
+      const n = remap(noteIds, e.placeId);
+      if (n) next.placeId = n;
+      else delete next.placeId;
+    }
     if (e.summaryNoteId !== undefined) {
       const n = remap(noteIds, e.summaryNoteId);
       if (n) next.summaryNoteId = n;
@@ -482,7 +503,7 @@ export function cloneCampaign(source: DmCampaign, input: { newId: () => string; 
     party: source.party.map((m) => ({ ...m, id: memberIds.get(m.id) ?? newId() })),
     encounters,
     activeEncounterId: source.activeEncounterId === null ? null : (encounterIds.get(source.activeEncounterId) ?? null),
-    journal: source.journal.map((n) => ({ ...n, id: noteIds.get(n.id) ?? newId() })),
+    journal: source.journal.map((n) => remapNoteLinks({ ...n, id: noteIds.get(n.id) ?? newId() }, noteIds)),
     awards: (source.awards ?? []).map((a) => ({ ...a, id: awardIdFromUuid(newId()) })),
     // Bastions, ledger lines and wishes point at a party member: follow the member's new id. A bastion whose member
     // is gone drops the link; a ledger line or wish falls back to the party (its typed name is kept).

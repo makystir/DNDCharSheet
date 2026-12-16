@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Dungeon Master mode data (design: .agents/tasks/dm-mode/design.md).
  *
  * DM data lives in its own store, separate from the player's characters. A
@@ -8,6 +8,16 @@
 import type { Character } from './character';
 import type { ConditionId } from '../data/conditions';
 import type { HpState } from '../logic/hit-points-state';
+
+/** Where an entry came from when it was imported from a campaign pack (DM-IMPORT-FORMAT.md). Used to spot duplicates on a later import. */
+export interface DmImportMark {
+  /** Identifies the pack series: the pack's campaign name (or its title), lower-cased and reduced to letters and digits. A pack has no id of its own. */
+  packId: string;
+  /** The entity's id inside the pack. */
+  entityId: string;
+  packTitle?: string;
+  importedAt: number;
+}
 
 /** Stats a DM types in for a party member who has no shared character. */
 export interface DmManualStats {
@@ -281,6 +291,12 @@ export interface DmEncounter {
   xpSharers?: number;
   /** Chase run next to the fight. Absent in older saves. */
   chase?: DmChase;
+  /** Imported encounters: the journal place note (id) where it happens. Absent in older saves. */
+  placeId?: string;
+  /** Imported encounters: DM notes about the fight. Absent in older saves. */
+  notes?: string;
+  /** Set when the encounter came from a campaign pack. */
+  imported?: DmImportMark;
   createdAt: number;
   updatedAt: number;
 }
@@ -326,6 +342,8 @@ export interface DmCustomMonster {
   legendaryUses: number;
   /** Where the numbers came from, e.g. "Copy of Guard (Monster Manual 2024, p.250)". */
   basedOn: string;
+  /** Set when the monster came from a campaign pack. */
+  imported?: DmImportMark;
   createdAt: number;
   updatedAt: number;
 }
@@ -335,6 +353,19 @@ export interface DmCustomMonster {
 export type DmNoteKind = 'session' | 'npc' | 'location' | 'quest' | 'note' | 'faction';
 
 export type DmQuestStatus = 'open' | 'done' | 'dropped';
+
+/** Kinds of place a campaign pack can describe (same list as PLACE_KINDS in src/logic/dm-pack.ts). */
+export type DmPlaceKind =
+  | 'kingdom'
+  | 'region'
+  | 'city'
+  | 'town'
+  | 'village'
+  | 'hamlet'
+  | 'pointOfInterest'
+  | 'dungeon'
+  | 'building'
+  | 'other';
 
 /**
  * One journal entry. The body is plain text; `[[Title]]` in it links to another
@@ -351,6 +382,20 @@ export interface DmNote {
   sessionNumber: number | null;
   /** NPC notes only: Library key (npc:<template id>) of the stat block chosen when the NPC was saved. Absent in older saves. */
   statBlockKey?: string;
+  /** NPC notes only: what the NPC does, e.g. Innkeeper, from a campaign pack. Absent in older saves. */
+  role?: string;
+  /** Place entries (kind 'location') only: what sort of place this is, from a campaign pack. */
+  placeKind?: DmPlaceKind;
+  /** Note id of the parent place (a town inside a kingdom). */
+  parentId?: string;
+  /** Note id of the place where an NPC, quest, session or note is set. */
+  placeId?: string;
+  /** Quests only: note id of the NPC who gives the quest. */
+  giverId?: string;
+  /** Factions only: note id of the leader NPC. */
+  leaderId?: string;
+  /** Set when the entry came from a campaign pack. */
+  imported?: DmImportMark;
   createdAt: number;
   updatedAt: number;
 }
@@ -437,6 +482,8 @@ export interface DmTable {
   /** Die tables only. */
   sides?: number;
   rows: DmTableRow[];
+  /** Set when the table came from a campaign pack. */
+  imported?: DmImportMark;
 }
 
 /** One change to a Loyalty Score, kept for a simple history line (newest last). */

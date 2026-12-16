@@ -23,6 +23,7 @@ import type {
   DmCustomMonster,
   DmData,
   DmEncounter,
+  DmImportMark,
   DmItemLedgerEntry,
   DmItemRarity,
   DmWishListEntry,
@@ -43,6 +44,7 @@ import { customIdOfKey, LIBRARY_KEY_MAX, MAX_COMBATANTS, MAX_LOG_LINES } from '.
 import { clampManualStats, DEFAULT_MANUAL_STATS, emptyDmData } from './dm-campaign';
 import { ABILITY_KEYS, blankCustomMonster } from './dm-library';
 import { MAX_BODY, MAX_NOTES, MAX_TITLE, NOTE_KINDS, QUEST_STATUSES } from './dm-journal';
+import { PLACE_KINDS } from './dm-pack';
 import { cleanLabel, MAX_AWARDS, MAX_LABEL, validateAward } from './dm-awards';
 import { validateSharedPayload } from './share-validate';
 import { RULE_INFO } from './dm-rules';
@@ -285,6 +287,23 @@ function sanitizeChase(raw: unknown): DmChase | undefined {
   return out;
 }
 
+const MAX_REF_ID = 100;
+
+/** A link to another entry by id: kept only as a short non-empty string. */
+function refId(v: unknown): string | undefined {
+  return typeof v === 'string' && v !== '' && v.length <= MAX_REF_ID ? v : undefined;
+}
+
+/** The mark left by a campaign pack import (DM-IMPORT-FORMAT.md); absent or malformed marks are dropped. */
+function sanitizeImportMark(raw: unknown): DmImportMark | undefined {
+  if (!isRecord(raw)) return undefined;
+  const packId = str(raw.packId).slice(0, 120);
+  const entityId = str(raw.entityId).slice(0, 80);
+  if (packId === '' || entityId === '') return undefined;
+  const packTitle = str(raw.packTitle).slice(0, 100);
+  return { packId, entityId, ...(packTitle !== '' ? { packTitle } : {}), importedAt: num(raw.importedAt, 0) };
+}
+
 function sanitizeEncounter(raw: unknown): DmEncounter | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);
@@ -301,6 +320,9 @@ function sanitizeEncounter(raw: unknown): DmEncounter | undefined {
   const status = raw.status === 'running' || raw.status === 'ended' ? raw.status : 'setup';
   const activeId = typeof raw.activeId === 'string' && combatants.some((c) => c.id === raw.activeId) ? raw.activeId : null;
   const chase = sanitizeChase(raw.chase);
+  const placeId = refId(raw.placeId);
+  const encounterNotes = str(raw.notes).slice(0, 4000);
+  const imported = sanitizeImportMark(raw.imported);
   const used = new Set<string>();
   for (const c of combatants) {
     const customId = customIdOfKey(c.libraryKey);
@@ -320,6 +342,9 @@ function sanitizeEncounter(raw: unknown): DmEncounter | undefined {
     log: strList(raw.log).slice(-MAX_LOG_LINES),
     ...(snaps.length > 0 ? { customMonsterSnapshots: Object.fromEntries(snaps.map((m) => [m.id, m])) } : {}),
     ...(chase ? { chase } : {}),
+    ...(placeId ? { placeId } : {}),
+    ...(encounterNotes !== '' ? { notes: encounterNotes } : {}),
+    ...(imported ? { imported } : {}),
     ...(raw.awardMade === true ? { awardMade: true } : {}),
     ...(raw.treasureRolled === true ? { treasureRolled: true } : {}),
     ...(raw.summaryAdded === true ? { summaryAdded: true } : {}),
@@ -353,6 +378,7 @@ function sanitizeMonster(raw: unknown): DmCustomMonster | undefined {
     (x): x is DmCustomMonster['saveProficiencies'][number] => typeof x === 'string' && (ABILITY_KEYS as readonly string[]).includes(x),
   );
   const text = (v: unknown, max: number) => str(v).slice(0, max);
+  const imported = sanitizeImportMark(raw.imported);
   return {
     ...base,
     name: text(raw.name, 80).trim() || 'Monster',
@@ -382,6 +408,7 @@ function sanitizeMonster(raw: unknown): DmCustomMonster | undefined {
     legendaryActions: sanitizeEntries(raw.legendaryActions),
     legendaryUses: int(raw.legendaryUses, 0, 0, 10),
     basedOn: text(raw.basedOn, 160),
+    ...(imported ? { imported } : {}),
     createdAt: num(raw.createdAt, 0),
     updatedAt: num(raw.updatedAt, 0),
   };
@@ -392,6 +419,13 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
   if (id === '') return undefined;
   const kind = NOTE_KINDS.find((k) => k === raw.kind) ?? 'note';
   const status = QUEST_STATUSES.find((s) => s === raw.status) ?? 'open';
+  const placeKind = PLACE_KINDS.find((k) => k === raw.placeKind);
+  const parentId = refId(raw.parentId);
+  const placeId = refId(raw.placeId);
+  const giverId = refId(raw.giverId);
+  const leaderId = refId(raw.leaderId);
+  const imported = sanitizeImportMark(raw.imported);
+  const role = str(raw.role).trim().slice(0, 120);
   return {
     id,
     kind,
@@ -402,6 +436,13 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
     ...(kind === 'npc' && typeof raw.statBlockKey === 'string' && raw.statBlockKey.length <= LIBRARY_KEY_MAX && LIBRARY_KEY_RE.test(raw.statBlockKey)
       ? { statBlockKey: raw.statBlockKey }
       : {}),
+    ...(kind === 'npc' && role !== '' ? { role } : {}),
+    ...(kind === 'location' && placeKind ? { placeKind } : {}),
+    ...(parentId && parentId !== id ? { parentId } : {}),
+    ...(placeId && placeId !== id ? { placeId } : {}),
+    ...(kind === 'quest' && giverId ? { giverId } : {}),
+    ...(kind === 'faction' && leaderId ? { leaderId } : {}),
+    ...(imported ? { imported } : {}),
     createdAt: num(raw.createdAt, 0),
     updatedAt: num(raw.updatedAt, 0),
   };
@@ -494,7 +535,8 @@ function sanitizeTables(raw: unknown): DmTable[] | undefined {
       .slice(0, MAX_TABLE_ROWS)
       .map((r) => sanitizeTableRow(r, mode, sides))
       .filter((r): r is DmTableRow => r !== undefined);
-    tables.push({ id, name: str(t.name, 'Table').slice(0, MAX_TABLE_NAME) || 'Table', mode, ...(mode === 'die' ? { sides } : {}), rows });
+    const imported = sanitizeImportMark(t.imported);
+    tables.push({ id, name: str(t.name, 'Table').slice(0, MAX_TABLE_NAME) || 'Table', mode, ...(mode === 'die' ? { sides } : {}), rows, ...(imported ? { imported } : {}) });
   }
   return tables.length > 0 ? tables : undefined;
 }
