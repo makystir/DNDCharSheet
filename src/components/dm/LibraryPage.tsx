@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
-import type { DmCustomMonster } from '../../types/dm';
+import type { DmCustomMonster, DmNote } from '../../types/dm';
 import { DIFFICULTIES, DIFFICULTY_LABELS, type EncounterDifficulty } from '../../data/xp-tables';
 import type { DmApi, OpenJournal } from './dmApi';
 import { activeCampaign } from '../../logic/dm-campaign';
@@ -28,6 +28,7 @@ import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { Toast } from '../shared/Toast';
 import { useUndoToast } from '../../hooks/useUndoToast';
+import { useNoteDelete } from './useNoteDelete';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { MonsterStatBlock } from './MonsterStatBlock';
 import { MonsterEditorDialog } from './MonsterEditorDialog';
@@ -94,6 +95,10 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey, onOpenJ
   const [encounterId, setEncounterId] = useState('');
   const [qty, setQty] = useState('1');
   const [group, setGroup] = useState(true);
+  // After a saved NPC is deleted, focus goes to this row's Delete button, or to the fallback when no row is left.
+  const focusAfterDelete = useRef<{ id: string | null } | null>(null);
+  const sourceRef = useRef<HTMLSelectElement>(null);
+  const emptyNpcRef = useRef<HTMLDivElement>(null);
   const [recentKeys, setRecentKeys] = useState<string[]>(loadRecentCreatures);
   const statRef = useRef<HTMLDivElement>(null);
   const isNarrow = useMediaQuery('(max-width: 767px)');
@@ -109,6 +114,28 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey, onOpenJ
   const filter = useMonsterFilter(all, origin && origin !== SAVED_NPCS ? origin : undefined, remaining ? remaining.total : null);
   const savedNpcs = campaign ? filterNpcNotes(npcNotes(campaign), filter.query) : [];
   const showSavedNpcs = (origin === '' || origin === SAVED_NPCS) && savedNpcs.length > 0;
+  const showNoSavedNpcs = origin === SAVED_NPCS && savedNpcs.length === 0;
+  // Deleting a saved NPC is the journal's own delete (same confirmation wording, links and Undo).
+  const npcDelete = useNoteDelete({
+    dm,
+    campaignId: campaign?.id ?? '',
+    journal: campaign?.journal ?? [],
+    title: 'Delete saved NPC',
+    extraMessage:
+      'The note is removed from the journal. Combatants already in encounters keep their name and stat block but lose the link to the note; Undo brings the link back.',
+    onDeleted: (removed: DmNote) => {
+      const at = savedNpcs.findIndex((n) => n.id === removed.id);
+      const next = savedNpcs[at + 1] ?? savedNpcs[at - 1];
+      focusAfterDelete.current = { id: next ? next.id : null };
+    },
+  });
+  useEffect(() => {
+    const want = focusAfterDelete.current;
+    if (!want) return;
+    focusAfterDelete.current = null;
+    const row = want.id ? document.querySelector<HTMLElement>(`[data-npc-delete="${want.id}"]`) : null;
+    (row ?? emptyNpcRef.current ?? sourceRef.current)?.focus();
+  }, [dm.data]);
   const shown = filter.matches;
   const selected = all.find((m) => m.key === selectedKey) ?? null;
   const recent = recentKeys.flatMap((k) => all.find((m) => m.key === k) ?? []);
@@ -188,7 +215,7 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey, onOpenJ
           <MonsterFilterBar filter={filter} searchLabel="Search by name">
             <label className={`${styles.field} ${styles.fieldMd}`}>
               <span className={styles.fieldLabel}>Source</span>
-              <select className={styles.input} value={origin} onChange={(e) => setOrigin(e.target.value as LibraryOrigin | typeof SAVED_NPCS | '')}>
+              <select ref={sourceRef} className={styles.input} value={origin} onChange={(e) => setOrigin(e.target.value as LibraryOrigin | typeof SAVED_NPCS | '')}>
                 <option value="">All</option>
                 {(Object.keys(ORIGIN_LABEL) as LibraryOrigin[]).map((o) => (
                   <option key={o} value={o}>
@@ -264,6 +291,15 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey, onOpenJ
                         Open journal
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className={styles.btnDanger}
+                      data-npc-delete={n.id}
+                      aria-label={`Delete ${n.title}`}
+                      onClick={() => npcDelete.request(n)}
+                    >
+                      Delete
+                    </button>
                   </span>
                 </li>
               );
@@ -272,6 +308,14 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey, onOpenJ
         </Card>
       )}
 
+      {showNoSavedNpcs && (
+        <Card>
+          <div ref={emptyNpcRef} tabIndex={-1}>
+            <SectionHeader icon={BookOpen} title="Saved NPCs (0)" />
+            <p className={styles.muted}>No saved NPCs match. NPCs you generate or write in the Journal appear here.</p>
+          </div>
+        </Card>
+      )}
       <div className={lib.layout}>
         <ul className={lib.results} aria-label="Creatures">
           {shown.length === 0 && origin !== SAVED_NPCS && <li className={styles.muted} style={{ padding: 12 }}>No creature matches those filters.</li>}
@@ -440,6 +484,8 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey, onOpenJ
           }}
         />
       )}
+      {npcDelete.dialog}
+      {npcDelete.toast}
       <Toast
         message={undoToast.pending?.message ?? null}
         duration={5000}

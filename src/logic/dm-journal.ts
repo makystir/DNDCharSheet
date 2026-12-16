@@ -340,11 +340,18 @@ export function deleteNote(data: DmData, campaignId: string, noteId: string, now
 }
 
 /** Put back an entry that was just deleted (the Undo for Delete), with its old edit time. Does nothing when the id exists or the journal is full. */
-export function restoreNote(data: DmData, campaignId: string, note: DmNote, now: number): DmData {
+export function restoreNote(data: DmData, campaignId: string, note: DmNote, now: number, index?: number): DmData {
   return mapCampaign(data, campaignId, (c) => {
     if (c.journal.some((n) => n.id === note.id) || c.journal.length >= MAX_NOTES) return c;
-    return { ...c, updatedAt: now, journal: [...c.journal, note] };
+    const at = index === undefined ? c.journal.length : Math.max(0, Math.min(index, c.journal.length));
+    return { ...c, updatedAt: now, journal: [...c.journal.slice(0, at), note, ...c.journal.slice(at)] };
   });
+}
+
+/** The Delete confirmation text for a journal entry: names it, how many other entries link to it, and that Undo is offered. `extra` is appended for pages with more to say. */
+export function deleteNoteMessage(journal: DmNote[], note: DmNote, extra = ''): string {
+  const n = backlinks(journal, note).length;
+  return `Delete "${note.title}"? You can undo this for a few seconds afterwards.${n > 0 ? ` ${n} other ${n === 1 ? 'entry links' : 'entries link'} to it; those links will show as missing.` : ''}${extra ? ` ${extra}` : ''}`;
 }
 /** Remove an entry that is still exactly as `newNote` made it and that nothing links to. Used when a new entry is abandoned. */
 export function discardUntouched(data: DmData, campaignId: string, original: Pick<DmNote, 'id' | 'title' | 'body'>, now: number): DmData {

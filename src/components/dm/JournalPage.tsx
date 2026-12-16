@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { NotebookPen } from 'lucide-react';
 import type { DmNote, DmNoteKind, DmQuestStatus } from '../../types/dm';
 import type { DmApi } from './dmApi';
@@ -10,14 +10,11 @@ import {
   NOTE_KINDS,
   QUEST_STATUSES,
   STATUS_LABELS,
-  backlinks,
-  deleteNote,
   discardUntouched,
   newNote,
   noteById,
   openThreads,
   patchNote,
-  restoreNote,
   retitleNote,
   saveNote,
   searchJournal,
@@ -33,10 +30,8 @@ import type { DmCommandRequest } from '../../logic/dm-actions';
 import { formatAgo } from '../../logic/dm-format';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
-import { ConfirmDialog } from '../shared/ConfirmDialog';
-import { Toast } from '../shared/Toast';
 import { CalculatedValue } from '../shared/CalculatedValue';
-import { useUndoToast } from '../../hooks/useUndoToast';
+import { useNoteDelete } from './useNoteDelete';
 import { withoutStatBlockLine } from '../../logic/npc-stat-blocks';
 import { NoteEditor, NoteView } from './JournalNote';
 import { RenownPanel } from './RenownPanel';
@@ -78,8 +73,6 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
     // Only a new selection scrolls, not a change of screen width.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
-  const [deleting, setDeleting] = useState<DmNote | null>(null);
-  const undoToast = useUndoToast();
   const [quick, setQuick] = useState('');
   const quickRef = useRef<HTMLInputElement>(null);
   // With no campaign the page shows only "Create a campaign first", so a command has nothing to act on; drop it.
@@ -101,6 +94,17 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
     [],
   );
   const journal = useMemo(() => campaign?.journal ?? [], [campaign]);
+  const noteDelete = useNoteDelete({
+    dm,
+    campaignId: campaign?.id ?? '',
+    journal,
+    title: 'Delete entry',
+    onDeleted: (removed) => {
+      if (fresh.current?.id === removed.id) fresh.current = null;
+      setSelectedId(null);
+    },
+    onRestored: (restored) => setSelectedId(restored.id),
+  });
   const threads = useMemo(() => openThreads(journal), [journal]);
   // The time the list's "edited" text counts from; it moves on when the journal changes.
   const listedAt = useMemo(() => (journal ? clockNow() : 0), [journal]);
@@ -343,7 +347,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
               onOpen={(id) => setSelectedId(id)}
               onCreateLinked={(title) => create('note', title)}
               onEdit={() => setEditing(true)}
-              onDelete={() => setDeleting(selected)}
+              onDelete={() => noteDelete.request(selected)}
               onStatus={(s) => patch(selected.id, { status: s })}
               onStatBlock={(key) => patch(selected.id, { statBlockKey: key, body: withoutStatBlockLine(selected.body) })}
               onToggleCheck={(line) => patch(selected.id, { body: toggleChecklistLine(selected.body, line) })}
@@ -356,35 +360,8 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
         </div>
       </div>
 
-      {deleting && (
-        <ConfirmDialog
-          title="Delete entry"
-          message={(() => {
-            const n = backlinks(journal, deleting).length;
-            return `Delete "${deleting.title}"? You can undo this for a few seconds afterwards.${n > 0 ? ` ${n} other ${n === 1 ? 'entry links' : 'entries link'} to it; those links will show as missing.` : ''}`;
-          })()}
-          confirmLabel="Delete"
-          onCancel={() => setDeleting(null)}
-          onConfirm={() => {
-            const id = deleting.id;
-            const now = clockNow();
-            if (fresh.current?.id === id) fresh.current = null;
-            const removed = deleting;
-            dm.update((d) => deleteNote(d, campaignId, id, now));
-            setSelectedId(null);
-            setDeleting(null);
-            undoToast.show(`"${removed.title}" deleted`, removed, 0, (item) => {
-              dm.update((d) => restoreNote(d, campaignId, item as DmNote, clockNow()));
-              setSelectedId((item as DmNote).id);
-            });
-          }}
-        />
-      )}
-      <Toast
-        message={undoToast.pending?.message ?? null}
-        duration={5000}
-        action={undoToast.pending ? { label: 'Undo', onAction: undoToast.undo } : undefined}
-      />
+      {noteDelete.dialog}
+      {noteDelete.toast}
 
     </div>
   );
