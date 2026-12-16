@@ -49,6 +49,7 @@ import { Toast } from '../shared/Toast';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { copyResultText, copyText } from './copyText';
 import { downloadJson } from './downloadJson';
+import { PACK_EXPORT_HINT, downloadCampaignPack } from './downloadCampaignPack';
 import { CampaignPackDialog } from './CampaignPackDialog';
 import { SessionZeroCard } from './SessionZeroCard';
 import { HandoutsCard } from './HandoutsCard';
@@ -167,6 +168,8 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
     onNotify(`"${c.name}" exported as its own file.`);
   };
 
+  const exportPack = (c: DmCampaign) => onNotify(downloadCampaignPack(dm.data, c));
+
   const duplicate = (c: DmCampaign) => {
     dm.update((d) => duplicateCampaign(d, c.id, { newId, now: Date.now() }));
     onNotify(`"${c.name}" duplicated. The copy is open now.`);
@@ -187,6 +190,7 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
     if (!campaign) return;
     if (id === 'copy-recap') void copyRecap();
     else if (id === 'export-campaign') exportCampaign(campaign);
+    else if (id === 'export-campaign-pack') exportPack(campaign);
     else if (id === 'duplicate-campaign') duplicate(campaign);
   });
 
@@ -534,6 +538,15 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
                         aria-label={`Export campaign ${c.name}`}
                       >
                         <Download size={16} aria-hidden="true" /> Export
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.btn}
+                        onClick={() => exportPack(c)}
+                        aria-label={`Export campaign pack for ${c.name}`}
+                        title={PACK_EXPORT_HINT}
+                      >
+                        <Download size={16} aria-hidden="true" /> Export campaign pack
                       </button>
                       <button
                         type="button"

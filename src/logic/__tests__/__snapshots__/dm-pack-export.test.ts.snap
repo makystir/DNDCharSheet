@@ -1,0 +1,358 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the full DM export > is byte-identical to before 1`] = `
+"{
+  "v": 1,
+  "campaigns": [
+    {
+      "id": "hb",
+      "name": "Hand built",
+      "notes": "",
+      "party": [],
+      "encounters": [
+        {
+          "id": "e1",
+          "name": "Ambush",
+          "status": "setup",
+          "round": 0,
+          "activeId": null,
+          "combatants": [
+            {
+              "id": "g-3",
+              "name": "Goblin Warrior 1",
+              "kind": "monster",
+              "sourceLabel": "Goblin Warrior (Monster Manual 2024, p.142)",
+              "ac": 15,
+              "hp": {
+                "max": 10,
+                "hp": 10,
+                "temp": 0,
+                "deathSaves": {
+                  "successes": 0,
+                  "failures": 0
+                },
+                "stable": false,
+                "dead": false
+              },
+              "initiative": null,
+              "initiativeMod": 2,
+              "surprised": false,
+              "resistances": "",
+              "vulnerabilities": "",
+              "immunities": "",
+              "conditions": [],
+              "concentration": {
+                "active": false,
+                "label": ""
+              },
+              "concentrationDcs": [],
+              "diesLikeCharacter": false,
+              "notes": "",
+              "libraryKey": "monster-manual:Goblin Warrior",
+              "cr": "1/4",
+              "xp": 50,
+              "conSaveMod": 0,
+              "groupId": "g-2"
+            },
+            {
+              "id": "g-4",
+              "name": "Goblin Warrior 2",
+              "kind": "monster",
+              "sourceLabel": "Goblin Warrior (Monster Manual 2024, p.142)",
+              "ac": 15,
+              "hp": {
+                "max": 10,
+                "hp": 10,
+                "temp": 0,
+                "deathSaves": {
+                  "successes": 0,
+                  "failures": 0
+                },
+                "stable": false,
+                "dead": false
+              },
+              "initiative": null,
+              "initiativeMod": 2,
+              "surprised": false,
+              "resistances": "",
+              "vulnerabilities": "",
+              "immunities": "",
+              "conditions": [],
+              "concentration": {
+                "active": false,
+                "label": ""
+              },
+              "concentrationDcs": [],
+              "diesLikeCharacter": false,
+              "notes": "",
+              "libraryKey": "monster-manual:Goblin Warrior",
+              "cr": "1/4",
+              "xp": 50,
+              "conSaveMod": 0,
+              "groupId": "g-2"
+            },
+            {
+              "id": "g-5",
+              "name": "Goblin Warrior 3",
+              "kind": "monster",
+              "sourceLabel": "Goblin Warrior (Monster Manual 2024, p.142)",
+              "ac": 15,
+              "hp": {
+                "max": 10,
+                "hp": 10,
+                "temp": 0,
+                "deathSaves": {
+                  "successes": 0,
+                  "failures": 0
+                },
+                "stable": false,
+                "dead": false
+              },
+              "initiative": null,
+              "initiativeMod": 2,
+              "surprised": false,
+              "resistances": "",
+              "vulnerabilities": "",
+              "immunities": "",
+              "conditions": [],
+              "concentration": {
+                "active": false,
+                "label": ""
+              },
+              "concentrationDcs": [],
+              "diesLikeCharacter": false,
+              "notes": "",
+              "libraryKey": "monster-manual:Goblin Warrior",
+              "cr": "1/4",
+              "xp": 50,
+              "conSaveMod": 0,
+              "groupId": "g-2"
+            }
+          ],
+          "log": [
+            "Goblin Warrior 1, Goblin Warrior 2, Goblin Warrior 3 joined the encounter."
+          ],
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000
+        },
+        {
+          "id": "e2",
+          "name": "Ambush",
+          "status": "setup",
+          "round": 0,
+          "activeId": null,
+          "combatants": [
+            {
+              "id": "h-2",
+              "name": "Cave Horror",
+              "kind": "monster",
+              "sourceLabel": "Cave Horror (custom)",
+              "ac": 14,
+              "hp": {
+                "max": 40,
+                "hp": 40,
+                "temp": 0,
+                "deathSaves": {
+                  "successes": 0,
+                  "failures": 0
+                },
+                "stable": false,
+                "dead": false
+              },
+              "initiative": null,
+              "initiativeMod": 10,
+              "surprised": false,
+              "resistances": "Poison",
+              "vulnerabilities": "",
+              "immunities": "",
+              "conditions": [],
+              "concentration": {
+                "active": false,
+                "label": ""
+              },
+              "concentrationDcs": [],
+              "diesLikeCharacter": false,
+              "notes": "",
+              "conSaveMod": 2,
+              "cr": "8",
+              "xp": 3900,
+              "libraryKey": "custom:m1"
+            }
+          ],
+          "log": [
+            "Cave Horror joined the encounter."
+          ],
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000,
+          "customMonsterSnapshots": {
+            "m1": {
+              "id": "m1",
+              "name": "Cave Horror",
+              "size": "Medium",
+              "creatureType": "Humanoid",
+              "alignment": "Unaligned",
+              "cr": "3",
+              "ac": 14,
+              "hpMax": 40,
+              "hpDice": "",
+              "speed": "30 ft.",
+              "abilities": {
+                "str": 10,
+                "dex": 10,
+                "con": 10,
+                "int": 10,
+                "wis": 10,
+                "cha": 10
+              },
+              "saveProficiencies": [],
+              "proficiencyBonus": 2,
+              "initiativeMod": 0,
+              "skills": "",
+              "senses": "",
+              "languages": "",
+              "resistances": "",
+              "vulnerabilities": "",
+              "immunities": "",
+              "conditionImmunities": "",
+              "traits": [],
+              "actions": [],
+              "bonusActions": [],
+              "reactions": [],
+              "legendaryActions": [],
+              "legendaryUses": 0,
+              "basedOn": "",
+              "createdAt": 1700000000000,
+              "updatedAt": 1700000000000
+            }
+          }
+        }
+      ],
+      "activeEncounterId": null,
+      "journal": [
+        {
+          "id": "n1",
+          "kind": "location",
+          "title": "Bramble",
+          "body": "A village near [[Mira Vale]] and [[Nowhere]].",
+          "status": "open",
+          "sessionNumber": null,
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000,
+          "placeKind": "village"
+        },
+        {
+          "id": "n2",
+          "kind": "npc",
+          "title": "Mira Vale",
+          "body": "Lives in [[Bramble]].",
+          "status": "open",
+          "sessionNumber": null,
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000,
+          "placeId": "n1",
+          "role": "Smith",
+          "statBlockKey": "npc:commoner"
+        },
+        {
+          "id": "n3",
+          "kind": "npc",
+          "title": "Mira Vale the Younger",
+          "body": "",
+          "status": "open",
+          "sessionNumber": null,
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000,
+          "statBlockKey": "custom:m1"
+        },
+        {
+          "id": "n4",
+          "kind": "npc",
+          "title": "Mira",
+          "body": "Same title ignoring case as another entry.",
+          "status": "open",
+          "sessionNumber": null,
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000
+        },
+        {
+          "id": "n5",
+          "kind": "note",
+          "title": "mira vale",
+          "body": "Duplicate of the NPC title ignoring case.",
+          "status": "open",
+          "sessionNumber": null,
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000
+        },
+        {
+          "id": "n6",
+          "kind": "quest",
+          "title": "Find the key",
+          "body": "",
+          "status": "done",
+          "sessionNumber": null,
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000,
+          "giverId": "n2",
+          "placeId": "n1"
+        },
+        {
+          "id": "n7",
+          "kind": "session",
+          "title": "Session 4",
+          "body": "[[Bramble]]",
+          "status": "open",
+          "sessionNumber": 4,
+          "createdAt": 1700000000000,
+          "updatedAt": 1700000000000
+        }
+      ],
+      "awards": [],
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000
+    }
+  ],
+  "customMonsters": [
+    {
+      "id": "m1",
+      "name": "Cave Horror",
+      "size": "Medium",
+      "creatureType": "Humanoid",
+      "alignment": "Unaligned",
+      "cr": "3",
+      "ac": 14,
+      "hpMax": 40,
+      "hpDice": "",
+      "speed": "30 ft.",
+      "abilities": {
+        "str": 10,
+        "dex": 10,
+        "con": 10,
+        "int": 10,
+        "wis": 10,
+        "cha": 10
+      },
+      "saveProficiencies": [],
+      "proficiencyBonus": 2,
+      "initiativeMod": 0,
+      "skills": "",
+      "senses": "",
+      "languages": "",
+      "resistances": "",
+      "vulnerabilities": "",
+      "immunities": "",
+      "conditionImmunities": "",
+      "traits": [],
+      "actions": [],
+      "bonusActions": [],
+      "reactions": [],
+      "legendaryActions": [],
+      "legendaryUses": 0,
+      "basedOn": "",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000
+    }
+  ],
+  "activeCampaignId": "hb"
+}"
+`;

@@ -258,6 +258,23 @@ describe('CampaignPackDialog guide buttons', () => {
     expect(blobs[1].size).toBe(new Blob([PACK_SAMPLE_JSON]).size);
   });
 
+  it('exports the open campaign as a pack from the dialog footer and notifies', () => {
+    seed();
+    const names: string[] = [];
+    const notes: string[] = [];
+    URL.createObjectURL = () => 'blob:test';
+    URL.revokeObjectURL = () => {};
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    render(<Harness onNotify={(m) => notes.push(m)} />);
+    const button = screen.getByRole('button', { name: 'Export campaign pack for Ember Throne' });
+    expect(button.getAttribute('title')).toContain('Claude');
+    fireEvent.click(button);
+    expect(names).toEqual(['ember-throne.campaign-pack.json']);
+    expect(notes).toEqual(['"Ember Throne" exported as a campaign pack.']);
+  });
+
   it('has a full description on every guide button', () => {
     seed();
     render(<Harness />);

@@ -426,6 +426,11 @@ export function campaignExportFileName(name: string, now: Date): string {
   return `dm-campaign-${slug(name)}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
 
+/** File name for a campaign pack export, for example curse-of-the-ember-throne.campaign-pack.json. */
+export function campaignPackFileName(name: string): string {
+  return `${slug(name)}.campaign-pack.json`;
+}
+
 const NOTE_LINK_FIELDS = ['parentId', 'placeId', 'giverId', 'leaderId'] as const;
 
 /** Point a note's typed links (place, parent, quest giver, faction leader) at the copies' new ids; a link to a missing note is dropped. */

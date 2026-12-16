@@ -30,6 +30,7 @@ import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { copyResultText, copyText } from './copyText';
 import { downloadJson } from './downloadJson';
 import { downloadText } from './downloadText';
+import { PACK_EXPORT_HINT, downloadCampaignPack } from './downloadCampaignPack';
 import styles from './dm.module.css';
 import pack from './campaignPack.module.css';
 
@@ -442,6 +443,17 @@ export function CampaignPackDialog({ dm, onClose, onNotify }: CampaignPackDialog
                 </>
               )}
               <div className={styles.dialogActions}>
+                {campaign && (
+                  <button
+                    type="button"
+                    className={styles.btn}
+                    onClick={() => onNotify(downloadCampaignPack(dm.data, campaign))}
+                    aria-label={`Export campaign pack for ${campaign.name}`}
+                    title={PACK_EXPORT_HINT}
+                  >
+                    <Download size={16} aria-hidden="true" /> Export campaign pack
+                  </button>
+                )}
                 <button type="button" className={styles.btn} onClick={requestClose}>
                   Cancel
                 </button>

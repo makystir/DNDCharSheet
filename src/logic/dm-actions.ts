@@ -11,7 +11,8 @@ export type DmCommandId =
   | 'copy-recap'
   | 'export-campaign'
   | 'duplicate-campaign'
-  | 'import-campaign-pack';
+  | 'import-campaign-pack'
+  | 'export-campaign-pack';
 
 export interface DmCommandInfo {
   id: DmCommandId;
@@ -40,6 +41,7 @@ export const DM_COMMANDS: readonly DmCommandInfo[] = [
   { id: 'export-campaign', page: 'campaign', label: 'Export this campaign', description: 'Download the open campaign as its own file.', key: 'e' },
   { id: 'duplicate-campaign', page: 'campaign', label: 'Duplicate this campaign', description: 'Make a copy of the open campaign.' },
   { id: 'import-campaign-pack', page: 'campaign', label: 'Import campaign pack', description: 'Open the dialog that imports a campaign pack made by Claude.' },
+  { id: 'export-campaign-pack', page: 'campaign', label: 'Export campaign pack', description: 'Download the open campaign as a campaign pack that Claude can read.' },
 ];
 
 /** The browser event the App raises when the palette picks a command; the DM shell listens for it. */

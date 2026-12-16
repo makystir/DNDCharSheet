@@ -1,0 +1,381 @@
+/**
+ * Export one campaign as a campaign pack (the Claude-readable format of DM-IMPORT-FORMAT.md), so Claude can read the
+ * campaign, continue it and hand back a pack that imports cleanly. The full DM data export (`exportCampaignJson` in
+ * dm-campaign.ts) is separate and unchanged.
+ *
+ * Ids are stable and never random: an entity that came from a pack keeps its pack id, every other entity gets a slug of its
+ * kind and title, made unique. Exporting the same data twice gives the same text.
+ */
+import type { DmCampaign, DmCombatant, DmCustomMonster, DmData, DmEncounter, DmNote } from '../types/dm';
+import { PACK_FORMAT, PACK_ID_RE, PACK_LIMITS, PACK_VERSION } from './dm-pack';
+import type {
+  PackCombatant,
+  PackEncounter,
+  PackEntry,
+  PackFile,
+  PackMonster,
+  PackNpc,
+  PackStatBlock,
+  PackTable,
+} from './dm-pack';
+import { packKeyOf } from './dm-pack-import';
+import { customIdOfKey } from './dm-encounter';
+import { combatantFromLibrary, libraryMonsters, type LibraryMonster } from './dm-library';
+
+export { campaignPackFileName } from './dm-campaign';
+
+export const PACK_GENERATOR = 'Exported from DNDCharSheet';
+
+type Kind = 'place' | 'npc' | 'quest' | 'faction' | 'session' | 'note' | 'monster' | 'table' | 'encounter';
+
+export interface PackExportResult {
+  pack: PackFile;
+  /** The pack as JSON text (2-space indent). */
+  json: string;
+  /** True when the text is longer than the importer accepts (PACK_LIMITS.maxChars). */
+  tooLarge: boolean;
+  /** True when more than PACK_LIMITS.maxEntities entities existed and the last ones were left out. */
+  truncated: boolean;
+}
+
+const clip = (s: string, max: number): string => s.slice(0, max);
+const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.trunc(Number.isFinite(n) ? n : lo)));
+
+/** Lower-case a-z0-9 and dashes, at most 64 characters, for example place-the-rusty-anchor. */
+export function slugifyId(kind: string, title: string): string {
+  const s = `${kind}-${title}`
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, PACK_LIMITS.idMax)
+    .replace(/-+$/g, '');
+  return s === '' ? kind : s;
+}
+
+function uniqueId(base: string, used: Set<string>): string {
+  if (!used.has(base)) return base;
+  for (let n = 2; ; n++) {
+    const suffix = `-${n}`;
+    const id = clip(base, PACK_LIMITS.idMax - suffix.length).replace(/-+$/g, '') + suffix;
+    if (!used.has(id)) return id;
+  }
+}
+
+function entries(list: readonly { name: string; description: string }[]): PackEntry[] | undefined {
+  const out = list
+    .filter((e) => e.name.trim() !== '')
+    .slice(0, PACK_LIMITS.entriesMax)
+    .map((e) => ({ name: clip(e.name, PACK_LIMITS.entryNameMax), description: clip(e.description, PACK_LIMITS.entryDescriptionMax) }));
+  return out.length > 0 ? out : undefined;
+}
+
+/** A custom monster as a pack stat block. Empty text fields are left out; numbers are kept inside the format's ranges. */
+function statBlockOf(m: DmCustomMonster, name: string | undefined): PackStatBlock {
+  const L = PACK_LIMITS;
+  const text = (s: string, max: number): string | undefined => (s.trim() === '' ? undefined : clip(s, max));
+  const sb: PackStatBlock = {
+    ac: clamp(m.ac, L.acMin, L.acMax),
+    hpMax: clamp(m.hpMax, L.hpMaxMin, L.hpMaxMax),
+  };
+  const set = <K extends keyof PackStatBlock>(k: K, v: PackStatBlock[K] | undefined) => {
+    if (v !== undefined) sb[k] = v;
+  };
+  set('name', name === undefined ? undefined : clip(name, L.monsterNameMax));
+  set('size', text(m.size, L.monsterSizeMax));
+  set('creatureType', text(m.creatureType, L.monsterTypeMax));
+  set('alignment', text(m.alignment, L.monsterAlignmentMax));
+  set('cr', text(m.cr, L.monsterCrMax));
+  set('hpDice', text(m.hpDice, L.monsterHpDiceMax));
+  set('speed', text(m.speed, L.monsterSpeedMax));
+  sb.abilities = {
+    str: clamp(m.abilities.str, L.abilityMin, L.abilityMax),
+    dex: clamp(m.abilities.dex, L.abilityMin, L.abilityMax),
+    con: clamp(m.abilities.con, L.abilityMin, L.abilityMax),
+    int: clamp(m.abilities.int, L.abilityMin, L.abilityMax),
+    wis: clamp(m.abilities.wis, L.abilityMin, L.abilityMax),
+    cha: clamp(m.abilities.cha, L.abilityMin, L.abilityMax),
+  };
+  if (m.saveProficiencies.length > 0) sb.saveProficiencies = [...new Set(m.saveProficiencies)];
+  sb.proficiencyBonus = clamp(m.proficiencyBonus, L.proficiencyBonusMin, L.proficiencyBonusMax);
+  sb.initiativeMod = clamp(m.initiativeMod, L.initiativeModMin, L.initiativeModMax);
+  set('skills', text(m.skills, L.monsterTextMax));
+  set('senses', text(m.senses, L.monsterTextMax));
+  set('languages', text(m.languages, L.monsterTextMax));
+  set('resistances', text(m.resistances, L.monsterTextMax));
+  set('vulnerabilities', text(m.vulnerabilities, L.monsterTextMax));
+  set('immunities', text(m.immunities, L.monsterTextMax));
+  set('conditionImmunities', text(m.conditionImmunities, L.monsterTextMax));
+  set('traits', entries(m.traits));
+  set('actions', entries(m.actions));
+  set('bonusActions', entries(m.bonusActions));
+  set('reactions', entries(m.reactions));
+  set('legendaryActions', entries(m.legendaryActions));
+  if (m.legendaryUses > 0) sb.legendaryUses = clamp(m.legendaryUses, L.legendaryUsesMin, L.legendaryUsesMax);
+  return sb;
+}
+
+interface Slot {
+  kind: Kind;
+  title: string;
+  /** The id this entity had in the pack it came from, when it came from one. */
+  preferred?: string;
+}
+
+/** The custom monsters a campaign's encounters point at, from the live list or the fight's own snapshot. */
+function customMonsterLookup(data: DmData, campaign: DmCampaign): Map<string, DmCustomMonster> {
+  const byId = new Map<string, DmCustomMonster>();
+  for (const e of campaign.encounters) for (const [id, m] of Object.entries(e.customMonsterSnapshots ?? {})) byId.set(id, m);
+  for (const m of data.customMonsters) byId.set(m.id, m);
+  return byId;
+}
+
+/** Rewrite `[[Title]]` to `[[id:x]]` when the title names exactly one exported journal entry. */
+function linkRewriter(titles: Map<string, string[]>): (body: string) => string {
+  return (body) =>
+    body.replace(/\[\[([^[\]\n]{1,80})\]\]/g, (whole, inner: string) => {
+      const ids = titles.get(inner.trim().toLowerCase());
+      return ids !== undefined && ids.length === 1 ? `[[id:${ids[0]}]]` : whole;
+    });
+}
+
+/** Strip the " 3" a group of copies adds to the name. */
+const baseName = (c: DmCombatant): string => (c.groupId !== undefined ? c.name.replace(/\s\d+$/, '') : c.name);
+
+/**
+ * Build the pack for one campaign. `now` only dates the description line, so the same data and `now` give the same text.
+ * Undefined when the campaign does not exist.
+ */
+export function exportCampaignPack(data: DmData, campaignId: string, opts: { now: number }): PackExportResult | undefined {
+  const campaign = data.campaigns.find((c) => c.id === campaignId);
+  if (!campaign) return undefined;
+  const L = PACK_LIMITS;
+  const packKey = packKeyOf({ campaign: campaign.name, title: campaign.name });
+  const customs = customMonsterLookup(data, campaign);
+
+  // ---- 1. Decide which entities exist and give each a stable id.
+  const journal = campaign.journal;
+  const kindOf = (n: DmNote): Kind =>
+    n.kind === 'location' ? 'place' : n.kind === 'npc' ? 'npc' : n.kind === 'quest' ? 'quest' : n.kind === 'faction' ? 'faction' : n.kind === 'session' ? 'session' : 'note';
+  const order: Kind[] = ['place', 'npc', 'quest', 'faction', 'session', 'note'];
+  const notes = order.flatMap((k) => journal.filter((n) => kindOf(n) === k));
+
+  const encounterCustomIds = new Set<string>();
+  for (const e of campaign.encounters) {
+    for (const c of e.combatants) {
+      const id = customIdOfKey(c.libraryKey);
+      if (id !== undefined && customs.has(id)) encounterCustomIds.add(id);
+    }
+  }
+  // Custom monsters that are entities of their own: used by a fight, or imported as a monster of this campaign's pack.
+  const monsters: DmCustomMonster[] = [];
+  for (const m of customs.values()) {
+    const own = m.imported !== undefined && m.imported.packId === packKey && !m.imported.entityId.includes(':');
+    if (encounterCustomIds.has(m.id) || own) monsters.push(m);
+  }
+  const tables = campaign.ext?.tables ?? [];
+
+  const slots: Slot[] = [];
+  const noteSlot = new Map<string, number>();
+  for (const n of notes) {
+    noteSlot.set(n.id, slots.length);
+    slots.push({ kind: kindOf(n), title: n.title, preferred: n.imported?.entityId });
+  }
+  const monsterSlot = new Map<string, number>();
+  for (const m of monsters) {
+    monsterSlot.set(m.id, slots.length);
+    slots.push({ kind: 'monster', title: m.name, preferred: m.imported?.entityId });
+  }
+  const tableSlot = new Map<string, number>();
+  for (const t of tables) {
+    tableSlot.set(t.id, slots.length);
+    slots.push({ kind: 'table', title: t.name, preferred: t.imported?.entityId });
+  }
+  const encounterSlot = new Map<string, number>();
+  for (const e of campaign.encounters) {
+    encounterSlot.set(e.id, slots.length);
+    slots.push({ kind: 'encounter', title: e.name, preferred: e.imported?.entityId });
+  }
+
+  const used = new Set<string>();
+  const ids: string[] = new Array<string>(slots.length).fill('');
+  // Kept ids first, so a generated slug can never take an id that belongs to an entity that came from a pack.
+  slots.forEach((s, i) => {
+    if (s.preferred !== undefined && PACK_ID_RE.test(s.preferred) && !used.has(s.preferred)) {
+      ids[i] = s.preferred;
+      used.add(s.preferred);
+    }
+  });
+  slots.forEach((s, i) => {
+    if (ids[i] !== '') return;
+    ids[i] = uniqueId(slugifyId(s.kind, s.title), used);
+    used.add(ids[i]);
+  });
+
+  const noteId = (id: string | undefined, kind: Kind): string | undefined => {
+    if (id === undefined) return undefined;
+    const i = noteSlot.get(id);
+    return i !== undefined && slots[i].kind === kind ? ids[i] : undefined;
+  };
+
+  // ---- 2. [[Title]] links.
+  const titles = new Map<string, string[]>();
+  for (const n of notes) {
+    const key = n.title.trim().toLowerCase();
+    titles.set(key, [...(titles.get(key) ?? []), ids[noteSlot.get(n.id) as number]]);
+  }
+  const rewrite = linkRewriter(titles);
+  const description = (body: string): { description?: string } => (body.trim() === '' ? {} : { description: clip(rewrite(body), L.bodyMax) });
+  const title = (s: string): string => clip(s, L.titleMax);
+
+  // ---- 3. Journal entries.
+  const pack: PackFile = {
+    format: PACK_FORMAT,
+    version: PACK_VERSION,
+    title: clip(campaign.name, L.packTitleMax),
+    campaign: clip(campaign.name, L.packTitleMax),
+    description: clip(`Campaign "${campaign.name}", exported on ${new Date(opts.now).toISOString().slice(0, 10)}.`, L.packDescriptionMax),
+    generator: PACK_GENERATOR,
+    places: [],
+    npcs: [],
+    encounters: [],
+    quests: [],
+    factions: [],
+    sessions: [],
+    notes: [],
+    monsters: [],
+    tables: [],
+  };
+  for (const n of notes) {
+    const id = ids[noteSlot.get(n.id) as number];
+    const base = { id, name: title(n.title), ...description(n.body) };
+    if (n.kind === 'location') {
+      const parentId = noteId(n.parentId, 'place');
+      pack.places.push({ id, name: base.name, kind: n.placeKind ?? 'other', ...(parentId !== undefined ? { parentId } : {}), ...description(n.body) });
+    } else if (n.kind === 'npc') {
+      const npc: PackNpc = { ...base };
+      if (n.role !== undefined && n.role.trim() !== '') npc.role = clip(n.role, L.roleMax);
+      const placeId = noteId(n.placeId, 'place');
+      if (placeId !== undefined) npc.placeId = placeId;
+      const key = n.statBlockKey;
+      if (key !== undefined && key !== '') {
+        const cid = customIdOfKey(key);
+        if (cid === undefined) npc.statBlockRef = { key: clip(key, L.libraryKeyMax) };
+        else {
+          const m = customs.get(cid);
+          if (m) npc.statBlock = statBlockOf(m, m.name);
+        }
+      }
+      pack.npcs.push(npc);
+    } else if (n.kind === 'quest') {
+      const giver = noteId(n.giverId, 'npc');
+      const place = noteId(n.placeId, 'place');
+      pack.quests.push({ ...base, status: n.status, ...(giver !== undefined ? { giverNpcId: giver } : {}), ...(place !== undefined ? { placeId: place } : {}) });
+    } else if (n.kind === 'faction') {
+      const leader = noteId(n.leaderId, 'npc');
+      pack.factions.push({ ...base, ...(leader !== undefined ? { leaderNpcId: leader } : {}) });
+    } else if (n.kind === 'session') {
+      pack.sessions.push({ ...base, ...(n.sessionNumber !== null ? { sessionNumber: clamp(n.sessionNumber, 0, L.sessionNumberMax) } : {}) });
+    } else {
+      pack.notes.push(base);
+    }
+  }
+
+  // ---- 4. Custom monsters and tables.
+  for (const m of monsters) {
+    const sb = statBlockOf(m, m.name);
+    const monster: PackMonster = { ...sb, id: ids[monsterSlot.get(m.id) as number], name: sb.name ?? m.name };
+    pack.monsters.push(monster);
+  }
+  for (const t of tables) {
+    const table: PackTable = {
+      id: ids[tableSlot.get(t.id) as number],
+      name: clip(t.name, L.tableNameMax),
+      mode: t.mode,
+      ...(t.mode === 'die' && t.sides !== undefined ? { sides: t.sides } : {}),
+      rows: t.rows.slice(0, L.tableRowsMax).map((r) => ({
+        text: clip(r.text, L.tableRowTextMax),
+        ...(r.weight !== undefined ? { weight: r.weight } : {}),
+        ...(r.from !== undefined ? { from: r.from } : {}),
+        ...(r.to !== undefined ? { to: r.to } : {}),
+      })),
+    };
+    pack.tables.push(table);
+  }
+
+  // ---- 5. Encounters: combatants grouped by Library key and base name.
+  const library = new Map<string, LibraryMonster>(libraryMonsters(data).map((m) => [m.key, m]));
+  for (const e of campaign.encounters) {
+    pack.encounters.push(encounterOf(e, ids[encounterSlot.get(e.id) as number], { library, monsterSlot, ids, noteId, rewrite, customs }));
+  }
+
+  // ---- 6. Limits.
+  let truncated = false;
+  let room = L.maxEntities;
+  for (const key of ['places', 'npcs', 'encounters', 'quests', 'factions', 'sessions', 'notes', 'monsters', 'tables'] as const) {
+    const list = pack[key] as unknown[];
+    if (list.length > room) {
+      list.length = room;
+      truncated = true;
+    }
+    room -= list.length;
+  }
+  const json = JSON.stringify(pack, null, 2);
+  return { pack, json, tooLarge: json.length > L.maxChars, truncated };
+}
+
+interface EncounterContext {
+  library: Map<string, LibraryMonster>;
+  monsterSlot: Map<string, number>;
+  ids: string[];
+  noteId: (id: string | undefined, kind: Kind) => string | undefined;
+  rewrite: (body: string) => string;
+  customs: Map<string, DmCustomMonster>;
+}
+
+function encounterOf(e: DmEncounter, id: string, ctx: EncounterContext): PackEncounter {
+  const L = PACK_LIMITS;
+  const groups = new Map<string, PackCombatant>();
+  for (const c of e.combatants) {
+    if (c.kind === 'pc') continue;
+    const base = clip(baseName(c), L.combatantNameMax);
+    const key = c.libraryKey;
+    const gkey = `${key ?? `inline:${c.hp.max}:${c.ac}`}\u0000${base}`;
+    const found = groups.get(gkey);
+    if (found) {
+      found.count += 1;
+      continue;
+    }
+    const combatant: PackCombatant = { count: 1 };
+    const lib = key !== undefined ? ctx.library.get(key) : undefined;
+    const customId = customIdOfKey(key);
+    const slot = customId !== undefined ? ctx.monsterSlot.get(customId) : undefined;
+    if (customId !== undefined && slot !== undefined) {
+      combatant.monsterId = ctx.ids[slot];
+      if (base !== ctx.customs.get(customId)?.name) combatant.name = base;
+    } else if (key !== undefined && customId === undefined) {
+      combatant.ref = { key: clip(key, L.libraryKeyMax) };
+      const defaultName = lib ? combatantFromLibrary(lib, 'x')?.name : undefined;
+      if (base !== defaultName) combatant.name = base;
+    } else {
+      // A creature typed in by hand (or whose custom monster is gone): keep its numbers as an inline stat block.
+      combatant.statBlock = {
+        name: base,
+        ac: clamp(c.ac, L.acMin, L.acMax),
+        hpMax: clamp(c.hp.max, L.hpMaxMin, L.hpMaxMax),
+        initiativeMod: clamp(c.initiativeMod, L.initiativeModMin, L.initiativeModMax),
+      };
+    }
+    groups.set(gkey, combatant);
+  }
+  const place = ctx.noteId(e.placeId, 'place');
+  const notes = e.notes !== undefined && e.notes.trim() !== '' ? { notes: clip(ctx.rewrite(e.notes), L.encounterNotesMax) } : {};
+  return {
+    id,
+    name: clip(e.name, L.titleMax),
+    ...(place !== undefined ? { placeId: place } : {}),
+    ...notes,
+    combatants: [...groups.values()].slice(0, L.combatantGroupsMax).map((c) => ({ ...c, count: Math.min(c.count, L.combatantCountMax) })),
+  };
+}
