@@ -195,6 +195,13 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
 | Creatures per encounter | 60 |
 | Combatant name | 80 |
 
+## What the app does with a pack
+
+- A campaign holds at most 500 journal entries (places, NPCs, quests, factions, sessions and notes together) and 40 random tables. An entry that does not fit is reported as an error and skipped; the rest of the pack is still imported.
+- An entry that matches one the DM already has (same kind and the same name ignoring case and punctuation, or the same pack id from an earlier import of the same campaign) is a duplicate. The DM chooses skip, overwrite or keep both for each one, or skip all or overwrite all. Overwrite keeps the existing entry, so links to it keep working.
+- The app exports a campaign in this same format. An entry that came from a pack keeps its pack id. Any other entry gets an id made from its kind and title, for example `npc-marta-voss`, made unique and never random, so the same campaign always exports to the same ids. A `[[Title]]` in a description is written as `[[id:...]]` when the title names exactly one exported entry.
+- Combatants in an exported encounter are grouped by Library creature and name. A creature typed in by hand is exported with an inline stat block.
+
 ## Examples
 
 ### A village with NPCs and a quest

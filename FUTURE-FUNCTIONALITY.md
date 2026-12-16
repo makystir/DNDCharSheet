@@ -131,3 +131,13 @@ elements with the role button"). Next step: with the global cleanup from group 1
 `--no-isolate` per folder (start with `src/components/shared`), fix leaks, then opt folders in with a
 separate jsdom project; also try `pool: 'vmThreads'`. Risk: high (order-dependent failures); verify with
 `--sequence.shuffle` at least twice per folder.
+
+## DM campaign pack: deferred items
+
+- Markdown rendering of journal bodies. Packs are plain text; `**bold**`, headings and tables show as typed.
+- A places tree view. Places keep `parentId` and `placeId` links and the journal Details row shows them, but there is no nested kingdom, city, town view.
+- Pack merge of Renown records. A pack can create factions but not party or per-member Renown scores.
+- Importing party members from a pack. Packs hold no player characters or party cards.
+- Combat state in exports. An exported encounter is a setup (creatures and counts); hit points, conditions, initiative and the log are not exported.
+- Pack export of encounter placeholders keeps only the placeholder name, not its "Replace it" note.
+- Session and note entries cannot point at a place in the pack format, so `placeId` on them is not exported.
