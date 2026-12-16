@@ -49,6 +49,7 @@ import { Toast } from '../shared/Toast';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { copyResultText, copyText } from './copyText';
 import { downloadJson } from './downloadJson';
+import { CampaignPackDialog } from './CampaignPackDialog';
 import { SessionZeroCard } from './SessionZeroCard';
 import { HandoutsCard } from './HandoutsCard';
 import styles from './dm.module.css';
@@ -149,6 +150,7 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
   const [customDays, setCustomDays] = useState('');
   const [now] = useState(clockNow);
   const [includeSessionZero, setIncludeSessionZero] = useState(false);
+  const [packOpen, setPackOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const undoToast = useUndoToast();
 
@@ -178,6 +180,10 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
   // Only commands that belong to this page are taken; one meant for another page stays pending while the shell navigates.
   const ownCommand = command && dmCommandById(command.id)?.page === 'campaign' ? command : null;
   useDmCommand(ownCommand, onCommandHandled, (id: DmCommandId) => {
+    if (id === 'import-campaign-pack') {
+      setPackOpen(true);
+      return;
+    }
     if (!campaign) return;
     if (id === 'copy-recap') void copyRecap();
     else if (id === 'export-campaign') exportCampaign(campaign);
@@ -568,6 +574,17 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
             />
             <span className={styles.muted}>Adds the campaigns in a file next to yours. Nothing is replaced.</span>
           </div>
+          <div className={styles.row}>
+            <button
+              type="button"
+              className={styles.btn}
+              onClick={() => setPackOpen(true)}
+              title="Open the dialog that imports a campaign pack (places, NPCs, quests and encounters written by Claude) into this campaign or a new one."
+            >
+              <Upload size={16} aria-hidden="true" /> Import campaign pack
+            </button>
+            <span className={styles.muted}>Adds the material from a pack made by Claude. You see a report first.</span>
+          </div>
           {importError && (
             <p className={styles.error} role="alert">
               {importError}
@@ -609,6 +626,7 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
           }}
         />
       )}
+      {packOpen && <CampaignPackDialog dm={dm} onNotify={onNotify} onClose={() => setPackOpen(false)} />}
       <Toast
         message={undoToast.pending?.message ?? null}
         duration={5000}

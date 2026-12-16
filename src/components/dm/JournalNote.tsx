@@ -68,6 +68,7 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
         </label>
       )}
 
+      <NoteDetails note={note} journal={journal} onOpen={onOpen} />
       <div className={jr.body} data-testid="note-body">
         {note.body.trim() === '' ? (
           <span className={styles.muted}>Nothing written yet. Press Edit to add to it. Write [[Another entry]] to link to it.</span>
@@ -129,6 +130,55 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
   );
 }
 
+/** Read-only facts that only a campaign pack import sets: place kind, links to other entries, and where it came from. */
+function NoteDetails({ note, journal, onOpen }: { note: DmNote; journal: DmNote[]; onOpen: (id: string) => void }) {
+  const refs: { label: string; id: string | undefined }[] = [
+    { label: 'Inside', id: note.parentId },
+    { label: note.kind === 'npc' ? 'Found at' : 'Place', id: note.placeId },
+    { label: 'Quest giver', id: note.giverId },
+    { label: 'Leader', id: note.leaderId },
+  ];
+  const links = refs.flatMap((r) => {
+    const target = r.id ? journal.find((n) => n.id === r.id) : undefined;
+    return target ? [{ label: r.label, target }] : [];
+  });
+  if (!note.placeKind && !note.role && links.length === 0 && !note.imported) return null;
+  return (
+    <section aria-label="Details" data-testid="note-details">
+      <h3 className={jr.sectionTitle}>Details</h3>
+      <dl className={styles.stack}>
+        {note.placeKind && (
+          <div className={styles.row}>
+            <dt className={styles.fieldLabel}>Kind of place</dt>
+            <dd>{note.placeKind}</dd>
+          </div>
+        )}
+        {note.role && (
+          <div className={styles.row}>
+            <dt className={styles.fieldLabel}>Role</dt>
+            <dd>{note.role}</dd>
+          </div>
+        )}
+        {links.map((l) => (
+          <div key={l.label} className={styles.row}>
+            <dt className={styles.fieldLabel}>{l.label}</dt>
+            <dd>
+              <button type="button" className={jr.link} onClick={() => onOpen(l.target.id)} aria-label={`Open ${l.target.title}`}>
+                {l.target.title}
+              </button>
+            </dd>
+          </div>
+        ))}
+        {note.imported && (
+          <div className={styles.row}>
+            <dt className={styles.fieldLabel}>Source</dt>
+            <dd>Imported from {note.imported.packTitle ?? 'a campaign pack'}</dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  );
+}
 interface NoteEditorProps {
   note: DmNote;
   journal: DmNote[];

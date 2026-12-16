@@ -21,6 +21,7 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { FileSyncCard } from './FileSyncCard';
+import { CampaignPackDialog } from './CampaignPackDialog';
 import { dmFileSync, isFileSyncSupported } from '../../storage/dm-file-sync';
 import styles from './dm.module.css';
 
@@ -43,6 +44,7 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
   const [error, setError] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState(listSnapshots);
   const [restoring, setRestoring] = useState<number | null>(null);
+  const [packOpen, setPackOpen] = useState(false);
   const [now] = useState(clockNow);
   // Re-read after every data change, since saving can change the size. (Cheap: one pass over a few keys.)
   const storage = estimateDmStorage();
@@ -239,6 +241,14 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
             <button type="button" className={styles.btn} onClick={() => fileRef.current?.click()}>
               <Upload size={16} aria-hidden="true" /> Import DM data
             </button>
+            <button
+              type="button"
+              className={styles.btn}
+              onClick={() => setPackOpen(true)}
+              title="Open the dialog that adds a campaign pack written by Claude to your open campaign, or to a new one. Nothing is replaced."
+            >
+              <Upload size={16} aria-hidden="true" /> Import campaign pack
+            </button>
             <input
               ref={fileRef}
               type="file"
@@ -260,6 +270,7 @@ export function DmSettingsPage({ dm, theme, onThemeToggle, onTurnOff, onNotify, 
 
       {isFileSyncSupported() && <FileSyncCard dm={dm} onNotify={onNotify} onLoad={onSyncedFile} />}
 
+      {packOpen && <CampaignPackDialog dm={dm} onNotify={onNotify} onClose={() => setPackOpen(false)} />}
       {restoring !== null && (
         <ConfirmDialog
           title="Restore snapshot"
