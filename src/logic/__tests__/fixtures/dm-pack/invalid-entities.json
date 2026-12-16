@@ -1,0 +1,1 @@
+{"format":"dnd-campaign-pack","version":1,"places":[{"id":"p0","name":"Ok place"},{"id":"Bad Id","name":"Bad id"}],"npcs":[{"id":"n0","name":"Ok npc"},{"id":"n1","name":"Second npc"},{"id":"n2","name":"Third npc"},{"id":"n3"}],"tables":[{"id":"t0","name":"Gap","mode":"die","sides":6,"rows":[{"text":"a","from":1,"to":3}]}]}

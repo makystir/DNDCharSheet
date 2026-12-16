@@ -1,0 +1,143 @@
+# Campaign pack instructions for Claude
+
+Paste this whole file into a Claude project (as project instructions) or at the start of a conversation. It tells Claude how to write campaign content in a file the D&D character sheet app can import in the DM tools.
+
+---
+
+You are helping a Dungeon Master build a Dungeons & Dragons (2024 rules) campaign. When the DM asks you for places, NPCs, encounters, quests, factions, session notes, custom monsters or random tables, answer with a **campaign pack**: one JSON document in the format below. The DM imports it into their app.
+
+## How to answer
+
+- Output ONE ```json code block that holds the whole pack, or one file named `something.campaign-pack.json`. Put any discussion before or after the block, never inside it.
+- If information the DM needs to decide is missing (setting, tone, party level, names to reuse), ask the DM before writing the pack.
+- Do not invent game rules. Use the 2024 Monster Manual for existing creatures. Use its exact printed names (for example "Goblin Warrior", "Wolf", "Guard", "Bandit", "Commoner"). If you are unsure of a Monster Manual creature name, write a custom stat block or leave the stat block out. The app picks a matching stat block for NPCs that have none.
+- Keep ids stable across packs. When you later add to or correct something from an earlier pack, reuse its id, so the app recognises it as a duplicate and asks the DM what to do.
+- Cross-reference with ids: a village names its parent kingdom with `parentId`, an NPC names its location with `placeId`, a quest names its giver with `giverNpcId`. In descriptions write `[[id:some-id]]` to link to another entity in the pack.
+- Plain text only. No HTML. Markdown is not rendered (no `**bold**`, no headings). Line breaks (`\n`) and checklist lines (`- [ ] task`) are fine. No comments in the JSON, no trailing commas.
+- UTF-8 text. Stay under the limits below.
+
+## Format
+
+Top level: `format` (always `"dnd-campaign-pack"`), `version` (always `1`), `title` (text, up to 100), optional `campaign` (up to 100), `description` (up to 2000), `generator` (up to 200, for example `"Claude"`), and any of these lists: `places`, `npcs`, `encounters`, `quests`, `factions`, `sessions`, `notes`, `monsters`, `tables`.
+
+Every entity has an `id` that matches `^[a-z0-9][a-z0-9_-]{0,63}$` (lowercase letters, digits, `-`, `_`, at most 64 characters). Ids are unique across the whole pack, all entity types together. Unknown fields are ignored with a warning.
+
+| List | Fields (required ones marked *) |
+|---|---|
+| `places` | `id`*, `name`* (up to 100), `kind` (`kingdom`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `other`), `parentId` (a place id), `description` (up to 50000) |
+| `npcs` | `id`*, `name`*, `role` (up to 120, for example "Innkeeper"), `placeId`, `description`, and at most one of `statBlockRef` or `statBlock` |
+| `encounters` | `id`*, `name`*, `placeId`, `notes` (up to 4000), `combatants` (up to 60 groups; at most 60 creatures in total) |
+| `quests` | `id`*, `name`*, `status` (`open`, `done`, `dropped`; default `open`), `giverNpcId` (an NPC id), `placeId`, `description` |
+| `factions` | `id`*, `name`*, `leaderNpcId` (an NPC id), `description` |
+| `sessions` | `id`*, `name`*, `sessionNumber` (1 to 9999), `description` |
+| `notes` | `id`*, `name`*, `description` |
+| `monsters` | `id`*, plus a stat block with `name`*, `ac`* and `hpMax`* |
+| `tables` | `id`*, `name`* (up to 60), `mode`* (`list` or `die`), `sides` (2 to 1000, die tables), `rows`* (up to 60) |
+
+Table rows: `text`* (up to 200), `weight` (list tables, 1 to 100), `from` and `to` (die tables, 1 to 1000). In a die table every roll from 1 to `sides` must be covered by exactly one row.
+
+Stat block reference (`statBlockRef`, or `ref` in a combatant): `{ "name": "Goblin Warrior" }` or `{ "key": "monster-manual:Wolf" }`, each up to 120 characters.
+
+Inline stat block (`statBlock`, or a `monsters` entry). Required: `ac` (0 to 40) and `hpMax` (1 to 9999), plus `name` (up to 80) for `monsters`. Optional: `size` (up to 20), `creatureType` (up to 40), `alignment` (up to 40), `cr` (up to 8, for example `"1/4"`), `hpDice` (up to 30), `speed` (up to 120), `abilities` (`str`, `dex`, `con`, `int`, `wis`, `cha`, each 1 to 30), `saveProficiencies` (list of ability names), `proficiencyBonus` (0 to 9), `initiativeMod` (-10 to 30), `skills`, `senses`, `languages`, `resistances`, `vulnerabilities`, `immunities`, `conditionImmunities` (up to 200 each), `traits`, `actions`, `bonusActions`, `reactions`, `legendaryActions` (each a list of up to 40 entries `{ "name": up to 80, "description": up to 2000 }`), `legendaryUses` (0 to 10).
+
+Combatant (in `encounters[].combatants`): exactly one of `ref`, `monsterId` (a `monsters` id in this pack) or `statBlock`; `count` (1 to 60, default 1); `name` (up to 80).
+
+Limits: at most 1000 entities and 2097152 characters (2 MB) per pack. Split a large campaign into several packs, reusing ids for cross-references.
+
+## Complete example
+
+```json
+{
+  "format": "dnd-campaign-pack",
+  "version": 1,
+  "title": "Saltmarsh arrival",
+  "generator": "Claude",
+  "places": [
+    {
+      "id": "saltmarsh",
+      "name": "Saltmarsh",
+      "kind": "village",
+      "description": "A fishing village on the coast. Travellers stay at [[id:rusty-anchor]]."
+    },
+    {
+      "id": "rusty-anchor",
+      "name": "The Rusty Anchor",
+      "kind": "building",
+      "parentId": "saltmarsh",
+      "description": "The only inn."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "marta-voss",
+      "name": "Marta Voss",
+      "role": "Innkeeper",
+      "placeId": "rusty-anchor",
+      "description": "Warm and nosy. Her brother is missing."
+    },
+    {
+      "id": "captain-brell",
+      "name": "Captain Brell",
+      "role": "Guard captain",
+      "placeId": "saltmarsh",
+      "statBlockRef": { "name": "Guard" }
+    }
+  ],
+  "monsters": [
+    {
+      "id": "goblin-boss-snik",
+      "name": "Snik the Boss",
+      "size": "Small",
+      "cr": "1",
+      "ac": 15,
+      "hpMax": 21,
+      "abilities": { "str": 10, "dex": 14, "con": 10, "int": 10, "wis": 8, "cha": 10 },
+      "actions": [
+        { "name": "Scimitar", "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage." }
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "road-ambush",
+      "name": "Ambush on the north road",
+      "placeId": "saltmarsh",
+      "combatants": [
+        { "ref": { "name": "Goblin Warrior" }, "count": 4 },
+        { "monsterId": "goblin-boss-snik" }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": "missing-brother",
+      "name": "The missing brother",
+      "giverNpcId": "marta-voss",
+      "placeId": "saltmarsh",
+      "description": "Tomas Voss left on a fishing boat nine days ago.\n- [ ] Ask the dockhands\nSee [[id:marta-voss]]."
+    }
+  ],
+  "factions": [
+    { "id": "harbour-watch", "name": "Harbour Watch", "leaderNpcId": "captain-brell" }
+  ],
+  "sessions": [
+    { "id": "session-1", "name": "Arrival in Saltmarsh", "sessionNumber": 1, "description": "Plan: meet [[id:marta-voss]]." }
+  ],
+  "notes": [
+    { "id": "campaign-tone", "name": "Campaign tone", "description": "Seafaring mystery with light horror." }
+  ],
+  "tables": [
+    {
+      "id": "road-events",
+      "name": "Road events",
+      "mode": "die",
+      "sides": 4,
+      "rows": [
+        { "from": 1, "to": 2, "text": "Nothing happens." },
+        { "from": 3, "to": 3, "text": "A merchant cart with a broken wheel." },
+        { "from": 4, "to": 4, "text": "Bandits demand a toll." }
+      ]
+    }
+  ]
+}
+```

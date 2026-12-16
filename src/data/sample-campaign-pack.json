@@ -1,0 +1,153 @@
+{
+  "format": "dnd-campaign-pack",
+  "version": 1,
+  "title": "Saltmarsh arrival (sample)",
+  "campaign": "Tides of Saltmarsh",
+  "description": "A small slice of a campaign: a village, its inn, three NPCs, a quest, a goblin ambush, a faction, a session note and two random tables.",
+  "generator": "Sample pack shipped with the app",
+  "places": [
+    {
+      "id": "marches",
+      "name": "The Marches",
+      "kind": "kingdom",
+      "description": "A kingdom of river towns and fishing villages on a stormy coast."
+    },
+    {
+      "id": "saltmarsh",
+      "name": "Saltmarsh",
+      "kind": "village",
+      "parentId": "marches",
+      "description": "A fishing village built on stilts above the tidal flats. Travellers stay at [[id:rusty-anchor]]."
+    },
+    {
+      "id": "rusty-anchor",
+      "name": "The Rusty Anchor",
+      "kind": "building",
+      "parentId": "saltmarsh",
+      "description": "The only inn. Smugglers drink in the back room."
+    },
+    {
+      "id": "old-lighthouse",
+      "name": "The old lighthouse",
+      "kind": "pointOfInterest",
+      "parentId": "saltmarsh",
+      "description": "Abandoned for ten years. Locals say a light still burns there at night."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "marta-voss",
+      "name": "Marta Voss",
+      "role": "Innkeeper",
+      "placeId": "rusty-anchor",
+      "description": "Warm, nosy and well informed. Her brother Tomas has been missing for nine days."
+    },
+    {
+      "id": "captain-brell",
+      "name": "Captain Brell",
+      "role": "Guard captain",
+      "placeId": "saltmarsh",
+      "description": "Tired and underpaid. Leads the [[id:harbour-watch]].",
+      "statBlockRef": { "name": "Guard" }
+    },
+    {
+      "id": "old-nan",
+      "name": "Old Nan",
+      "role": "Net mender",
+      "placeId": "saltmarsh",
+      "description": "Saw a boat leave for the lighthouse on the night Tomas vanished."
+    }
+  ],
+  "monsters": [
+    {
+      "id": "goblin-boss-snik",
+      "name": "Snik the Boss",
+      "size": "Small",
+      "creatureType": "Fey",
+      "alignment": "Chaotic Evil",
+      "cr": "1",
+      "ac": 15,
+      "hpMax": 21,
+      "hpDice": "6d6",
+      "speed": "30 ft.",
+      "abilities": { "str": 10, "dex": 14, "con": 10, "int": 10, "wis": 8, "cha": 10 },
+      "senses": "Darkvision 60 ft., Passive Perception 9",
+      "languages": "Common, Goblin",
+      "actions": [
+        { "name": "Scimitar", "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage." }
+      ],
+      "bonusActions": [
+        { "name": "Nimble Escape", "description": "Snik takes the Disengage or Hide action." }
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "road-ambush",
+      "name": "Ambush on the north road",
+      "placeId": "saltmarsh",
+      "notes": "The goblins attack from the ditch. Snik stays at the back and flees if he is the last one standing.",
+      "combatants": [
+        { "ref": { "name": "Goblin Warrior" }, "count": 4 },
+        { "ref": { "name": "Wolf" }, "count": 2, "name": "Goblin wolves" },
+        { "monsterId": "goblin-boss-snik", "count": 1 }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": "missing-brother",
+      "name": "The missing brother",
+      "status": "open",
+      "giverNpcId": "marta-voss",
+      "placeId": "old-lighthouse",
+      "description": "Tomas Voss left on a fishing boat nine days ago.\n- [ ] Ask the dockhands\n- [ ] Speak to [[id:old-nan]]\n- [ ] Search the lighthouse\nReward: Marta offers 50 gp and free rooms."
+    }
+  ],
+  "factions": [
+    {
+      "id": "harbour-watch",
+      "name": "Harbour Watch",
+      "leaderNpcId": "captain-brell",
+      "description": "The village guard. They do not like questions about the smugglers."
+    }
+  ],
+  "sessions": [
+    {
+      "id": "session-1",
+      "name": "Arrival in Saltmarsh",
+      "sessionNumber": 1,
+      "description": "Plan: the party reaches the inn, meets [[id:marta-voss]], and is ambushed on the road home. See [[id:road-ambush]]."
+    }
+  ],
+  "notes": [
+    {
+      "id": "campaign-tone",
+      "name": "Campaign tone",
+      "description": "Seafaring mystery with light horror. Keep the lighthouse ambiguous for as long as possible."
+    }
+  ],
+  "tables": [
+    {
+      "id": "road-events",
+      "name": "Road events",
+      "mode": "die",
+      "sides": 6,
+      "rows": [
+        { "from": 1, "to": 2, "text": "Nothing happens." },
+        { "from": 3, "to": 4, "text": "A merchant cart with a broken wheel." },
+        { "from": 5, "to": 6, "text": "Bandits demand a toll." }
+      ]
+    },
+    {
+      "id": "tavern-rumours",
+      "name": "Tavern rumours",
+      "mode": "list",
+      "rows": [
+        { "text": "The lighthouse is haunted.", "weight": 2 },
+        { "text": "Smugglers use the old mine." },
+        { "text": "The harbourmaster takes bribes." }
+      ]
+    }
+  ]
+}

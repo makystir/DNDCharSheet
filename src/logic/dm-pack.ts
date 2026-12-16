@@ -1,0 +1,1090 @@
+/**
+ * Campaign pack format: the JSON document a DM can import (typically written by Claude) to add places, NPCs,
+ * encounters, quests, factions, sessions, notes, custom monsters and random tables to a campaign.
+ *
+ * Everything in a pack is the DM's own homebrew. Nothing here checks it against the rulebooks; it is only
+ * checked for shape, size and safety (plain text, known fields, clamped numbers). One declarative field spec
+ * (`ENTITY_SPECS`) drives the validator and the generated JSON Schema (`dm-pack-schema.ts`).
+ *
+ * Pure logic: no storage, no UI, no change to `DmData`. The importer (`dm-pack-import.ts`) builds on this.
+ */
+import type { DmTable } from '../types/dm';
+import { MAX_COMBATANTS, LIBRARY_KEY_MAX } from './dm-encounter';
+import { MAX_BODY, MAX_TITLE, QUEST_STATUSES } from './dm-journal';
+import {
+  MAX_TABLE_NAME,
+  MAX_TABLE_ROW_TEXT,
+  MAX_TABLE_ROWS,
+  MAX_TABLE_SIDES,
+  MAX_TABLE_WEIGHT,
+  validateTable,
+} from './dm-tables';
+
+export const PACK_FORMAT = 'dnd-campaign-pack';
+export const PACK_VERSION = 1;
+/** Versions this app can read. */
+export const PACK_SUPPORTED_VERSIONS: readonly number[] = [1];
+
+/** Every size and count limit of the format. The docs and the JSON Schema state the same numbers (tests check). */
+export const PACK_LIMITS = {
+  /** Largest pack text in characters (2 MB). */
+  maxChars: 2 * 1024 * 1024,
+  /** Most entities (all types together) in one pack. */
+  maxEntities: 1000,
+  /** Longest id. */
+  idMax: 64,
+  /** Entry titles (places, NPCs, quests, factions, sessions, notes): the journal title limit. */
+  titleMax: MAX_TITLE,
+  /** Entry bodies: the journal body limit. */
+  bodyMax: MAX_BODY,
+  packTitleMax: 100,
+  packDescriptionMax: 2000,
+  generatorMax: 200,
+  roleMax: 120,
+  sessionNumberMax: 9999,
+  encounterNotesMax: 4000,
+  /** Library creature name or key in a stat block reference. */
+  libraryNameMax: 120,
+  libraryKeyMax: LIBRARY_KEY_MAX,
+  /** Combatant groups per encounter, and the most creatures (sum of counts) in one encounter. */
+  combatantGroupsMax: MAX_COMBATANTS,
+  combatantsMax: MAX_COMBATANTS,
+  combatantCountMax: MAX_COMBATANTS,
+  combatantNameMax: 80,
+  /** Custom monster limits: the same ranges the app's monster sanitizer applies. */
+  monsterNameMax: 80,
+  monsterSizeMax: 20,
+  monsterTypeMax: 40,
+  monsterAlignmentMax: 40,
+  monsterCrMax: 8,
+  monsterHpDiceMax: 30,
+  monsterSpeedMax: 120,
+  monsterTextMax: 200,
+  acMin: 0,
+  acMax: 40,
+  hpMaxMin: 1,
+  hpMaxMax: 9999,
+  abilityMin: 1,
+  abilityMax: 30,
+  proficiencyBonusMin: 0,
+  proficiencyBonusMax: 9,
+  initiativeModMin: -10,
+  initiativeModMax: 30,
+  legendaryUsesMin: 0,
+  legendaryUsesMax: 10,
+  entriesMax: 40,
+  entryNameMax: 80,
+  entryDescriptionMax: 2000,
+  /** Random table limits: the same as the app's table editor. */
+  tableNameMax: MAX_TABLE_NAME,
+  tableRowsMax: MAX_TABLE_ROWS,
+  tableRowTextMax: MAX_TABLE_ROW_TEXT,
+  tableWeightMax: MAX_TABLE_WEIGHT,
+  tableSidesMin: 2,
+  tableSidesMax: MAX_TABLE_SIDES,
+} as const;
+
+export const ID_PATTERN = '^[a-z0-9][a-z0-9_-]{0,63}$';
+export const PACK_ID_RE = new RegExp(ID_PATTERN);
+
+export const PLACE_KINDS = [
+  'kingdom',
+  'region',
+  'city',
+  'town',
+  'village',
+  'hamlet',
+  'pointOfInterest',
+  'dungeon',
+  'building',
+  'other',
+] as const;
+export type PackPlaceKind = (typeof PLACE_KINDS)[number];
+
+export const PACK_QUEST_STATUSES = QUEST_STATUSES;
+export const TABLE_MODES = ['list', 'die'] as const;
+export const ABILITY_NAMES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
+export type PackAbility = (typeof ABILITY_NAMES)[number];
+
+export const ENTITY_KINDS = [
+  'places',
+  'npcs',
+  'encounters',
+  'quests',
+  'factions',
+  'sessions',
+  'notes',
+  'monsters',
+  'tables',
+] as const;
+export type PackEntityKind = (typeof ENTITY_KINDS)[number];
+
+// ---------------------------------------------------------------- types
+
+export interface PackEntry {
+  name: string;
+  description: string;
+}
+
+/** A pointer at a Library creature, by printed name (e.g. "Goblin Warrior") or by Library key. */
+export interface PackStatBlockRef {
+  name?: string;
+  key?: string;
+}
+
+/** An inline stat block. `name` is absent when the NPC or combatant should use its own name. */
+export interface PackStatBlock {
+  name?: string;
+  size?: string;
+  creatureType?: string;
+  alignment?: string;
+  cr?: string;
+  ac: number;
+  hpMax: number;
+  hpDice?: string;
+  speed?: string;
+  abilities?: Partial<Record<PackAbility, number>>;
+  saveProficiencies?: PackAbility[];
+  proficiencyBonus?: number;
+  initiativeMod?: number;
+  skills?: string;
+  senses?: string;
+  languages?: string;
+  resistances?: string;
+  vulnerabilities?: string;
+  immunities?: string;
+  conditionImmunities?: string;
+  traits?: PackEntry[];
+  actions?: PackEntry[];
+  bonusActions?: PackEntry[];
+  reactions?: PackEntry[];
+  legendaryActions?: PackEntry[];
+  legendaryUses?: number;
+}
+
+export interface PackPlace {
+  id: string;
+  name: string;
+  kind: PackPlaceKind;
+  parentId?: string;
+  description?: string;
+}
+
+export interface PackNpc {
+  id: string;
+  name: string;
+  role?: string;
+  placeId?: string;
+  description?: string;
+  /** At most one of the two is present. */
+  statBlockRef?: PackStatBlockRef;
+  statBlock?: PackStatBlock;
+}
+
+/** Exactly one of `ref`, `monsterId`, `statBlock` is present. */
+export interface PackCombatant {
+  ref?: PackStatBlockRef;
+  monsterId?: string;
+  statBlock?: PackStatBlock;
+  count: number;
+  name?: string;
+}
+
+export interface PackEncounter {
+  id: string;
+  name: string;
+  placeId?: string;
+  notes?: string;
+  combatants: PackCombatant[];
+}
+
+export interface PackQuest {
+  id: string;
+  name: string;
+  status: 'open' | 'done' | 'dropped';
+  giverNpcId?: string;
+  placeId?: string;
+  description?: string;
+}
+
+export interface PackFaction {
+  id: string;
+  name: string;
+  leaderNpcId?: string;
+  description?: string;
+}
+
+export interface PackSession {
+  id: string;
+  name: string;
+  sessionNumber?: number;
+  description?: string;
+}
+
+export interface PackNote {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+/** A custom monster: an id plus a stat block that always has a name. */
+export interface PackMonster extends PackStatBlock {
+  id: string;
+  name: string;
+}
+
+export interface PackTableRow {
+  text: string;
+  weight?: number;
+  from?: number;
+  to?: number;
+}
+
+export interface PackTable {
+  id: string;
+  name: string;
+  mode: 'list' | 'die';
+  sides?: number;
+  rows: PackTableRow[];
+}
+
+export interface PackFile {
+  format: typeof PACK_FORMAT;
+  version: number;
+  title: string;
+  campaign?: string;
+  description?: string;
+  generator?: string;
+  places: PackPlace[];
+  npcs: PackNpc[];
+  encounters: PackEncounter[];
+  quests: PackQuest[];
+  factions: PackFaction[];
+  sessions: PackSession[];
+  notes: PackNote[];
+  monsters: PackMonster[];
+  tables: PackTable[];
+}
+
+export interface PackIssue {
+  severity: 'error' | 'warning';
+  /** e.g. `npcs[3].name`; empty for the document itself. */
+  path: string;
+  message: string;
+}
+
+export type PackValidation =
+  | { ok: false; error: string }
+  | { ok: true; pack: PackFile; issues: PackIssue[] };
+
+// ------------------------------------------------------------ field spec
+
+export type FieldSpec =
+  | StringSpec
+  | IntegerSpec
+  | EnumSpec
+  | IdSpec
+  | RefSpec
+  | EnumArraySpec
+  | ArraySpec
+  | ObjectSpec;
+
+interface SpecBase {
+  required?: boolean;
+  doc?: string;
+}
+export interface StringSpec extends SpecBase {
+  kind: 'string';
+  max: number;
+  /** Keep line breaks (bodies, descriptions). Otherwise line breaks become spaces. */
+  multiline?: boolean;
+  /** Titles drop `[` and `]`. */
+  title?: boolean;
+  /** `[[id:x]]` links in the text are checked against the pack ids. */
+  links?: boolean;
+  /** A bare number is accepted and written as text (Challenge Rating 5). */
+  allowNumber?: boolean;
+}
+export interface IntegerSpec extends SpecBase {
+  kind: 'integer';
+  min: number;
+  max: number;
+  default?: number;
+}
+export interface EnumSpec extends SpecBase {
+  kind: 'enum';
+  values: readonly string[];
+  default?: string;
+}
+export interface IdSpec extends SpecBase {
+  kind: 'id';
+}
+export interface RefSpec extends SpecBase {
+  kind: 'ref';
+  /** Entity types the id may point at. */
+  targets: readonly PackEntityKind[];
+}
+export interface EnumArraySpec extends SpecBase {
+  kind: 'enumArray';
+  values: readonly string[];
+}
+export interface ArraySpec extends SpecBase {
+  kind: 'array';
+  item: ObjectSpec;
+  max: number;
+}
+export interface ObjectSpec extends SpecBase {
+  kind: 'object';
+  fields: Record<string, FieldSpec>;
+  /** Keys that are accepted and ignored without a warning. */
+  ignore?: readonly string[];
+  /** At least one of these fields must be present. */
+  atLeastOne?: readonly string[];
+  /** At most one of these fields is kept (the first present one); with `exclusiveRequired`, one is needed. */
+  exclusive?: readonly string[];
+  exclusiveRequired?: boolean;
+}
+
+const L = PACK_LIMITS;
+
+const text = (max: number, o: Omit<StringSpec, 'kind' | 'max'> = {}): StringSpec => ({ kind: 'string', max, ...o });
+const body = (doc: string): StringSpec => text(L.bodyMax, { multiline: true, links: true, doc });
+const int = (min: number, max: number, o: Omit<IntegerSpec, 'kind' | 'min' | 'max'> = {}): IntegerSpec => ({
+  kind: 'integer',
+  min,
+  max,
+  ...o,
+});
+const idField: IdSpec = { kind: 'id', required: true, doc: 'Unique id in this pack: lowercase letters, digits, - and _.' };
+const ref = (targets: readonly PackEntityKind[], doc: string): RefSpec => ({ kind: 'ref', targets, doc });
+const title = (doc: string): StringSpec => text(L.titleMax, { required: true, title: true, doc });
+
+const ENTRY_SPEC: ObjectSpec = {
+  kind: 'object',
+  fields: {
+    name: text(L.entryNameMax, { required: true }),
+    description: text(L.entryDescriptionMax, { multiline: true }),
+  },
+};
+const entries = (doc: string): ArraySpec => ({ kind: 'array', item: ENTRY_SPEC, max: L.entriesMax, doc });
+
+const STAT_BLOCK_REF_SPEC: ObjectSpec = {
+  kind: 'object',
+  doc: 'A Library creature: the printed Monster Manual name (name) or a Library key (key). Give one of them.',
+  fields: {
+    name: text(L.libraryNameMax, { doc: 'Printed name, e.g. "Goblin Warrior".' }),
+    key: text(L.libraryKeyMax, { doc: 'Library key, e.g. "monster-manual:Wolf".' }),
+  },
+  atLeastOne: ['name', 'key'],
+};
+
+function statBlockFields(nameRequired: boolean): Record<string, FieldSpec> {
+  const abilityFields: Record<string, FieldSpec> = {};
+  for (const a of ABILITY_NAMES) abilityFields[a] = int(L.abilityMin, L.abilityMax);
+  return {
+    name: text(L.monsterNameMax, { required: nameRequired }),
+    size: text(L.monsterSizeMax, { doc: 'Tiny, Small, Medium, Large, Huge or Gargantuan.' }),
+    creatureType: text(L.monsterTypeMax),
+    alignment: text(L.monsterAlignmentMax),
+    cr: text(L.monsterCrMax, { allowNumber: true, doc: 'Challenge Rating as printed, e.g. "1/4" or "5".' }),
+    ac: int(L.acMin, L.acMax, { required: true }),
+    hpMax: int(L.hpMaxMin, L.hpMaxMax, { required: true }),
+    hpDice: text(L.monsterHpDiceMax, { doc: 'Hit Point dice for display, e.g. "4d8 + 8".' }),
+    speed: text(L.monsterSpeedMax),
+    abilities: { kind: 'object', fields: abilityFields, doc: 'Ability scores str, dex, con, int, wis, cha.' },
+    saveProficiencies: { kind: 'enumArray', values: ABILITY_NAMES },
+    proficiencyBonus: int(L.proficiencyBonusMin, L.proficiencyBonusMax),
+    initiativeMod: int(L.initiativeModMin, L.initiativeModMax),
+    skills: text(L.monsterTextMax),
+    senses: text(L.monsterTextMax),
+    languages: text(L.monsterTextMax),
+    resistances: text(L.monsterTextMax),
+    vulnerabilities: text(L.monsterTextMax),
+    immunities: text(L.monsterTextMax),
+    conditionImmunities: text(L.monsterTextMax),
+    traits: entries('Traits as {name, description}.'),
+    actions: entries('Actions as {name, description}.'),
+    bonusActions: entries('Bonus actions as {name, description}.'),
+    reactions: entries('Reactions as {name, description}.'),
+    legendaryActions: entries('Legendary actions as {name, description}.'),
+    legendaryUses: int(L.legendaryUsesMin, L.legendaryUsesMax),
+  };
+}
+
+const STAT_BLOCK_SPEC: ObjectSpec = {
+  kind: 'object',
+  doc: 'An inline custom stat block. The app turns it into an editable custom monster.',
+  fields: statBlockFields(false),
+};
+
+const COMBATANT_SPEC: ObjectSpec = {
+  kind: 'object',
+  fields: {
+    ref: STAT_BLOCK_REF_SPEC,
+    monsterId: ref(['monsters'], 'Id of a custom monster in this pack.'),
+    statBlock: STAT_BLOCK_SPEC,
+    count: int(1, L.combatantCountMax, { default: 1 }),
+    name: text(L.combatantNameMax, { doc: 'Display name for these creatures.' }),
+  },
+  exclusive: ['ref', 'monsterId', 'statBlock'],
+  exclusiveRequired: true,
+};
+
+const TABLE_ROW_SPEC: ObjectSpec = {
+  kind: 'object',
+  fields: {
+    text: text(L.tableRowTextMax, { required: true }),
+    weight: int(1, L.tableWeightMax, { doc: 'List tables: how many times as likely this row is.' }),
+    from: int(1, L.tableSidesMax, { doc: 'Die tables: lowest roll that picks this row.' }),
+    to: int(1, L.tableSidesMax, { doc: 'Die tables: highest roll that picks this row.' }),
+  },
+};
+
+export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
+  places: {
+    kind: 'object',
+    doc: 'A kingdom, region, city, town, village, hamlet, point of interest, dungeon or building.',
+    fields: {
+      id: idField,
+      name: title('Place name.'),
+      kind: { kind: 'enum', values: PLACE_KINDS, default: 'other' },
+      parentId: ref(['places'], 'Id of the place that contains this one.'),
+      description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+    },
+  },
+  npcs: {
+    kind: 'object',
+    doc: 'A non-player character. Give statBlockRef or statBlock, or neither (the app suggests a stat block).',
+    fields: {
+      id: idField,
+      name: title('NPC name.'),
+      role: text(L.roleMax, { doc: 'Job or role, e.g. "Innkeeper" or "Guard captain".' }),
+      placeId: ref(['places'], 'Id of the place where the NPC is found.'),
+      description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+      statBlockRef: STAT_BLOCK_REF_SPEC,
+      statBlock: STAT_BLOCK_SPEC,
+    },
+    exclusive: ['statBlock', 'statBlockRef'],
+  },
+  encounters: {
+    kind: 'object',
+    doc: 'A prepared fight.',
+    fields: {
+      id: idField,
+      name: title('Encounter name.'),
+      placeId: ref(['places'], 'Id of the place where the encounter happens.'),
+      notes: text(L.encounterNotesMax, { multiline: true, doc: 'Plain text notes for the DM.' }),
+      combatants: {
+        kind: 'array',
+        item: COMBATANT_SPEC,
+        max: L.combatantGroupsMax,
+        doc: `Groups of creatures. Each group has exactly one of ref, monsterId or statBlock. At most ${L.combatantsMax} creatures in total.`,
+      },
+    },
+  },
+  quests: {
+    kind: 'object',
+    fields: {
+      id: idField,
+      name: title('Quest name.'),
+      status: { kind: 'enum', values: QUEST_STATUSES, default: 'open' },
+      giverNpcId: ref(['npcs'], 'Id of the NPC who gives the quest.'),
+      placeId: ref(['places'], 'Id of the place the quest is about.'),
+      description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+    },
+  },
+  factions: {
+    kind: 'object',
+    fields: {
+      id: idField,
+      name: title('Faction name.'),
+      leaderNpcId: ref(['npcs'], 'Id of the NPC who leads the faction.'),
+      description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+    },
+  },
+  sessions: {
+    kind: 'object',
+    fields: {
+      id: idField,
+      name: title('Session title.'),
+      sessionNumber: int(1, L.sessionNumberMax),
+      description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+    },
+  },
+  notes: {
+    kind: 'object',
+    fields: {
+      id: idField,
+      name: title('Note title.'),
+      description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+    },
+  },
+  monsters: {
+    kind: 'object',
+    doc: 'A custom monster (a stat block with an id). Encounters point at it with monsterId.',
+    fields: { id: idField, ...statBlockFields(true) },
+  },
+  tables: {
+    kind: 'object',
+    doc: 'A random table. mode "list" picks by weight; mode "die" rolls a die with `sides` sides and every roll needs a row.',
+    fields: {
+      id: idField,
+      name: text(L.tableNameMax, { required: true, title: true }),
+      mode: { kind: 'enum', values: TABLE_MODES, required: true },
+      sides: int(L.tableSidesMin, L.tableSidesMax, { doc: 'Die tables only.' }),
+      rows: { kind: 'array', item: TABLE_ROW_SPEC, max: L.tableRowsMax, required: true },
+    },
+  },
+};
+
+/** The document-level fields (everything but the entity lists). */
+export const PACK_HEADER_SPEC: ObjectSpec = {
+  kind: 'object',
+  ignore: ['$schema', ...ENTITY_KINDS],
+  fields: {
+    format: { kind: 'enum', values: [PACK_FORMAT], required: true },
+    version: int(1, 1_000_000, { required: true }),
+    title: text(L.packTitleMax, { title: true, doc: 'Name of this pack, e.g. "Saltmarsh: arrival".' }),
+    campaign: text(L.packTitleMax, { title: true, doc: 'Campaign name (informational).' }),
+    description: text(L.packDescriptionMax, { multiline: true, doc: 'What the pack contains.' }),
+    generator: text(L.generatorMax, { doc: 'Who or what wrote the pack, e.g. "Claude".' }),
+  },
+};
+
+// ------------------------------------------------------------- sanitising
+
+type Rec = Record<string, unknown>;
+interface RefUse {
+  path: string;
+  value: string;
+  targets: readonly PackEntityKind[];
+}
+interface LinkUse {
+  path: string;
+  text: string;
+}
+interface Ctx {
+  issues: PackIssue[];
+  refs: RefUse[];
+  links: LinkUse[];
+}
+
+const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
+const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
+const sub = (path: string, key: string): string => (path === '' ? key : `${path}.${key}`);
+
+function add(ctx: Ctx, severity: PackIssue['severity'], path: string, message: string): void {
+  ctx.issues.push({ severity, path, message });
+}
+
+/** Plain text only: no HTML tags, no control characters, normalised line endings. */
+function cleanText(input: string, multiline: boolean, title: boolean): string {
+  let t = input.replace(/\r\n?/g, '\n');
+  t = t.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  t = t.replace(/<!--[\s\S]*?-->/g, '');
+  t = t.replace(/<\/?[a-z][^<>]*>/gi, '');
+  let out = '';
+  for (const ch of t) {
+    const c = ch.codePointAt(0) ?? 0;
+    if (c === 9 || c === 10) out += ch;
+    else if (c < 32 || (c >= 127 && c <= 159)) continue;
+    else out += ch;
+  }
+  if (!multiline || title) out = out.replace(/\s+/g, ' ');
+  if (title) out = out.replace(/[[\]]/g, '');
+  return out.trim();
+}
+
+function truncate(s: string, max: number): string {
+  if (s.length <= max) return s;
+  let cut = s.slice(0, max);
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+  return cut.trimEnd();
+}
+
+function problem(ctx: Ctx, spec: FieldSpec, path: string, message: string): void {
+  if (spec.required) add(ctx, 'error', path, message);
+  else add(ctx, 'warning', path, `${message}; ignored`);
+}
+
+function canonical(values: readonly string[], v: string): string | undefined {
+  const t = v.trim().toLowerCase();
+  return values.find((x) => x.toLowerCase() === t);
+}
+
+function sanitizeField(spec: FieldSpec, value: unknown, path: string, ctx: Ctx): unknown {
+  if (value === undefined || value === null) return undefined;
+  switch (spec.kind) {
+    case 'string': {
+      let raw: string;
+      if (typeof value === 'string') raw = value;
+      else if (spec.allowNumber && typeof value === 'number' && Number.isFinite(value)) raw = String(value);
+      else {
+        problem(ctx, spec, path, 'must be text');
+        return undefined;
+      }
+      const cleaned = cleanText(raw, spec.multiline === true, spec.title === true);
+      if (cleaned === '') return undefined;
+      let out = cleaned;
+      if (out.length > spec.max) {
+        add(ctx, 'warning', path, `is ${out.length} characters; truncated to ${spec.max}`);
+        out = truncate(out, spec.max);
+      }
+      if (spec.links) ctx.links.push({ path, text: out });
+      return out;
+    }
+    case 'integer': {
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        problem(ctx, spec, path, 'must be a number');
+        return undefined;
+      }
+      const rounded = Math.round(value);
+      const clamped = Math.min(spec.max, Math.max(spec.min, rounded));
+      if (clamped !== rounded) add(ctx, 'warning', path, `${value} is outside ${spec.min} to ${spec.max}; clamped to ${clamped}`);
+      return clamped;
+    }
+    case 'enum': {
+      const c = typeof value === 'string' ? canonical(spec.values, value) : undefined;
+      if (c === undefined) {
+        problem(ctx, spec, path, `must be one of: ${spec.values.join(', ')}`);
+        return undefined;
+      }
+      return c;
+    }
+    case 'id': {
+      if (typeof value !== 'string' || !PACK_ID_RE.test(value)) {
+        problem(ctx, spec, path, `must be an id matching ${ID_PATTERN}`);
+        return undefined;
+      }
+      return value;
+    }
+    case 'ref': {
+      if (typeof value !== 'string') {
+        problem(ctx, spec, path, 'must be an id (text)');
+        return undefined;
+      }
+      const id = truncate(cleanText(value, false, false), L.idMax);
+      if (id === '') return undefined;
+      ctx.refs.push({ path, value: id, targets: spec.targets });
+      return id;
+    }
+    case 'enumArray': {
+      if (!Array.isArray(value)) {
+        problem(ctx, spec, path, 'must be a list');
+        return undefined;
+      }
+      const out: string[] = [];
+      value.forEach((v, i) => {
+        const c = typeof v === 'string' ? canonical(spec.values, v) : undefined;
+        if (c === undefined) add(ctx, 'warning', `${path}[${i}]`, `must be one of: ${spec.values.join(', ')}; ignored`);
+        else if (!out.includes(c)) out.push(c);
+      });
+      return out;
+    }
+    case 'array': {
+      if (!Array.isArray(value)) {
+        problem(ctx, spec, path, 'must be a list');
+        return undefined;
+      }
+      if (value.length > spec.max) add(ctx, 'warning', path, `has ${value.length} items; only the first ${spec.max} are kept`);
+      const out: unknown[] = [];
+      value.slice(0, spec.max).forEach((item, i) => {
+        const p = `${path}[${i}]`;
+        if (!isRec(item)) {
+          add(ctx, 'error', p, 'must be an object; dropped');
+          return;
+        }
+        const r = sanitizeObject(spec.item, item, p, ctx);
+        if (r === undefined) add(ctx, 'error', p, 'dropped');
+        else out.push(r);
+      });
+      return out;
+    }
+    case 'object': {
+      if (!isRec(value)) {
+        problem(ctx, spec, path, 'must be an object');
+        return undefined;
+      }
+      return sanitizeObject(spec, value, path, ctx);
+    }
+  }
+}
+
+/** Reads only the keys the spec names. Returns undefined when a required field is missing or unusable. */
+function sanitizeObject(spec: ObjectSpec, raw: Rec, path: string, ctx: Ctx): Rec | undefined {
+  const out: Rec = {};
+  let failed = false;
+  for (const key of Object.keys(raw)) {
+    if (has(spec.fields, key) || spec.ignore?.includes(key)) continue;
+    add(ctx, 'warning', sub(path, key), 'unknown field; ignored');
+  }
+  for (const [key, fspec] of Object.entries(spec.fields)) {
+    const v = has(raw, key) ? raw[key] : undefined;
+    const p = sub(path, key);
+    const before = ctx.issues.length;
+    const r = sanitizeField(fspec, v, p, ctx);
+    if (r !== undefined) out[key] = r;
+    else if (fspec.required) {
+      failed = true;
+      if (ctx.issues.length === before) add(ctx, 'error', p, 'is required');
+    } else if ('default' in fspec && fspec.default !== undefined) out[key] = fspec.default;
+  }
+  if (spec.exclusive) {
+    const present = spec.exclusive.filter((k) => out[k] !== undefined);
+    if (present.length > 1) {
+      add(ctx, 'warning', path, `has both ${present.join(' and ')}; only ${present[0]} is used`);
+      for (const k of present.slice(1)) delete out[k];
+    } else if (present.length === 0 && spec.exclusiveRequired) {
+      add(ctx, 'error', path, `needs one of: ${spec.exclusive.join(', ')}`);
+      failed = true;
+    }
+  }
+  if (spec.atLeastOne && !spec.atLeastOne.some((k) => out[k] !== undefined)) {
+    add(ctx, 'error', path, `needs one of: ${spec.atLeastOne.join(', ')}`);
+    failed = true;
+  }
+  return failed ? undefined : out;
+}
+
+// ------------------------------------------------------------ validation
+
+const ID_LINK_RE = /\[\[id:([^\]\n]*)\]\]/g;
+
+/** The ids named by `[[id:x]]` links in a text, in order, trimmed. */
+export function extractIdLinks(textValue: string): string[] {
+  return [...textValue.matchAll(ID_LINK_RE)].map((m) => (m[1] ?? '').trim());
+}
+
+/** Validates and sanitises a parsed pack. Invalid entities are dropped with an error issue; the rest are kept. */
+export function validatePack(raw: unknown): PackValidation {
+  if (!isRec(raw)) return { ok: false, error: 'Not a campaign pack: the document must be a JSON object.' };
+  if (raw.format !== PACK_FORMAT) {
+    return { ok: false, error: `Not a campaign pack: "format" must be "${PACK_FORMAT}".` };
+  }
+  const v = raw.version;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) {
+    return { ok: false, error: 'Not a campaign pack: "version" must be a whole number such as 1.' };
+  }
+  if (!PACK_SUPPORTED_VERSIONS.includes(v)) {
+    return {
+      ok: false,
+      error: `This pack uses format version ${v}; this app reads version ${PACK_SUPPORTED_VERSIONS.join(', ')}.`,
+    };
+  }
+  const ctx: Ctx = { issues: [], refs: [], links: [] };
+  const header = sanitizeObject(PACK_HEADER_SPEC, raw, '', ctx) ?? {};
+
+  const kinds = new Map<string, { kind: PackEntityKind; at: string }>();
+  const lists: Record<PackEntityKind, Rec[]> = {
+    places: [],
+    npcs: [],
+    encounters: [],
+    quests: [],
+    factions: [],
+    sessions: [],
+    notes: [],
+    monsters: [],
+    tables: [],
+  };
+  let seen = 0;
+  for (const kind of ENTITY_KINDS) {
+    const list = has(raw, kind) ? raw[kind] : undefined;
+    if (list === undefined || list === null) continue;
+    if (!Array.isArray(list)) {
+      add(ctx, 'error', kind, 'must be a list; ignored');
+      continue;
+    }
+    list.forEach((item, i) => {
+      const path = `${kind}[${i}]`;
+      seen += 1;
+      if (seen > L.maxEntities) {
+        add(ctx, 'error', path, `the pack has more than ${L.maxEntities} entities; dropped`);
+        return;
+      }
+      if (!isRec(item)) {
+        add(ctx, 'error', path, 'must be an object; dropped');
+        return;
+      }
+      const refMark = ctx.refs.length;
+      const linkMark = ctx.links.length;
+      const drop = (): void => {
+        ctx.refs.length = refMark;
+        ctx.links.length = linkMark;
+      };
+      const entity = sanitizeObject(ENTITY_SPECS[kind], item, path, ctx);
+      if (entity === undefined) {
+        add(ctx, 'error', path, 'dropped');
+        drop();
+        return;
+      }
+      const problems = entityProblems(kind, entity);
+      if (problems !== undefined) {
+        add(ctx, 'error', path, problems);
+        drop();
+        return;
+      }
+      const id = String(entity.id);
+      const first = kinds.get(id);
+      if (first !== undefined) {
+        add(ctx, 'error', `${path}.id`, `duplicate id "${id}" (first used by ${first.at}); dropped`);
+        drop();
+        return;
+      }
+      kinds.set(id, { kind, at: path });
+      lists[kind].push(entity);
+    });
+  }
+
+  for (const r of ctx.refs) {
+    const target = kinds.get(r.value);
+    if (target === undefined) {
+      add(ctx, 'warning', r.path, `"${r.value}" is not an id in this pack; kept as plain text`);
+    } else if (!r.targets.includes(target.kind)) {
+      add(ctx, 'warning', r.path, `"${r.value}" is in ${target.kind}, expected ${r.targets.join(' or ')}; kept as plain text`);
+    }
+  }
+  for (const l of ctx.links) {
+    for (const id of extractIdLinks(l.text)) {
+      if (!kinds.has(id)) add(ctx, 'warning', l.path, `link [[id:${id}]] does not match any id in this pack`);
+    }
+  }
+
+  const pack = {
+    ...header,
+    format: PACK_FORMAT,
+    version: v,
+    title: typeof header.title === 'string' ? header.title : '',
+    ...lists,
+  } as unknown as PackFile;
+  return { ok: true, pack, issues: ctx.issues };
+}
+
+/** Checks that need more than one field. Returns an error message to drop the entity, or undefined. */
+function entityProblems(kind: PackEntityKind, e: Rec): string | undefined {
+  if (kind === 'encounters') {
+    const groups = (e.combatants ?? []) as PackCombatant[];
+    e.combatants = groups;
+    let total = 0;
+    for (const g of groups) total += g.count;
+    if (total > L.combatantsMax) return `has ${total} creatures; an encounter holds at most ${L.combatantsMax}; dropped`;
+  }
+  if (kind === 'tables') {
+    const t = e as unknown as PackTable;
+    const rows = t.rows.map((r) => (t.mode === 'die' ? { text: r.text, from: r.from, to: r.to } : { text: r.text, weight: r.weight }));
+    const clean: PackTable = { id: t.id, name: t.name, mode: t.mode, rows: rows.map((r) => stripUndefined(r)) as PackTableRow[] };
+    if (t.mode === 'die' && t.sides !== undefined) clean.sides = t.sides;
+    const problems = validateTable(clean as DmTable);
+    if (problems.length > 0) return `${problems.join(' ')} Dropped.`;
+    e.rows = clean.rows;
+    if (t.mode === 'list') delete e.sides;
+  }
+  return undefined;
+}
+
+function stripUndefined<T extends object>(o: T): T {
+  const out: Rec = {};
+  for (const [k, v] of Object.entries(o)) if (v !== undefined) out[k] = v;
+  return out as T;
+}
+
+// ---------------------------------------------------------- text and JSON
+
+export type PackTextResult = { ok: true; text: string } | { ok: false; error: string };
+
+function sizeError(n: number): string {
+  return `The pack is ${n.toLocaleString('en-US')} characters; the limit is ${L.maxChars.toLocaleString('en-US')} (2 MB).`;
+}
+
+/** From the first `{`, the text up to its matching `}` (string-aware). Unbalanced input returns the rest. */
+function firstBalancedObject(s: string): string | null {
+  const start = s.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c === '\\') escaped = true;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === '{') depth += 1;
+    else if (c === '}') {
+      depth -= 1;
+      if (depth === 0) return s.slice(start, i + 1);
+    }
+  }
+  return s.slice(start);
+}
+
+/**
+ * Finds the pack JSON in whatever was pasted or read: a bare object, a fenced ```json block, or an object
+ * with chat prose before and after it. Strips a BOM.
+ */
+export function extractPackText(input: string): PackTextResult {
+  if (input.length > L.maxChars) return { ok: false, error: sizeError(input.length) };
+  const t = input.replace(/^\uFEFF/, '').trim();
+  if (t === '') return { ok: false, error: 'Nothing to import: the text is empty.' };
+  const fence = /```[a-zA-Z0-9_-]*[ \t]*\r?\n?([\s\S]*?)```/g;
+  for (const m of t.matchAll(fence)) {
+    const inner = m[1] ?? '';
+    if (inner.includes('{')) {
+      const found = firstBalancedObject(inner);
+      if (found !== null) return { ok: true, text: found };
+    }
+  }
+  const found = firstBalancedObject(t);
+  if (found === null) return { ok: false, error: 'No JSON object found: the pack must start with "{".' };
+  return { ok: true, text: found };
+}
+
+class JsonErr {
+  readonly at: number;
+  constructor(at: number) {
+    this.at = at;
+  }
+}
+
+/** Index of the first syntax error in JSON text, or -1. Used for the line hint, as engines word errors differently. */
+function findJsonError(t: string): number {
+  let i = 0;
+  const bad = (): never => {
+    throw new JsonErr(i);
+  };
+  const ws = (): void => {
+    while (i < t.length && (t[i] === ' ' || t[i] === '\t' || t[i] === '\n' || t[i] === '\r')) i++;
+  };
+  const str = (): void => {
+    i++;
+    for (;;) {
+      if (i >= t.length) bad();
+      const c = t[i] ?? '';
+      if (c === '"') {
+        i++;
+        return;
+      }
+      if (c === '\\') {
+        i += 2;
+        continue;
+      }
+      if (c < ' ') bad();
+      i++;
+    }
+  };
+  const lit = (w: string): void => {
+    if (t.startsWith(w, i)) i += w.length;
+    else bad();
+  };
+  const numRe = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+  const num = (): void => {
+    numRe.lastIndex = i;
+    const m = numRe.exec(t);
+    if (!m) bad();
+    else i += m[0].length;
+  };
+  const val = (depth: number): void => {
+    ws();
+    if (depth > 500) bad();
+    const c = t[i];
+    if (c === '{') {
+      i++;
+      ws();
+      if (t[i] === '}') {
+        i++;
+        return;
+      }
+      for (;;) {
+        ws();
+        if (t[i] !== '"') bad();
+        str();
+        ws();
+        if (t[i] !== ':') bad();
+        i++;
+        val(depth + 1);
+        ws();
+        if (t[i] === ',') {
+          i++;
+          continue;
+        }
+        if (t[i] === '}') {
+          i++;
+          return;
+        }
+        bad();
+      }
+    } else if (c === '[') {
+      i++;
+      ws();
+      if (t[i] === ']') {
+        i++;
+        return;
+      }
+      for (;;) {
+        val(depth + 1);
+        ws();
+        if (t[i] === ',') {
+          i++;
+          continue;
+        }
+        if (t[i] === ']') {
+          i++;
+          return;
+        }
+        bad();
+      }
+    } else if (c === '"') str();
+    else if (c === 't') lit('true');
+    else if (c === 'f') lit('false');
+    else if (c === 'n') lit('null');
+    else num();
+  };
+  try {
+    val(0);
+    ws();
+    if (i < t.length) bad();
+    return -1;
+  } catch (e) {
+    if (e instanceof JsonErr) return e.at;
+    throw e;
+  }
+}
+
+export type PackParseResult = { ok: true; value: unknown } | { ok: false; error: string };
+
+/** JSON.parse with a size check and an error message that names the line and column. */
+export function parsePackJson(textValue: string): PackParseResult {
+  if (textValue.length > L.maxChars) return { ok: false, error: sizeError(textValue.length) };
+  try {
+    return { ok: true, value: JSON.parse(textValue) as unknown };
+  } catch (e) {
+    const reason = e instanceof Error ? e.message.split('\n')[0] ?? 'syntax error' : 'syntax error';
+    const at = findJsonError(textValue);
+    if (at < 0) return { ok: false, error: `Invalid JSON: ${reason}` };
+    const before = textValue.slice(0, at);
+    const line = before.split('\n').length;
+    const column = at - (before.lastIndexOf('\n') + 1) + 1;
+    const lineText = (textValue.split('\n')[line - 1] ?? '').trim().slice(0, 60);
+    return {
+      ok: false,
+      error: `Invalid JSON at line ${line}, column ${column}${lineText === '' ? '' : ` (near "${lineText}")`}: ${reason}`,
+    };
+  }
+}
+
+export type PackReadResult = { ok: false; error: string } | { ok: true; pack: PackFile; issues: PackIssue[] };
+
+/** Extract, parse and validate in one step: what the import dialog calls with pasted text or a file's text. */
+export function readPack(input: string): PackReadResult {
+  const extracted = extractPackText(input);
+  if (!extracted.ok) return extracted;
+  const parsed = parsePackJson(extracted.text);
+  if (!parsed.ok) return parsed;
+  return validatePack(parsed.value);
+}
+
+/** Total entities in a validated pack. */
+export function packEntityCount(pack: PackFile): number {
+  return ENTITY_KINDS.reduce((n, k) => n + pack[k].length, 0);
+}

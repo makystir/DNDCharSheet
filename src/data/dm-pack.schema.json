@@ -1,0 +1,1373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "D&D campaign pack",
+  "description": "At most 1000 entities in total and 2097152 characters of text. Ids are unique across the whole pack. Text is plain text only.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional. Ignored by the app."
+    },
+    "format": {
+      "const": "dnd-campaign-pack",
+      "description": "Always \"dnd-campaign-pack\"."
+    },
+    "version": {
+      "enum": [
+        1
+      ],
+      "description": "Format version."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Name of this pack, e.g. \"Saltmarsh: arrival\". Single line."
+    },
+    "campaign": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Campaign name (informational). Single line."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "What the pack contains."
+    },
+    "generator": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Who or what wrote the pack, e.g. \"Claude\". Single line."
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Place name. Single line."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "kingdom",
+              "region",
+              "city",
+              "town",
+              "village",
+              "hamlet",
+              "pointOfInterest",
+              "dungeon",
+              "building",
+              "other"
+            ],
+            "default": "other"
+          },
+          "parentId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of the place that contains this one. Points at: places."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A kingdom, region, city, town, village, hamlet, point of interest, dungeon or building."
+      },
+      "maxItems": 1000
+    },
+    "npcs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "NPC name. Single line."
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Job or role, e.g. \"Innkeeper\" or \"Guard captain\". Single line."
+          },
+          "placeId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of the place where the NPC is found. Points at: places."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          },
+          "statBlockRef": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "Printed name, e.g. \"Goblin Warrior\". Single line."
+              },
+              "key": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "Library key, e.g. \"monster-manual:Wolf\". Single line."
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "name"
+                ]
+              },
+              {
+                "required": [
+                  "key"
+                ]
+              }
+            ],
+            "additionalProperties": false,
+            "description": "A Library creature: the printed Monster Manual name (name) or a Library key (key). Give one of them."
+          },
+          "statBlock": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Single line."
+              },
+              "size": {
+                "type": "string",
+                "maxLength": 20,
+                "description": "Tiny, Small, Medium, Large, Huge or Gargantuan. Single line."
+              },
+              "creatureType": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "Single line."
+              },
+              "alignment": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "Single line."
+              },
+              "cr": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "maxLength": 8,
+                "description": "Challenge Rating as printed, e.g. \"1/4\" or \"5\". Single line."
+              },
+              "ac": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 40
+              },
+              "hpMax": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9999
+              },
+              "hpDice": {
+                "type": "string",
+                "maxLength": 30,
+                "description": "Hit Point dice for display, e.g. \"4d8 + 8\". Single line."
+              },
+              "speed": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "Single line."
+              },
+              "abilities": {
+                "type": "object",
+                "properties": {
+                  "str": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "dex": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "con": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "int": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "wis": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "cha": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Ability scores str, dex, con, int, wis, cha."
+              },
+              "saveProficiencies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "str",
+                    "dex",
+                    "con",
+                    "int",
+                    "wis",
+                    "cha"
+                  ]
+                },
+                "uniqueItems": true,
+                "maxItems": 6
+              },
+              "proficiencyBonus": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9
+              },
+              "initiativeMod": {
+                "type": "integer",
+                "minimum": -10,
+                "maximum": 30
+              },
+              "skills": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Single line."
+              },
+              "senses": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Single line."
+              },
+              "languages": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Single line."
+              },
+              "resistances": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Single line."
+              },
+              "vulnerabilities": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Single line."
+              },
+              "immunities": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Single line."
+              },
+              "conditionImmunities": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Single line."
+              },
+              "traits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "description": "Single line."
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 40,
+                "description": "Traits as {name, description}."
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "description": "Single line."
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 40,
+                "description": "Actions as {name, description}."
+              },
+              "bonusActions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "description": "Single line."
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 40,
+                "description": "Bonus actions as {name, description}."
+              },
+              "reactions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "description": "Single line."
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 40,
+                "description": "Reactions as {name, description}."
+              },
+              "legendaryActions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "description": "Single line."
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 40,
+                "description": "Legendary actions as {name, description}."
+              },
+              "legendaryUses": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            },
+            "required": [
+              "ac",
+              "hpMax"
+            ],
+            "additionalProperties": false,
+            "description": "An inline custom stat block. The app turns it into an editable custom monster."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A non-player character. Give statBlockRef or statBlock, or neither (the app suggests a stat block). Give at most one of: statBlock, statBlockRef."
+      },
+      "maxItems": 1000
+    },
+    "encounters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Encounter name. Single line."
+          },
+          "placeId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of the place where the encounter happens. Points at: places."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Plain text notes for the DM."
+          },
+          "combatants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Printed name, e.g. \"Goblin Warrior\". Single line."
+                    },
+                    "key": {
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Library key, e.g. \"monster-manual:Wolf\". Single line."
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "name"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "key"
+                      ]
+                    }
+                  ],
+                  "additionalProperties": false,
+                  "description": "A Library creature: the printed Monster Manual name (name) or a Library key (key). Give one of them."
+                },
+                "monsterId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of a custom monster in this pack. Points at: monsters."
+                },
+                "statBlock": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 80,
+                      "description": "Single line."
+                    },
+                    "size": {
+                      "type": "string",
+                      "maxLength": 20,
+                      "description": "Tiny, Small, Medium, Large, Huge or Gargantuan. Single line."
+                    },
+                    "creatureType": {
+                      "type": "string",
+                      "maxLength": 40,
+                      "description": "Single line."
+                    },
+                    "alignment": {
+                      "type": "string",
+                      "maxLength": 40,
+                      "description": "Single line."
+                    },
+                    "cr": {
+                      "type": [
+                        "string",
+                        "number"
+                      ],
+                      "maxLength": 8,
+                      "description": "Challenge Rating as printed, e.g. \"1/4\" or \"5\". Single line."
+                    },
+                    "ac": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 40
+                    },
+                    "hpMax": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9999
+                    },
+                    "hpDice": {
+                      "type": "string",
+                      "maxLength": 30,
+                      "description": "Hit Point dice for display, e.g. \"4d8 + 8\". Single line."
+                    },
+                    "speed": {
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "Single line."
+                    },
+                    "abilities": {
+                      "type": "object",
+                      "properties": {
+                        "str": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        },
+                        "dex": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        },
+                        "con": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        },
+                        "int": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        },
+                        "wis": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        },
+                        "cha": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Ability scores str, dex, con, int, wis, cha."
+                    },
+                    "saveProficiencies": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "str",
+                          "dex",
+                          "con",
+                          "int",
+                          "wis",
+                          "cha"
+                        ]
+                      },
+                      "uniqueItems": true,
+                      "maxItems": 6
+                    },
+                    "proficiencyBonus": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9
+                    },
+                    "initiativeMod": {
+                      "type": "integer",
+                      "minimum": -10,
+                      "maximum": 30
+                    },
+                    "skills": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "Single line."
+                    },
+                    "senses": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "Single line."
+                    },
+                    "languages": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "Single line."
+                    },
+                    "resistances": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "Single line."
+                    },
+                    "vulnerabilities": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "Single line."
+                    },
+                    "immunities": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "Single line."
+                    },
+                    "conditionImmunities": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "Single line."
+                    },
+                    "traits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "description": "Single line."
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 40,
+                      "description": "Traits as {name, description}."
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "description": "Single line."
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 40,
+                      "description": "Actions as {name, description}."
+                    },
+                    "bonusActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "description": "Single line."
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 40,
+                      "description": "Bonus actions as {name, description}."
+                    },
+                    "reactions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "description": "Single line."
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 40,
+                      "description": "Reactions as {name, description}."
+                    },
+                    "legendaryActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "description": "Single line."
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 40,
+                      "description": "Legendary actions as {name, description}."
+                    },
+                    "legendaryUses": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10
+                    }
+                  },
+                  "required": [
+                    "ac",
+                    "hpMax"
+                  ],
+                  "additionalProperties": false,
+                  "description": "An inline custom stat block. The app turns it into an editable custom monster."
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60,
+                  "default": 1
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "description": "Display name for these creatures. Single line."
+                }
+              },
+              "oneOf": [
+                {
+                  "required": [
+                    "ref"
+                  ]
+                },
+                {
+                  "required": [
+                    "monsterId"
+                  ]
+                },
+                {
+                  "required": [
+                    "statBlock"
+                  ]
+                }
+              ],
+              "additionalProperties": false,
+              "description": "Give exactly one of: ref, monsterId, statBlock."
+            },
+            "maxItems": 60,
+            "description": "Groups of creatures. Each group has exactly one of ref, monsterId or statBlock. At most 60 creatures in total."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A prepared fight."
+      },
+      "maxItems": 1000
+    },
+    "quests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Quest name. Single line."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done",
+              "dropped"
+            ],
+            "default": "open"
+          },
+          "giverNpcId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of the NPC who gives the quest. Points at: npcs."
+          },
+          "placeId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of the place the quest is about. Points at: places."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Faction name. Single line."
+          },
+          "leaderNpcId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of the NPC who leads the faction. Points at: npcs."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Session title. Single line."
+          },
+          "sessionNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Note title. Single line."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "monsters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Single line."
+          },
+          "size": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Tiny, Small, Medium, Large, Huge or Gargantuan. Single line."
+          },
+          "creatureType": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Single line."
+          },
+          "alignment": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Single line."
+          },
+          "cr": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "maxLength": 8,
+            "description": "Challenge Rating as printed, e.g. \"1/4\" or \"5\". Single line."
+          },
+          "ac": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 40
+          },
+          "hpMax": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "hpDice": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Hit Point dice for display, e.g. \"4d8 + 8\". Single line."
+          },
+          "speed": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Single line."
+          },
+          "abilities": {
+            "type": "object",
+            "properties": {
+              "str": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "dex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "con": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "int": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "wis": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "cha": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              }
+            },
+            "additionalProperties": false,
+            "description": "Ability scores str, dex, con, int, wis, cha."
+          },
+          "saveProficiencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "str",
+                "dex",
+                "con",
+                "int",
+                "wis",
+                "cha"
+              ]
+            },
+            "uniqueItems": true,
+            "maxItems": 6
+          },
+          "proficiencyBonus": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "initiativeMod": {
+            "type": "integer",
+            "minimum": -10,
+            "maximum": 30
+          },
+          "skills": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Single line."
+          },
+          "senses": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Single line."
+          },
+          "languages": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Single line."
+          },
+          "resistances": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Single line."
+          },
+          "vulnerabilities": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Single line."
+          },
+          "immunities": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Single line."
+          },
+          "conditionImmunities": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Single line."
+          },
+          "traits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "Single line."
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40,
+            "description": "Traits as {name, description}."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "Single line."
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40,
+            "description": "Actions as {name, description}."
+          },
+          "bonusActions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "Single line."
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40,
+            "description": "Bonus actions as {name, description}."
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "Single line."
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40,
+            "description": "Reactions as {name, description}."
+          },
+          "legendaryActions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "Single line."
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40,
+            "description": "Legendary actions as {name, description}."
+          },
+          "legendaryUses": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ac",
+          "hpMax"
+        ],
+        "additionalProperties": false,
+        "description": "A custom monster (a stat block with an id). Encounters point at it with monsterId."
+      },
+      "maxItems": 1000
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Single line."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "list",
+              "die"
+            ]
+          },
+          "sides": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 1000,
+            "description": "Die tables only."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "Single line."
+                },
+                "weight": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "List tables: how many times as likely this row is."
+                },
+                "from": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "description": "Die tables: lowest roll that picks this row."
+                },
+                "to": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "description": "Die tables: highest roll that picks this row."
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 60
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "A random table. mode \"list\" picks by weight; mode \"die\" rolls a die with `sides` sides and every roll needs a row."
+      },
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "format",
+    "version"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,7 @@
+{
+  "format": "dnd-campaign-pack",
+  "version": 1,
+  "notes": [
+    { "id": "a", "name": "A", }
+  ]
+}
