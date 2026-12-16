@@ -242,16 +242,18 @@ export function LibraryPage({ dm, onNotify, onOpenEncounter, initialKey, onOpenJ
       {showSavedNpcs && (
         <Card>
           <SectionHeader icon={BookOpen} title={`Saved NPCs (${savedNpcs.length})`} />
-          <ul className={lib.results} aria-label="Saved NPCs">
+          <ul className={lib.npcList} aria-label="Saved NPCs">
             {savedNpcs.map((n) => {
               const block = n.statBlockKey ? all.find((m) => m.key === n.statBlockKey) : undefined;
               return (
-                <li key={n.id} className={lib.resultButton}>
+                <li key={n.id} className={lib.npcRow} data-testid="saved-npc-row">
+                  <span className={lib.npcText}>
                   <span>{n.title}</span>
                   <span className={lib.resultMeta}>
                     {block ? `Stat block: ${block.name} (${block.source})` : 'No stat block attached'}
                   </span>
-                  <span className={styles.row}>
+                  </span>
+                  <span className={lib.npcActions}>
                     {block && (
                       <button type="button" className={styles.btn} onClick={() => setSelectedKey(block.key)}>
                         View stat block

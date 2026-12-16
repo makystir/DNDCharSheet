@@ -86,6 +86,33 @@ describe('Library: saved NPCs', () => {
     expect(screen.getByRole('article', { name: /Guard stat block/ })).toBeInTheDocument();
   });
 
+  // jsdom has no layout, so this guards the structure and classes that stopped rows overlapping:
+  // buttons live inside their own row, and rows carry no fixed height or absolute positioning.
+  it('renders each saved NPC as a self-contained row that owns its buttons', () => {
+    seed();
+    let d = JSON.parse(localStorage.getItem(DM_DATA_KEY)!);
+    for (const [id, title, key] of [['npc2', 'Jory Talbot', ''], ['npc3', 'Narie Reed', 'npc:guard'], ['npc4', 'Odle Fenn', '']] as const) {
+      d = saveNote(d, 'c', { ...newNote([], { id, kind: 'npc', now: 1 }), title, body: '', statBlockKey: key || undefined }, 3);
+    }
+    localStorage.setItem(DM_DATA_KEY, JSON.stringify(d));
+    render(<Routed initial="library" />);
+    const list = screen.getByRole('list', { name: 'Saved NPCs' });
+    const rows = within(list).getAllByTestId('saved-npc-row');
+    expect(rows).toHaveLength(4);
+    const buttons = Array.from(list.querySelectorAll('button'));
+    for (const b of buttons) expect(b.closest('[data-testid="saved-npc-row"]')).not.toBeNull();
+    expect(rows.reduce((n, r) => n + r.querySelectorAll('button').length, 0)).toBe(buttons.length);
+    for (const row of rows) {
+      expect(row.parentElement).toBe(list);
+      expect(row.getAttribute('style')).toBeNull();
+      expect(row.className).not.toMatch(/absolute|fixed|height/i);
+      const hasBlock = /Stat block:/.test(row.textContent ?? '');
+      expect(within(row).queryAllByRole('button', { name: 'View stat block' })).toHaveLength(hasBlock ? 1 : 0);
+      expect(within(row).getAllByRole('button', { name: 'Open journal' })).toHaveLength(1);
+      expect(row.textContent).toMatch(hasBlock ? /Stat block: / : /No stat block attached/);
+    }
+  });
+
   it('opens the journal note from a saved NPC', () => {
     seed();
     render(<Routed initial="library" />);

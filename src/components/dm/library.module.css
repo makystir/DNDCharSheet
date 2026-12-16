@@ -27,6 +27,7 @@
 
 .resultButton,
 .resultButtonActive {
+  flex-shrink: 0;
   font: inherit;
   width: 100%;
   text-align: left;
@@ -60,6 +61,50 @@
 .resultMeta {
   font-size: 0.78rem;
   color: var(--text-secondary);
+}
+
+/* Saved NPCs: each row is a self-contained block that grows with its content. flex-shrink:0
+   stops the column from squeezing rows to their min-height, which let the buttons spill over the next row. */
+.npcList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.npcRow {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.npcText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.npcActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 0 1 auto;
 }
 
 .statBlock {
