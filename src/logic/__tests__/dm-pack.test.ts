@@ -305,6 +305,19 @@ describe('validatePack: sanitising', () => {
     expect(pack.notes[0]?.description).toBe('One\nTwo \tTab it HP < 5 and 6 > 2');
   });
 
+  it('does not let nested tags re-form a tag after stripping', () => {
+    const { pack } = validated({
+      ...base,
+      notes: [
+        { id: 'a', name: 'A', description: '<scr<script>ipt>alert(1)</scr</script>ipt>' },
+        { id: 'b', name: 'B', description: '<<b>script>x' },
+        { id: 'c', name: 'C', description: '<scr\u0000ipt>y' },
+      ],
+    });
+    for (const n of pack.notes) expect(n.description ?? '').not.toMatch(/<\/?[a-z]/i);
+    expect(pack.notes[1]?.description).toBe('x');
+  });
+
   it('keeps [[links]] in bodies and extracts id links', () => {
     expect(extractIdLinks('a [[id:x]] b [[ id:y ]] [[Title]] [[id: z ]]')).toEqual(['x', 'z']);
     expect(extractIdLinks('[[id:one]] [[id:two]]')).toEqual(['one', 'two']);

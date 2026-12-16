@@ -579,17 +579,24 @@ function add(ctx: Ctx, severity: PackIssue['severity'], path: string, message: s
 
 /** Plain text only: no HTML tags, no control characters, normalised line endings. */
 function cleanText(input: string, multiline: boolean, title: boolean): string {
-  let t = input.replace(/\r\n?/g, '\n');
-  t = t.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
-  t = t.replace(/<!--[\s\S]*?-->/g, '');
-  t = t.replace(/<\/?[a-z][^<>]*>/gi, '');
-  let out = '';
-  for (const ch of t) {
+  const t0 = input.replace(/\r\n?/g, '\n');
+  // Control characters go first so they cannot split a tag name and hide it from the tag regexes.
+  let t = '';
+  for (const ch of t0) {
     const c = ch.codePointAt(0) ?? 0;
-    if (c === 9 || c === 10) out += ch;
+    if (c === 9 || c === 10) t += ch;
     else if (c < 32 || (c >= 127 && c <= 159)) continue;
-    else out += ch;
+    else t += ch;
   }
+  // Repeat until stable: removing an inner tag can re-form an outer one (<scr<script>ipt>).
+  for (let round = 0; round < 20; round++) {
+    const before = t;
+    t = t.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+    t = t.replace(/<!--[\s\S]*?-->/g, '');
+    t = t.replace(/<\/?[a-z][^<>]*>/gi, '');
+    if (t === before) break;
+  }
+  let out = t;
   if (!multiline || title) out = out.replace(/\s+/g, ' ');
   if (title) out = out.replace(/[[\]]/g, '');
   return out.trim();
