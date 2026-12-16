@@ -9,7 +9,8 @@ const schemaPath = join(process.cwd(), 'src', 'data', 'dm-pack.schema.json');
 describe('dm-pack.schema.json', () => {
   it('equals the schema generated from the field spec (UPDATE_PACK_SCHEMA=1 rewrites the file)', () => {
     if (process.env.UPDATE_PACK_SCHEMA === '1') writeFileSync(schemaPath, packSchemaText(), 'utf8');
-    expect(readFileSync(schemaPath, 'utf8')).toBe(packSchemaText());
+    // Git may check the file out with CRLF line endings on Windows.
+    expect(readFileSync(schemaPath, 'utf8').replace(/\r\n/g, '\n')).toBe(packSchemaText());
   });
 
   it('describes the document, every entity list and the limits', () => {
