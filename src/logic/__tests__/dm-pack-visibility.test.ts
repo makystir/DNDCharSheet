@@ -388,3 +388,112 @@ describe('saving from the Generators', () => {
     for (const n of saved) expect(playerVersionText(n, saved)).toBeUndefined();
   });
 });
+
+describe('the player version leaks no DM-only field', () => {
+  const LEAKS = ['Zz-alias', 'zz-tag', 'Zz-role', 'Zz-roleLabel', 'Zz-when', 'zz-statblock', 'zz-place-id', 'zz-giver-id', 'Zz Giver Name', 'Zz-avail', 'zz-table', 'Zz-interact', 'Zz-threat', 'Zz-reality', 'Zz-read', 'Zz-DMBODY', 'Zz-pack'];
+  const mark = { packId: 'zz-pack', entityId: 'e', packTitle: 'Zz-pack', importedAt: 1 };
+  const expectClean = (text: string) => {
+    for (const leak of LEAKS) expect(text, leak).not.toContain(leak);
+  };
+  it('an NPC copy is exactly its name, kind and player text', () => {
+    const place = note({ id: 'zz-place-id', kind: 'location', title: 'Zz Home', body: 'x' });
+    const npc = note({
+      id: 'zz-npc-id',
+      kind: 'npc',
+      title: 'Marta',
+      body: 'Zz-DMBODY',
+      playerText: 'A friendly cook.',
+      role: 'Zz-role',
+      aliases: ['Zz-alias'],
+      tags: ['zz-tag'],
+      statBlockKey: 'zz-statblock',
+      placeId: 'zz-place-id',
+      memberships: [{ placeId: 'zz-place-id', role: 'staff', roleLabel: 'Zz-roleLabel', when: 'Zz-when' }],
+      imported: mark,
+    });
+    const text = playerVersionText(npc, [npc, place]);
+    expect(text).toBe('Marta (NPC)\n\nA friendly cook.');
+    expectClean(text as string);
+  });
+  it('an NPC marked for the players with no player text copies only its description', () => {
+    const npc = note({ id: 'a', kind: 'npc', title: 'Marta', body: 'Known to all.', visibility: 'players', role: 'Zz-role', aliases: ['Zz-alias'], memberships: [{ placeId: 'zz-place-id', role: 'owner', when: 'Zz-when' }] });
+    const text = playerVersionText(npc, [npc]);
+    expect(text).toBe('Marta (NPC)\n\nKnown to all.');
+    expectClean(text as string);
+  });
+  it('a quest copy is exactly its name, kind and player text', () => {
+    const giver = note({ id: 'zz-giver-id', kind: 'npc', title: 'Zz Giver Name', body: 'Zz-DMBODY' });
+    const quest = note({
+      id: 'q',
+      kind: 'quest',
+      title: 'Find the key',
+      body: 'Zz-DMBODY under the altar',
+      playerText: 'A key is missing.',
+      status: 'done',
+      giverId: 'zz-giver-id',
+      placeId: 'zz-place-id',
+      imported: mark,
+    });
+    const text = playerVersionText(quest, [quest, giver]);
+    expect(text).toBe('Find the key (Quest)\n\nA key is missing.');
+    expectClean(text as string);
+    expect(text).not.toContain('done');
+  });
+  it('a place copy leaves out table ids, mobile, availability, tags, aliases and the room template, even for a public place', () => {
+    const place = note({
+      id: 'p',
+      kind: 'location',
+      title: 'The Inn',
+      body: 'Zz-DMBODY',
+      playerText: 'A cosy inn.',
+      visibility: 'players',
+      placeKind: 'inn',
+      tags: ['zz-tag'],
+      aliases: ['Zz-alias'],
+      mobile: true,
+      availability: 'Zz-avail',
+      tableIds: ['zz-table'],
+      roomTemplate: { readAloud: 'Zz-read', dmReality: 'Zz-reality', interactables: 'Zz-interact', threats: 'Zz-threat' },
+      menu: { sections: [{ name: 'Drinks', items: [{ name: 'Ale', kind: 'meal' as const, priceText: '4 cp' }] }] },
+      imported: mark,
+    });
+    const text = playerVersionText(place, [place]) as string;
+    expect(text).toContain('A cosy inn.');
+    expect(text).toContain('- Ale: 4 cp');
+    expectClean(text);
+    expect(text).not.toContain('mobile');
+  });
+  it('an imported pack gives clean copies for a place, an NPC and a quest carrying every DM-only field', () => {
+    const { data, id } = withCampaign();
+    const next = importPack(data, id, {
+      ...base,
+      places: [
+        {
+          id: 'inn',
+          name: 'The Inn',
+          kind: 'inn',
+          description: 'Zz-DMBODY place',
+          playerText: 'Cosy.',
+          aliases: ['Zz-alias'],
+          tags: ['zz-tag'],
+          mobile: true,
+          availability: 'Zz-avail',
+          tableIds: ['rumours'],
+          roomTemplate: { readAloud: 'Zz-read', dmReality: 'Zz-reality', interactables: 'Zz-interact', threats: 'Zz-threat' },
+        },
+      ],
+      npcs: [{ id: 'cook', name: 'Cook', role: 'Zz-role', description: 'Zz-DMBODY npc', playerText: 'Sells pies.', aliases: ['Zz-alias'], memberships: [{ placeId: 'inn', role: 'staff', roleLabel: 'Zz-roleLabel', when: 'Zz-when' }] }],
+      quests: [{ id: 'q', name: 'Pies', description: 'Zz-DMBODY quest', playerText: 'Get pies.', status: 'done', giverId: 'cook', placeId: 'inn' }],
+      tables: [{ id: 'rumours', name: 'Zz Rumours', rows: [{ text: 'Zz-table row' }] }],
+    });
+    const journal = journalOf(next);
+    for (const title of ['The Inn', 'Cook', 'Pies']) {
+      const text = playerVersionText(noteNamed(next, title), journal) as string;
+      expect(text, title).toBeTruthy();
+      expectClean(text);
+      expect(text).not.toContain('Zz Rumours');
+    }
+    expect(playerVersionText(noteNamed(next, 'Cook'), journal)).toBe('Cook (NPC)\n\nSells pies.');
+    expect(playerVersionText(noteNamed(next, 'Pies'), journal)).toBe('Pies (Quest)\n\nGet pies.');
+  });
+});

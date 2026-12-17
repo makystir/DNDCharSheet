@@ -185,6 +185,16 @@ describe('Encounter page', () => {
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete encounter' })).getByRole('button', { name: 'Delete' }));
     expect(screen.queryByText('First')).not.toBeInTheDocument();
   });
+  it('marks each encounter in the list as DM only or for the players', () => {
+    const d = createCampaign(emptyDmData(), { id: 'c', name: 'Test', now: 1 });
+    const enc = (id: string, name: string, visibility?: 'players') => ({ id, name, status: 'setup' as const, round: 0, activeId: null, combatants: [], log: [], ...(visibility ? { visibility } : {}), createdAt: 1, updatedAt: 1 });
+    d.campaigns[0]!.encounters = [enc('e1', 'Hidden ambush'), enc('e2', 'Open fight', 'players')];
+    localStorage.setItem(DM_DATA_KEY, JSON.stringify(d));
+    render(<Routed initial="encounter" />);
+    const rows = screen.getAllByRole('listitem').filter((li) => /ambush|fight/.test(li.textContent ?? ''));
+    expect(within(rows.find((r) => /Hidden ambush/.test(r.textContent ?? ''))!).getByText('DM only')).toBeInTheDocument();
+    expect(within(rows.find((r) => /Open fight/.test(r.textContent ?? ''))!).getByText('Players')).toBeInTheDocument();
+  });
   it('puts a deleted encounter back with Undo', () => {
     seedCampaign(false);
     render(<Routed initial="encounter" />);

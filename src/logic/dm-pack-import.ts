@@ -845,7 +845,6 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
       createdAt: old?.createdAt ?? now,
       ...(place !== undefined ? { placeId: place } : {}),
       ...(src.visibility === 'players' ? { visibility: 'players' as const } : {}),
-      ...(src.visibility === 'players' ? { visibility: 'players' as const } : {}),
       ...(src.notes !== undefined ? { notes: rewrite(src.notes, 'encounter', `${e.path}.notes`) } : {}),
       imported: mark(src.id),
     };

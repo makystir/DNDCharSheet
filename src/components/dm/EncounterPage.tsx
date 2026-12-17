@@ -44,6 +44,7 @@ import { clockNow } from '../../logic/dm-mode';
 import { rulesOf } from '../../logic/dm-rules';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
+import { VisibilityMark } from './PlayerVersion';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { Toast } from '../shared/Toast';
@@ -163,7 +164,7 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
                   return (
                   <li key={e.id} className={styles.campaignItem}>
                     <span>
-                      <span className={styles.campaignName}>{e.name}</span>
+                      <span className={styles.campaignName}>{e.name}</span> <VisibilityMark note={e} />
                       <span className={styles.muted}>
                         {' '}
                         · {STATUS_LABEL[e.status]} · {e.combatants.length} {e.combatants.length === 1 ? 'combatant' : 'combatants'}

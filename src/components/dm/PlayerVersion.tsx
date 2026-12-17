@@ -35,7 +35,7 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 /** Small marker for lists: DM-only entries are labelled, entries for the players are labelled differently. Sessions have none. */
-export function VisibilityMark({ note }: { note: Pick<DmNote, 'kind' | 'visibility'> }) {
+export function VisibilityMark({ note }: { note: Pick<DmNote, 'visibility'> & { kind?: DmNote['kind'] } }) {
   if (note.kind === 'session') return null;
   const v = visibilityOf(note);
   return (
