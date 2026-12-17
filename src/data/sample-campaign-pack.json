@@ -1,6 +1,6 @@
 {
   "format": "dnd-campaign-pack",
-  "version": 1,
+  "version": 1.1,
   "title": "Saltmarsh arrival (sample)",
   "campaign": "Tides of Saltmarsh",
   "description": "A small slice of a campaign: a village, its inn, three NPCs, a quest, a goblin ambush, a faction, a session note and two random tables.",
@@ -9,7 +9,7 @@
     {
       "id": "marches",
       "name": "The Marches",
-      "kind": "kingdom",
+      "kind": "realm",
       "description": "A kingdom of river towns and fishing villages on a stormy coast."
     },
     {
@@ -22,16 +22,39 @@
     {
       "id": "rusty-anchor",
       "name": "The Rusty Anchor",
-      "kind": "building",
+      "kind": "inn",
       "parentId": "saltmarsh",
-      "description": "The only inn. Smugglers drink in the back room."
+      "aliases": ["The Anchor"],
+      "tags": ["alehouse", "waystation"],
+      "description": "The only inn. Smugglers drink in the back room. The [[id:anchor-cellar]] is below."
+    },
+    {
+      "id": "anchor-cellar",
+      "name": "The cellar",
+      "kind": "area",
+      "parentId": "rusty-anchor",
+      "roomTemplate": {
+        "readAloud": "Barrels line the damp walls. A cold draught comes from behind the biggest one.",
+        "dmReality": "A smugglers' tunnel runs from here to the sea caves.",
+        "interactables": "The false barrel swings open when the iron ring is turned.",
+        "threats": "Two smugglers sleep in the tunnel."
+      }
     },
     {
       "id": "old-lighthouse",
       "name": "The old lighthouse",
       "kind": "pointOfInterest",
       "parentId": "saltmarsh",
+      "tags": ["thin place", "wilderness"],
       "description": "Abandoned for ten years. Locals say a light still burns there at night."
+    },
+    {
+      "id": "pedlars-wagon",
+      "name": "The pedlar's wagon",
+      "kind": "camp",
+      "mobile": true,
+      "availability": "appears from day 2, camped outside the village",
+      "description": "A painted wagon that buys and sells odd goods."
     }
   ],
   "npcs": [
@@ -40,6 +63,11 @@
       "name": "Marta Voss",
       "role": "Innkeeper",
       "placeId": "rusty-anchor",
+      "aliases": ["Old Marta"],
+      "memberships": [
+        { "placeId": "rusty-anchor", "role": "owner" },
+        { "placeId": "anchor-cellar", "role": "tender", "roleLabel": "Keeps the key", "when": "from day 3" }
+      ],
       "description": "Warm, nosy and well informed. Her brother Tomas has been missing for nine days."
     },
     {

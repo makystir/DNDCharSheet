@@ -1,6 +1,15 @@
-# Campaign pack format (version 1)
+# Campaign pack format (version 1.1)
 
 A campaign pack is one JSON file that adds places, NPCs, encounters, quests, factions, sessions, notes, custom monsters and random tables to a campaign in the DM tools. Claude or any other tool can write it. The machine-readable schema is `src/data/dm-pack.schema.json` (JSON Schema draft 2020-12). The app reads the file, shows a report, and imports nothing until you confirm.
+
+## What is new in version 1.1
+
+Version 1.1 only adds optional fields, so a version 1 pack is still valid and imports exactly as before. The app writes `1.1` when it exports.
+
+- More kinds of place: `continent`, `realm`, `inn`, `shop`, `temple`, `observatory`, `burialGround`, `camp`, `area` and `bodyOfWater`. `kingdom` is the old name of `realm`: it is still accepted and becomes `realm`.
+- Places can have `tags`, `aliases`, `mobile` with `availability`, and a `roomTemplate`.
+- NPCs can have `aliases` and `memberships`: a list of the places the NPC belongs to, each with a role and an optional "when". Use `memberships` instead of `placeId` when an NPC belongs to several places.
+- A place shows a "People here" list and an NPC shows a "Places" list. Both are generated from the memberships; nothing is stored twice.
 
 Everything in a pack is your own homebrew. The app checks the shape, sizes and safety of a pack. It does not check the content against the rulebooks.
 
@@ -19,7 +28,7 @@ Everything in a pack is your own homebrew. The app checks the shape, sizes and s
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `format` | text | yes | Always `dnd-campaign-pack`. |
-| `version` | whole number | yes | Always `1`. |
+| `version` | number | yes | `1.1` (the app also reads `1`). |
 | `title` | text, up to 100 | no | Name of the pack. |
 | `campaign` | text, up to 100 | no | Campaign name (informational). |
 | `description` | text, up to 2000 | no | What the pack contains. |
@@ -47,8 +56,18 @@ Titles (`name` of places, NPCs, quests, factions, sessions, notes, tables) are s
 | `kind` | one of the kinds below | no | Default `other`. |
 | `parentId` | id of a place | no | The place that contains this one. |
 | `description` | text, up to 50000 | no | Links with `[[id:...]]`. |
+| `tags` | list of text, up to 12 items of up to 40 characters | no | 1.1. Short labels, lower-cased by the app, for example `smith`, `ford` or `thin place`. The Journal can filter and search by tag. |
+| `aliases` | list of text, up to 10 items of up to 60 characters | no | 1.1. Old or other names. Searchable, shown on the note and used to spot duplicates. |
+| `mobile` | true or false | no | 1.1. The place moves or comes and goes (a camp, a ship, a travelling court). |
+| `availability` | text, up to 120 | no | 1.1. When or where a mobile place can be found, for example `appears from day 2`. |
+| `roomTemplate` | object | no | 1.1. Notes for a keyed part of a place, mostly for kind `area`: `readAloud`, `dmReality`, `interactables` and `threats`, each text up to 2000. |
 
-`kind` values: `kingdom`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `other`.
+`kind` values: `continent`, `realm`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `inn`, `shop`, `temple`, `observatory`, `burialGround`, `camp`, `area`, `bodyOfWater`, `other`. A version 1 pack that says `kingdom` is accepted and means `realm`; the app shows Realm and exports `realm`.
+
+- `inn` is a tavern, inn or alehouse. `shop` sells goods or services: put the trade in a tag such as `smith` or `herbalist`.
+- A crossing, a wilderness site and an Underdark entrance are not kinds. Use `pointOfInterest` or `dungeon` with a tag such as `crossing`, `ford`, `bridge`, `ferry`, `wilderness` or `underdark entrance`. A thin place (where the planes meet) is a tag too, `thin place`.
+- `area` is a keyed part of a place: a room, yard or vault. Give it the `parentId` of the place that holds it.
+- Tags are normalised: lower-cased, single-spaced, without `[`, `]`, `<` or `>`, and repeats are dropped.
 
 ### npcs
 
@@ -57,12 +76,31 @@ Titles (`name` of places, NPCs, quests, factions, sessions, notes, tables) are s
 | `id` | id | yes | |
 | `name` | text, up to 100 | yes | |
 | `role` | text, up to 120 | no | For example `Innkeeper` or `Guard captain`. The app uses it to suggest an existing stat block when you give none. |
-| `placeId` | id of a place | no | |
+| `placeId` | id of a place | no | One place where the NPC is found. See memberships below. |
+| `memberships` | list of memberships, up to 20 | no | 1.1. The places the NPC belongs to. |
+| `aliases` | list of text, up to 10 items of up to 60 characters | no | 1.1. Old or other names. |
 | `description` | text, up to 50000 | no | |
 | `statBlockRef` | stat block reference | no | A Library creature. |
 | `statBlock` | inline stat block | no | A custom stat block. |
 
 Give `statBlockRef` or `statBlock`, or neither. If both are present, only `statBlock` is used. With neither, the app suggests an existing Monster Manual 2024 NPC stat block from the role. It never invents numbers.
+
+#### Memberships (1.1)
+
+Each membership is `{ "placeId", "role", "roleLabel", "when" }`:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `placeId` | id of a place | yes | |
+| `role` | one of `owner`, `staff`, `lodger`, `regular`, `tender`, `family`, `buriedHere`, `member`, `other` | no | Default `other`. |
+| `roleLabel` | text, up to 60 | no | Says more than the role, for example `Head cook`. |
+| `when` | text, up to 120 | no | Free text, for example `from day 3` or `during the fall`. |
+
+- An NPC can have many memberships, including several at the same place with different roles or times.
+- `placeId` still works and means "found at this place". If an NPC has both, the memberships win: `placeId` counts as one more membership with role `other` (labelled with the NPC's `role`) only when no membership names the same place. A version 1 pack therefore shows its NPCs under "People here" without any change.
+- Use `memberships` instead of `placeId` when an NPC belongs to several places, or when the role or the time matters.
+- A membership whose place is not in the pack is reported and left out.
+- The "People here" list of a place and the "Places" list of an NPC are generated from the NPC's memberships when the note is shown. Renaming or deleting a place needs no upkeep, and nothing is stored twice.
 
 ### encounters
 
@@ -194,11 +232,17 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
 | Combatant groups per encounter | 60 |
 | Creatures per encounter | 60 |
 | Combatant name | 80 |
+| Tags per place, and tag length (1.1) | 12 and 40 |
+| Aliases per place or NPC, and alias length (1.1) | 10 and 60 |
+| Availability of a mobile place (1.1) | 120 |
+| Each room template text (1.1) | 2000 |
+| Memberships per NPC (1.1) | 20 |
+| Membership role label, and its `when` text (1.1) | 60 and 120 |
 
 ## What the app does with a pack
 
 - A campaign holds at most 500 journal entries (places, NPCs, quests, factions, sessions and notes together) and 40 random tables. An entry that does not fit is reported as an error and skipped; the rest of the pack is still imported.
-- An entry that matches one the DM already has (same kind and the same name ignoring case and punctuation, or the same pack id from an earlier import of the same campaign) is a duplicate. The DM chooses skip, overwrite or keep both for each one, or skip all or overwrite all. Overwrite keeps the existing entry, so links to it keep working.
+- An entry that matches one the DM already has (same kind and the same name ignoring case and punctuation, or the same pack id from an earlier import of the same campaign) is a duplicate. From 1.1 a place or NPC also matches an existing one through an alias: the pack entry's name or alias equals the existing entry's title or alias (compared the same way). The DM chooses skip, overwrite or keep both for each one, or skip all or overwrite all. Overwrite keeps the existing entry, so links to it keep working.
 - The app exports a campaign in this same format. An entry that came from a pack keeps its pack id. Any other entry gets an id made from its kind and title, for example `npc-marta-voss`, made unique and never random, so the same campaign always exports to the same ids. A `[[Title]]` in a description is written as `[[id:...]]` when the title names exactly one exported entry.
 - Combatants in an exported encounter are grouped by Library creature and name. A creature typed in by hand is exported with an inline stat block.
 
@@ -209,7 +253,7 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
 ```json
 {
   "format": "dnd-campaign-pack",
-  "version": 1,
+  "version": 1.1,
   "title": "Saltmarsh arrival",
   "generator": "Claude",
   "places": [
@@ -261,7 +305,7 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
 ```json
 {
   "format": "dnd-campaign-pack",
-  "version": 1,
+  "version": 1.1,
   "title": "Goblin ambush",
   "monsters": [
     {
@@ -296,15 +340,15 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
 }
 ```
 
-### A small kingdom with a faction
+### A small realm with a faction
 
 ```json
 {
   "format": "dnd-campaign-pack",
-  "version": 1,
+  "version": 1.1,
   "title": "The Marches",
   "places": [
-    { "id": "marches", "name": "The Marches", "kind": "kingdom", "description": "A kingdom of river towns." },
+    { "id": "marches", "name": "The Marches", "kind": "realm", "description": "A kingdom of river towns." },
     { "id": "northreach", "name": "Northreach", "kind": "region", "parentId": "marches" },
     { "id": "ironford", "name": "Ironford", "kind": "city", "parentId": "northreach" }
   ],
@@ -322,12 +366,65 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
 }
 ```
 
+### An inn with people, tags and a keyed room (1.1)
+
+```json
+{
+  "format": "dnd-campaign-pack",
+  "version": 1.1,
+  "title": "The Rusty Anchor",
+  "places": [
+    { "id": "saltmarsh", "name": "Saltmarsh", "kind": "village", "tags": ["fishing", "coast"] },
+    {
+      "id": "rusty-anchor",
+      "name": "The Rusty Anchor",
+      "kind": "inn",
+      "parentId": "saltmarsh",
+      "aliases": ["The Anchor", "Old Sink"],
+      "tags": ["alehouse", "waystation"],
+      "description": "The only inn. [[id:cellar]] is below."
+    },
+    {
+      "id": "cellar",
+      "name": "The cellar",
+      "kind": "area",
+      "parentId": "rusty-anchor",
+      "roomTemplate": {
+        "readAloud": "Barrels line the damp walls. A cold draught comes from behind the biggest one.",
+        "dmReality": "A smugglers' tunnel runs to the sea caves.",
+        "interactables": "The false barrel swings open if the iron ring is turned.",
+        "threats": "Two smugglers sleep in the tunnel."
+      }
+    },
+    {
+      "id": "pedlars-wagon",
+      "name": "The pedlar's wagon",
+      "kind": "camp",
+      "mobile": true,
+      "availability": "appears from day 2, camped outside the village"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "marta-voss",
+      "name": "Marta Voss",
+      "role": "Innkeeper",
+      "aliases": ["Old Marta"],
+      "memberships": [
+        { "placeId": "rusty-anchor", "role": "owner" },
+        { "placeId": "cellar", "role": "tender", "roleLabel": "Keeps the key", "when": "from day 3" }
+      ]
+    }
+  ]
+}
+```
+
 ### A random table
 
 ```json
 {
   "format": "dnd-campaign-pack",
-  "version": 1,
+  "version": 1.1,
   "title": "Road encounters",
   "tables": [
     {

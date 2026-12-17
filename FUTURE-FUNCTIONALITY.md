@@ -141,3 +141,9 @@ separate jsdom project; also try `pool: 'vmThreads'`. Risk: high (order-dependen
 - Combat state in exports. An exported encounter is a setup (creatures and counts); hit points, conditions, initiative and the log are not exported.
 - Pack export of encounter placeholders keeps only the placeholder name, not its "Replace it" note.
 - Session and note entries cannot point at a place in the pack format, so `placeId` on them is not exported.
+- Shareable player view. Packs and the journal have no player-safe view that hides DM-only text such as a room's `dmReality`.
+- Dated memberships. An NPC membership's `when` is free text; it is not tied to real day numbers or the campaign clock, so People here cannot filter by the current day.
+- A `plane` place kind. Use the `thin place` tag on a point of interest or dungeon for now.
+- Player character home places and carried objects as typed links. Packs hold no party cards, so a PC's home or an object a PC carries cannot be linked to a place or NPC.
+- A place whose `mobile` flag changes where it is over time. `availability` is free text; the app does not move a mobile place between parents.
+- Memberships to places of other packs after the place is deleted. A membership to a deleted place is hidden, not removed, so Undo brings it back; it is dropped on export and when a campaign is copied.
