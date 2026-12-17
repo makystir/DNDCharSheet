@@ -44,6 +44,11 @@ import type {
   DmTable,
   DmTableRow,
   DmPartyMember,
+  DmPresence,
+  DmRoute,
+  DmThread,
+  DmThreadLink,
+  DmThreadLogEntry,
 } from '../types/dm';
 import { CONDITIONS } from '../data/conditions';
 import { customIdOfKey, LIBRARY_KEY_MAX, MAX_COMBATANTS, MAX_LOG_LINES } from './dm-encounter';
@@ -67,6 +72,7 @@ import { sanitizeBastionFacilities, sanitizeBastionLog } from './bastion-sanitiz
 import { MAX_ITEM_NAME, MAX_LEDGER, MAX_WISH_LIST } from './dm-magic-economy';
 import { MAX_CUSTOM_ITEMS, normalizeCustomItem } from './dm-custom-codes';
 import { MAX_HANDOUTS, normalizeHandout } from './dm-handouts';
+import { cleanStates, PRESENCE_KINDS, THREAD_LIMITS, validState } from './dm-threads';
 import { cleanCalendar, MAX_CALENDAR_MONTHS, MAX_CLOCK_DAY, MAX_CLOCK_LOG, MINUTES_PER_DAY } from './dm-clock';
 
 function str(v: unknown, fallback = ''): string {
@@ -330,6 +336,9 @@ function sanitizeEncounter(raw: unknown): DmEncounter | undefined {
   const chase = sanitizeChase(raw.chase);
   const placeId = refId(raw.placeId);
   const encounterNotes = str(raw.notes).slice(0, 4000);
+  const encounterPlaceIds = sanitizePlaceIds(raw.placeIds, [placeId]);
+  const encounterTiming = oneLine(raw.timing, THREAD_LIMITS.timingMax);
+  const encounterLinks = sanitizeThreadLinks(raw.threadLinks);
   const imported = sanitizeImportMark(raw.imported);
   const used = new Set<string>();
   for (const c of combatants) {
@@ -352,6 +361,9 @@ function sanitizeEncounter(raw: unknown): DmEncounter | undefined {
     ...(chase ? { chase } : {}),
     ...(placeId ? { placeId } : {}),
     ...(encounterNotes !== '' ? { notes: encounterNotes } : {}),
+    ...(encounterPlaceIds.length > 0 ? { placeIds: encounterPlaceIds } : {}),
+    ...(encounterTiming !== '' ? { timing: encounterTiming } : {}),
+    ...(encounterLinks.length > 0 ? { threadLinks: encounterLinks } : {}),
     ...(raw.visibility === 'players' ? { visibility: 'players' as const } : {}),
     ...(imported ? { imported } : {}),
     ...(raw.awardMade === true ? { awardMade: true } : {}),
@@ -529,6 +541,127 @@ function sanitizeMenu(raw: unknown): DmMenu | undefined {
   return { ...(title !== '' ? { title } : {}), ...(tier ? { tier } : {}), sections };
 }
 
+/** Thread links: a known shape, text cut and on one line, one link per thread, at most THREAD_LIMITS.linksMax. */
+function sanitizeThreadLinks(v: unknown): DmThreadLink[] {
+  if (!Array.isArray(v)) return [];
+  const out: DmThreadLink[] = [];
+  for (const item of v) {
+    if (!isRecord(item)) continue;
+    const threadId = refId(item.threadId);
+    if (threadId === undefined || out.some((l) => l.threadId === threadId)) continue;
+    const note = oneLine(item.note, THREAD_LIMITS.linkNoteMax);
+    const effect = oneLine(item.effect, THREAD_LIMITS.effectMax);
+    out.push({ threadId, ...(note !== '' ? { note } : {}), ...(effect !== '' ? { effect } : {}) });
+    if (out.length >= THREAD_LIMITS.linksMax) break;
+  }
+  return out;
+}
+
+/** Faction presence: unknown kinds become "other"; an entry needs a place. */
+function sanitizePresence(v: unknown): DmPresence[] {
+  if (!Array.isArray(v)) return [];
+  const out: DmPresence[] = [];
+  for (const item of v) {
+    if (!isRecord(item)) continue;
+    const placeId = refId(item.placeId);
+    if (placeId === undefined) continue;
+    const kind = PRESENCE_KINDS.find((k) => k === item.kind) ?? 'other';
+    const note = oneLine(item.note, THREAD_LIMITS.presenceNoteMax);
+    const npcId = refId(item.npcId);
+    out.push({ placeId, kind, ...(note !== '' ? { note } : {}), ...(npcId ? { npcId } : {}) });
+    if (out.length >= THREAD_LIMITS.presenceMax) break;
+  }
+  return out;
+}
+
+/** The further places of a quest or encounter: ids without repeats, none of `skip`, at most THREAD_LIMITS.placeIdsMax. */
+function sanitizePlaceIds(v: unknown, skip: readonly (string | undefined)[]): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const item of v) {
+    const id = refId(item);
+    if (id !== undefined && !out.includes(id) && !skip.includes(id)) out.push(id);
+    if (out.length >= THREAD_LIMITS.placeIdsMax) break;
+  }
+  return out;
+}
+
+function sanitizeThread(raw: unknown): DmThread | undefined {
+  if (!isRecord(raw)) return undefined;
+  const id = refId(raw.id);
+  if (id === undefined) return undefined;
+  const states = cleanStates(strList(raw.states));
+  const imported = sanitizeImportMark(raw.imported);
+  const history: DmThreadLogEntry[] = (Array.isArray(raw.history) ? raw.history : [])
+    .filter(isRecord)
+    .map((e): DmThreadLogEntry => ({ at: num(e.at, 0), from: oneLine(e.from, THREAD_LIMITS.stateMax), to: oneLine(e.to, THREAD_LIMITS.stateMax) }))
+    .filter((e) => e.from !== '' && e.to !== '')
+    .slice(-THREAD_LIMITS.historyMax);
+  return {
+    id,
+    name: oneLine(raw.name, MAX_TITLE) || 'Thread',
+    kind: oneLine(raw.kind, THREAD_LIMITS.kindMax) || 'thread',
+    description: str(raw.description).slice(0, THREAD_LIMITS.descriptionMax),
+    states,
+    currentState: validState(states, typeof raw.currentState === 'string' ? oneLine(raw.currentState, THREAD_LIMITS.stateMax) : undefined),
+    // Only a literal false makes a thread public: anything else keeps it the DM's secret.
+    dmOnly: raw.dmOnly !== false,
+    ...(history.length > 0 ? { history } : {}),
+    ...(imported ? { imported } : {}),
+  };
+}
+
+function sanitizeThreads(raw: unknown): DmThread[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const out: DmThread[] = [];
+  for (const x of raw) {
+    const t = sanitizeThread(x);
+    if (!t || seen.has(t.id) || out.length >= THREAD_LIMITS.threadsMax) continue;
+    seen.add(t.id);
+    out.push(t);
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function sanitizeRoute(raw: unknown): DmRoute | undefined {
+  if (!isRecord(raw)) return undefined;
+  const id = refId(raw.id);
+  const fromId = refId(raw.fromId);
+  const toId = refId(raw.toId);
+  if (id === undefined || fromId === undefined || toId === undefined || fromId === toId) return undefined;
+  const name = oneLine(raw.name, THREAD_LIMITS.routeNameMax);
+  const travelTime = oneLine(raw.travelTime, THREAD_LIMITS.travelTimeMax);
+  const terrain = oneLine(raw.terrain, THREAD_LIMITS.terrainMax);
+  const notes = str(raw.notes).slice(0, THREAD_LIMITS.routeNotesMax).trim();
+  const links = sanitizeThreadLinks(raw.threadLinks);
+  const imported = sanitizeImportMark(raw.imported);
+  return {
+    id,
+    fromId,
+    toId,
+    ...(name !== '' ? { name } : {}),
+    ...(travelTime !== '' ? { travelTime } : {}),
+    ...(typeof raw.travelDays === 'number' && Number.isFinite(raw.travelDays) ? { travelDays: int(raw.travelDays, 0, 0, THREAD_LIMITS.travelDaysMax) } : {}),
+    ...(terrain !== '' ? { terrain } : {}),
+    ...(notes !== '' ? { notes } : {}),
+    ...(links.length > 0 ? { threadLinks: links } : {}),
+    ...(imported ? { imported } : {}),
+  };
+}
+
+function sanitizeRoutes(raw: unknown): DmRoute[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>();
+  const out: DmRoute[] = [];
+  for (const x of raw) {
+    const r = sanitizeRoute(x);
+    if (!r || seen.has(r.id) || out.length >= THREAD_LIMITS.routesMax) continue;
+    seen.add(r.id);
+    out.push(r);
+  }
+  return out.length > 0 ? out : undefined;
+}
 function sanitizeNote(raw: unknown): DmNote | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);
@@ -549,6 +682,11 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
   const memberships = kind === 'npc' ? sanitizeMemberships(raw.memberships).filter((m) => m.placeId !== id) : [];
   const menu = kind === 'location' ? sanitizeMenu(raw.menu) : undefined;
   const tableIds = kind === 'location' ? sanitizeTableIds(raw.tableIds) : [];
+  // Version 1.1 (group 4): story thread links, faction presence, the further places and the timing of a quest.
+  const threadLinks = kind === 'location' || kind === 'npc' || kind === 'quest' || kind === 'faction' ? sanitizeThreadLinks(raw.threadLinks) : [];
+  const presence = kind === 'faction' ? sanitizePresence(raw.presence).filter((p) => p.placeId !== id) : [];
+  const placeIds = kind === 'quest' ? sanitizePlaceIds(raw.placeIds, [id, placeId]) : [];
+  const timing = kind === 'quest' ? oneLine(raw.timing, THREAD_LIMITS.timingMax) : '';
   // Version 1.1: visibility on every kind but sessions; player text on places, NPCs, quests and factions.
   const visibility = kind !== 'session' && raw.visibility === 'players' ? 'players' : undefined;
   const playerText = kind === 'location' || kind === 'npc' || kind === 'quest' || kind === 'faction' ? str(raw.playerText).slice(0, PLAYER_TEXT_MAX) : '';
@@ -572,6 +710,10 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
     ...(memberships.length > 0 ? { memberships } : {}),
     ...(menu ? { menu } : {}),
     ...(tableIds.length > 0 ? { tableIds } : {}),
+    ...(threadLinks.length > 0 ? { threadLinks } : {}),
+    ...(presence.length > 0 ? { presence } : {}),
+    ...(placeIds.length > 0 ? { placeIds } : {}),
+    ...(timing !== '' ? { timing } : {}),
     ...(visibility ? { visibility } : {}),
     ...(playerText.trim() !== '' ? { playerText } : {}),
     ...(parentId && parentId !== id ? { parentId } : {}),
@@ -867,9 +1009,11 @@ export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   const itemLedger = uniqueList(raw.itemLedger, sanitizeLedgerEntry, MAX_LEDGER, true);
   const wishList = uniqueList(raw.wishList, sanitizeWish, MAX_WISH_LIST, false);
   const handouts = uniqueList(raw.handouts, sanitizeHandout, MAX_HANDOUTS, false);
+  const threads = sanitizeThreads(raw.threads);
+  const routes = sanitizeRoutes(raw.routes);
   if (
     !rules && !clock && !tables && !loyalty && loyaltyMaxOverride === undefined && !renown && !sessionZero && !bastions &&
-    !itemLedger && !wishList && !handouts
+    !itemLedger && !wishList && !handouts && !threads && !routes
   ) return undefined;
   return {
     ...(rules ? { rules } : {}),
@@ -883,6 +1027,8 @@ export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
     ...(itemLedger ? { itemLedger } : {}),
     ...(wishList ? { wishList } : {}),
     ...(handouts ? { handouts } : {}),
+    ...(threads ? { threads } : {}),
+    ...(routes ? { routes } : {}),
   };
 }function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
   if (!isRecord(raw)) return undefined;

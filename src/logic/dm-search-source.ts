@@ -33,10 +33,10 @@ export function useDmSearchSource(): DmData | null {
 /** The browser event the palette raises to open a DM search result; the DM shell listens for it. */
 export const DM_OPEN_EVENT = 'dm-open';
 
-export type DmOpenKind = 'journal' | 'creature' | 'table';
+export type DmOpenKind = 'journal' | 'creature' | 'table' | 'thread';
 
 export interface DmOpenDetail {
   kind: DmOpenKind;
-  /** Journal note id, Library key, or table id. */
+  /** Journal note id, Library key, table id, or story thread id. */
   id: string;
 }

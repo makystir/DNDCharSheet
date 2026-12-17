@@ -3,7 +3,7 @@
   "version": 1.1,
   "title": "Saltmarsh arrival (sample)",
   "campaign": "Tides of Saltmarsh",
-  "description": "A small slice of a campaign: a village, its inn with a menu and a rumour table, three NPCs, a quest, a goblin ambush, a faction, a session note and two random tables.",
+  "description": "A small slice of a campaign: a village, its inn with a menu and a rumour table, a chapel, three NPCs, a quest, a goblin ambush, a faction present in two places, a road, two story threads (an ember and a secret), a session note and two random tables.",
   "generator": "Sample pack shipped with the app",
   "places": [
     {
@@ -69,7 +69,20 @@
       "kind": "pointOfInterest",
       "parentId": "saltmarsh",
       "tags": ["thin place", "wilderness"],
-      "description": "Abandoned for ten years. Locals say a light still burns there at night."
+      "description": "Abandoned for ten years. Locals say a light still burns there at night.",
+      "threadLinks": [
+        { "threadId": "lighthouse-ember", "note": "The old light is the ember.", "effect": "the light goes out for good when this reaches Dead" }
+      ]
+    },
+    {
+      "id": "gull-chapel",
+      "name": "The Chapel of the Gull",
+      "kind": "temple",
+      "parentId": "saltmarsh",
+      "description": "A small stone chapel to the sea goddess, with one tall window facing the lighthouse.",
+      "threadLinks": [
+        { "threadId": "lighthouse-ember", "note": "The window faces the lighthouse.", "effect": "the chapel window cracks when this reaches Dead" }
+      ]
     },
     {
       "id": "pedlars-wagon",
@@ -108,7 +121,10 @@
       "name": "Old Nan",
       "role": "Net mender",
       "placeId": "saltmarsh",
-      "description": "Saw a boat leave for the lighthouse on the night Tomas vanished."
+      "description": "Saw a boat leave for the lighthouse on the night Tomas vanished.",
+      "threadLinks": [
+        { "threadId": "smuggler-secret", "note": "Nan has seen the smugglers' boat but has told no one." }
+      ]
     }
   ],
   "monsters": [
@@ -139,6 +155,11 @@
       "id": "road-ambush",
       "name": "Ambush on the north road",
       "placeId": "saltmarsh",
+      "placeIds": ["old-lighthouse"],
+      "timing": "night 2",
+      "threadLinks": [
+        { "threadId": "smuggler-secret", "effect": "the goblins carry a smuggler's token: Hinted" }
+      ],
       "notes": "The goblins attack from the ditch. Snik stays at the back and flees if he is the last one standing.",
       "combatants": [
         { "ref": { "name": "Goblin Warrior" }, "count": 4 },
@@ -156,6 +177,11 @@
       "playerText": "Marta Voss asks you to find her brother Tomas, who left on a fishing boat nine days ago. She offers 50 gp and free rooms.",
       "giverNpcId": "marta-voss",
       "placeId": "old-lighthouse",
+      "placeIds": ["saltmarsh"],
+      "timing": "within nine days of his leaving",
+      "threadLinks": [
+        { "threadId": "smuggler-secret", "note": "Finding Tomas leads to the smugglers." }
+      ],
       "description": "Tomas Voss left on a fishing boat nine days ago.\n- [ ] Ask the dockhands\n- [ ] Speak to [[id:old-nan]]\n- [ ] Search the lighthouse\nReward: Marta offers 50 gp and free rooms."
     }
   ],
@@ -164,8 +190,45 @@
       "id": "harbour-watch",
       "name": "Harbour Watch",
       "leaderNpcId": "captain-brell",
+      "presence": [
+        { "placeId": "saltmarsh", "kind": "headquarters", "npcId": "captain-brell", "note": "The watch house by the quay." },
+        { "placeId": "rusty-anchor", "kind": "mole", "npcId": "old-nan", "note": "Listens for smuggler talk in the back room." }
+      ],
       "playerText": "The village guard of Saltmarsh.",
       "description": "The village guard. They do not like questions about the smugglers."
+    }
+  ],
+  "threads": [
+    {
+      "id": "lighthouse-ember",
+      "name": "The lighthouse ember",
+      "kind": "ember",
+      "description": "The old light keeps the sea thing asleep. If it dies, the tide changes.",
+      "states": ["Lit", "Failing", "Dead"],
+      "currentState": "Lit"
+    },
+    {
+      "id": "smuggler-secret",
+      "name": "Who runs the smugglers",
+      "kind": "secret",
+      "description": "The smugglers answer to Marta Voss's missing brother, who is not missing.",
+      "states": ["Hidden", "Hinted", "Found"],
+      "currentState": "Hidden"
+    }
+  ],
+  "routes": [
+    {
+      "id": "causeway",
+      "fromId": "saltmarsh",
+      "toId": "old-lighthouse",
+      "name": "The Causeway",
+      "travelTime": "2 hours on foot at low tide",
+      "travelDays": 1,
+      "terrain": "tidal causeway",
+      "notes": "Only passable at low tide. The tide table is on the chapel door.",
+      "threadLinks": [
+        { "threadId": "lighthouse-ember", "effect": "the causeway floods at every tide once this reaches Dead" }
+      ]
     }
   ],
   "sessions": [

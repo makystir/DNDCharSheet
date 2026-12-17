@@ -72,6 +72,8 @@ function mini(extra: Omit<Partial<PackFile>, 'places'> & { places?: MiniPlace[] 
     notes: [],
     monsters: [],
     tables: [],
+    threads: [],
+    routes: [],
     ...extra,
     places,
   };

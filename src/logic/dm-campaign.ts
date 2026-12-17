@@ -452,6 +452,27 @@ function remapNoteLinks(note: DmNote, noteIds: Map<string, string>): DmNote {
     if (kept.length > 0) next.memberships = kept;
     else delete next.memberships;
   }
+  if (note.placeIds !== undefined) {
+    // A quest's further places follow the copied places; one that is not in the campaign is dropped.
+    const kept = note.placeIds.flatMap((id) => {
+      const mapped = noteIds.get(id);
+      return mapped ? [mapped] : [];
+    });
+    if (kept.length > 0) next.placeIds = kept;
+    else delete next.placeIds;
+  }
+  if (note.presence !== undefined) {
+    // A faction's presence follows the copied places and agents; an entry whose place is gone is dropped, a gone agent is cleared.
+    const kept = note.presence.flatMap((p) => {
+      const place = noteIds.get(p.placeId);
+      if (!place) return [];
+      const { npcId, ...rest } = p;
+      const agent = npcId === undefined ? undefined : noteIds.get(npcId);
+      return [{ ...rest, placeId: place, ...(agent ? { npcId: agent } : {}) }];
+    });
+    if (kept.length > 0) next.presence = kept;
+    else delete next.presence;
+  }
   return next;
 }
 
@@ -500,6 +521,11 @@ export function cloneCampaign(source: DmCampaign, input: { newId: () => string; 
       if (n) next.placeId = n;
       else delete next.placeId;
     }
+    if (e.placeIds !== undefined) {
+      const kept = e.placeIds.flatMap((id) => remap(noteIds, id) ?? []);
+      if (kept.length > 0) next.placeIds = kept;
+      else delete next.placeIds;
+    }
     if (e.summaryNoteId !== undefined) {
       const n = remap(noteIds, e.summaryNoteId);
       if (n) next.summaryNoteId = n;
@@ -541,6 +567,16 @@ export function cloneCampaign(source: DmCampaign, input: { newId: () => string; 
                     const { placeId, ...rest } = t;
                     const mapped = remap(noteIds, placeId);
                     return mapped ? { ...rest, placeId: mapped } : rest;
+                  }),
+                }
+              : {}),
+            // A route follows the copied places (thread ids stay: they are scoped to the campaign); one whose place is gone is dropped.
+            ...(source.ext.routes
+              ? {
+                  routes: source.ext.routes.flatMap((r) => {
+                    const fromId = remap(noteIds, r.fromId);
+                    const toId = remap(noteIds, r.toId);
+                    return fromId && toId ? [{ ...r, fromId, toId }] : [];
                   }),
                 }
               : {}),

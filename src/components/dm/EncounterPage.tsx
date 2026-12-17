@@ -45,6 +45,7 @@ import { rulesOf } from '../../logic/dm-rules';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { VisibilityMark } from './PlayerVersion';
+import { EncounterContext, EncounterWhere } from './JournalThreads';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { Toast } from '../shared/Toast';
@@ -178,6 +179,7 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
                         </CalculatedValue>{' '}
                         · {sum.fit}
                       </span>
+                      <EncounterWhere campaign={campaign} encounter={e} />
                     </span>
                     <span className={styles.row}>
                       <button
@@ -394,6 +396,7 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
           All encounters
         </button>
       </div>
+      <EncounterContext campaign={campaign} encounter={open} />
 
       {!ended && (
       <div className={running ? `${enc.toolbar} ${enc.toolbarSticky}` : enc.toolbar} data-testid="encounter-toolbar">

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { DmNote, DmNoteKind, DmQuestStatus, DmTable, DmVisibility } from '../../types/dm';
+import type { DmCampaign, DmNote, DmNoteKind, DmQuestStatus, DmTable, DmVisibility } from '../../types/dm';
 import {
   KIND_LABELS,
   MAX_BODY,
@@ -20,6 +20,8 @@ import { PeopleHere, PlaceFacts, PlaceTables, PlacesOfNpc } from './JournalPlace
 import { PlaceMenuView } from './PlaceMenuView';
 import { PlayerSettings, PlayerVersion, VisibilityBadge } from './PlayerVersion';
 import { tablesOfPlace } from '../../logic/dm-tables';
+import { allPlaceIds } from '../../logic/dm-threads';
+import { FactionPresence, FactionsHere, PlacesAndTiming, RoutesView, ThreadLinksView } from './JournalThreads';
 
 interface NoteViewProps {
   note: DmNote;
@@ -35,10 +37,14 @@ interface NoteViewProps {
   onToggleCheck?: (line: number) => void;
   /** The campaign's random tables, for the ones listed on a place. */
   tables?: DmTable[];
+  /** The open campaign, for routes and story threads (absent in older callers: those sections are left out). */
+  campaign?: DmCampaign;
+  /** Open a story thread in the Story threads panel. */
+  onOpenThread?: (id: string) => void;
 }
 
 /** One entry, read-only, with its `[[links]]` as buttons and the entries that link back to it. */
-export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDelete, onStatus, onStatBlock, onToggleCheck, tables = [] }: NoteViewProps) {
+export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDelete, onStatus, onStatBlock, onToggleCheck, tables = [], campaign, onOpenThread }: NoteViewProps) {
   const checklist = new Map(parseChecklist(note.body).map((c) => [c.line, c]));
   const bodyLines = note.body.split('\n');
   const back = backlinks(journal, note);
@@ -81,6 +87,10 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
       {note.kind === 'location' && <PlaceMenuView note={note} />}
       {note.kind === 'location' && <PlaceTables tables={tablesOfPlace(tables, note)} />}
       {note.kind === 'npc' && <PlacesOfNpc note={note} journal={journal} onOpen={onOpen} />}
+      {note.kind === 'location' && <FactionsHere place={note} journal={journal} onOpen={onOpen} />}
+      {note.kind === 'location' && campaign && <RoutesView campaign={campaign} place={note} onOpen={onOpen} onOpenThread={onOpenThread} />}
+      {note.kind === 'faction' && <FactionPresence note={note} journal={journal} onOpen={onOpen} />}
+      {campaign && canHaveThreads(note) && <ThreadLinksView campaign={campaign} links={note.threadLinks} onOpenThread={onOpenThread} />}
       <div className={jr.body} data-testid="note-body">
         {note.body.trim() === '' ? (
           <span className={styles.muted}>Nothing written yet. Press Edit to add to it. Write [[Another entry]] to link to it.</span>
@@ -143,6 +153,8 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
   );
 }
 
+const canHaveThreads = (note: DmNote): boolean => note.kind === 'location' || note.kind === 'npc' || note.kind === 'quest' || note.kind === 'faction';
+
 /** Read-only facts that only a campaign pack import sets: place kind, links to other entries, and where it came from. */
 function NoteDetails({ note, journal, onOpen }: { note: DmNote; journal: DmNote[]; onOpen: (id: string) => void }) {
   const refs: { label: string; id: string | undefined }[] = [
@@ -155,11 +167,17 @@ function NoteDetails({ note, journal, onOpen }: { note: DmNote; journal: DmNote[
     const target = r.id ? journal.find((n) => n.id === r.id) : undefined;
     return target ? [{ label: r.label, target }] : [];
   });
-  if (!hasPlaceFacts(note) && !note.role && links.length === 0 && !note.imported) return null;
+  // A quest's further places (after placeId) and its timing.
+  const morePlaces = note.kind === 'quest' ? allPlaceIds(note).slice(note.placeId !== undefined ? 1 : 0).flatMap((id) => journal.filter((n) => n.id === id && n.kind === 'location')) : [];
+  const timing = note.kind === 'quest' ? note.timing : undefined;
+  if (!hasPlaceFacts(note) && !note.role && links.length === 0 && !note.imported && morePlaces.length === 0 && !timing) return null;
   return (
     <section aria-label="Details" data-testid="note-details">
       <h3 className={jr.sectionTitle}>Details</h3>
       <PlaceFacts note={note} />
+      {note.kind === 'quest' && (morePlaces.length > 0 || timing) && (
+        <PlacesAndTiming places={morePlaces} timing={timing} onOpen={onOpen} label="Also at" />
+      )}
       <dl className={styles.stack}>
         {note.role && (
           <div className={styles.row}>

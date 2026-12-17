@@ -150,6 +150,8 @@ export interface SearchFilter {
   tag?: string;
   /** Only entries the DM kept to themselves ('dm') or marked for the players ('players'). Entries without the field count as 'dm'. */
   visibility?: DmVisibility;
+  /** Only places, NPCs, quests and factions that link to this story thread (a campaign.ext.threads id). */
+  threadId?: string;
 }
 
 /** 'kingdom' (older saves and version 1 packs) is the same kind of place as 'realm'. */
@@ -256,7 +258,8 @@ export function searchJournal(journal: DmNote[], f: SearchFilter): JournalHit[] 
         (!f.status || (n.kind === 'quest' && n.status === f.status)) &&
         (!f.placeKind || (n.kind === 'location' && n.placeKind !== undefined && canonicalPlaceKind(n.placeKind) === canonicalPlaceKind(f.placeKind))) &&
         (!f.tag || (n.kind === 'location' && (n.tags ?? []).includes(f.tag))) &&
-        (!f.visibility || visibilityOf(n) === f.visibility),
+        (!f.visibility || visibilityOf(n) === f.visibility) &&
+        (!f.threadId || (n.threadLinks ?? []).some((l) => l.threadId === f.threadId)),
     ),
     f.kind,
   );
@@ -265,7 +268,7 @@ export function searchJournal(journal: DmNote[], f: SearchFilter): JournalHit[] 
     // Aliases and tags count as part of the title: a search for an old name or a tag finds the entry first.
     const title = [note.title, ...(note.aliases ?? []), ...(note.tags ?? [])].join('\n').toLowerCase();
     // The names on a place's menu are searchable too, so "ale" finds the inn that sells it.
-    const body = [note.body, note.playerText ?? '', ...menuSearchTexts(note)].join('\n').toLowerCase();
+    const body = [note.body, note.playerText ?? '', note.timing ?? '', ...(note.presence ?? []).map((p) => p.note ?? ''), ...menuSearchTexts(note)].join('\n').toLowerCase();
     if (!tokens.every((t) => title.includes(t) || body.includes(t))) return [];
     const inTitle = tokens.every((t) => title.includes(t));
     return [{ note, inTitle, snippet: snippet(note.body, tokens.find((t) => body.includes(t)) ?? '') }];

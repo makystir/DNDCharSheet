@@ -2,6 +2,7 @@ import type { DmData } from '../../types/dm';
 import { builtInMonsters, typeOf } from '../../logic/dm-library';
 import { activeCampaign } from '../../logic/dm-campaign';
 import { tablesOf } from '../../logic/dm-tables';
+import { threadSearchText, threadsOf } from '../../logic/dm-threads';
 import { DM_PAGE_INFO, DM_RULE_GATED_PAGES } from '../../logic/dm-mode';
 import { rulesOf } from '../../logic/dm-rules';
 import { menuSearchTexts } from '../../logic/dm-journal';
@@ -30,7 +31,7 @@ function oneLine(text: string, max: number): string {
 }
 
 function entity(
-  type: 'journal' | 'creature' | 'table',
+  type: 'journal' | 'creature' | 'table' | 'thread',
   rawId: string,
   name: string,
   searchText: string,
@@ -92,6 +93,16 @@ export function buildDmEntities(data: DmData): SearchableEntity[] {
         target: t.id,
         summary: `Table · ${t.rows.length} ${t.rows.length === 1 ? 'row' : 'rows'}`,
         detail: oneLine(rows, 600),
+      }),
+    );
+  }
+  // Story threads: name, kind, description and states are searched; selecting one opens it on the Journal page.
+  for (const t of threadsOf(campaign)) {
+    out.push(
+      entity('thread', t.id, t.name, `${threadSearchText(t)} story thread`, {
+        target: t.id,
+        summary: `Story thread, ${t.kind}, ${t.currentState}`,
+        detail: oneLine(`${t.description} States: ${t.states.join(', ')}. Now: ${t.currentState}.`, 600),
       }),
     );
   }

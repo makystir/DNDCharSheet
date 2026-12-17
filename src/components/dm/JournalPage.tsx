@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NotebookPen } from 'lucide-react';
 import type { DmNote, DmNoteKind, DmPlaceKind, DmQuestStatus, DmVisibility } from '../../types/dm';
 import { PACK_PLACE_KINDS, PLACE_KIND_INFO } from '../../logic/dm-pack';
@@ -37,6 +37,8 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import { useNoteDelete } from './useNoteDelete';
 import { withoutStatBlockLine } from '../../logic/npc-stat-blocks';
 import { NoteEditor, NoteView } from './JournalNote';
+import { ThreadsPanel } from './JournalThreads';
+import { threadsOf } from '../../logic/dm-threads';
 import { VisibilityMark } from './PlayerVersion';
 import { VISIBILITIES, VISIBILITY_INFO } from '../../logic/dm-visibility';
 import { RenownPanel } from './RenownPanel';
@@ -51,6 +53,8 @@ interface JournalPageProps {
   onOpenCampaign: () => void;
   /** A note to open selected, for example the one a combat summary was just added to. */
   initialNoteId?: string;
+  /** A story thread to open selected, for example the one a search result named. */
+  initialThreadId?: string;
   /** A palette command or per-page key for this page (new session note, quick note). */
   command?: DmCommandRequest | null;
   onCommandHandled?: () => void;
@@ -60,7 +64,7 @@ interface JournalPageProps {
 const MAX_QUICK_NOTE = 500;
 
 /** Sessions, NPCs, places, quests and notes for the open campaign, with search and links between them. */
-export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, command, onCommandHandled }: JournalPageProps) {
+export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, initialThreadId, command, onCommandHandled }: JournalPageProps) {
   const campaign = activeCampaign(dm.data);
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<DmNoteKind | ''>('');
@@ -68,6 +72,17 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
   const [placeKind, setPlaceKind] = useState<DmPlaceKind | ''>('');
   const [tag, setTag] = useState('');
   const [visibility, setVisibility] = useState<DmVisibility | ''>('');
+  const [threadFilter, setThreadFilter] = useState('');
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(initialThreadId ?? null);
+  const threadsRef = useRef<HTMLDivElement>(null);
+  // Opening a thread (from a link, or a search result) brings the Story threads panel into view.
+  useEffect(() => {
+    if (selectedThreadId) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      threadsRef.current?.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    }
+    // Only a new selection scrolls.
+  }, [selectedThreadId]);
   const [selectedId, setSelectedId] = useState<string | null>(initialNoteId ?? null);
   const [editing, setEditing] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
@@ -126,8 +141,9 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
         placeKind: kind === 'location' && placeKind ? placeKind : undefined,
         tag: kind === 'location' && tag && tags.includes(tag) ? tag : undefined,
         visibility: visibility || undefined,
+        threadId: threadFilter || undefined,
       }),
-    [journal, query, kind, status, placeKind, tag, tags, visibility],
+    [journal, query, kind, status, placeKind, tag, tags, visibility, threadFilter],
   );
 
   if (!campaign) {
@@ -280,6 +296,19 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
                 ))}
               </select>
             </label>
+            {threadsOf(campaign).length > 0 && (
+              <label className={`${styles.field} ${styles.fieldMd}`}>
+                <span className={styles.fieldLabel}>Story thread</span>
+                <select className={styles.input} value={threadFilter} onChange={(e) => setThreadFilter(e.target.value)}>
+                  <option value="">Any</option>
+                  {threadsOf(campaign).map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} ({t.currentState})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {kind === 'quest' && (
               <label className={`${styles.field} ${styles.fieldSm}`}>
                 <span className={styles.fieldLabel}>Quest status</span>
@@ -409,6 +438,8 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
               onStatBlock={(key) => patch(selected.id, { statBlockKey: key, body: withoutStatBlockLine(selected.body) })}
               onToggleCheck={(line) => patch(selected.id, { body: toggleChecklistLine(selected.body, line) })}
               tables={tablesOf(campaign)}
+              campaign={campaign}
+              onOpenThread={(id) => setSelectedThreadId(id)}
             />
           )}
           {selected && !editing && selected.kind === 'faction' && rules.renown && (
@@ -416,6 +447,21 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
           )}
         </Card>
         </div>
+      </div>
+
+      <div ref={threadsRef}>
+        <ThreadsPanel
+          dm={dm}
+          campaign={campaign}
+          selectedId={selectedThreadId}
+          onSelect={setSelectedThreadId}
+          onOpenNote={(id) => {
+            dropFresh();
+            setSelectedId(id);
+            setEditing(false);
+          }}
+          onNotify={onNotify}
+        />
       </div>
 
       {noteDelete.dialog}

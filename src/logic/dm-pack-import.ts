@@ -16,8 +16,12 @@ import type {
   DmMembership,
   DmNote,
   DmNoteKind,
+  DmPresence,
   DmRoomTemplate,
+  DmRoute,
   DmTable,
+  DmThread,
+  DmThreadLink,
 } from '../types/dm';
 import { estimateDmStorage, STORAGE_BUDGET_BYTES, formatBytes, type StorageEstimate } from '../storage/dm-snapshots';
 import { DM_DATA_KEY } from '../storage/dm-store';
@@ -35,11 +39,12 @@ import {
   type LibraryMonster,
 } from './dm-library';
 import { MAX_TABLES, saveTable } from './dm-tables';
+import { cleanThread, DEFAULT_THREAD_STATES, saveRoute, saveThread, THREAD_LIMITS, threadsOf, routesOf } from './dm-threads';
 import { describeSuggestion, suggestStatBlock } from './npc-stat-blocks';
 import { PACK_LIMITS } from './dm-pack';
-import type { PackFile, PackIssue, PackStatBlock, PackStatBlockRef } from './dm-pack';
+import type { PackFile, PackIssue, PackStatBlock, PackStatBlockRef, PackThreadLink } from './dm-pack';
 
-export type PlanEntityType = 'place' | 'npc' | 'quest' | 'faction' | 'session' | 'note' | 'monster' | 'table' | 'encounter';
+export type PlanEntityType = 'place' | 'npc' | 'quest' | 'faction' | 'session' | 'note' | 'monster' | 'table' | 'encounter' | 'thread' | 'route';
 
 /** Every entity type, journal types first (the order the plan lists them in). */
 export const PLAN_ENTITY_TYPES: readonly PlanEntityType[] = [
@@ -52,6 +57,8 @@ export const PLAN_ENTITY_TYPES: readonly PlanEntityType[] = [
   'monster',
   'table',
   'encounter',
+  'thread',
+  'route',
 ];
 
 export type PackImportAction = 'create' | 'overwrite' | 'skip' | 'keepBoth';
@@ -118,6 +125,10 @@ export interface PlanCapacity {
   journalMax: number;
   tablesUsed: number;
   tablesMax: number;
+  threadsUsed: number;
+  threadsMax: number;
+  routesUsed: number;
+  routesMax: number;
 }
 
 export interface PackPlan {
@@ -146,7 +157,7 @@ export interface PlanOptions {
 // ----------------------------------------------------------------- helpers
 
 function zeroCounts(): Record<PlanEntityType, number> {
-  return { place: 0, npc: 0, quest: 0, faction: 0, session: 0, note: 0, monster: 0, table: 0, encounter: 0 };
+  return { place: 0, npc: 0, quest: 0, faction: 0, session: 0, note: 0, monster: 0, table: 0, encounter: 0, thread: 0, route: 0 };
 }
 
 /** Case, spaces and punctuation folded away, so "Lord  Aldric!" and "lord aldric" match. */
@@ -257,6 +268,8 @@ export function planPackImport(data: DmData, campaignId: string | null, pack: Pa
   const journal = campaign?.journal ?? [];
   const tables = campaign?.ext?.tables ?? [];
   const encounters = campaign?.encounters ?? [];
+  const threads = threadsOf(campaign);
+  const routes = routesOf(campaign);
   const packKey = packKeyOf(pack);
   const shell = { packKey, pack, now: opts.now };
   const library = builtInMonsters();
@@ -378,6 +391,30 @@ export function planPackImport(data: DmData, campaignId: string | null, pack: Pa
     add({ type: 'encounter', packId: e.id, index: i, path, title: e.name, ...(found ? { duplicateOf: found.id, duplicateTitle: found.name } : {}), combatants, issues });
   });
 
+  pack.threads.forEach((th, i) => {
+    const found = find(threads, (x) => x.name, th.id, th.name);
+    add({ type: 'thread', packId: th.id, index: i, path: `threads[${i}]`, title: th.name, ...(found ? { duplicateOf: found.id, duplicateTitle: found.name } : {}) });
+  });
+
+  // A route is the same as an existing one when it was imported from this pack before, or when it joins the same two
+  // places (the pack's places matched to the existing places they duplicate) under the same road name.
+  const existingPlace = new Map(entities.filter((e) => e.type === 'place' && e.duplicateOf !== undefined).map((e) => [e.packId, e.duplicateOf as string]));
+  const pair = (a: string, b: string) => [a, b].sort().join('\u0000');
+  pack.routes.forEach((r, i) => {
+    const name = r.name ?? '';
+    const fromId = existingPlace.get(r.fromId);
+    const toId = existingPlace.get(r.toId);
+    const free = routes.filter((x) => !claimed.has(x.id));
+    const found =
+      free.find((x) => hasMark(x.imported, shell, r.id)) ??
+      (fromId !== undefined && toId !== undefined
+        ? free.find((x) => pair(x.fromId, x.toId) === pair(fromId, toId) && foldName(x.name ?? '') === foldName(name))
+        : undefined);
+    if (found) claimed.add(found.id);
+    const label = name !== '' ? name : `${pack.places.find((p) => p.id === r.fromId)?.name ?? r.fromId} to ${pack.places.find((p) => p.id === r.toId)?.name ?? r.toId}`;
+    add({ type: 'route', packId: r.id, index: i, path: `routes[${i}]`, title: label, ...(found ? { duplicateOf: found.id, duplicateTitle: found.name ?? label } : {}) });
+  });
+
   const plan: PackPlan = {
     pack,
     packKey,
@@ -387,7 +424,7 @@ export function planPackImport(data: DmData, campaignId: string | null, pack: Pa
     entities,
     counts,
     issues: [...(opts.issues ?? [])],
-    capacity: { journalUsed: journal.length, journalMax: MAX_NOTES, tablesUsed: tables.length, tablesMax: MAX_TABLES },
+    capacity: { journalUsed: journal.length, journalMax: MAX_NOTES, tablesUsed: tables.length, tablesMax: MAX_TABLES, threadsUsed: threads.length, threadsMax: THREAD_LIMITS.threadsMax, routesUsed: routes.length, routesMax: THREAD_LIMITS.routesMax },
   };
   return withCapacity(plan);
 }
@@ -398,6 +435,8 @@ const consumesRoom = (e: PlanEntity): boolean => e.action === 'create' || e.acti
 function withCapacity(plan: PackPlan): PackPlan {
   let journal = plan.capacity.journalUsed;
   let tables = plan.capacity.tablesUsed;
+  let threads = plan.capacity.threadsUsed;
+  let routes = plan.capacity.routesUsed;
   const entities = plan.entities.map((e): PlanEntity => {
     let blocked: string | null = null;
     if (consumesRoom(e)) {
@@ -407,6 +446,12 @@ function withCapacity(plan: PackPlan): PackPlan {
       } else if (e.type === 'table') {
         if (tables >= plan.capacity.tablesMax) blocked = `The campaign already has ${plan.capacity.tablesMax} tables, so "${e.title}" is not imported.`;
         else tables++;
+      } else if (e.type === 'thread') {
+        if (threads >= plan.capacity.threadsMax) blocked = `The campaign already has ${plan.capacity.threadsMax} story threads, so "${e.title}" is not imported.`;
+        else threads++;
+      } else if (e.type === 'route') {
+        if (routes >= plan.capacity.routesMax) blocked = `The campaign already has ${plan.capacity.routesMax} routes, so "${e.title}" is not imported.`;
+        else routes++;
       }
     }
     return e.blocked === blocked ? e : { ...e, blocked };
@@ -581,8 +626,12 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
   const existingTables = new Map((start.ext?.tables ?? []).map((t) => [t.id, t]));
   const existingEncounters = new Map(start.encounters.map((x) => [x.id, x]));
   const existingMonsters = new Map(next.customMonsters.map((m) => [m.id, m]));
+  const existingThreads = new Map(threadsOf(start).map((t) => [t.id, t]));
+  const existingRoutes = new Map(routesOf(start).map((r) => [r.id, r]));
   let newNotes = 0;
   let newTables = 0;
+  let newThreads = 0;
+  let newRoutes = 0;
   for (const e of plan.entities) {
     const a = effective(e);
     if (a === 'overwrite') {
@@ -592,16 +641,24 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
           ? existingTables.has(e.duplicateOf ?? '')
           : e.type === 'encounter'
             ? existingEncounters.has(e.duplicateOf ?? '')
-            : existingMonsters.has(e.duplicateOf ?? '');
+            : e.type === 'thread'
+              ? existingThreads.has(e.duplicateOf ?? '')
+              : e.type === 'route'
+                ? existingRoutes.has(e.duplicateOf ?? '')
+                : existingMonsters.has(e.duplicateOf ?? '');
       if (!present) return { ok: false, error: `"${e.title}" no longer exists, so it cannot be overwritten. Plan the import again.` };
     }
     if (a === 'create' || a === 'keepBoth') {
       if (isJournalType(e.type)) newNotes++;
       if (e.type === 'table') newTables++;
+      if (e.type === 'thread') newThreads++;
+      if (e.type === 'route') newRoutes++;
     }
   }
   if (start.journal.length + newNotes > MAX_NOTES) return { ok: false, error: `The journal would pass ${MAX_NOTES} entries. Nothing was imported.` };
   if ((start.ext?.tables ?? []).length + newTables > MAX_TABLES) return { ok: false, error: `The campaign would pass ${MAX_TABLES} tables. Nothing was imported.` };
+  if (existingThreads.size + newThreads > THREAD_LIMITS.threadsMax) return { ok: false, error: `The campaign would pass ${THREAD_LIMITS.threadsMax} story threads. Nothing was imported.` };
+  if (existingRoutes.size + newRoutes > THREAD_LIMITS.routesMax) return { ok: false, error: `The campaign would pass ${THREAD_LIMITS.routesMax} routes. Nothing was imported.` };
 
   // Pass A: final ids and journal titles, so links can be resolved.
   const info = new Map<string, EntityInfo>();
@@ -619,6 +676,7 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
   const takenMonsters = new Set(next.customMonsters.map((m) => foldName(m.name)));
   const takenTables = new Set((start.ext?.tables ?? []).map((t) => foldName(t.name)));
   const takenEncounters = new Set(start.encounters.map((x) => foldName(x.name)));
+  const takenThreads = new Set(threadsOf(start).map((t) => foldName(t.name)));
   const finalName = new Map<string, string>();
   for (const e of plan.entities) {
     const a = effective(e);
@@ -639,11 +697,15 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
         entry.title = existingNotes.get(e.duplicateOf)?.title;
       }
     } else {
-      const taken = e.type === 'monster' ? takenMonsters : e.type === 'table' ? takenTables : takenEncounters;
-      const max = e.type === 'table' ? 60 : 80;
+      // A route has no name to make unique: it is the pair of places that identifies it.
+      const taken =
+        e.type === 'monster' ? takenMonsters : e.type === 'table' ? takenTables : e.type === 'thread' ? takenThreads : e.type === 'route' ? new Set<string>() : takenEncounters;
+      const max = e.type === 'table' ? 60 : e.type === 'thread' ? 100 : 80;
       if (a === 'overwrite') {
-        const old = (e.type === 'monster' ? existingMonsters : e.type === 'table' ? existingTables : existingEncounters).get(e.duplicateOf ?? '');
-        if (old) taken.delete(foldName(old.name));
+        const old = (
+          e.type === 'monster' ? existingMonsters : e.type === 'table' ? existingTables : e.type === 'thread' ? existingThreads : e.type === 'route' ? new Map<string, { name?: string }>() : existingEncounters
+        ).get(e.duplicateOf ?? '');
+        if (old?.name) taken.delete(foldName(old.name));
         finalName.set(e.packId, uniqueName(taken, e.title, max));
       } else if (a === 'create' || a === 'keepBoth') {
         finalName.set(e.packId, uniqueName(taken, e.title, max));
@@ -669,6 +731,28 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
     if (!target || target.type !== want) return undefined; // already reported when the pack was read
     if (target.id === undefined) warn(type, path, `"${id}" was not imported, so the link was dropped.`);
     return target.id;
+  };
+
+  /** Version 1.1: thread links with their threads' final ids. A link to a thread that was not imported is dropped with a warning. */
+  const threadLinksOf = (links: readonly PackThreadLink[] | undefined, type: PlanEntityType, path: string): DmThreadLink[] => {
+    const out: DmThreadLink[] = [];
+    (links ?? []).forEach((l, k) => {
+      const threadId = refId(l.threadId, 'thread', type, `${path}.threadLinks[${k}].threadId`);
+      if (threadId === undefined || out.some((x) => x.threadId === threadId)) return;
+      out.push({ threadId, ...(l.note ? { note: l.note } : {}), ...(l.effect ? { effect: l.effect } : {}) });
+    });
+    return out;
+  };
+  /** Version 1.1: the final place ids of a quest or encounter, `placeId` first. Places not imported are left out with a warning. */
+  const placesOf = (first: string | undefined, more: readonly string[] | undefined, type: PlanEntityType, path: string): string[] => {
+    const out: string[] = [];
+    const one = (id: string | undefined, at: string) => {
+      const mapped = refId(id, 'place', type, at);
+      if (mapped !== undefined && !out.includes(mapped)) out.push(mapped);
+    };
+    one(first, `${path}.placeId`);
+    (more ?? []).forEach((id, k) => one(id, `${path}.placeIds[${k}]`));
+    return out.slice(0, 1 + THREAD_LIMITS.placeIdsMax);
   };
 
   // Pass B: custom monsters (the pack's own and inline NPC stat blocks).
@@ -743,6 +827,8 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
         if (at !== undefined && !tableIds.includes(at)) tableIds.push(at);
       });
       if (tableIds.length > 0) note.tableIds = tableIds;
+      const links = threadLinksOf(p.threadLinks, 'place', e.path);
+      if (links.length > 0) note.threadLinks = links;
     } else if (e.type === 'npc') {
       const n = pack.npcs[e.index];
       description = n.description;
@@ -758,6 +844,8 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
         memberships.push({ placeId: at, role: m.role, ...(m.roleLabel ? { roleLabel: m.roleLabel } : {}), ...(m.when ? { when: m.when } : {}) });
       });
       if (memberships.length > 0) note.memberships = memberships;
+      const npcLinks = threadLinksOf(n.threadLinks, 'npc', e.path);
+      if (npcLinks.length > 0) note.threadLinks = npcLinks;
       const sb = e.statBlock;
       if (sb?.source === 'inline' && n.statBlock) {
         const sbk = `${n.id}:statblock`;
@@ -774,13 +862,28 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
       note.status = q.status;
       const giver = refId(q.giverNpcId, 'npc', 'quest', `${e.path}.giverNpcId`);
       if (giver !== undefined) note.giverId = giver;
-      const place = refId(q.placeId, 'place', 'quest', `${e.path}.placeId`);
-      if (place !== undefined) note.placeId = place;
+      // placeId stays the first place; placeIds holds the rest. One that was not imported is left out, and the next one moves up.
+      const [firstPlace, ...morePlaces] = placesOf(q.placeId, q.placeIds, 'quest', e.path);
+      if (firstPlace !== undefined) note.placeId = firstPlace;
+      if (morePlaces.length > 0) note.placeIds = morePlaces;
+      if (q.timing) note.timing = q.timing;
+      const questLinks = threadLinksOf(q.threadLinks, 'quest', e.path);
+      if (questLinks.length > 0) note.threadLinks = questLinks;
     } else if (e.type === 'faction') {
       const f = pack.factions[e.index];
       description = f.description;
       const leader = refId(f.leaderNpcId, 'npc', 'faction', `${e.path}.leaderNpcId`);
       if (leader !== undefined) note.leaderId = leader;
+      const presence: DmPresence[] = [];
+      (f.presence ?? []).forEach((p, k) => {
+        const at = refId(p.placeId, 'place', 'faction', `${e.path}.presence[${k}].placeId`);
+        if (at === undefined) return;
+        const agent = refId(p.npcId, 'npc', 'faction', `${e.path}.presence[${k}].npcId`);
+        presence.push({ placeId: at, kind: p.kind, ...(p.note ? { note: p.note } : {}), ...(agent !== undefined ? { npcId: agent } : {}) });
+      });
+      if (presence.length > 0) note.presence = presence;
+      const factionLinks = threadLinksOf(f.threadLinks, 'faction', e.path);
+      if (factionLinks.length > 0) note.threadLinks = factionLinks;
     } else if (e.type === 'session') {
       const s = pack.sessions[e.index];
       description = s.description;
@@ -827,6 +930,67 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
     else summary.created.table++;
   }
 
+  // Pass D2: story threads (their links were resolved with the entries above) and routes.
+  for (const e of plan.entities) {
+    if (e.type !== 'thread') continue;
+    const a = effective(e);
+    if (a === 'skip') {
+      summary.skipped.thread++;
+      continue;
+    }
+    const th = pack.threads[e.index];
+    const id = finalId(e) as string;
+    const old = a === 'overwrite' ? existingThreads.get(id) : undefined;
+    const states = th.states ?? [...DEFAULT_THREAD_STATES];
+    const thread: DmThread = cleanThread({
+      id,
+      name: finalName.get(e.packId) ?? th.name,
+      kind: th.kind ?? 'thread',
+      description: rewrite(th.description ?? '', 'thread', `${e.path}.description`),
+      states,
+      currentState: th.currentState ?? states[0],
+      dmOnly: th.dmOnly !== false,
+      // An overwrite keeps the history of what the DM did with the thread.
+      ...(old?.history ? { history: old.history } : {}),
+      imported: mark(th.id),
+    });
+    next = saveThread(next, campaignId, thread, now);
+    if (a === 'overwrite') summary.overwritten.thread++;
+    else summary.created.thread++;
+  }
+  for (const e of plan.entities) {
+    if (e.type !== 'route') continue;
+    const a = effective(e);
+    if (a === 'skip') {
+      summary.skipped.route++;
+      continue;
+    }
+    const r = pack.routes[e.index];
+    const fromId = refId(r.fromId, 'place', 'route', `${e.path}.fromId`);
+    const toId = refId(r.toId, 'place', 'route', `${e.path}.toId`);
+    if (fromId === undefined || toId === undefined || fromId === toId) {
+      warn('route', e.path, `The route "${e.title}" was not imported because one of its places was not imported.`);
+      summary.skipped.route++;
+      continue;
+    }
+    const links = threadLinksOf(r.threadLinks, 'route', e.path);
+    const route: DmRoute = {
+      id: finalId(e) as string,
+      fromId,
+      toId,
+      ...(r.name ? { name: r.name } : {}),
+      ...(r.travelTime ? { travelTime: r.travelTime } : {}),
+      ...(r.travelDays !== undefined ? { travelDays: r.travelDays } : {}),
+      ...(r.terrain ? { terrain: r.terrain } : {}),
+      ...(r.notes ? { notes: rewrite(r.notes, 'route', `${e.path}.notes`).slice(0, THREAD_LIMITS.routeNotesMax) } : {}),
+      ...(links.length > 0 ? { threadLinks: links } : {}),
+      imported: mark(r.id),
+    };
+    next = saveRoute(next, campaignId, route, now);
+    if (a === 'overwrite') summary.overwritten.route++;
+    else summary.created.route++;
+  }
+
   // Pass E: encounters.
   for (const e of plan.entities) {
     if (e.type !== 'encounter') continue;
@@ -839,11 +1003,15 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
     const id = finalId(e) as string;
     const old = a === 'overwrite' ? existingEncounters.get(id) : undefined;
     let enc: DmEncounter = createEncounter(id, finalName.get(e.packId) ?? src.name, now);
-    const place = refId(src.placeId, 'place', 'encounter', `${e.path}.placeId`);
+    const [place, ...morePlaces] = placesOf(src.placeId, src.placeIds, 'encounter', e.path);
+    const encounterLinks = threadLinksOf(src.threadLinks, 'encounter', e.path);
     enc = {
       ...enc,
       createdAt: old?.createdAt ?? now,
       ...(place !== undefined ? { placeId: place } : {}),
+      ...(morePlaces.length > 0 ? { placeIds: morePlaces } : {}),
+      ...(src.timing ? { timing: src.timing } : {}),
+      ...(encounterLinks.length > 0 ? { threadLinks: encounterLinks } : {}),
       ...(src.visibility === 'players' ? { visibility: 'players' as const } : {}),
       ...(src.notes !== undefined ? { notes: rewrite(src.notes, 'encounter', `${e.path}.notes`) } : {}),
       imported: mark(src.id),

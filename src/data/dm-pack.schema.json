@@ -292,6 +292,35 @@
             "type": "string",
             "maxLength": 4000,
             "description": "Version 1.1. What the players may be told about the place: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description."
+          },
+          "threadLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "threadId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of a thread in this pack. Points at: threads."
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "How this entry touches the thread, in a sentence. Single line."
+                },
+                "effect": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What happens here as the thread changes, e.g. \"the chapel window cracks when this reaches Dead\". Single line."
+                }
+              },
+              "required": [
+                "threadId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Story threads the place touches: a secret, an ember, a countdown. Each link may carry a note and an effect. Thread links are for the DM and never part of the player version."
           }
         },
         "required": [
@@ -713,6 +742,35 @@
             "type": "string",
             "maxLength": 4000,
             "description": "Version 1.1. What the players may be told about the NPC: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description."
+          },
+          "threadLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "threadId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of a thread in this pack. Points at: threads."
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "How this entry touches the thread, in a sentence. Single line."
+                },
+                "effect": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What happens here as the thread changes, e.g. \"the chapel window cracks when this reaches Dead\". Single line."
+                }
+              },
+              "required": [
+                "threadId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Story threads the NPC touches: a secret, an ember, a countdown. Each link may carry a note and an effect. Thread links are for the DM and never part of the player version."
           }
         },
         "required": [
@@ -1107,6 +1165,49 @@
             "maxItems": 60,
             "description": "Groups of creatures. Each group has exactly one of ref, monsterId or statBlock. At most 60 creatures in total."
           },
+          "placeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Further places where the encounter can happen, after placeId (which stays the first place). Use it when it spans several places. Points at: places."
+          },
+          "timing": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Version 1.1. When the encounter happens, as free text, e.g. \"night 2\" or \"after the harvest festival\". Single line."
+          },
+          "threadLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "threadId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of a thread in this pack. Points at: threads."
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "How this entry touches the thread, in a sentence. Single line."
+                },
+                "effect": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What happens here as the thread changes, e.g. \"the chapel window cracks when this reaches Dead\". Single line."
+                }
+              },
+              "required": [
+                "threadId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Story threads the encounter touches: a secret, an ember, a countdown. Each link may carry a note and an effect. Thread links are for the DM and never part of the player version."
+          },
           "visibility": {
             "type": "string",
             "enum": [
@@ -1166,6 +1267,20 @@
             "maxLength": 50000,
             "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
           },
+          "placeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Further places where the quest is about, after placeId (which stays the first place). Use it when it spans several places. Points at: places."
+          },
+          "timing": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Version 1.1. When the quest happens, as free text, e.g. \"night 2\" or \"after the harvest festival\". Single line."
+          },
           "visibility": {
             "type": "string",
             "enum": [
@@ -1178,6 +1293,35 @@
             "type": "string",
             "maxLength": 4000,
             "description": "Version 1.1. What the players may be told about the quest: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description."
+          },
+          "threadLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "threadId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of a thread in this pack. Points at: threads."
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "How this entry touches the thread, in a sentence. Single line."
+                },
+                "effect": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What happens here as the thread changes, e.g. \"the chapel window cracks when this reaches Dead\". Single line."
+                }
+              },
+              "required": [
+                "threadId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Story threads the quest touches: a secret, an ember, a countdown. Each link may carry a note and an effect. Thread links are for the DM and never part of the player version."
           }
         },
         "required": [
@@ -1215,6 +1359,48 @@
             "maxLength": 50000,
             "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
           },
+          "presence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "placeId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of the place where the faction is present. Points at: places."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "headquarters",
+                    "chapterHouse",
+                    "agent",
+                    "mole",
+                    "territory",
+                    "other"
+                  ],
+                  "default": "other",
+                  "description": "How the faction is there: headquarters (The main seat of the faction: where its leaders sit and decisions are made.) chapterHouse (A local branch, lodge or house of the faction.) agent (Someone who openly works for the faction at this place.) mole (Someone who secretly works for the faction at this place.) territory (The faction claims, patrols or controls this place without a building of its own.) other (Present in some other way. Use the note to say how.)"
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "Says more, e.g. \"recruits from the docks\". Single line."
+                },
+                "npcId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of the NPC who is the faction's agent, mole or head at this place. Points at: npcs."
+                }
+              },
+              "required": [
+                "placeId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20,
+            "description": "Version 1.1. Where the faction is present: headquarters, chapter house, agent, mole, territory or other, each with a note and optionally the NPC who is the agent."
+          },
           "visibility": {
             "type": "string",
             "enum": [
@@ -1227,6 +1413,35 @@
             "type": "string",
             "maxLength": 4000,
             "description": "Version 1.1. What the players may be told about the faction: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description."
+          },
+          "threadLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "threadId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of a thread in this pack. Points at: threads."
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "How this entry touches the thread, in a sentence. Single line."
+                },
+                "effect": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What happens here as the thread changes, e.g. \"the chapel window cracks when this reaches Dead\". Single line."
+                }
+              },
+              "required": [
+                "threadId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Story threads the faction touches: a secret, an ember, a countdown. Each link may carry a note and an effect. Thread links are for the DM and never part of the player version."
           }
         },
         "required": [
@@ -1688,6 +1903,152 @@
         ],
         "additionalProperties": false,
         "description": "A random table. mode \"list\" picks by weight; mode \"die\" rolls a die with `sides` sides and every roll needs a row."
+      },
+      "maxItems": 1000
+    },
+    "threads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Thread name. Single line."
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "A free label such as secret, ember, clock, countdown, rumour or mystery. thread when absent. Single line."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "What the thread is, for the DM."
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 12,
+            "description": "Ordered state names, 2 to 12, e.g. [\"Lit\", \"Failing\", \"Dead\"] for an ember or [\"Hidden\", \"Hinted\", \"Found\"] for a secret. [\"Open\", \"Resolved\"] when absent."
+          },
+          "currentState": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "One of states. The first state when absent. Single line."
+          },
+          "dmOnly": {
+            "type": "boolean",
+            "description": "True (the default) when the thread is the DM's secret. Threads are never part of the player version."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "Version 1.1. A story thread: a secret, an ember, a countdown, a rumour. It has ordered states and one current state; places, NPCs, encounters, quests, factions and routes link to it with threadLinks. Model campaign-wide clocks and secrets as threads."
+      },
+      "maxItems": 1000
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "maxLength": 64,
+            "description": "Unique id in this pack: lowercase letters, digits, - and _."
+          },
+          "fromId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of the place at one end. Points at: places."
+          },
+          "toId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of the place at the other end. Points at: places."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "The road name, e.g. \"The Salt Road\". Single line."
+          },
+          "travelTime": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "maxLength": 80,
+            "description": "Free text such as \"1 day on foot\". Single line."
+          },
+          "travelDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "Optional whole days of travel."
+          },
+          "terrain": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Free text such as \"marsh and causeway\". Single line."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Plain text notes for the DM."
+          },
+          "threadLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "threadId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of a thread in this pack. Points at: threads."
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "How this entry touches the thread, in a sentence. Single line."
+                },
+                "effect": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What happens here as the thread changes, e.g. \"the chapel window cracks when this reaches Dead\". Single line."
+                }
+              },
+              "required": [
+                "threadId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Story threads the route touches: a secret, an ember, a countdown. Each link may carry a note and an effect. Thread links are for the DM and never part of the player version."
+          }
+        },
+        "required": [
+          "id",
+          "fromId",
+          "toId"
+        ],
+        "additionalProperties": false,
+        "description": "Version 1.1. A road between two places, shown on both places as a simple list (not a map)."
       },
       "maxItems": 1000
     }

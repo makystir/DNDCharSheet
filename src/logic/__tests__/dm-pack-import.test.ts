@@ -66,6 +66,8 @@ function miniPack(extra: Partial<PackFile> = {}): PackFile {
     notes: [],
     monsters: [],
     tables: [],
+    threads: [],
+    routes: [],
     ...extra,
   };
 }
@@ -77,9 +79,9 @@ describe('planPackImport', () => {
     const pack = samplePack();
     const p = plan(data, id, pack);
     expect(data).toEqual(before);
-    expect(p.entities).toHaveLength(6 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1);
-    expect(p.counts).toMatchObject({ place: 6, npc: 3, quest: 1, faction: 1, session: 1, note: 1, monster: 1, table: 2, encounter: 1 });
-    expect(planTotals(p)).toEqual({ create: 17, overwrite: 0, skip: 0, keepBoth: 0 });
+    expect(p.entities).toHaveLength(7 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1);
+    expect(p.counts).toMatchObject({ place: 7, npc: 3, quest: 1, faction: 1, session: 1, note: 1, monster: 1, table: 2, encounter: 1, thread: 2, route: 1 });
+    expect(planTotals(p)).toEqual({ create: 21, overwrite: 0, skip: 0, keepBoth: 0 });
     expect(p.packKey).toBe(packKeyOf(pack));
   });
 
@@ -168,16 +170,16 @@ describe('planPackImport', () => {
     const pack = samplePack();
     const first = apply(data, plan(data, id, pack));
     const p = plan(first.data, id, pack);
-    expect(planTotals(p)).toEqual({ create: 0, overwrite: 0, skip: 17, keepBoth: 0 });
+    expect(planTotals(p)).toEqual({ create: 0, overwrite: 0, skip: 21, keepBoth: 0 });
     const one = setDuplicateAction(p, 'saltmarsh', 'overwrite');
     expect(one.entities.find((e) => e.packId === 'saltmarsh')?.action).toBe('overwrite');
     expect(planTotals(one).overwrite).toBe(1);
     expect(p.entities.find((e) => e.packId === 'saltmarsh')?.action).toBe('skip');
     const all = setAllDuplicates(p, 'overwrite');
-    expect(planTotals(all)).toEqual({ create: 0, overwrite: 17, skip: 0, keepBoth: 0 });
-    expect(planTotals(setAllDuplicates(all, 'skip')).skip).toBe(17);
+    expect(planTotals(all)).toEqual({ create: 0, overwrite: 21, skip: 0, keepBoth: 0 });
+    expect(planTotals(setAllDuplicates(all, 'skip')).skip).toBe(21);
     const empty = plan(data, id, pack);
-    expect(planTotals(setAllDuplicates(empty, 'overwrite')).create).toBe(17);
+    expect(planTotals(setAllDuplicates(empty, 'overwrite')).create).toBe(21);
   });
 });
 
@@ -188,11 +190,11 @@ describe('applyPackPlan', () => {
     const r = apply(data, plan(data, id, samplePack()));
     expect(data).toEqual(before);
     const c = r.data.campaigns[0];
-    expect(c.journal).toHaveLength(6 + 3 + 1 + 1 + 1 + 1);
+    expect(c.journal).toHaveLength(7 + 3 + 1 + 1 + 1 + 1);
     expect(c.encounters).toHaveLength(1);
     expect(c.ext?.tables).toHaveLength(2);
     expect(r.data.customMonsters.map((m) => m.name)).toEqual(['Snik the Boss']);
-    expect(r.summary.created).toMatchObject({ place: 6, npc: 3, quest: 1, faction: 1, session: 1, note: 1, monster: 1, table: 2, encounter: 1 });
+    expect(r.summary.created).toMatchObject({ place: 7, npc: 3, quest: 1, faction: 1, session: 1, note: 1, monster: 1, table: 2, encounter: 1, thread: 2, route: 1 });
     expect(r.undoLabel).toBe('Before campaign pack import');
     for (const n of c.journal) expect(n.imported?.entityId).toBeTruthy();
     expect(r.data.customMonsters[0].imported).toMatchObject({ entityId: 'goblin-boss-snik', packTitle: 'Saltmarsh arrival (sample)' });
@@ -386,7 +388,7 @@ describe('applyPackPlan', () => {
     expect(r.data.activeCampaignId).toBe(p.newCampaignId);
     const created = r.data.campaigns[1];
     expect(created.name).toBe('Tides of Saltmarsh');
-    expect(created.journal).toHaveLength(13);
+    expect(created.journal).toHaveLength(14);
     expect(r.data.campaigns[0]).toEqual(base.campaigns[0]);
   });
 

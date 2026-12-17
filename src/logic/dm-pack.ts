@@ -8,7 +8,8 @@
  *
  * Pure logic: no storage, no UI, no change to `DmData`. The importer (`dm-pack-import.ts`) builds on this.
  */
-import type { DmCatalogRef, DmMenuItemKind, DmTable, DmVisibility } from '../types/dm';
+import type { DmCatalogRef, DmMenuItemKind, DmPresenceKind, DmTable, DmVisibility } from '../types/dm';
+import { DEFAULT_THREAD_STATES, PRESENCE_KINDS, PRESENCE_KIND_INFO, THREAD_LIMITS } from './dm-threads';
 import { PLAYER_TEXT_MAX, VISIBILITIES } from './dm-visibility';
 import { MENU_ITEM_KINDS, MENU_LIMITS, MENU_TIERS, isPriceText, resolveCatalogRef } from './dm-menu';
 import { MAX_COMBATANTS, LIBRARY_KEY_MAX } from './dm-encounter';
@@ -23,7 +24,7 @@ import {
 } from './dm-tables';
 
 export const PACK_FORMAT = 'dnd-campaign-pack';
-/** The version this app writes. 1.1 added place kinds, tags, aliases, mobile places, room templates, NPC memberships, menus, rumour tables, visibility and player text. */
+/** The version this app writes. 1.1 added place kinds, tags, aliases, mobile places, room templates, NPC memberships, menus, rumour tables, visibility and player text, story threads, routes, faction presence, and several places and a timing for encounters and quests. */
 export const PACK_VERSION = 1.1;
 /** Versions this app can read. Version 1 packs are valid 1.1 packs that use none of the new fields. */
 export const PACK_SUPPORTED_VERSIONS: readonly number[] = [1, 1.1];
@@ -113,6 +114,26 @@ export const PACK_LIMITS = {
   tableIdsMax: 10,
   /** Version 1.1: the player-safe text of a place, NPC, quest or faction. */
   playerTextMax: PLAYER_TEXT_MAX,
+  /** Version 1.1: story threads (kind label, description, states and their length, links per entity and their text). */
+  threadKindMax: THREAD_LIMITS.kindMax,
+  threadDescriptionMax: THREAD_LIMITS.descriptionMax,
+  threadStatesMax: THREAD_LIMITS.statesMax,
+  threadStateMax: THREAD_LIMITS.stateMax,
+  threadLinksMax: THREAD_LIMITS.linksMax,
+  threadLinkNoteMax: THREAD_LIMITS.linkNoteMax,
+  threadEffectMax: THREAD_LIMITS.effectMax,
+  /** Version 1.1: routes between two places. */
+  routeNameMax: THREAD_LIMITS.routeNameMax,
+  travelTimeMax: THREAD_LIMITS.travelTimeMax,
+  travelDaysMax: THREAD_LIMITS.travelDaysMax,
+  terrainMax: THREAD_LIMITS.terrainMax,
+  routeNotesMax: THREAD_LIMITS.routeNotesMax,
+  /** Version 1.1: faction presence entries per faction and the note of one. */
+  presenceMax: THREAD_LIMITS.presenceMax,
+  presenceNoteMax: THREAD_LIMITS.presenceNoteMax,
+  /** Version 1.1: further places of a quest or encounter, and its timing text. */
+  placeIdsMax: THREAD_LIMITS.placeIdsMax,
+  timingMax: THREAD_LIMITS.timingMax,
 } as const;
 
 export const ID_PATTERN = '^[a-z0-9][a-z0-9_-]{0,63}$';
@@ -218,6 +239,8 @@ export const ENTITY_KINDS = [
   'notes',
   'monsters',
   'tables',
+  'threads',
+  'routes',
 ] as const;
 export type PackEntityKind = (typeof ENTITY_KINDS)[number];
 
@@ -296,6 +319,52 @@ export interface PackMenu {
   sections: PackMenuSection[];
 }
 
+/** Version 1.1: a link from an entity to a story thread. */
+export interface PackThreadLink {
+  threadId: string;
+  /** How the entity touches the thread (up to 300 characters). */
+  note?: string;
+  /** What happens to the entity as the thread changes, e.g. `the chapel window cracks when this reaches Dead`. */
+  effect?: string;
+}
+
+/** Version 1.1: where a faction is present. */
+export interface PackPresence {
+  placeId: string;
+  kind: DmPresenceKind;
+  note?: string;
+  /** The NPC who is the faction's agent, mole or head there. */
+  npcId?: string;
+}
+
+/** Version 1.1: a story thread such as a secret, an ember or a countdown. */
+export interface PackThread {
+  id: string;
+  name: string;
+  /** Free label such as `secret`, `ember`, `clock`, `rumour`, `mystery`. */
+  kind?: string;
+  description?: string;
+  /** Ordered state names. Open and Resolved when absent. */
+  states?: string[];
+  /** One of `states`. The first state when absent. */
+  currentState?: string;
+  /** True (the default) for a secret of the DM. */
+  dmOnly?: boolean;
+}
+
+/** Version 1.1: a road between two places. */
+export interface PackRoute {
+  id: string;
+  fromId: string;
+  toId: string;
+  name?: string;
+  travelTime?: string;
+  travelDays?: number;
+  terrain?: string;
+  notes?: string;
+  threadLinks?: PackThreadLink[];
+}
+
 export interface PackPlace {
   id: string;
   name: string;
@@ -320,6 +389,8 @@ export interface PackPlace {
   visibility?: DmVisibility;
   /** Version 1.1. What the players may be told about the place. */
   playerText?: string;
+  /** Version 1.1. Story threads the place touches. */
+  threadLinks?: PackThreadLink[];
 }
 
 /** Version 1.1: one link from an NPC to a place. */
@@ -349,6 +420,8 @@ export interface PackNpc {
   visibility?: DmVisibility;
   /** Version 1.1. What the players may be told about the NPC. */
   playerText?: string;
+  /** Version 1.1. Story threads the NPC touches. */
+  threadLinks?: PackThreadLink[];
 }
 
 /** Exactly one of `ref`, `monsterId`, `statBlock` is present. */
@@ -366,6 +439,12 @@ export interface PackEncounter {
   placeId?: string;
   notes?: string;
   combatants: PackCombatant[];
+  /** Version 1.1. Further places where the encounter can happen, after placeId. */
+  placeIds?: string[];
+  /** Version 1.1. When it happens, e.g. `night 2`. */
+  timing?: string;
+  /** Version 1.1. Story threads the encounter touches. */
+  threadLinks?: PackThreadLink[];
   /** Version 1.1. `dm` (the default) or `players`. */
   visibility?: DmVisibility;
 }
@@ -381,6 +460,12 @@ export interface PackQuest {
   visibility?: DmVisibility;
   /** Version 1.1. What the players may be told about the quest. */
   playerText?: string;
+  /** Version 1.1. Further places the quest is about, after placeId. */
+  placeIds?: string[];
+  /** Version 1.1. When it happens, e.g. `night 2`. */
+  timing?: string;
+  /** Version 1.1. Story threads the quest touches. */
+  threadLinks?: PackThreadLink[];
 }
 
 export interface PackFaction {
@@ -392,6 +477,10 @@ export interface PackFaction {
   visibility?: DmVisibility;
   /** Version 1.1. What the players may be told about the faction. */
   playerText?: string;
+  /** Version 1.1. Where the faction is present. */
+  presence?: PackPresence[];
+  /** Version 1.1. Story threads the faction touches. */
+  threadLinks?: PackThreadLink[];
 }
 
 export interface PackSession {
@@ -448,6 +537,8 @@ export interface PackFile {
   notes: PackNote[];
   monsters: PackMonster[];
   tables: PackTable[];
+  threads: PackThread[];
+  routes: PackRoute[];
 }
 
 export interface PackIssue {
@@ -727,6 +818,45 @@ const playerTextSpec = (what: string): StringSpec =>
     doc: `Version 1.1. What the players may be told about ${what}: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description.`,
   });
 
+const THREAD_LINK_SPEC: ObjectSpec = {
+  kind: 'object',
+  fields: {
+    threadId: { ...ref(['threads'], 'Id of a thread in this pack.'), required: true },
+    note: text(L.threadLinkNoteMax, { doc: 'How this entry touches the thread, in a sentence.' }),
+    effect: text(L.threadEffectMax, { doc: 'What happens here as the thread changes, e.g. "the chapel window cracks when this reaches Dead".' }),
+  },
+};
+
+const threadLinks = (what: string): ArraySpec => ({
+  kind: 'array',
+  item: THREAD_LINK_SPEC,
+  max: L.threadLinksMax,
+  doc: `Version 1.1. Story threads ${what} touches: a secret, an ember, a countdown. Each link may carry a note and an effect. Thread links are for the DM and never part of the player version.`,
+});
+
+const PRESENCE_SPEC: ObjectSpec = {
+  kind: 'object',
+  fields: {
+    placeId: { ...ref(['places'], 'Id of the place where the faction is present.'), required: true },
+    kind: {
+      kind: 'enum',
+      values: PRESENCE_KINDS,
+      default: 'other',
+      doc: `How the faction is there: ${PRESENCE_KINDS.map((k) => `${k} (${PRESENCE_KIND_INFO[k].description})`).join(' ')}`,
+    },
+    note: text(L.presenceNoteMax, { doc: 'Says more, e.g. "recruits from the docks".' }),
+    npcId: ref(['npcs'], "Id of the NPC who is the faction's agent, mole or head at this place."),
+  },
+};
+
+const placeIdsField = (what: string): RefArraySpec => ({
+  kind: 'refArray',
+  targets: ['places'],
+  maxItems: L.placeIdsMax,
+  doc: `Version 1.1. Further places where ${what}, after placeId (which stays the first place). Use it when it spans several places.`,
+});
+
+const timingField = (what: string): StringSpec => text(L.timingMax, { doc: `Version 1.1. When ${what}, as free text, e.g. "night 2" or "after the harvest festival".` });
 export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
   places: {
     kind: 'object',
@@ -769,6 +899,7 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       },
       visibility: VISIBILITY_SPEC,
       playerText: playerTextSpec('the place'),
+      threadLinks: threadLinks('the place'),
     },
   },
   npcs: {
@@ -800,6 +931,7 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       statBlock: STAT_BLOCK_SPEC,
       visibility: VISIBILITY_SPEC,
       playerText: playerTextSpec('the NPC'),
+      threadLinks: threadLinks('the NPC'),
     },
     exclusive: ['statBlock', 'statBlockRef'],
   },
@@ -817,6 +949,9 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
         max: L.combatantGroupsMax,
         doc: `Groups of creatures. Each group has exactly one of ref, monsterId or statBlock. At most ${L.combatantsMax} creatures in total.`,
       },
+      placeIds: placeIdsField('the encounter can happen'),
+      timing: timingField('the encounter happens'),
+      threadLinks: threadLinks('the encounter'),
       visibility: VISIBILITY_SPEC,
     },
   },
@@ -829,8 +964,11 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       giverNpcId: ref(['npcs'], 'Id of the NPC who gives the quest.'),
       placeId: ref(['places'], 'Id of the place the quest is about.'),
       description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+      placeIds: placeIdsField('the quest is about'),
+      timing: timingField('the quest happens'),
       visibility: VISIBILITY_SPEC,
       playerText: playerTextSpec('the quest'),
+      threadLinks: threadLinks('the quest'),
     },
   },
   factions: {
@@ -840,8 +978,15 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       name: title('Faction name.'),
       leaderNpcId: ref(['npcs'], 'Id of the NPC who leads the faction.'),
       description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+      presence: {
+        kind: 'array',
+        item: PRESENCE_SPEC,
+        max: L.presenceMax,
+        doc: 'Version 1.1. Where the faction is present: headquarters, chapter house, agent, mole, territory or other, each with a note and optionally the NPC who is the agent.',
+      },
       visibility: VISIBILITY_SPEC,
       playerText: playerTextSpec('the faction'),
+      threadLinks: threadLinks('the faction'),
     },
   },
   sessions: {
@@ -877,6 +1022,40 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       sides: int(L.tableSidesMin, L.tableSidesMax, { doc: 'Die tables only.' }),
       rows: { kind: 'array', item: TABLE_ROW_SPEC, max: L.tableRowsMax, required: true },
       placeId: ref(['places'], 'Version 1.1. Id of the place the table belongs to (rumours heard at an inn). Shown on the place with a Roll button.'),
+    },
+  },
+  threads: {
+    kind: 'object',
+    doc: 'Version 1.1. A story thread: a secret, an ember, a countdown, a rumour. It has ordered states and one current state; places, NPCs, encounters, quests, factions and routes link to it with threadLinks. Model campaign-wide clocks and secrets as threads.',
+    fields: {
+      id: idField,
+      name: title('Thread name.'),
+      kind: text(L.threadKindMax, { doc: 'A free label such as secret, ember, clock, countdown, rumour or mystery. thread when absent.' }),
+      description: text(L.threadDescriptionMax, { multiline: true, links: true, doc: 'What the thread is, for the DM.' }),
+      states: {
+        kind: 'stringArray',
+        maxItems: L.threadStatesMax,
+        maxLength: L.threadStateMax,
+        style: 'name',
+        doc: `Ordered state names, 2 to ${L.threadStatesMax}, e.g. ["Lit", "Failing", "Dead"] for an ember or ["Hidden", "Hinted", "Found"] for a secret. ["Open", "Resolved"] when absent.`,
+      },
+      currentState: text(L.threadStateMax, { doc: 'One of states. The first state when absent.' }),
+      dmOnly: { kind: 'boolean', doc: "True (the default) when the thread is the DM's secret. Threads are never part of the player version." },
+    },
+  },
+  routes: {
+    kind: 'object',
+    doc: 'Version 1.1. A road between two places, shown on both places as a simple list (not a map).',
+    fields: {
+      id: idField,
+      fromId: { ...ref(['places'], 'Id of the place at one end.'), required: true },
+      toId: { ...ref(['places'], 'Id of the place at the other end.'), required: true },
+      name: text(L.routeNameMax, { doc: 'The road name, e.g. "The Salt Road".' }),
+      travelTime: text(L.travelTimeMax, { allowNumber: true, doc: 'Free text such as "1 day on foot".' }),
+      travelDays: int(0, L.travelDaysMax, { doc: 'Optional whole days of travel.' }),
+      terrain: text(L.terrainMax, { doc: 'Free text such as "marsh and causeway".' }),
+      notes: text(L.routeNotesMax, { multiline: true, links: true, doc: 'Plain text notes for the DM.' }),
+      threadLinks: threadLinks('the route'),
     },
   },
 };
@@ -1207,6 +1386,8 @@ export function validatePack(raw: unknown): PackValidation {
     notes: [],
     monsters: [],
     tables: [],
+    threads: [],
+    routes: [],
   };
   let seen = 0;
   for (const kind of ENTITY_KINDS) {
@@ -1281,8 +1462,60 @@ export function validatePack(raw: unknown): PackValidation {
   return { ok: true, pack, issues: ctx.issues };
 }
 
+/**
+ * Group 4 checks that need more than one field: one link per thread, no repeated presence, further places without the
+ * first place or repeats, and a thread's states and current state.
+ */
+function tidyGroup4(kind: PackEntityKind, e: Rec, path: string, ctx: Ctx): void {
+  if (Array.isArray(e.threadLinks)) {
+    const seen = new Set<string>();
+    const kept = (e.threadLinks as PackThreadLink[]).filter((l) => {
+      if (seen.has(l.threadId)) {
+        add(ctx, 'warning', `${path}.threadLinks`, `links to "${l.threadId}" twice; the first link is used`);
+        return false;
+      }
+      seen.add(l.threadId);
+      return true;
+    });
+    if (kept.length > 0) e.threadLinks = kept;
+    else delete e.threadLinks;
+  }
+  if (kind === 'factions' && Array.isArray(e.presence)) {
+    const seen = new Set<string>();
+    const kept = (e.presence as PackPresence[]).filter((p) => {
+      const key = `${p.placeId}\u0000${p.kind}\u0000${p.npcId ?? ''}\u0000${p.note ?? ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (kept.length > 0) e.presence = kept;
+    else delete e.presence;
+  }
+  if ((kind === 'quests' || kind === 'encounters') && Array.isArray(e.placeIds)) {
+    const kept = (e.placeIds as string[]).filter((id) => id !== e.placeId);
+    if (kept.length > 0) e.placeIds = kept;
+    else delete e.placeIds;
+  }
+  if (kind === 'threads') {
+    const given = Array.isArray(e.states) ? (e.states as string[]) : undefined;
+    let states: string[] = [...DEFAULT_THREAD_STATES];
+    if (given !== undefined && given.length >= THREAD_LIMITS.statesMin) states = given;
+    else if (given !== undefined) add(ctx, 'warning', `${path}.states`, `needs at least ${THREAD_LIMITS.statesMin} different states; ${DEFAULT_THREAD_STATES.join(' and ')} are used`);
+    e.states = states;
+    if (e.kind === undefined) e.kind = 'thread';
+    if (typeof e.currentState === 'string') {
+      const match = states.find((s) => s.toLowerCase() === (e.currentState as string).toLowerCase());
+      if (match === undefined) {
+        add(ctx, 'warning', `${path}.currentState`, `"${e.currentState}" is not one of the states (${states.join(', ')}); "${states[0]}" is used`);
+        e.currentState = states[0];
+      } else e.currentState = match;
+    } else e.currentState = states[0];
+  }
+}
 /** Checks that need more than one field. Returns an error message to drop the entity, or undefined. */
 function entityProblems(kind: PackEntityKind, e: Rec, path: string, ctx: Ctx): string | undefined {
+  tidyGroup4(kind, e, path, ctx);
+  if (kind === 'routes' && e.fromId === e.toId) return 'starts and ends at the same place; dropped';
   if (kind === 'places' && isRec(e.roomTemplate) && Object.keys(e.roomTemplate).length === 0) delete e.roomTemplate;
   if (kind === 'places' && e.menu !== undefined) tidyMenu(e, path, ctx);
   if (kind === 'npcs' && Array.isArray(e.memberships)) {

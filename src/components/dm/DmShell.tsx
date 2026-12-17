@@ -94,6 +94,8 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
   const [xpSharers, setXpSharers] = useState<number | undefined>(undefined);
   // A journal note to open selected, handed over by the page that just created it.
   const [journalNoteId, setJournalNoteId] = useState<string | undefined>(undefined);
+  // A story thread to open selected on the Journal page, handed over by a palette search result.
+  const [journalThreadId, setJournalThreadId] = useState<string | undefined>(undefined);
   // A Library entry to open selected, handed over by a stat block link on the Generators page.
   const [libraryKey, setLibraryKey] = useState<string | undefined>(undefined);
   // A custom table to open selected on the Generators page, handed over by a palette search result.
@@ -111,6 +113,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       setTreasureEncounterId(undefined);
       setXpSharers(undefined);
       setJournalNoteId(undefined);
+      setJournalThreadId(undefined);
       setLibraryKey(undefined);
       setTableId(undefined);
       setPricesQuery(undefined);
@@ -180,6 +183,9 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       setOpenSeq((s) => s + 1);
       if (kind === 'journal') {
         setJournalNoteId(id);
+        onNavigate('journal');
+      } else if (kind === 'thread') {
+        setJournalThreadId(id);
         onNavigate('journal');
       } else if (kind === 'creature') {
         setLibraryKey(id);
@@ -295,7 +301,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         )}
         {page === 'encounter' && <EncounterPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenPartyXp={openPartyXp} onOpenTreasure={openTreasure} onOpenJournal={openJournal} command={command} onCommandHandled={clearCommand} />}
         {page === 'library' && <LibraryPage key={openSeq} dm={dm} onNotify={notify} onOpenEncounter={() => onNavigate('encounter')} initialKey={libraryKey} onOpenJournal={openJournal} />}
-        {page === 'journal' && <JournalPage key={openSeq} dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} initialNoteId={journalNoteId} command={command} onCommandHandled={clearCommand} />}
+        {page === 'journal' && <JournalPage key={openSeq} dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} initialNoteId={journalNoteId} initialThreadId={journalThreadId} command={command} onCommandHandled={clearCommand} />}
         {page === 'generators' && (
           <GeneratorsPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenJournal={openJournal} onOpenLibrary={openLibrary} onOpenPrices={openPrices} command={command} onCommandHandled={clearCommand} initialTableId={tableId} tableOpenKey={openSeq} />
         )}

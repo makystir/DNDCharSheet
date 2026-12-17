@@ -50,6 +50,8 @@ const TYPE_LABELS: Record<PlanEntityType, string> = {
   monster: 'Monsters',
   table: 'Tables',
   encounter: 'Encounters',
+  thread: 'Story threads',
+  route: 'Routes',
 };
 
 const CHOICES: { value: DuplicateChoice; label: string }[] = [

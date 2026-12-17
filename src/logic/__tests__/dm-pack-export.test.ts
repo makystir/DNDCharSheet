@@ -98,7 +98,7 @@ describe('exportCampaignPack round trip', () => {
     expect(read.issues.filter((i) => i.severity === 'error')).toEqual([]);
     expect(read.pack.title).toBe('Tides of Saltmarsh');
     expect(read.pack.generator).toBe('Exported from DNDCharSheet');
-    expect(read.pack.places).toHaveLength(6);
+    expect(read.pack.places).toHaveLength(7);
     expect(read.pack.version).toBe(1.1);
     expect(read.pack.npcs).toHaveLength(3);
     expect(read.pack.encounters).toHaveLength(1);

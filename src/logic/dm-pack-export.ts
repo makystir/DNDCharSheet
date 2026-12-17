@@ -6,7 +6,7 @@
  * Ids are stable and never random: an entity that came from a pack keeps its pack id, every other entity gets a slug of its
  * kind and title, made unique. Exporting the same data twice gives the same text.
  */
-import type { DmCampaign, DmCombatant, DmCustomMonster, DmData, DmEncounter, DmNote } from '../types/dm';
+import type { DmCampaign, DmCombatant, DmCustomMonster, DmData, DmEncounter, DmNote, DmThreadLink } from '../types/dm';
 import { PACK_FORMAT, PACK_ID_RE, PACK_LIMITS, PACK_VERSION } from './dm-pack';
 import type {
   PackCombatant,
@@ -18,11 +18,16 @@ import type {
   PackMonster,
   PackNpc,
   PackPlace,
+  PackPresence,
   PackRoomTemplate,
+  PackRoute,
+  PackThread,
+  PackThreadLink,
   PackStatBlock,
   PackTable,
 } from './dm-pack';
 import { packKeyOf } from './dm-pack-import';
+import { allPlaceIds, routesOf, threadsOf } from './dm-threads';
 import { customIdOfKey } from './dm-encounter';
 import { combatantFromLibrary, libraryMonsters, type LibraryMonster } from './dm-library';
 
@@ -30,7 +35,7 @@ export { campaignPackFileName } from './dm-campaign';
 
 export const PACK_GENERATOR = 'Exported from DNDCharSheet';
 
-type Kind = 'place' | 'npc' | 'quest' | 'faction' | 'session' | 'note' | 'monster' | 'table' | 'encounter';
+type Kind = 'place' | 'npc' | 'quest' | 'faction' | 'session' | 'note' | 'monster' | 'table' | 'encounter' | 'thread' | 'route';
 
 export interface PackExportResult {
   pack: PackFile;
@@ -202,6 +207,17 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
     slots.push({ kind: 'encounter', title: e.name, preferred: e.imported?.entityId });
   }
 
+  const threadSlot = new Map<string, number>();
+  for (const th of threadsOf(campaign)) {
+    threadSlot.set(th.id, slots.length);
+    slots.push({ kind: 'thread', title: th.name, preferred: th.imported?.entityId });
+  }
+  const routeSlot = new Map<string, number>();
+  for (const r of routesOf(campaign)) {
+    routeSlot.set(r.id, slots.length);
+    slots.push({ kind: 'route', title: r.name ?? 'route', preferred: r.imported?.entityId });
+  }
+
   const used = new Set<string>();
   const ids: string[] = new Array<string>(slots.length).fill('');
   // Kept ids first, so a generated slug can never take an id that belongs to an entity that came from a pack.
@@ -235,6 +251,26 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
     ...(n.visibility === 'players' ? { visibility: 'players' as const } : {}),
     ...(n.playerText !== undefined && n.playerText.trim() !== '' ? { playerText: clip(rewrite(n.playerText), L.playerTextMax) } : {}),
   });
+  /** Version 1.1: thread links with the threads' pack ids. A link to a thread that no longer exists is left out. */
+  const threadLinksOut = (links: readonly DmThreadLink[] | undefined): { threadLinks?: PackThreadLink[] } => {
+    const out: PackThreadLink[] = [];
+    for (const l of links ?? []) {
+      const at = threadSlot.get(l.threadId);
+      if (at === undefined || out.some((x) => x.threadId === ids[at])) continue;
+      out.push({ threadId: ids[at], ...(l.note ? { note: clip(l.note, L.threadLinkNoteMax) } : {}), ...(l.effect ? { effect: clip(l.effect, L.threadEffectMax) } : {}) });
+      if (out.length >= L.threadLinksMax) break;
+    }
+    return out.length > 0 ? { threadLinks: out } : {};
+  };
+  /** Version 1.1: `placeId` is the first place and `placeIds` the rest (places that no longer exist are left out). */
+  const placesOut = (entry: { placeId?: string; placeIds?: readonly string[] }): { placeId?: string; placeIds?: string[] } => {
+    const all = allPlaceIds(entry).flatMap((id) => {
+      const at = noteId(id, 'place');
+      return at === undefined ? [] : [at];
+    });
+    const [first, ...rest] = all;
+    return { ...(first !== undefined ? { placeId: first } : {}), ...(rest.length > 0 ? { placeIds: rest.slice(0, L.placeIdsMax) } : {}) };
+  };
   const description = (body: string): { description?: string } => (body.trim() === '' ? {} : { description: clip(rewrite(body), L.bodyMax) });
   const title = (s: string): string => clip(s, L.titleMax);
 
@@ -255,6 +291,8 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
     notes: [],
     monsters: [],
     tables: [],
+    threads: [],
+    routes: [],
   };
   for (const n of notes) {
     const id = ids[noteSlot.get(n.id) as number];
@@ -288,6 +326,7 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
         return at === undefined ? [] : [ids[at]];
       });
       if (tableIds.length > 0) place.tableIds = tableIds.slice(0, L.tableIdsMax);
+      Object.assign(place, threadLinksOut(n.threadLinks));
       pack.places.push(place);
     } else if (n.kind === 'npc') {
       const npc: PackNpc = { ...base, ...sharing(n) };
@@ -308,6 +347,7 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
         });
       }
       if (memberships.length > 0) npc.memberships = memberships.slice(0, L.membershipsMax);
+      Object.assign(npc, threadLinksOut(n.threadLinks));
       const key = n.statBlockKey;
       if (key !== undefined && key !== '') {
         const cid = customIdOfKey(key);
@@ -320,11 +360,31 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
       pack.npcs.push(npc);
     } else if (n.kind === 'quest') {
       const giver = noteId(n.giverId, 'npc');
-      const place = noteId(n.placeId, 'place');
-      pack.quests.push({ ...base, ...sharing(n), status: n.status, ...(giver !== undefined ? { giverNpcId: giver } : {}), ...(place !== undefined ? { placeId: place } : {}) });
+      pack.quests.push({
+        ...base,
+        ...sharing(n),
+        status: n.status,
+        ...(giver !== undefined ? { giverNpcId: giver } : {}),
+        ...placesOut(n),
+        ...(n.timing ? { timing: clip(n.timing, L.timingMax) } : {}),
+        ...threadLinksOut(n.threadLinks),
+      });
     } else if (n.kind === 'faction') {
       const leader = noteId(n.leaderId, 'npc');
-      pack.factions.push({ ...base, ...sharing(n), ...(leader !== undefined ? { leaderNpcId: leader } : {}) });
+      const presence: PackPresence[] = [];
+      for (const p of n.presence ?? []) {
+        const at = noteId(p.placeId, 'place');
+        if (at === undefined) continue;
+        const agent = noteId(p.npcId, 'npc');
+        presence.push({ placeId: at, kind: p.kind, ...(p.note ? { note: clip(p.note, L.presenceNoteMax) } : {}), ...(agent !== undefined ? { npcId: agent } : {}) });
+      }
+      pack.factions.push({
+        ...base,
+        ...sharing(n),
+        ...(leader !== undefined ? { leaderNpcId: leader } : {}),
+        ...(presence.length > 0 ? { presence: presence.slice(0, L.presenceMax) } : {}),
+        ...threadLinksOut(n.threadLinks),
+      });
     } else if (n.kind === 'session') {
       pack.sessions.push({ ...base, ...(n.sessionNumber !== null ? { sessionNumber: clamp(n.sessionNumber, 0, L.sessionNumberMax) } : {}) });
     } else {
@@ -356,16 +416,49 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
     pack.tables.push(table);
   }
 
+  // ---- 4b. Story threads and routes.
+  for (const th of threadsOf(campaign)) {
+    const thread: PackThread = {
+      id: ids[threadSlot.get(th.id) as number],
+      name: title(th.name),
+      kind: clip(th.kind, L.threadKindMax),
+      ...(th.description.trim() !== '' ? { description: clip(rewrite(th.description), L.threadDescriptionMax) } : {}),
+      states: th.states.slice(0, L.threadStatesMax).map((s) => clip(s, L.threadStateMax)),
+      currentState: th.currentState,
+      // Written only when the thread is not the DM's secret: absent means dmOnly.
+      ...(th.dmOnly === false ? { dmOnly: false } : {}),
+    };
+    pack.threads.push(thread);
+  }
+  for (const r of routesOf(campaign)) {
+    const from = noteId(r.fromId, 'place');
+    const to = noteId(r.toId, 'place');
+    // A route whose place was deleted is left out.
+    if (from === undefined || to === undefined) continue;
+    const route: PackRoute = {
+      id: ids[routeSlot.get(r.id) as number],
+      fromId: from,
+      toId: to,
+      ...(r.name ? { name: clip(r.name, L.routeNameMax) } : {}),
+      ...(r.travelTime ? { travelTime: clip(r.travelTime, L.travelTimeMax) } : {}),
+      ...(r.travelDays !== undefined ? { travelDays: clamp(r.travelDays, 0, L.travelDaysMax) } : {}),
+      ...(r.terrain ? { terrain: clip(r.terrain, L.terrainMax) } : {}),
+      ...(r.notes ? { notes: clip(rewrite(r.notes), L.routeNotesMax) } : {}),
+      ...threadLinksOut(r.threadLinks),
+    };
+    pack.routes.push(route);
+  }
+
   // ---- 5. Encounters: combatants grouped by Library key and base name.
   const library = new Map<string, LibraryMonster>(libraryMonsters(data).map((m) => [m.key, m]));
   for (const e of campaign.encounters) {
-    pack.encounters.push(encounterOf(e, ids[encounterSlot.get(e.id) as number], { library, monsterSlot, ids, noteId, rewrite, customs }));
+    pack.encounters.push(encounterOf(e, ids[encounterSlot.get(e.id) as number], { library, monsterSlot, ids, noteId, rewrite, customs, placesOut, threadLinksOut }));
   }
 
   // ---- 6. Limits.
   let truncated = false;
   let room = L.maxEntities;
-  for (const key of ['places', 'npcs', 'encounters', 'quests', 'factions', 'sessions', 'notes', 'monsters', 'tables'] as const) {
+  for (const key of ['places', 'npcs', 'encounters', 'quests', 'factions', 'sessions', 'notes', 'monsters', 'tables', 'threads', 'routes'] as const) {
     const list = pack[key] as unknown[];
     if (list.length > room) {
       list.length = room;
@@ -384,6 +477,8 @@ interface EncounterContext {
   noteId: (id: string | undefined, kind: Kind) => string | undefined;
   rewrite: (body: string) => string;
   customs: Map<string, DmCustomMonster>;
+  placesOut: (entry: { placeId?: string; placeIds?: readonly string[] }) => { placeId?: string; placeIds?: string[] };
+  threadLinksOut: (links: readonly DmThreadLink[] | undefined) => { threadLinks?: PackThreadLink[] };
 }
 
 function encounterOf(e: DmEncounter, id: string, ctx: EncounterContext): PackEncounter {
@@ -421,13 +516,15 @@ function encounterOf(e: DmEncounter, id: string, ctx: EncounterContext): PackEnc
     }
     groups.set(gkey, combatant);
   }
-  const place = ctx.noteId(e.placeId, 'place');
+  const places = ctx.placesOut(e);
   const notes = e.notes !== undefined && e.notes.trim() !== '' ? { notes: clip(ctx.rewrite(e.notes), L.encounterNotesMax) } : {};
   const visibility = e.visibility === 'players' ? { visibility: 'players' as const } : {};
   return {
     id,
     name: clip(e.name, L.titleMax),
-    ...(place !== undefined ? { placeId: place } : {}),
+    ...places,
+    ...(e.timing ? { timing: clip(e.timing, L.timingMax) } : {}),
+    ...ctx.threadLinksOut(e.threadLinks),
     ...notes,
     ...visibility,
     combatants: [...groups.values()].slice(0, L.combatantGroupsMax).map((c) => ({ ...c, count: Math.min(c.count, L.combatantCountMax) })),

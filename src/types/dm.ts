@@ -298,6 +298,12 @@ export interface DmEncounter {
   placeId?: string;
   /** Imported encounters: DM notes about the fight. Absent in older saves. */
   notes?: string;
+  /** Further places where it can happen, after `placeId` (journal place note ids). Absent in older saves. */
+  placeIds?: string[];
+  /** When it happens, free text such as `night 2`. Absent in older saves. */
+  timing?: string;
+  /** Story threads this encounter touches. Absent in older saves. */
+  threadLinks?: DmThreadLink[];
   /** Who the encounter is for. Absent means DM only (the default, and every older save). */
   visibility?: DmVisibility;
   /** Set when the encounter came from a campaign pack. */
@@ -483,6 +489,14 @@ export interface DmNote {
   parentId?: string;
   /** Note id of the place where an NPC, quest, session or note is set. */
   placeId?: string;
+  /** Quests only: further places after `placeId` (place note ids). Absent in older saves. */
+  placeIds?: string[];
+  /** Quests only: when it happens, free text such as `night 2`. Absent in older saves. */
+  timing?: string;
+  /** Places, NPCs, quests and factions: story threads this entry touches. Absent in older saves. */
+  threadLinks?: DmThreadLink[];
+  /** Factions only: where the faction is present. Absent in older saves. */
+  presence?: DmPresence[];
   /** Quests only: note id of the NPC who gives the quest. */
   giverId?: string;
   /** Factions only: note id of the leader NPC. */
@@ -707,6 +721,78 @@ export interface DmCampaignExt {
   wishList?: DmWishListEntry[];
   /** Text handouts the DM can send to players as codes. */
   handouts?: DmHandout[];
+  /** Story threads: secrets, embers, clocks, rumours. Absent in older saves. */
+  threads?: DmThread[];
+  /** Roads between two places. Absent in older saves. */
+  routes?: DmRoute[];
+}
+
+/** A link from a place, NPC, encounter, quest, faction or route to a story thread. */
+export interface DmThreadLink {
+  /** `DmThread.id` (campaign.ext.threads). */
+  threadId: string;
+  /** Up to 300 characters: how the entry touches the thread. */
+  note?: string;
+  /** Free text such as `the chapel window cracks when this reaches Dead`. */
+  effect?: string;
+}
+
+/** One change of a thread's state, newest last. */
+export interface DmThreadLogEntry {
+  /** Real time (ms since epoch). */
+  at: number;
+  from: string;
+  to: string;
+}
+
+/**
+ * A story thread the DM follows: a secret, an ember, a clock, a rumour. `kind` is a free label. The state is one of
+ * `states` (ordered). Nothing in the app is specific to one kind of thread.
+ */
+export interface DmThread {
+  id: string;
+  name: string;
+  kind: string;
+  description: string;
+  /** Ordered state names, 2 to 12. */
+  states: string[];
+  /** One of `states`. */
+  currentState: string;
+  /** True (the default) when the thread is the DM's secret. Threads are never part of the player copy. */
+  dmOnly: boolean;
+  /** Changes of state, newest last, capped. */
+  history?: DmThreadLogEntry[];
+  /** Set when the thread came from a campaign pack. */
+  imported?: DmImportMark;
+}
+
+/** A road between two places. A simple list, not a map. */
+export interface DmRoute {
+  id: string;
+  /** Place note ids. */
+  fromId: string;
+  toId: string;
+  name?: string;
+  /** Free text, e.g. `1 day on foot`. */
+  travelTime?: string;
+  /** Optional whole days, for the DM's own arithmetic. */
+  travelDays?: number;
+  terrain?: string;
+  notes?: string;
+  threadLinks?: DmThreadLink[];
+  imported?: DmImportMark;
+}
+
+/** What a faction has at a place (same list as PRESENCE_KINDS in src/logic/dm-threads.ts). */
+export type DmPresenceKind = 'headquarters' | 'chapterHouse' | 'agent' | 'mole' | 'territory' | 'other';
+
+/** Factions only: where the faction is. */
+export interface DmPresence {
+  placeId: string;
+  kind: DmPresenceKind;
+  note?: string;
+  /** The NPC who is the faction's agent, mole or head there. */
+  npcId?: string;
 }
 
 /** A text handout (a letter, a rumour, a map description) the DM gives to the players. Text only, no images. */
