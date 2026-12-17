@@ -8,7 +8,8 @@
  *
  * Pure logic: no storage, no UI, no change to `DmData`. The importer (`dm-pack-import.ts`) builds on this.
  */
-import type { DmCatalogRef, DmMenuItemKind, DmTable } from '../types/dm';
+import type { DmCatalogRef, DmMenuItemKind, DmTable, DmVisibility } from '../types/dm';
+import { PLAYER_TEXT_MAX, VISIBILITIES } from './dm-visibility';
 import { MENU_ITEM_KINDS, MENU_LIMITS, MENU_TIERS, isPriceText, resolveCatalogRef } from './dm-menu';
 import { MAX_COMBATANTS, LIBRARY_KEY_MAX } from './dm-encounter';
 import { MAX_BODY, MAX_TITLE, QUEST_STATUSES } from './dm-journal';
@@ -22,7 +23,7 @@ import {
 } from './dm-tables';
 
 export const PACK_FORMAT = 'dnd-campaign-pack';
-/** The version this app writes. 1.1 added place kinds, tags, aliases, mobile places, room templates and NPC memberships. */
+/** The version this app writes. 1.1 added place kinds, tags, aliases, mobile places, room templates, NPC memberships, menus, rumour tables, visibility and player text. */
 export const PACK_VERSION = 1.1;
 /** Versions this app can read. Version 1 packs are valid 1.1 packs that use none of the new fields. */
 export const PACK_SUPPORTED_VERSIONS: readonly number[] = [1, 1.1];
@@ -110,6 +111,8 @@ export const PACK_LIMITS = {
   menuCatalogTextMax: MENU_LIMITS.catalogTextMax,
   /** Version 1.1: tables listed on one place (`tableIds`). */
   tableIdsMax: 10,
+  /** Version 1.1: the player-safe text of a place, NPC, quest or faction. */
+  playerTextMax: PLAYER_TEXT_MAX,
 } as const;
 
 export const ID_PATTERN = '^[a-z0-9][a-z0-9_-]{0,63}$';
@@ -313,6 +316,10 @@ export interface PackPlace {
   menu?: PackMenu;
   /** Version 1.1. Ids of random tables (for example rumours) listed on this place. */
   tableIds?: string[];
+  /** Version 1.1. `dm` (the default) or `players`. */
+  visibility?: DmVisibility;
+  /** Version 1.1. What the players may be told about the place. */
+  playerText?: string;
 }
 
 /** Version 1.1: one link from an NPC to a place. */
@@ -338,6 +345,10 @@ export interface PackNpc {
   /** At most one of the two is present. */
   statBlockRef?: PackStatBlockRef;
   statBlock?: PackStatBlock;
+  /** Version 1.1. `dm` (the default) or `players`. */
+  visibility?: DmVisibility;
+  /** Version 1.1. What the players may be told about the NPC. */
+  playerText?: string;
 }
 
 /** Exactly one of `ref`, `monsterId`, `statBlock` is present. */
@@ -355,6 +366,8 @@ export interface PackEncounter {
   placeId?: string;
   notes?: string;
   combatants: PackCombatant[];
+  /** Version 1.1. `dm` (the default) or `players`. */
+  visibility?: DmVisibility;
 }
 
 export interface PackQuest {
@@ -364,6 +377,10 @@ export interface PackQuest {
   giverNpcId?: string;
   placeId?: string;
   description?: string;
+  /** Version 1.1. `dm` (the default) or `players`. */
+  visibility?: DmVisibility;
+  /** Version 1.1. What the players may be told about the quest. */
+  playerText?: string;
 }
 
 export interface PackFaction {
@@ -371,6 +388,10 @@ export interface PackFaction {
   name: string;
   leaderNpcId?: string;
   description?: string;
+  /** Version 1.1. `dm` (the default) or `players`. */
+  visibility?: DmVisibility;
+  /** Version 1.1. What the players may be told about the faction. */
+  playerText?: string;
 }
 
 export interface PackSession {
@@ -384,6 +405,8 @@ export interface PackNote {
   id: string;
   name: string;
   description?: string;
+  /** Version 1.1. `dm` (the default) or `players`. */
+  visibility?: DmVisibility;
 }
 
 /** A custom monster: an id plus a stat block that always has a name. */
@@ -690,6 +713,20 @@ const MENU_SPEC: ObjectSpec = {
   },
 };
 
+/** Version 1.1: who an entry is for. No default is written, so a version 1 pack reads back unchanged; absent means `dm`. */
+const VISIBILITY_SPEC: EnumSpec = {
+  kind: 'enum',
+  values: VISIBILITIES,
+  doc: 'Version 1.1. dm (DM only; the default when absent) or players (the players may see it). Put DM secrets only in description with visibility dm.',
+}
+
+const playerTextSpec = (what: string): StringSpec =>
+  text(L.playerTextMax, {
+    multiline: true,
+    links: true,
+    doc: `Version 1.1. What the players may be told about ${what}: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description.`,
+  });
+
 export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
   places: {
     kind: 'object',
@@ -730,6 +767,8 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
         maxItems: L.tableIdsMax,
         doc: 'Version 1.1. Ids of random tables (for example rumours) listed on this place, each with a Roll button. A table can instead name the place with its own placeId.',
       },
+      visibility: VISIBILITY_SPEC,
+      playerText: playerTextSpec('the place'),
     },
   },
   npcs: {
@@ -759,6 +798,8 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
       statBlockRef: STAT_BLOCK_REF_SPEC,
       statBlock: STAT_BLOCK_SPEC,
+      visibility: VISIBILITY_SPEC,
+      playerText: playerTextSpec('the NPC'),
     },
     exclusive: ['statBlock', 'statBlockRef'],
   },
@@ -776,6 +817,7 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
         max: L.combatantGroupsMax,
         doc: `Groups of creatures. Each group has exactly one of ref, monsterId or statBlock. At most ${L.combatantsMax} creatures in total.`,
       },
+      visibility: VISIBILITY_SPEC,
     },
   },
   quests: {
@@ -787,6 +829,8 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       giverNpcId: ref(['npcs'], 'Id of the NPC who gives the quest.'),
       placeId: ref(['places'], 'Id of the place the quest is about.'),
       description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+      visibility: VISIBILITY_SPEC,
+      playerText: playerTextSpec('the quest'),
     },
   },
   factions: {
@@ -796,6 +840,8 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       name: title('Faction name.'),
       leaderNpcId: ref(['npcs'], 'Id of the NPC who leads the faction.'),
       description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+      visibility: VISIBILITY_SPEC,
+      playerText: playerTextSpec('the faction'),
     },
   },
   sessions: {
@@ -813,6 +859,7 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       id: idField,
       name: title('Note title.'),
       description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+      visibility: VISIBILITY_SPEC,
     },
   },
   monsters: {

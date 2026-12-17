@@ -260,6 +260,9 @@ export interface DmChase {
   lastComplication?: { roll: number; text: string };
 }
 
+/** Who an entry is for: only the DM (the default when absent) or also the players. Format version 1.1. */
+export type DmVisibility = 'dm' | 'players';
+
 export type DmEncounterStatus = 'setup' | 'running' | 'ended';
 
 export interface DmEncounter {
@@ -295,6 +298,8 @@ export interface DmEncounter {
   placeId?: string;
   /** Imported encounters: DM notes about the fight. Absent in older saves. */
   notes?: string;
+  /** Who the encounter is for. Absent means DM only (the default, and every older save). */
+  visibility?: DmVisibility;
   /** Set when the encounter came from a campaign pack. */
   imported?: DmImportMark;
   createdAt: number;
@@ -482,6 +487,10 @@ export interface DmNote {
   giverId?: string;
   /** Factions only: note id of the leader NPC. */
   leaderId?: string;
+  /** NPCs, places, quests, factions and notes: who the entry is for. Absent means DM only (the default, and every older save). */
+  visibility?: DmVisibility;
+  /** NPCs, places, quests and factions: a description that is safe to show the players (up to 4000 characters). Absent in older saves. */
+  playerText?: string;
   /** Set when the entry came from a campaign pack. */
   imported?: DmImportMark;
   createdAt: number;

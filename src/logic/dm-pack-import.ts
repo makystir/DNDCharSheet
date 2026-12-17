@@ -789,6 +789,12 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
       description = pack.notes[e.index].description;
     }
     note.body = rewrite(description ?? '', e.type, `${e.path}.description`).slice(0, MAX_BODY);
+    // Version 1.1: who the entry is for, and the text that is safe for the players (links resolved like the description).
+    const shared =
+      e.type === 'place' ? pack.places[e.index] : e.type === 'npc' ? pack.npcs[e.index] : e.type === 'quest' ? pack.quests[e.index] : e.type === 'faction' ? pack.factions[e.index] : e.type === 'note' ? pack.notes[e.index] : undefined;
+    if (shared?.visibility === 'players') note.visibility = 'players';
+    const playerText = (shared as { playerText?: string } | undefined)?.playerText;
+    if (playerText !== undefined && playerText.trim() !== '') note.playerText = rewrite(playerText, e.type, `${e.path}.playerText`).slice(0, PACK_LIMITS.playerTextMax);
     next = saveNote(next, campaignId, note, now);
     if (a === 'overwrite') summary.overwritten[e.type]++;
     else summary.created[e.type]++;
@@ -838,6 +844,8 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
       ...enc,
       createdAt: old?.createdAt ?? now,
       ...(place !== undefined ? { placeId: place } : {}),
+      ...(src.visibility === 'players' ? { visibility: 'players' as const } : {}),
+      ...(src.visibility === 'players' ? { visibility: 'players' as const } : {}),
       ...(src.notes !== undefined ? { notes: rewrite(src.notes, 'encounter', `${e.path}.notes`) } : {}),
       imported: mark(src.id),
     };

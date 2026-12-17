@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { DmNote, DmNoteKind, DmQuestStatus, DmTable } from '../../types/dm';
+import type { DmNote, DmNoteKind, DmQuestStatus, DmTable, DmVisibility } from '../../types/dm';
 import {
   KIND_LABELS,
   MAX_BODY,
@@ -18,6 +18,7 @@ import jr from './journal.module.css';
 import { JournalNpcStatBlock } from './NpcStatBlockRow';
 import { PeopleHere, PlaceFacts, PlaceTables, PlacesOfNpc } from './JournalPlaceFacts';
 import { PlaceMenuView } from './PlaceMenuView';
+import { PlayerSettings, PlayerVersion, VisibilityBadge } from './PlayerVersion';
 import { tablesOfPlace } from '../../logic/dm-tables';
 
 interface NoteViewProps {
@@ -50,6 +51,7 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
             {KIND_LABELS[note.kind]}
             {note.kind === 'session' && note.sessionNumber !== null && ` ${note.sessionNumber}`}
           </div>
+          <VisibilityBadge note={note} />
         </div>
         <div className={styles.row}>
           <button type="button" className={styles.btn} onClick={onEdit}>
@@ -123,6 +125,7 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
         )}
       </div>
 
+      <PlayerVersion key={note.id} note={note} journal={journal} />
       {note.kind === 'npc' && onStatBlock && <JournalNpcStatBlock key={note.id} note={note} onAttach={onStatBlock} />}
       {back.length > 0 && (
         <section aria-label="Linked from">
@@ -188,7 +191,7 @@ interface NoteEditorProps {
   note: DmNote;
   journal: DmNote[];
   onTitle: (title: string) => void;
-  onPatch: (patch: { body?: string; kind?: DmNoteKind; status?: DmQuestStatus; sessionNumber?: number | null }) => void;
+  onPatch: (patch: { body?: string; kind?: DmNoteKind; status?: DmQuestStatus; sessionNumber?: number | null; visibility?: DmVisibility; playerText?: string }) => void;
   onDone: () => void;
 }
 
@@ -280,6 +283,7 @@ export function NoteEditor({ note, journal, onTitle, onPatch, onDone }: NoteEdit
         />
       </label>
 
+      <PlayerSettings note={note} onPatch={onPatch} />
       <div className={styles.row}>
         <label className={`${styles.field} ${styles.fieldLg}`}>
           <span className={styles.fieldLabel}>Insert a link to...</span>

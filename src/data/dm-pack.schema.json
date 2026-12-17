@@ -279,6 +279,19 @@
             },
             "maxItems": 10,
             "description": "Version 1.1. Ids of random tables (for example rumours) listed on this place, each with a Roll button. A table can instead name the place with its own placeId. Points at: tables."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "dm",
+              "players"
+            ],
+            "description": "Version 1.1. dm (DM only; the default when absent) or players (the players may see it). Put DM secrets only in description with visibility dm."
+          },
+          "playerText": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Version 1.1. What the players may be told about the place: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description."
           }
         },
         "required": [
@@ -687,6 +700,19 @@
             ],
             "additionalProperties": false,
             "description": "An inline custom stat block. The app turns it into an editable custom monster."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "dm",
+              "players"
+            ],
+            "description": "Version 1.1. dm (DM only; the default when absent) or players (the players may see it). Put DM secrets only in description with visibility dm."
+          },
+          "playerText": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Version 1.1. What the players may be told about the NPC: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description."
           }
         },
         "required": [
@@ -1080,6 +1106,14 @@
             },
             "maxItems": 60,
             "description": "Groups of creatures. Each group has exactly one of ref, monsterId or statBlock. At most 60 creatures in total."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "dm",
+              "players"
+            ],
+            "description": "Version 1.1. dm (DM only; the default when absent) or players (the players may see it). Put DM secrets only in description with visibility dm."
           }
         },
         "required": [
@@ -1131,6 +1165,19 @@
             "type": "string",
             "maxLength": 50000,
             "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "dm",
+              "players"
+            ],
+            "description": "Version 1.1. dm (DM only; the default when absent) or players (the players may see it). Put DM secrets only in description with visibility dm."
+          },
+          "playerText": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Version 1.1. What the players may be told about the quest: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description."
           }
         },
         "required": [
@@ -1167,6 +1214,19 @@
             "type": "string",
             "maxLength": 50000,
             "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "dm",
+              "players"
+            ],
+            "description": "Version 1.1. dm (DM only; the default when absent) or players (the players may see it). Put DM secrets only in description with visibility dm."
+          },
+          "playerText": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Version 1.1. What the players may be told about the faction: plain text with no DM secrets (the app copies it for the players as it stands). Write it for anything the players may see; keep secrets in description."
           }
         },
         "required": [
@@ -1234,6 +1294,14 @@
             "type": "string",
             "maxLength": 50000,
             "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "dm",
+              "players"
+            ],
+            "description": "Version 1.1. dm (DM only; the default when absent) or players (the players may see it). Put DM secrets only in description with visibility dm."
           }
         },
         "required": [

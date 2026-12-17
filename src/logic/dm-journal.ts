@@ -5,7 +5,8 @@
  * This is the DM's own bookkeeping, not a game rule, so no rulebook applies.
  * Bodies are plain text and are only ever shown as text, never as HTML.
  */
-import type { DmCampaign, DmData, DmMembership, DmNote, DmNoteKind, DmPlaceKind, DmQuestStatus } from '../types/dm';
+import type { DmCampaign, DmData, DmMembership, DmNote, DmNoteKind, DmPlaceKind, DmQuestStatus, DmVisibility } from '../types/dm';
+import { PLAYER_TEXT_MAX, visibilityOf } from './dm-visibility';
 
 export const NOTE_KINDS: readonly DmNoteKind[] = ['session', 'npc', 'location', 'quest', 'note', 'faction'];
 
@@ -147,6 +148,8 @@ export interface SearchFilter {
   placeKind?: DmPlaceKind;
   /** Places only: a tag (lower-case). */
   tag?: string;
+  /** Only entries the DM kept to themselves ('dm') or marked for the players ('players'). Entries without the field count as 'dm'. */
+  visibility?: DmVisibility;
 }
 
 /** 'kingdom' (older saves and version 1 packs) is the same kind of place as 'realm'. */
@@ -252,7 +255,8 @@ export function searchJournal(journal: DmNote[], f: SearchFilter): JournalHit[] 
         (!f.kind || n.kind === f.kind) &&
         (!f.status || (n.kind === 'quest' && n.status === f.status)) &&
         (!f.placeKind || (n.kind === 'location' && n.placeKind !== undefined && canonicalPlaceKind(n.placeKind) === canonicalPlaceKind(f.placeKind))) &&
-        (!f.tag || (n.kind === 'location' && (n.tags ?? []).includes(f.tag))),
+        (!f.tag || (n.kind === 'location' && (n.tags ?? []).includes(f.tag))) &&
+        (!f.visibility || visibilityOf(n) === f.visibility),
     ),
     f.kind,
   );
@@ -261,7 +265,7 @@ export function searchJournal(journal: DmNote[], f: SearchFilter): JournalHit[] 
     // Aliases and tags count as part of the title: a search for an old name or a tag finds the entry first.
     const title = [note.title, ...(note.aliases ?? []), ...(note.tags ?? [])].join('\n').toLowerCase();
     // The names on a place's menu are searchable too, so "ale" finds the inn that sells it.
-    const body = [note.body, ...menuSearchTexts(note)].join('\n').toLowerCase();
+    const body = [note.body, note.playerText ?? '', ...menuSearchTexts(note)].join('\n').toLowerCase();
     if (!tokens.every((t) => title.includes(t) || body.includes(t))) return [];
     const inTitle = tokens.every((t) => title.includes(t));
     return [{ note, inTitle, snippet: snippet(note.body, tokens.find((t) => body.includes(t)) ?? '') }];
@@ -383,6 +387,10 @@ export interface NotePatch {
   sessionNumber?: number | null;
   /** NPC notes only: Library key of the stat block to attach, or '' to remove it. */
   statBlockKey?: string;
+  /** Who the entry is for. 'dm' (the default) removes the field. Not for sessions. */
+  visibility?: DmVisibility;
+  /** Player-safe text of a place, NPC, quest or faction; '' removes it. Cut to PLAYER_TEXT_MAX. */
+  playerText?: string;
 }
 
 /**
@@ -412,6 +420,15 @@ export function patchNote(data: DmData, campaignId: string, noteId: string, patc
       if (patch.statBlockKey !== undefined) {
         if (patch.statBlockKey !== '' && kind === 'npc') next.statBlockKey = patch.statBlockKey;
         else delete next.statBlockKey;
+      }
+      if (patch.visibility !== undefined) {
+        if (patch.visibility === 'players' && kind !== 'session') next.visibility = 'players';
+        else delete next.visibility;
+      }
+      if (patch.playerText !== undefined) {
+        const text = patch.playerText.slice(0, PLAYER_TEXT_MAX);
+        if (text.trim() !== '' && (kind === 'location' || kind === 'npc' || kind === 'quest' || kind === 'faction')) next.playerText = text;
+        else delete next.playerText;
       }
       return next;
     }),

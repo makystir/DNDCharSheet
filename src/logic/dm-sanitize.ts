@@ -51,6 +51,7 @@ import { clampManualStats, DEFAULT_MANUAL_STATS, emptyDmData } from './dm-campai
 import { ABILITY_KEYS, blankCustomMonster } from './dm-library';
 import { MAX_BODY, MAX_NOTES, MAX_TITLE, NOTE_KINDS, QUEST_STATUSES } from './dm-journal';
 import { MENU_ITEM_KINDS, MENU_LIMITS, MENU_TIERS, isPriceText } from './dm-menu';
+import { PLAYER_TEXT_MAX } from './dm-visibility';
 import { MEMBERSHIP_ROLES, normaliseTag, PACK_LIMITS, PLACE_KINDS } from './dm-pack';
 import { cleanLabel, MAX_AWARDS, MAX_LABEL, validateAward } from './dm-awards';
 import { validateSharedPayload } from './share-validate';
@@ -351,6 +352,7 @@ function sanitizeEncounter(raw: unknown): DmEncounter | undefined {
     ...(chase ? { chase } : {}),
     ...(placeId ? { placeId } : {}),
     ...(encounterNotes !== '' ? { notes: encounterNotes } : {}),
+    ...(raw.visibility === 'players' ? { visibility: 'players' as const } : {}),
     ...(imported ? { imported } : {}),
     ...(raw.awardMade === true ? { awardMade: true } : {}),
     ...(raw.treasureRolled === true ? { treasureRolled: true } : {}),
@@ -547,6 +549,9 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
   const memberships = kind === 'npc' ? sanitizeMemberships(raw.memberships).filter((m) => m.placeId !== id) : [];
   const menu = kind === 'location' ? sanitizeMenu(raw.menu) : undefined;
   const tableIds = kind === 'location' ? sanitizeTableIds(raw.tableIds) : [];
+  // Version 1.1: visibility on every kind but sessions; player text on places, NPCs, quests and factions.
+  const visibility = kind !== 'session' && raw.visibility === 'players' ? 'players' : undefined;
+  const playerText = kind === 'location' || kind === 'npc' || kind === 'quest' || kind === 'faction' ? str(raw.playerText).slice(0, PLAYER_TEXT_MAX) : '';
   return {
     id,
     kind,
@@ -567,6 +572,8 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
     ...(memberships.length > 0 ? { memberships } : {}),
     ...(menu ? { menu } : {}),
     ...(tableIds.length > 0 ? { tableIds } : {}),
+    ...(visibility ? { visibility } : {}),
+    ...(playerText.trim() !== '' ? { playerText } : {}),
     ...(parentId && parentId !== id ? { parentId } : {}),
     ...(placeId && placeId !== id ? { placeId } : {}),
     ...(kind === 'quest' && giverId ? { giverId } : {}),

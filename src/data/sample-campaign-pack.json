@@ -28,6 +28,8 @@
       "aliases": ["The Anchor"],
       "tags": ["alehouse", "waystation"],
       "description": "The only inn. Smugglers drink in the back room. The [[id:anchor-cellar]] is below.",
+      "visibility": "players",
+      "playerText": "The only inn in Saltmarsh: low and smoky, with a hearth, a mug of ale for 4 cp and rooms for the night.",
       "menu": {
         "title": "Tonight's menu",
         "sections": [
@@ -85,6 +87,8 @@
       "role": "Innkeeper",
       "placeId": "rusty-anchor",
       "aliases": ["Old Marta"],
+      "visibility": "players",
+      "playerText": "The innkeeper of the Rusty Anchor. Warm, nosy and always ready with local news.",
       "memberships": [
         { "placeId": "rusty-anchor", "role": "owner" },
         { "placeId": "anchor-cellar", "role": "tender", "roleLabel": "Keeps the key", "when": "from day 3" }
@@ -148,6 +152,8 @@
       "id": "missing-brother",
       "name": "The missing brother",
       "status": "open",
+      "visibility": "players",
+      "playerText": "Marta Voss asks you to find her brother Tomas, who left on a fishing boat nine days ago. She offers 50 gp and free rooms.",
       "giverNpcId": "marta-voss",
       "placeId": "old-lighthouse",
       "description": "Tomas Voss left on a fishing boat nine days ago.\n- [ ] Ask the dockhands\n- [ ] Speak to [[id:old-nan]]\n- [ ] Search the lighthouse\nReward: Marta offers 50 gp and free rooms."
@@ -158,6 +164,7 @@
       "id": "harbour-watch",
       "name": "Harbour Watch",
       "leaderNpcId": "captain-brell",
+      "playerText": "The village guard of Saltmarsh.",
       "description": "The village guard. They do not like questions about the smugglers."
     }
   ],

@@ -230,6 +230,11 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
     titles.set(key, [...(titles.get(key) ?? []), ids[noteSlot.get(n.id) as number]]);
   }
   const rewrite = linkRewriter(titles);
+  /** Version 1.1: visibility (written only when it is not the default) and the player text of an entry. */
+  const sharing = (n: DmNote): { visibility?: 'players'; playerText?: string } => ({
+    ...(n.visibility === 'players' ? { visibility: 'players' as const } : {}),
+    ...(n.playerText !== undefined && n.playerText.trim() !== '' ? { playerText: clip(rewrite(n.playerText), L.playerTextMax) } : {}),
+  });
   const description = (body: string): { description?: string } => (body.trim() === '' ? {} : { description: clip(rewrite(body), L.bodyMax) });
   const title = (s: string): string => clip(s, L.titleMax);
 
@@ -262,6 +267,7 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
         kind: n.placeKind === 'kingdom' ? 'realm' : (n.placeKind ?? 'other'),
         ...(parentId !== undefined ? { parentId } : {}),
         ...description(n.body),
+        ...sharing(n),
       };
       if (n.tags?.length) place.tags = n.tags.slice(0, L.tagsMax).map((t) => clip(t, L.tagMax));
       if (n.aliases?.length) place.aliases = n.aliases.slice(0, L.aliasesMax).map((t) => clip(t, L.aliasMax));
@@ -284,7 +290,7 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
       if (tableIds.length > 0) place.tableIds = tableIds.slice(0, L.tableIdsMax);
       pack.places.push(place);
     } else if (n.kind === 'npc') {
-      const npc: PackNpc = { ...base };
+      const npc: PackNpc = { ...base, ...sharing(n) };
       if (n.role !== undefined && n.role.trim() !== '') npc.role = clip(n.role, L.roleMax);
       const placeId = noteId(n.placeId, 'place');
       if (placeId !== undefined) npc.placeId = placeId;
@@ -315,14 +321,14 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
     } else if (n.kind === 'quest') {
       const giver = noteId(n.giverId, 'npc');
       const place = noteId(n.placeId, 'place');
-      pack.quests.push({ ...base, status: n.status, ...(giver !== undefined ? { giverNpcId: giver } : {}), ...(place !== undefined ? { placeId: place } : {}) });
+      pack.quests.push({ ...base, ...sharing(n), status: n.status, ...(giver !== undefined ? { giverNpcId: giver } : {}), ...(place !== undefined ? { placeId: place } : {}) });
     } else if (n.kind === 'faction') {
       const leader = noteId(n.leaderId, 'npc');
-      pack.factions.push({ ...base, ...(leader !== undefined ? { leaderNpcId: leader } : {}) });
+      pack.factions.push({ ...base, ...sharing(n), ...(leader !== undefined ? { leaderNpcId: leader } : {}) });
     } else if (n.kind === 'session') {
       pack.sessions.push({ ...base, ...(n.sessionNumber !== null ? { sessionNumber: clamp(n.sessionNumber, 0, L.sessionNumberMax) } : {}) });
     } else {
-      pack.notes.push(base);
+      pack.notes.push({ ...base, ...(n.visibility === 'players' ? { visibility: 'players' as const } : {}) });
     }
   }
 
@@ -417,11 +423,13 @@ function encounterOf(e: DmEncounter, id: string, ctx: EncounterContext): PackEnc
   }
   const place = ctx.noteId(e.placeId, 'place');
   const notes = e.notes !== undefined && e.notes.trim() !== '' ? { notes: clip(ctx.rewrite(e.notes), L.encounterNotesMax) } : {};
+  const visibility = e.visibility === 'players' ? { visibility: 'players' as const } : {};
   return {
     id,
     name: clip(e.name, L.titleMax),
     ...(place !== undefined ? { placeId: place } : {}),
     ...notes,
+    ...visibility,
     combatants: [...groups.values()].slice(0, L.combatantGroupsMax).map((c) => ({ ...c, count: Math.min(c.count, L.combatantCountMax) })),
   };
 }

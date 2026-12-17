@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { NotebookPen } from 'lucide-react';
-import type { DmNote, DmNoteKind, DmPlaceKind, DmQuestStatus } from '../../types/dm';
+import type { DmNote, DmNoteKind, DmPlaceKind, DmQuestStatus, DmVisibility } from '../../types/dm';
 import { PACK_PLACE_KINDS, PLACE_KIND_INFO } from '../../logic/dm-pack';
 import type { DmApi } from './dmApi';
 import { activeCampaign } from '../../logic/dm-campaign';
@@ -37,6 +37,8 @@ import { CalculatedValue } from '../shared/CalculatedValue';
 import { useNoteDelete } from './useNoteDelete';
 import { withoutStatBlockLine } from '../../logic/npc-stat-blocks';
 import { NoteEditor, NoteView } from './JournalNote';
+import { VisibilityMark } from './PlayerVersion';
+import { VISIBILITIES, VISIBILITY_INFO } from '../../logic/dm-visibility';
 import { RenownPanel } from './RenownPanel';
 import { DmCommandRunner } from './DmCommandRunner';
 import { useDmCommand } from '../../hooks/useDmCommand';
@@ -65,6 +67,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
   const [status, setStatus] = useState<DmQuestStatus | ''>('');
   const [placeKind, setPlaceKind] = useState<DmPlaceKind | ''>('');
   const [tag, setTag] = useState('');
+  const [visibility, setVisibility] = useState<DmVisibility | ''>('');
   const [selectedId, setSelectedId] = useState<string | null>(initialNoteId ?? null);
   const [editing, setEditing] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
@@ -122,8 +125,9 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
         status: kind === 'quest' && status ? status : undefined,
         placeKind: kind === 'location' && placeKind ? placeKind : undefined,
         tag: kind === 'location' && tag && tags.includes(tag) ? tag : undefined,
+        visibility: visibility || undefined,
       }),
-    [journal, query, kind, status, placeKind, tag, tags],
+    [journal, query, kind, status, placeKind, tag, tags, visibility],
   );
 
   if (!campaign) {
@@ -265,6 +269,17 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
                 ))}
               </select>
             </label>
+            <label className={`${styles.field} ${styles.fieldSm}`}>
+              <span className={styles.fieldLabel}>Who can see it</span>
+              <select className={styles.input} value={visibility} onChange={(e) => setVisibility(e.target.value as DmVisibility | '')}>
+                <option value="">Any</option>
+                {VISIBILITIES.map((v) => (
+                  <option key={v} value={v} title={VISIBILITY_INFO[v].description}>
+                    {VISIBILITY_INFO[v].label}
+                  </option>
+                ))}
+              </select>
+            </label>
             {kind === 'quest' && (
               <label className={`${styles.field} ${styles.fieldSm}`}>
                 <span className={styles.fieldLabel}>Quest status</span>
@@ -350,6 +365,9 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
                   {note.kind === 'session' && note.sessionNumber !== null ? ` ${note.sessionNumber}` : ''}
                   {note.updatedAt > 0 ? ` · Edited ${formatAgo(note.updatedAt, Math.max(listedAt, note.updatedAt))}` : ''}
                   {note.kind === 'quest' ? ` · ${STATUS_LABELS[note.status]}` : ''}
+                </span>
+                <span>
+                  <VisibilityMark note={note} />
                 </span>
                 {snippet && <span className={jr.snippet}>{snippet}</span>}
               </button>

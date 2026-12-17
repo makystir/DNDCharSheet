@@ -6,6 +6,7 @@ import { DM_PAGE_INFO, DM_RULE_GATED_PAGES } from '../../logic/dm-mode';
 import { rulesOf } from '../../logic/dm-rules';
 import { menuSearchTexts } from '../../logic/dm-journal';
 import { placeKindLabel } from '../../logic/dm-pack';
+import { isPlayerVisible } from '../../logic/dm-visibility';
 import { buildDmPageEntry } from './searchIndex';
 import type { DmEntityDisplayData, SearchableEntity } from './searchIndex';
 
@@ -77,7 +78,7 @@ export function buildDmEntities(data: DmData): SearchableEntity[] {
     const kind = KIND_LABEL[n.kind] ?? n.kind;
     const body = n.body.slice(0, MAX_INDEXED_BODY);
     out.push(
-      entity('journal', n.id, n.title || 'Untitled', `${n.title} ${(n.aliases ?? []).join(' ')} ${(n.tags ?? []).join(' ')} ${n.placeKind ? placeKindLabel(n.placeKind) : ''} ${menuSearchTexts(n).join(' ')} ${kind} ${body}`, {
+      entity('journal', n.id, n.title || 'Untitled', `${n.title} ${(n.aliases ?? []).join(' ')} ${(n.tags ?? []).join(' ')} ${n.placeKind ? placeKindLabel(n.placeKind) : ''} ${menuSearchTexts(n).join(' ')} ${n.playerText ?? ''} ${isPlayerVisible(n) ? 'players' : ''} ${kind} ${body}`, {
         target: n.id,
         summary: `${kind}${body.trim() ? ` · ${oneLine(body, SUMMARY_CHARS)}` : ''}`,
         detail: oneLine(body, 600),
