@@ -12,6 +12,7 @@ Version 1.1 only adds optional fields, so a version 1 pack is still valid and im
 - A place shows a "People here" list and an NPC shows a "Places" list. Both are generated from the memberships; nothing is stored twice.
 - Menus and rumour tables: a place can carry a `menu` (sections of priced items, each priced by hand or by a reference to the shop catalog) and a list of `tableIds`, and a table can name its place with `placeId`. The place note shows the menu like the Generators menus (with Copy menu) and the linked tables with a Roll button.
 
+- Visibility and player text: places, NPCs, quests, factions, notes and encounters can have `visibility` (`dm`, the default, or `players`), and places, NPCs, quests and factions can have `playerText`, a description that is safe to show the players. The note shows a Player version section with a Copy player version button. See Visibility and player text below.
 Everything in a pack is your own homebrew. The app checks the shape, sizes and safety of a pack. It does not check the content against the rulebooks.
 
 ## Rules for the file
@@ -64,6 +65,8 @@ Titles (`name` of places, NPCs, quests, factions, sessions, notes, tables) are s
 | `roomTemplate` | object | no | 1.1. Notes for a keyed part of a place, mostly for kind `area`: `readAloud`, `dmReality`, `interactables` and `threats`, each text up to 2000. |
 | `menu` | object | no | 1.1. Prices of an inn, a shop or any other place. See Menus below. |
 | `tableIds` | list of ids of tables, up to 10 | no | 1.1. Random tables (for example rumours) listed on this place. See Rumour tables below. |
+| `visibility` | `dm` or `players` | no | 1.1. Default `dm`. See Visibility and player text below. |
+| `playerText` | text, up to 4000 | no | 1.1. What the players may be told about the place. Links with `[[id:...]]`. |
 
 `kind` values: `continent`, `realm`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `inn`, `shop`, `temple`, `observatory`, `burialGround`, `camp`, `area`, `bodyOfWater`, `other`. A version 1 pack that says `kingdom` is accepted and means `realm`; the app shows Realm and exports `realm`.
 
@@ -124,6 +127,8 @@ The place note lists every linked table once under "Tables here", with a Roll bu
 | `description` | text, up to 50000 | no | |
 | `statBlockRef` | stat block reference | no | A Library creature. |
 | `statBlock` | inline stat block | no | A custom stat block. |
+| `visibility` | `dm` or `players` | no | 1.1. Default `dm`. |
+| `playerText` | text, up to 4000 | no | 1.1. What the players may be told about the NPC. |
 
 Give `statBlockRef` or `statBlock`, or neither. If both are present, only `statBlock` is used. With neither, the app suggests an existing Monster Manual 2024 NPC stat block from the role. It never invents numbers.
 
@@ -153,6 +158,7 @@ Each membership is `{ "placeId", "role", "roleLabel", "when" }`:
 | `placeId` | id of a place | no | |
 | `notes` | text, up to 4000 | no | |
 | `combatants` | list of combatants, up to 60 | no | |
+| `visibility` | `dm` or `players` | no | 1.1. Default `dm`. A label for you to filter on. |
 
 An encounter holds at most 60 creatures in total (the sum of the combatant `count` values). An encounter over that is skipped.
 
@@ -166,6 +172,8 @@ An encounter holds at most 60 creatures in total (the sum of the combatant `coun
 | `giverNpcId` | id of an NPC | no | |
 | `placeId` | id of a place | no | |
 | `description` | text, up to 50000 | no | |
+| `visibility` | `dm` or `players` | no | 1.1. Default `dm`. |
+| `playerText` | text, up to 4000 | no | 1.1. What the players may be told about the quest. |
 
 ### factions
 
@@ -175,6 +183,8 @@ An encounter holds at most 60 creatures in total (the sum of the combatant `coun
 | `name` | text, up to 100 | yes | |
 | `leaderNpcId` | id of an NPC | no | |
 | `description` | text, up to 50000 | no | |
+| `visibility` | `dm` or `players` | no | 1.1. Default `dm`. |
+| `playerText` | text, up to 4000 | no | 1.1. What the players may be told about the faction. |
 
 Faction entries appear in the journal when the campaign has the Renown rule on, or already has a faction entry.
 
@@ -194,6 +204,7 @@ Faction entries appear in the journal when the campaign has the Renown rule on, 
 | `id` | id | yes | |
 | `name` | text, up to 100 | yes | |
 | `description` | text, up to 50000 | no | |
+| `visibility` | `dm` or `players` | no | 1.1. Default `dm`. Notes have no `playerText`: a note marked `players` is copied as it stands. |
 
 ### monsters (custom monsters)
 
@@ -212,6 +223,16 @@ A custom monster is an `id` plus the stat block fields below, with `name`, `ac` 
 
 Row fields: `text` (required, up to 200), `weight` (list tables, whole number 1 to 100, default 1), `from` and `to` (die tables, whole numbers 1 to 1000). Fields that do not belong to the table's mode are ignored.
 
+## Visibility and player text (1.1)
+Every entry is DM only unless you say otherwise. Two optional fields change that:
+- `visibility`: `dm` (the default when the field is absent) or `players`. The Journal marks each entry "DM only" or "Players" in its list and can filter by it.
+- `playerText`: text for the players, up to 4000 characters. Places, NPCs, quests and factions have it. Write it for anything the players may see, and put DM secrets only in `description` with `visibility` `dm`.
+The note shows the DM text, and below it a Player version section when the entry has `playerText` or is marked `players`. Its Copy player version button copies clean text:
+- the name and the kind, for example `The Rusty Anchor (Inn)`;
+- the `playerText`, or when there is none the `description`, but only when `visibility` is `players`;
+- for a place marked `players`, its menu.
+Nothing else is copied: no DM description (when there is player text), room template, aliases, tags, memberships, quest giver or status. A `[[link]]` in the copy to an entry that is DM only is written as `???`, so its name does not leak. The app only copies text. There is no server and no shareable page: you paste the copy where the players read it.
+Sessions have neither field. When the app exports a campaign it writes `visibility` only for entries marked `players` and `playerText` wherever it exists, so a DM-only pack looks exactly as before.
 ## Stat blocks
 
 ### Reference a Library creature (`statBlockRef`)
@@ -286,6 +307,7 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
 | Menu price text and item description (1.1) | 40 and 300 |
 | Catalog reference id, shop or name (1.1) | 100 |
 | Tables listed on one place with `tableIds` (1.1) | 10 |
+| `playerText` of a place, NPC, quest or faction (1.1) | 4000 |
 
 ## What the app does with a pack
 
@@ -599,6 +621,43 @@ The tool shop prices one item from the shop catalog by id, one by name and shop,
 }
 ```
 
+### An inn with a public face and a secret (1.1)
+The inn and its keeper are marked for the players and have `playerText`. The cult stays DM only, and its secret is in `description` only.
+```json
+{
+  "format": "dnd-campaign-pack",
+  "version": 1.1,
+  "title": "The Rusty Anchor, public and secret",
+  "places": [
+    {
+      "id": "rusty-anchor",
+      "name": "The Rusty Anchor",
+      "kind": "inn",
+      "visibility": "players",
+      "playerText": "A low, smoky inn by the harbour. The ale is cheap and [[id:marta-voss]] keeps the door.",
+      "description": "The cellar hides the cult's shrine. See [[id:pale-hand]]."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "marta-voss",
+      "name": "Marta Voss",
+      "role": "Innkeeper",
+      "placeId": "rusty-anchor",
+      "visibility": "players",
+      "playerText": "A tired, friendly innkeeper.",
+      "description": "Marta pays the Pale Hand to stay alive."
+    }
+  ],
+  "factions": [
+    {
+      "id": "pale-hand",
+      "name": "The Pale Hand",
+      "description": "A cult that wants the harbour. Nobody outside it knows its name."
+    }
+  ]
+}
+```
 ### A random table
 
 ```json

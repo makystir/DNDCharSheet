@@ -141,7 +141,10 @@ separate jsdom project; also try `pool: 'vmThreads'`. Risk: high (order-dependen
 - Combat state in exports. An exported encounter is a setup (creatures and counts); hit points, conditions, initiative and the log are not exported.
 - Pack export of encounter placeholders keeps only the placeholder name, not its "Replace it" note.
 - Session and note entries cannot point at a place in the pack format, so `placeId` on them is not exported.
-- Shareable player view. Packs and the journal have no player-safe view that hides DM-only text such as a room's `dmReality`.
+- Shareable player view. Format 1.1 has `visibility` and `playerText`, and a note has a Copy player version button that copies clean text, but there is no server and no shareable page: the DM pastes the copy where the players read it. A live read-only page the players can open (a link or a QR code), updated as the DM changes visibility, is not built.
+- Player version of other entries. Sessions have no `visibility` or `playerText`, notes and encounters have `visibility` but no `playerText`, and an encounter's visibility is a label with no list mark or filter on the Encounter page. Copy player version covers places, NPCs, quests, factions and notes only.
+- Per-field visibility. An entry is DM only or for the players as a whole. A place's menu follows the place's visibility, and a room template (`readAloud`, `dmReality`) is never part of the copy, so read-aloud text cannot be shared on its own.
+- The player copy has no formatting choices (no Markdown, no handout layout) and does not list the people at a public place.
 - Dated memberships. An NPC membership's `when` is free text; it is not tied to real day numbers or the campaign clock, so People here cannot filter by the current day.
 - A `plane` place kind. Use the `thin place` tag on a point of interest or dungeon for now.
 - Player character home places and carried objects as typed links. Packs hold no party cards, so a PC's home or an object a PC carries cannot be linked to a place or NPC.

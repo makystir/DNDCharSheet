@@ -24,13 +24,13 @@ Every entity has an `id` that matches `^[a-z0-9][a-z0-9_-]{0,63}$` (lowercase le
 
 | List | Fields (required ones marked *) |
 |---|---|
-| `places` | `id`*, `name`* (up to 100), `kind` (`continent`, `realm`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `inn`, `shop`, `temple`, `observatory`, `burialGround`, `camp`, `area`, `bodyOfWater`, `other`), `parentId` (a place id), `description` (up to 50000), `tags` (up to 12 short labels of up to 40 characters), `aliases` (up to 10 old names of up to 60), `mobile` (true or false), `availability` (up to 120), `roomTemplate` (`readAloud`, `dmReality`, `interactables`, `threats`, each up to 2000), `menu` (see Menus below), `tableIds` (up to 10 ids of tables) |
-| `npcs` | `id`*, `name`*, `role` (up to 120, for example "Innkeeper"), `placeId`, `memberships` (up to 20), `aliases` (up to 10 of up to 60), `description`, and at most one of `statBlockRef` or `statBlock` |
-| `encounters` | `id`*, `name`*, `placeId`, `notes` (up to 4000), `combatants` (up to 60 groups; at most 60 creatures in total) |
-| `quests` | `id`*, `name`*, `status` (`open`, `done`, `dropped`; default `open`), `giverNpcId` (an NPC id), `placeId`, `description` |
-| `factions` | `id`*, `name`*, `leaderNpcId` (an NPC id), `description` |
+| `places` | `id`*, `name`* (up to 100), `kind` (`continent`, `realm`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `inn`, `shop`, `temple`, `observatory`, `burialGround`, `camp`, `area`, `bodyOfWater`, `other`), `parentId` (a place id), `description` (up to 50000), `tags` (up to 12 short labels of up to 40 characters), `aliases` (up to 10 old names of up to 60), `mobile` (true or false), `availability` (up to 120), `roomTemplate` (`readAloud`, `dmReality`, `interactables`, `threats`, each up to 2000), `menu` (see Menus below), `tableIds` (up to 10 ids of tables), `visibility`, `playerText` (see Visibility below) |
+| `npcs` | `id`*, `name`*, `role` (up to 120, for example "Innkeeper"), `placeId`, `memberships` (up to 20), `aliases` (up to 10 of up to 60), `description`, `visibility`, `playerText`, and at most one of `statBlockRef` or `statBlock` |
+| `encounters` | `id`*, `name`*, `placeId`, `notes` (up to 4000), `combatants` (up to 60 groups; at most 60 creatures in total), `visibility` |
+| `quests` | `id`*, `name`*, `status` (`open`, `done`, `dropped`; default `open`), `giverNpcId` (an NPC id), `placeId`, `description`, `visibility`, `playerText` |
+| `factions` | `id`*, `name`*, `leaderNpcId` (an NPC id), `description`, `visibility`, `playerText` |
 | `sessions` | `id`*, `name`*, `sessionNumber` (1 to 9999), `description` |
-| `notes` | `id`*, `name`*, `description` |
+| `notes` | `id`*, `name`*, `description`, `visibility` |
 | `monsters` | `id`*, plus a stat block with `name`*, `ac`* and `hpMax`* |
 | `tables` | `id`*, `name`* (up to 60), `mode`* (`list` or `die`), `sides` (2 to 1000, die tables), `rows`* (up to 60), `placeId` (a place id) |
 
@@ -42,6 +42,8 @@ Menus (format 1.1): any place, usually an `inn` or a `shop`, can have a `menu`: 
 
 Rumour tables (format 1.1): link a random table to the place where it applies. Either give the table a `placeId`, or list its id in the place's `tableIds` (up to 10), or both. The place then shows the table with a Roll button.
 
+Visibility (format 1.1): places, NPCs, quests, factions, notes and encounters can have `visibility`: `dm` (the default; leave it out) or `players`. Places, NPCs, quests and factions can also have `playerText` (up to 4000 characters), a description that is safe to show the players. Put DM secrets only in `description` with `visibility` `dm`, and write `playerText` for anything the players may see: what the characters can see, hear or have been told, and nothing hidden, no stat numbers and no plot twists. Set `visibility` to `players` only for things the players already know about. The app copies a Player version for the players that holds the name, the kind, the `playerText` (or, with no `playerText`, the `description` of an entry marked `players`) and the menu of a place marked `players`, and nothing else. So never write a secret in a `playerText`, and never rely on `visibility` `dm` to hide text you put in `playerText`. Sessions have neither field. In a `playerText` link only to things the players know: `[[id:...]]` to an entry that is DM only is shown as `???` in the copy.
+
 Table rows: `text`* (up to 200), `weight` (list tables, 1 to 100), `from` and `to` (die tables, 1 to 1000). In a die table every roll from 1 to `sides` must be covered by exactly one row.
 
 Stat block reference (`statBlockRef`, or `ref` in a combatant): `{ "name": "Goblin Warrior" }` or `{ "key": "monster-manual:Wolf" }`, each up to 120 characters.
@@ -50,7 +52,7 @@ Inline stat block (`statBlock`, or a `monsters` entry). Required: `ac` (0 to 40)
 
 Combatant (in `encounters[].combatants`): exactly one of `ref`, `monsterId` (a `monsters` id in this pack) or `statBlock`; `count` (1 to 60, default 1); `name` (up to 80).
 
-Menu limits at a glance: 12 sections, 40 items per section, 150 items in all; title 80, section name 60, item name 80, price text 40, description 300, catalog reference text 100; at most 10 `tableIds` on a place.
+Menu limits at a glance: 12 sections, 40 items per section, 150 items in all; title 80, section name 60, item name 80, price text 40, description 300, catalog reference text 100; at most 10 `tableIds` on a place. `playerText` is up to 4000.
 
 Limits: at most 1000 entities and 2097152 characters (2 MB) per pack. Split a large campaign into several packs, reusing ids for cross-references.
 
@@ -76,7 +78,9 @@ Limits: at most 1000 entities and 2097152 characters (2 MB) per pack. Split a la
       "parentId": "saltmarsh",
       "tags": ["alehouse", "waystation"],
       "aliases": ["The Anchor"],
-      "description": "The only inn.",
+      "description": "The only inn. The cellar hides a smugglers' door.",
+      "visibility": "players",
+      "playerText": "The only inn in Saltmarsh, low and smoky, with a mug of ale for 4 cp.",
       "menu": {
         "sections": [
           {
@@ -98,7 +102,9 @@ Limits: at most 1000 entities and 2097152 characters (2 MB) per pack. Split a la
       "name": "Marta Voss",
       "role": "Innkeeper",
       "memberships": [{ "placeId": "rusty-anchor", "role": "owner" }],
-      "description": "Warm and nosy. Her brother is missing."
+      "description": "Warm and nosy. Her brother is missing, and she knows who took him.",
+      "visibility": "players",
+      "playerText": "The innkeeper. Warm, nosy, and happy to talk about the village."
     },
     {
       "id": "captain-brell",
