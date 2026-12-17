@@ -135,6 +135,30 @@
   outline-offset: 2px;
 }
 
+/* Tooltip triggers in the place facts: 44px touch targets (the shared trigger has none). */
+button.factTrigger {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tagChip {
+  font-size: 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+
+button.tagTrigger {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+}
+
 @media (max-width: 767px) {
   .layout {
     grid-template-columns: 1fr;

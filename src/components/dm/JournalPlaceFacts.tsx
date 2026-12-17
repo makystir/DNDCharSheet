@@ -23,7 +23,7 @@ const TAG_TOOLTIP: TooltipContent = {
 function PlaceKindText({ kind }: { kind: NonNullable<DmNote['placeKind']> }) {
   const info = PLACE_KIND_INFO[kind];
   return (
-    <ContentTooltip content={{ title: info.label, sections: [{ label: 'What it is', text: info.description }] }} ariaLabel={`About ${info.label}`}>
+    <ContentTooltip className={jr.factTrigger} content={{ title: info.label, sections: [{ label: 'What it is', text: info.description }] }} ariaLabel={`About ${info.label}`}>
       {info.label}
     </ContentTooltip>
   );
@@ -38,7 +38,7 @@ function MembershipText({ membership }: { membership: DmMembership }) {
   if (membership.when) sections.push({ label: 'When', text: membership.when });
   return (
     <>
-      <ContentTooltip content={{ title: label, sections }} ariaLabel={`About the role ${label}`}>
+      <ContentTooltip className={jr.factTrigger} content={{ title: label, sections }} ariaLabel={`About the role ${label}`}>
         {label}
       </ContentTooltip>
       {membership.when ? <span className={styles.muted}> · {membership.when}</span> : null}
@@ -78,8 +78,8 @@ export function PlaceFacts({ note }: Pick<FactsProps, 'note'>) {
             <dd>
               <ul className={styles.chips} aria-label="Tags" data-testid="note-tags">
                 {note.tags.map((t) => (
-                  <li key={t} className={styles.chip}>
-                    <ContentTooltip content={{ ...TAG_TOOLTIP, title: `Tag: ${t}` }} ariaLabel={`About the tag ${t}`}>
+                  <li key={t} className={jr.tagChip}>
+                    <ContentTooltip className={jr.tagTrigger} content={{ ...TAG_TOOLTIP, title: `Tag: ${t}` }} ariaLabel={`About the tag ${t}`}>
                       {t}
                     </ContentTooltip>
                   </li>
@@ -93,6 +93,7 @@ export function PlaceFacts({ note }: Pick<FactsProps, 'note'>) {
             <dt className={styles.fieldLabel}>Mobile</dt>
             <dd data-testid="note-mobile">
               <ContentTooltip
+                className={jr.factTrigger}
                 content={{
                   title: 'Mobile place',
                   sections: [{ label: 'What it is', text: 'This place moves or comes and goes, such as a camp, a ship or a travelling court. The availability says when or where to find it.' }],

@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { SWUpdateProvider } from '../../../hooks/useSWUpdate';
@@ -87,6 +89,23 @@ describe('Journal: place facts and memberships', () => {
     expect(screen.getByRole('article', { name: 'Bob entry' })).toBeInTheDocument();
   });
 
+  it('gives the kind, role, tag and mobile tooltip triggers a 44px touch target', () => {
+    seed(INN, CELLAR, WAGON, TOWN, MARTA);
+    render(<Routed initial="journal" />);
+    open('The Rusty Anchor');
+    const details = within(screen.getByTestId('note-details'));
+    expect(details.getByRole('button', { name: 'About Inn' }).className).toMatch(/factTrigger/);
+    for (const t of ['alehouse', 'waystation']) {
+      expect(details.getByRole('button', { name: `About the tag ${t}` }).className).toMatch(/tagTrigger/);
+    }
+    expect(within(screen.getByTestId('people-here')).getByRole('button', { name: 'About the role Owner' }).className).toMatch(/factTrigger/);
+    open("Pedlar's wagon");
+    expect(within(screen.getByTestId('note-mobile')).getByRole('button', { name: 'About mobile places' }).className).toMatch(/factTrigger/);
+    // The classes carry the 44px minimum.
+    const css = readFileSync(resolve(__dirname, '../journal.module.css'), 'utf8');
+    expect(css).toMatch(/button\.factTrigger\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/button\.tagTrigger\s*\{[^}]*min-height:\s*44px[^}]*min-width:\s*44px/);
+  });
   it('shows the room template sections, the mobile note and Realm for an old kingdom', () => {
     seed(INN, CELLAR, WAGON, TOWN);
     render(<Routed initial="journal" />);
