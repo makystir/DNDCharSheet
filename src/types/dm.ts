@@ -356,6 +356,9 @@ export type DmQuestStatus = 'open' | 'done' | 'dropped';
 
 /** Kinds of place a campaign pack can describe (same list as PLACE_KINDS in src/logic/dm-pack.ts). */
 export type DmPlaceKind =
+  | 'continent'
+  | 'realm'
+  /** Saved by format version 1 and older campaigns. Shown as Realm; a pack export writes 'realm'. */
   | 'kingdom'
   | 'region'
   | 'city'
@@ -365,7 +368,36 @@ export type DmPlaceKind =
   | 'pointOfInterest'
   | 'dungeon'
   | 'building'
+  | 'inn'
+  | 'shop'
+  | 'temple'
+  | 'observatory'
+  | 'burialGround'
+  | 'camp'
+  | 'area'
+  | 'bodyOfWater'
   | 'other';
+
+/** How an NPC belongs to a place (same list as MEMBERSHIP_ROLES in src/logic/dm-pack.ts). */
+export type DmMembershipRole = 'owner' | 'staff' | 'lodger' | 'regular' | 'tender' | 'family' | 'buriedHere' | 'member' | 'other';
+
+/** NPC notes only: one place the NPC belongs to. `placeId` is a journal note id, so a rename never breaks it. */
+export interface DmMembership {
+  placeId: string;
+  role: DmMembershipRole;
+  /** Free text that says more than the role, e.g. "Head cook". */
+  roleLabel?: string;
+  /** Free text, e.g. "from day 3" or "during the fall". */
+  when?: string;
+}
+
+/** Place notes only: notes for a keyed part of a place (a room, yard or vault). */
+export interface DmRoomTemplate {
+  readAloud?: string;
+  dmReality?: string;
+  interactables?: string;
+  threats?: string;
+}
 
 /**
  * One journal entry. The body is plain text; `[[Title]]` in it links to another
@@ -386,7 +418,22 @@ export interface DmNote {
   role?: string;
   /** Place entries (kind 'location') only: what sort of place this is, from a campaign pack. */
   placeKind?: DmPlaceKind;
-  /** Note id of the parent place (a town inside a kingdom). */
+  /** Place entries only: short lower-case labels such as "smith" or "thin place". Absent in older saves. */
+  tags?: string[];
+  /** Place and NPC entries: old or other names, searched and used to spot duplicates. Absent in older saves. */
+  aliases?: string[];
+  /** Place entries only: the place moves or comes and goes (a camp, a ship). Absent in older saves. */
+  mobile?: boolean;
+  /** Place entries only: when or where a mobile place can be found. Absent in older saves. */
+  availability?: string;
+  /** Place entries only: read-aloud, DM reality, interactables and threats of a keyed area. Absent in older saves. */
+  roomTemplate?: DmRoomTemplate;
+  /**
+   * NPC entries only: the places the NPC belongs to. A place's "People here" list and the NPC's "Places" list are
+   * both derived from these (and from `placeId`), so nothing is stored twice. Absent in older saves.
+   */
+  memberships?: DmMembership[];
+  /** Note id of the parent place (a town inside a realm). */
   parentId?: string;
   /** Note id of the place where an NPC, quest, session or note is set. */
   placeId?: string;

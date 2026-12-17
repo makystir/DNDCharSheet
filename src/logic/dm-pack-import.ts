@@ -13,8 +13,10 @@ import type {
   DmData,
   DmEncounter,
   DmImportMark,
+  DmMembership,
   DmNote,
   DmNoteKind,
+  DmRoomTemplate,
   DmTable,
 } from '../types/dm';
 import { estimateDmStorage, STORAGE_BUDGET_BYTES, formatBytes, type StorageEstimate } from '../storage/dm-snapshots';
@@ -34,6 +36,7 @@ import {
 } from './dm-library';
 import { MAX_TABLES, saveTable } from './dm-tables';
 import { describeSuggestion, suggestStatBlock } from './npc-stat-blocks';
+import { PACK_LIMITS } from './dm-pack';
 import type { PackFile, PackIssue, PackStatBlock, PackStatBlockRef } from './dm-pack';
 
 export type PlanEntityType = 'place' | 'npc' | 'quest' | 'faction' | 'session' | 'note' | 'monster' | 'table' | 'encounter';
@@ -99,6 +102,8 @@ export interface PlanEntity {
   /** Id of the existing entry with the same name (or earlier import mark). */
   duplicateOf?: string;
   duplicateTitle?: string;
+  /** Set when the match was made through an alias rather than the name: the alias that matched. */
+  duplicateVia?: string;
   /** The id used when the entity is created (or kept as a second copy). */
   newId: string;
   /** Set when the campaign has no room: the entity is not imported. */
@@ -279,20 +284,28 @@ export function planPackImport(data: DmData, campaignId: string | null, pack: Pa
     entities.push({ ...e, action, newId: opts.newId(), blocked: null, issues: e.issues ?? [] });
     counts[e.type]++;
   };
-  const journalDup = (type: PlanEntityType, packId: string, name: string) => {
+  const journalDup = (type: PlanEntityType, packId: string, name: string, aliases: readonly string[] = []) => {
     const kind = JOURNAL_KIND[type];
-    const found = find(
-      journal.filter((n) => n.kind === kind),
-      (n) => n.title,
-      packId,
-      name,
-    );
-    return found ? { duplicateOf: found.id, duplicateTitle: found.title } : {};
+    const sameKind = journal.filter((n) => n.kind === kind);
+    let via: string | undefined;
+    let found = find(sameKind, (n) => n.title, packId, name);
+    if (!found) {
+      // Version 1.1: an entry also matches an existing entry's alias, and the pack's aliases match an existing title or alias.
+      const wanted = new Set([foldName(name), ...aliases.map(foldName)].filter((x) => x !== ''));
+      const free = sameKind.filter((x) => !claimed.has(x.id));
+      const hit = free.find((x) => (x.aliases ?? []).some((a) => wanted.has(foldName(a)))) ?? free.find((x) => wanted.has(foldName(x.title)));
+      if (hit) {
+        claimed.add(hit.id);
+        found = hit;
+        via = (hit.aliases ?? []).find((a) => wanted.has(foldName(a))) ?? aliases.find((a) => foldName(a) === foldName(hit.title));
+      }
+    }
+    return found ? { duplicateOf: found.id, duplicateTitle: found.title, ...(via !== undefined ? { duplicateVia: via } : {}) } : {};
   };
 
   const planIssue = (severity: PackIssue['severity'], path: string, message: string): PackIssue => ({ severity, path, message });
 
-  pack.places.forEach((p, i) => add({ type: 'place', packId: p.id, index: i, path: `places[${i}]`, title: p.name, ...journalDup('place', p.id, p.name) }));
+  pack.places.forEach((p, i) => add({ type: 'place', packId: p.id, index: i, path: `places[${i}]`, title: p.name, ...journalDup('place', p.id, p.name, p.aliases) }));
 
   pack.npcs.forEach((n, i) => {
     const path = `npcs[${i}]`;
@@ -314,7 +327,7 @@ export function planPackImport(data: DmData, campaignId: string | null, pack: Pa
       const s = suggestStatBlock({ role: n.role });
       statBlock = { source: 'suggested', key: s.key, label: describeSuggestion(s) };
     }
-    add({ type: 'npc', packId: n.id, index: i, path, title: n.name, ...journalDup('npc', n.id, n.name), statBlock, issues });
+    add({ type: 'npc', packId: n.id, index: i, path, title: n.name, ...journalDup('npc', n.id, n.name, n.aliases), statBlock, issues });
   });
 
   pack.quests.forEach((q, i) => add({ type: 'quest', packId: q.id, index: i, path: `quests[${i}]`, title: q.name, ...journalDup('quest', q.id, q.name) }));
@@ -708,6 +721,18 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
       const p = pack.places[e.index];
       description = p.description;
       note.placeKind = p.kind;
+      if (p.tags?.length) note.tags = [...p.tags];
+      if (p.aliases?.length) note.aliases = [...p.aliases];
+      if (p.mobile === true) note.mobile = true;
+      if (p.availability) note.availability = p.availability;
+      if (p.roomTemplate) {
+        const room: DmRoomTemplate = {};
+        for (const key of ['readAloud', 'dmReality', 'interactables', 'threats'] as const) {
+          const t = p.roomTemplate[key];
+          if (t !== undefined) room[key] = rewrite(t, 'place', `${e.path}.roomTemplate.${key}`).slice(0, PACK_LIMITS.roomFieldMax);
+        }
+        if (Object.keys(room).length > 0) note.roomTemplate = room;
+      }
       const parent = refId(p.parentId, 'place', 'place', `${e.path}.parentId`);
       if (parent !== undefined && parent !== id) note.parentId = parent;
     } else if (e.type === 'npc') {
@@ -716,6 +741,15 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
       if (n.role) note.role = n.role;
       const place = refId(n.placeId, 'place', 'npc', `${e.path}.placeId`);
       if (place !== undefined) note.placeId = place;
+      if (n.aliases?.length) note.aliases = [...n.aliases];
+      // Version 1.1: memberships. One whose place is not in the pack or was not imported is left out, with a warning.
+      const memberships: DmMembership[] = [];
+      (n.memberships ?? []).forEach((m, k) => {
+        const at = refId(m.placeId, 'place', 'npc', `${e.path}.memberships[${k}].placeId`);
+        if (at === undefined) return;
+        memberships.push({ placeId: at, role: m.role, ...(m.roleLabel ? { roleLabel: m.roleLabel } : {}), ...(m.when ? { when: m.when } : {}) });
+      });
+      if (memberships.length > 0) note.memberships = memberships;
       const sb = e.statBlock;
       if (sb?.source === 'inline' && n.statBlock) {
         const sbk = `${n.id}:statblock`;

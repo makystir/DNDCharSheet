@@ -5,7 +5,7 @@
  * This is the DM's own bookkeeping, not a game rule, so no rulebook applies.
  * Bodies are plain text and are only ever shown as text, never as HTML.
  */
-import type { DmCampaign, DmData, DmNote, DmNoteKind, DmQuestStatus } from '../types/dm';
+import type { DmCampaign, DmData, DmMembership, DmNote, DmNoteKind, DmPlaceKind, DmQuestStatus } from '../types/dm';
 
 export const NOTE_KINDS: readonly DmNoteKind[] = ['session', 'npc', 'location', 'quest', 'note', 'faction'];
 
@@ -143,6 +143,77 @@ export interface SearchFilter {
   query?: string;
   kind?: DmNoteKind;
   status?: DmQuestStatus;
+  /** Places only: the kind of place ('kingdom' counts as 'realm'). */
+  placeKind?: DmPlaceKind;
+  /** Places only: a tag (lower-case). */
+  tag?: string;
+}
+
+/** 'kingdom' (older saves and version 1 packs) is the same kind of place as 'realm'. */
+export const canonicalPlaceKind = (k: DmPlaceKind): DmPlaceKind => (k === 'kingdom' ? 'realm' : k);
+
+/** The tags used by the campaign's places, sorted, without repeats. */
+export function placeTags(journal: readonly DmNote[]): string[] {
+  const tags = new Set<string>();
+  for (const n of journal) if (n.kind === 'location') for (const t of n.tags ?? []) tags.add(t);
+  return [...tags].sort((a, b) => a.localeCompare(b));
+}
+
+/** True when a note has anything the place facts block shows (kind, aliases, tags, mobile, room template). */
+export function hasPlaceFacts(note: DmNote): boolean {
+  return Boolean(
+    note.placeKind ||
+      (note.aliases && note.aliases.length > 0) ||
+      (note.tags && note.tags.length > 0) ||
+      note.mobile ||
+      note.availability ||
+      (note.roomTemplate && Object.keys(note.roomTemplate).length > 0),
+  );
+}
+
+// -------------------------------------------------------------- memberships
+
+/**
+ * Every place an NPC belongs to: its `memberships`, plus its single `placeId` as a membership with role "other" (labelled
+ * with the NPC's role) unless a membership already names that place. A membership wins over `placeId` for the same place.
+ */
+export function membershipsOf(npc: DmNote): DmMembership[] {
+  const explicit = npc.memberships ?? [];
+  if (npc.placeId === undefined || explicit.some((m) => m.placeId === npc.placeId)) return explicit;
+  const label = npc.role?.trim();
+  return [...explicit, { placeId: npc.placeId, role: 'other', ...(label ? { roleLabel: label } : {}) }];
+}
+
+export interface PlaceMember {
+  npc: DmNote;
+  membership: DmMembership;
+}
+
+/** The NPCs that belong to a place ("People here"), by name. Derived from the NPC notes, so a rename or delete needs no upkeep. */
+export function peopleHere(journal: readonly DmNote[], place: DmNote): PlaceMember[] {
+  if (place.kind !== 'location') return [];
+  const out: PlaceMember[] = [];
+  for (const npc of journal) {
+    if (npc.kind !== 'npc') continue;
+    for (const membership of membershipsOf(npc)) if (membership.placeId === place.id) out.push({ npc, membership });
+  }
+  return out.sort((a, b) => a.npc.title.localeCompare(b.npc.title));
+}
+
+export interface NpcPlace {
+  place: DmNote;
+  membership: DmMembership;
+}
+
+/** The places an NPC belongs to ("Places"), in the order given. A place that was deleted is left out. */
+export function placesOfNpc(journal: readonly DmNote[], npc: DmNote): NpcPlace[] {
+  if (npc.kind !== 'npc') return [];
+  const out: NpcPlace[] = [];
+  for (const membership of membershipsOf(npc)) {
+    const place = journal.find((n) => n.id === membership.placeId && n.kind === 'location');
+    if (place) out.push({ place, membership });
+  }
+  return out;
 }
 
 function snippet(body: string, q: string): string {
@@ -172,12 +243,19 @@ export function sortNotes(notes: DmNote[], kind?: DmNoteKind): DmNote[] {
 export function searchJournal(journal: DmNote[], f: SearchFilter): JournalHit[] {
   const tokens = (f.query ?? '').toLowerCase().split(/\s+/).filter((t) => t !== '');
   const pool = sortNotes(
-    journal.filter((n) => (!f.kind || n.kind === f.kind) && (!f.status || (n.kind === 'quest' && n.status === f.status))),
+    journal.filter(
+      (n) =>
+        (!f.kind || n.kind === f.kind) &&
+        (!f.status || (n.kind === 'quest' && n.status === f.status)) &&
+        (!f.placeKind || (n.kind === 'location' && n.placeKind !== undefined && canonicalPlaceKind(n.placeKind) === canonicalPlaceKind(f.placeKind))) &&
+        (!f.tag || (n.kind === 'location' && (n.tags ?? []).includes(f.tag))),
+    ),
     f.kind,
   );
   if (tokens.length === 0) return pool.map((note) => ({ note, snippet: '' }));
   const found = pool.flatMap((note) => {
-    const title = note.title.toLowerCase();
+    // Aliases and tags count as part of the title: a search for an old name or a tag finds the entry first.
+    const title = [note.title, ...(note.aliases ?? []), ...(note.tags ?? [])].join('\n').toLowerCase();
     const body = note.body.toLowerCase();
     if (!tokens.every((t) => title.includes(t) || body.includes(t))) return [];
     const inTitle = tokens.every((t) => title.includes(t));
@@ -351,7 +429,9 @@ export function restoreNote(data: DmData, campaignId: string, note: DmNote, now:
 /** The Delete confirmation text for a journal entry: names it, how many other entries link to it, and that Undo is offered. `extra` is appended for pages with more to say. */
 export function deleteNoteMessage(journal: DmNote[], note: DmNote, extra = ''): string {
   const n = backlinks(journal, note).length;
-  return `Delete "${note.title}"? You can undo this for a few seconds afterwards.${n > 0 ? ` ${n} other ${n === 1 ? 'entry links' : 'entries link'} to it; those links will show as missing.` : ''}${extra ? ` ${extra}` : ''}`;
+  const people = new Set(peopleHere(journal, note).map((m) => m.npc.id)).size;
+  const peopleText = people > 0 ? ` ${people} ${people === 1 ? 'NPC is' : 'NPCs are'} listed as belonging here; ${people === 1 ? 'it' : 'they'} will no longer show this place (Undo brings it back).` : '';
+  return `Delete "${note.title}"? You can undo this for a few seconds afterwards.${n > 0 ? ` ${n} other ${n === 1 ? 'entry links' : 'entries link'} to it; those links will show as missing.` : ''}${peopleText}${extra ? ` ${extra}` : ''}`;
 }
 /** Remove an entry that is still exactly as `newNote` made it and that nothing links to. Used when a new entry is abandoned. */
 export function discardUntouched(data: DmData, campaignId: string, original: Pick<DmNote, 'id' | 'title' | 'body'>, now: number): DmData {

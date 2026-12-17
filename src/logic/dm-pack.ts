@@ -21,9 +21,10 @@ import {
 } from './dm-tables';
 
 export const PACK_FORMAT = 'dnd-campaign-pack';
-export const PACK_VERSION = 1;
-/** Versions this app can read. */
-export const PACK_SUPPORTED_VERSIONS: readonly number[] = [1];
+/** The version this app writes. 1.1 added place kinds, tags, aliases, mobile places, room templates and NPC memberships. */
+export const PACK_VERSION = 1.1;
+/** Versions this app can read. Version 1 packs are valid 1.1 packs that use none of the new fields. */
+export const PACK_SUPPORTED_VERSIONS: readonly number[] = [1, 1.1];
 
 /** Every size and count limit of the format. The docs and the JSON Schema state the same numbers (tests check). */
 export const PACK_LIMITS = {
@@ -82,12 +83,28 @@ export const PACK_LIMITS = {
   tableWeightMax: MAX_TABLE_WEIGHT,
   tableSidesMin: 2,
   tableSidesMax: MAX_TABLE_SIDES,
+  /** Version 1.1: tags on a place (most tags, longest tag). */
+  tagsMax: 12,
+  tagMax: 40,
+  /** Version 1.1: old names of a place or NPC (most aliases, longest alias). */
+  aliasesMax: 10,
+  aliasMax: 60,
+  /** Version 1.1: a mobile place's availability note. */
+  availabilityMax: 120,
+  /** Version 1.1: each text of a room template. */
+  roomFieldMax: 2000,
+  /** Version 1.1: NPC memberships (most per NPC), their label and their when text. */
+  membershipsMax: 20,
+  roleLabelMax: 60,
+  whenMax: 120,
 } as const;
 
 export const ID_PATTERN = '^[a-z0-9][a-z0-9_-]{0,63}$';
 export const PACK_ID_RE = new RegExp(ID_PATTERN);
 
 export const PLACE_KINDS = [
+  'continent',
+  'realm',
   'kingdom',
   'region',
   'city',
@@ -97,9 +114,78 @@ export const PLACE_KINDS = [
   'pointOfInterest',
   'dungeon',
   'building',
+  'inn',
+  'shop',
+  'temple',
+  'observatory',
+  'burialGround',
+  'camp',
+  'area',
+  'bodyOfWater',
   'other',
 ] as const;
-export type PackPlaceKind = (typeof PLACE_KINDS)[number];
+export type StoredPlaceKind = (typeof PLACE_KINDS)[number];
+/** The kinds a pack names. 'kingdom' (version 1) is still accepted on import and means 'realm'. */
+export const PACK_PLACE_KINDS = PLACE_KINDS.filter((k) => k !== 'kingdom') as unknown as readonly Exclude<StoredPlaceKind, 'kingdom'>[];
+export type PackPlaceKind = Exclude<StoredPlaceKind, 'kingdom'>;
+/** Spellings accepted on import, and the kind each one becomes. */
+export const PLACE_KIND_ALIASES: Readonly<Record<string, PackPlaceKind>> = { kingdom: 'realm' };
+
+/** What each kind of place is: the label shown in the app and a full description for tooltips. */
+export const PLACE_KIND_INFO: Record<StoredPlaceKind, { label: string; description: string }> = {
+  continent: { label: 'Continent', description: 'A very large landmass that holds several realms and regions.' },
+  realm: { label: 'Realm', description: 'A kingdom, empire or other ruled land. Packs written for version 1 called this kind "kingdom".' },
+  kingdom: { label: 'Realm', description: 'A kingdom, empire or other ruled land. Saved as "kingdom" in older campaigns; shown as Realm.' },
+  region: { label: 'Region', description: 'A named stretch of land such as a forest, valley or coast, usually inside a realm.' },
+  city: { label: 'City', description: 'A large settlement with walls, districts and its own government.' },
+  town: { label: 'Town', description: 'A medium settlement with a market.' },
+  village: { label: 'Village', description: 'A small settlement of farms and homes.' },
+  hamlet: { label: 'Hamlet', description: 'A handful of buildings, smaller than a village.' },
+  pointOfInterest: {
+    label: 'Point of interest',
+    description: 'A single notable site in the wild, such as a ruin, shrine or crossing. Use tags such as crossing, wilderness or underdark entrance.',
+  },
+  dungeon: { label: 'Dungeon', description: 'A site explored room by room: a crypt, cave system or lair.' },
+  building: { label: 'Building', description: 'One structure, such as a manor, guildhall or tower.' },
+  inn: { label: 'Inn', description: 'A tavern, inn or alehouse where people eat, drink and sleep. Tags such as coaching inn or waystation say more.' },
+  shop: { label: 'Shop', description: 'A place that sells goods or services. Use a tag such as smith or herbalist for the trade.' },
+  temple: { label: 'Temple', description: 'A place of worship or shrine.' },
+  observatory: { label: 'Observatory', description: 'A tower or station for watching the sky or the land.' },
+  burialGround: { label: 'Burial ground', description: 'A graveyard, crypt field or barrow where people are buried.' },
+  camp: { label: 'Camp', description: 'A temporary or moving settlement such as an army camp, caravan or the Moving Court. Often marked mobile.' },
+  area: {
+    label: 'Area',
+    description: 'A keyed part of a place: a room, yard or vault. It can carry a room template (read-aloud text, the DM reality, things to interact with, threats).',
+  },
+  bodyOfWater: { label: 'Body of water', description: 'A lake, river, sea or bay.' },
+  other: { label: 'Other', description: 'A place that fits none of the other kinds.' },
+};
+
+/** The label shown for a stored kind ('kingdom' reads Realm). */
+export const placeKindLabel = (kind: StoredPlaceKind | undefined): string => (kind === undefined ? '' : PLACE_KIND_INFO[kind].label);
+
+export const MEMBERSHIP_ROLES = ['owner', 'staff', 'lodger', 'regular', 'tender', 'family', 'buriedHere', 'member', 'other'] as const;
+export type MembershipRole = (typeof MEMBERSHIP_ROLES)[number];
+export const MEMBERSHIP_ROLE_INFO: Record<MembershipRole, { label: string; description: string }> = {
+  owner: { label: 'Owner', description: 'Owns the place, for example the innkeeper or shopkeeper.' },
+  staff: { label: 'Staff', description: 'Works at the place without owning it.' },
+  lodger: { label: 'Lodger', description: 'Stays or lives at the place, for example a guest at an inn.' },
+  regular: { label: 'Regular', description: 'Often found at the place, for example a patron.' },
+  tender: { label: 'Tender', description: 'Looks after the place, such as a groundskeeper, caretaker or gravedigger.' },
+  family: { label: 'Family', description: 'Belongs to the family that lives or runs the place.' },
+  buriedHere: { label: 'Buried here', description: 'Lies buried or entombed at the place.' },
+  member: { label: 'Member', description: 'Belongs to the group that meets or lives at the place, such as a guild or order.' },
+  other: { label: 'Other', description: 'Connected to the place in some other way. Use the role label to say how.' },
+};
+
+/** Lower-case, single-spaced tag text without brackets and angle brackets; '' when nothing is left. */
+export function normaliseTag(input: string): string {
+  return input
+    .replace(/[[\]<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
 
 export const PACK_QUEST_STATUSES = QUEST_STATUSES;
 export const TABLE_MODES = ['list', 'die'] as const;
@@ -162,12 +248,40 @@ export interface PackStatBlock {
   legendaryUses?: number;
 }
 
+/** Version 1.1: the fields of a keyed part of a place. Every field is optional text. */
+export interface PackRoomTemplate {
+  readAloud?: string;
+  dmReality?: string;
+  interactables?: string;
+  threats?: string;
+}
+
 export interface PackPlace {
   id: string;
   name: string;
   kind: PackPlaceKind;
   parentId?: string;
   description?: string;
+  /** Version 1.1. Short lower-case labels such as `smith` or `thin place`. */
+  tags?: string[];
+  /** Version 1.1. Old names of the place. */
+  aliases?: string[];
+  /** Version 1.1. The place moves or comes and goes (a camp, a ship). */
+  mobile?: boolean;
+  /** Version 1.1. When or where a mobile place can be found. */
+  availability?: string;
+  /** Version 1.1. Mostly for kind `area`. */
+  roomTemplate?: PackRoomTemplate;
+}
+
+/** Version 1.1: one link from an NPC to a place. */
+export interface PackMembership {
+  placeId: string;
+  role: MembershipRole;
+  /** Free text that says more than `role`, for example "Head cook". */
+  roleLabel?: string;
+  /** Free text, for example "from day 3". */
+  when?: string;
 }
 
 export interface PackNpc {
@@ -175,6 +289,10 @@ export interface PackNpc {
   name: string;
   role?: string;
   placeId?: string;
+  /** Version 1.1. Places the NPC belongs to. An NPC can have many. */
+  memberships?: PackMembership[];
+  /** Version 1.1. Old names of the NPC. */
+  aliases?: string[];
   description?: string;
   /** At most one of the two is present. */
   statBlockRef?: PackStatBlockRef;
@@ -286,6 +404,8 @@ export type FieldSpec =
   | IdSpec
   | RefSpec
   | EnumArraySpec
+  | StringArraySpec
+  | BooleanSpec
   | ArraySpec
   | ObjectSpec;
 
@@ -315,6 +435,19 @@ export interface EnumSpec extends SpecBase {
   kind: 'enum';
   values: readonly string[];
   default?: string;
+  /** Other spellings accepted on input, each mapped to one of values. */
+  aliases?: Readonly<Record<string, string>>;
+}
+export interface StringArraySpec extends SpecBase {
+  kind: 'stringArray';
+  /** Most items kept and longest item. */
+  maxItems: number;
+  maxLength: number;
+  /** 'tag': lower-cased and single-spaced (normaliseTag). 'name': single line, case kept. Repeats are dropped either way. */
+  style: 'tag' | 'name';
+}
+export interface BooleanSpec extends SpecBase {
+  kind: 'boolean';
 }
 export interface IdSpec extends SpecBase {
   kind: 'id';
@@ -440,16 +573,60 @@ const TABLE_ROW_SPEC: ObjectSpec = {
   },
 };
 
+const ROOM_TEMPLATE_SPEC: ObjectSpec = {
+  kind: 'object',
+  doc: 'Version 1.1. Notes for a keyed part of a place (kind "area"): a room, yard or vault.',
+  fields: {
+    readAloud: text(L.roomFieldMax, { multiline: true, links: true, doc: 'Text to read aloud to the players.' }),
+    dmReality: text(L.roomFieldMax, { multiline: true, links: true, doc: 'What is really going on, for the DM only.' }),
+    interactables: text(L.roomFieldMax, { multiline: true, links: true, doc: 'Things the players can use, open or examine.' }),
+    threats: text(L.roomFieldMax, { multiline: true, links: true, doc: 'Monsters, traps and other dangers.' }),
+  },
+};
+
+const MEMBERSHIP_SPEC: ObjectSpec = {
+  kind: 'object',
+  fields: {
+    placeId: { ...ref(['places'], 'Id of the place.'), required: true },
+    role: { kind: 'enum', values: MEMBERSHIP_ROLES, default: 'other', doc: 'How the NPC belongs to the place.' },
+    roleLabel: text(L.roleLabelMax, { doc: 'Says more than role, e.g. "Head cook".' }),
+    when: text(L.whenMax, { doc: 'When it is true, e.g. "from day 3" or "during the fall".' }),
+  },
+};
+
 export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
   places: {
     kind: 'object',
-    doc: 'A kingdom, region, city, town, village, hamlet, point of interest, dungeon or building.',
+    doc: `A place of any size: ${PACK_PLACE_KINDS.join(', ')}.`,
     fields: {
       id: idField,
       name: title('Place name.'),
-      kind: { kind: 'enum', values: PLACE_KINDS, default: 'other' },
+      kind: {
+        kind: 'enum',
+        values: PACK_PLACE_KINDS,
+        default: 'other',
+        aliases: PLACE_KIND_ALIASES,
+        doc: 'Kind of place. Version 1 packs wrote "kingdom", which is still accepted and means "realm".',
+      },
       parentId: ref(['places'], 'Id of the place that contains this one.'),
       description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
+      tags: {
+        kind: 'stringArray',
+        maxItems: L.tagsMax,
+        maxLength: L.tagMax,
+        style: 'tag',
+        doc: 'Version 1.1. Short labels such as "smith", "ford" or "thin place". Lower-cased and de-duplicated.',
+      },
+      aliases: {
+        kind: 'stringArray',
+        maxItems: L.aliasesMax,
+        maxLength: L.aliasMax,
+        style: 'name',
+        doc: 'Version 1.1. Old or other names of the place. A later import treats a match on an alias as the same place.',
+      },
+      mobile: { kind: 'boolean', doc: 'Version 1.1. True for a place that moves or comes and goes, such as a camp or a ship.' },
+      availability: text(L.availabilityMax, { doc: 'Version 1.1. When or where a mobile place can be found, e.g. "appears from day 2".' }),
+      roomTemplate: ROOM_TEMPLATE_SPEC,
     },
   },
   npcs: {
@@ -459,7 +636,23 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       id: idField,
       name: title('NPC name.'),
       role: text(L.roleMax, { doc: 'Job or role, e.g. "Innkeeper" or "Guard captain".' }),
-      placeId: ref(['places'], 'Id of the place where the NPC is found.'),
+      placeId: ref(
+        ['places'],
+        'Id of the place where the NPC is found. Counts as one membership with role "other" unless memberships names the same place. Use memberships when the NPC belongs to several places.',
+      ),
+      memberships: {
+        kind: 'array',
+        item: MEMBERSHIP_SPEC,
+        max: L.membershipsMax,
+        doc: 'Version 1.1. The places the NPC belongs to, each with a role and an optional "when". Shown on the place as "People here".',
+      },
+      aliases: {
+        kind: 'stringArray',
+        maxItems: L.aliasesMax,
+        maxLength: L.aliasMax,
+        style: 'name',
+        doc: 'Version 1.1. Old or other names of the NPC. A later import treats a match on an alias as the same NPC.',
+      },
       description: body('Plain text. Use [[id:other-id]] to link to another entity in the pack.'),
       statBlockRef: STAT_BLOCK_REF_SPEC,
       statBlock: STAT_BLOCK_SPEC,
@@ -652,12 +845,55 @@ function sanitizeField(spec: FieldSpec, value: unknown, path: string, ctx: Ctx):
       return clamped;
     }
     case 'enum': {
-      const c = typeof value === 'string' ? canonical(spec.values, value) : undefined;
+      let c = typeof value === 'string' ? canonical(spec.values, value) : undefined;
+      if (c === undefined && typeof value === 'string' && spec.aliases !== undefined) {
+        const t = value.trim().toLowerCase();
+        const key = Object.keys(spec.aliases).find((a) => a.toLowerCase() === t);
+        if (key !== undefined) c = spec.aliases[key];
+      }
       if (c === undefined) {
         problem(ctx, spec, path, `must be one of: ${spec.values.join(', ')}`);
         return undefined;
       }
       return c;
+    }
+    case 'boolean': {
+      if (typeof value !== 'boolean') {
+        problem(ctx, spec, path, 'must be true or false');
+        return undefined;
+      }
+      return value;
+    }
+    case 'stringArray': {
+      if (!Array.isArray(value)) {
+        problem(ctx, spec, path, 'must be a list of text');
+        return undefined;
+      }
+      const out: string[] = [];
+      const seen = new Set<string>();
+      value.forEach((v, i) => {
+        const p = `${path}[${i}]`;
+        if (typeof v !== 'string') {
+          add(ctx, 'warning', p, 'must be text; ignored');
+          return;
+        }
+        let s = cleanText(v, false, true);
+        if (spec.style === 'tag') s = normaliseTag(s);
+        if (s === '') return;
+        if (s.length > spec.maxLength) {
+          add(ctx, 'warning', p, `is ${s.length} characters; truncated to ${spec.maxLength}`);
+          s = truncate(s, spec.maxLength);
+        }
+        const key = s.toLowerCase();
+        if (seen.has(key)) return;
+        if (out.length >= spec.maxItems) {
+          add(ctx, 'warning', p, `the list holds at most ${spec.maxItems} items; ignored`);
+          return;
+        }
+        seen.add(key);
+        out.push(s);
+      });
+      return out.length > 0 ? out : undefined;
     }
     case 'id': {
       if (typeof value !== 'string' || !PACK_ID_RE.test(value)) {
@@ -770,8 +1006,8 @@ export function validatePack(raw: unknown): PackValidation {
     return { ok: false, error: `Not a campaign pack: "format" must be "${PACK_FORMAT}".` };
   }
   const v = raw.version;
-  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) {
-    return { ok: false, error: 'Not a campaign pack: "version" must be a whole number such as 1.' };
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < 1) {
+    return { ok: false, error: 'Not a campaign pack: "version" must be a number such as 1 or 1.1.' };
   }
   if (!PACK_SUPPORTED_VERSIONS.includes(v)) {
     return {
@@ -869,6 +1105,19 @@ export function validatePack(raw: unknown): PackValidation {
 
 /** Checks that need more than one field. Returns an error message to drop the entity, or undefined. */
 function entityProblems(kind: PackEntityKind, e: Rec): string | undefined {
+  if (kind === 'places' && isRec(e.roomTemplate) && Object.keys(e.roomTemplate).length === 0) delete e.roomTemplate;
+  if (kind === 'npcs' && Array.isArray(e.memberships)) {
+    // The same place and role twice is one membership; none left means no field.
+    const seen = new Set<string>();
+    const kept = (e.memberships as PackMembership[]).filter((m) => {
+      const key = `${m.placeId}\u0000${m.role}\u0000${m.roleLabel ?? ''}\u0000${m.when ?? ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (kept.length > 0) e.memberships = kept;
+    else delete e.memberships;
+  }
   if (kind === 'encounters') {
     const groups = (e.combatants ?? []) as PackCombatant[];
     e.combatants = groups;

@@ -13,8 +13,11 @@ import type {
   PackEncounter,
   PackEntry,
   PackFile,
+  PackMembership,
   PackMonster,
   PackNpc,
+  PackPlace,
+  PackRoomTemplate,
   PackStatBlock,
   PackTable,
 } from './dm-pack';
@@ -252,12 +255,45 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
     const base = { id, name: title(n.title), ...description(n.body) };
     if (n.kind === 'location') {
       const parentId = noteId(n.parentId, 'place');
-      pack.places.push({ id, name: base.name, kind: n.placeKind ?? 'other', ...(parentId !== undefined ? { parentId } : {}), ...description(n.body) });
+      const place: PackPlace = {
+        id,
+        name: base.name,
+        kind: n.placeKind === 'kingdom' ? 'realm' : (n.placeKind ?? 'other'),
+        ...(parentId !== undefined ? { parentId } : {}),
+        ...description(n.body),
+      };
+      if (n.tags?.length) place.tags = n.tags.slice(0, L.tagsMax).map((t) => clip(t, L.tagMax));
+      if (n.aliases?.length) place.aliases = n.aliases.slice(0, L.aliasesMax).map((t) => clip(t, L.aliasMax));
+      if (n.mobile === true) place.mobile = true;
+      if (n.availability) place.availability = clip(n.availability, L.availabilityMax);
+      if (n.roomTemplate) {
+        const room: PackRoomTemplate = {};
+        for (const key of ['readAloud', 'dmReality', 'interactables', 'threats'] as const) {
+          const t = n.roomTemplate[key];
+          if (t !== undefined && t.trim() !== '') room[key] = clip(rewrite(t), L.roomFieldMax);
+        }
+        if (Object.keys(room).length > 0) place.roomTemplate = room;
+      }
+      pack.places.push(place);
     } else if (n.kind === 'npc') {
       const npc: PackNpc = { ...base };
       if (n.role !== undefined && n.role.trim() !== '') npc.role = clip(n.role, L.roleMax);
       const placeId = noteId(n.placeId, 'place');
       if (placeId !== undefined) npc.placeId = placeId;
+      if (n.aliases?.length) npc.aliases = n.aliases.slice(0, L.aliasesMax).map((t) => clip(t, L.aliasMax));
+      // Explicit memberships only: placeId is written as placeId, so the round trip does not add data. A deleted place is left out.
+      const memberships: PackMembership[] = [];
+      for (const m of n.memberships ?? []) {
+        const at = noteId(m.placeId, 'place');
+        if (at === undefined) continue;
+        memberships.push({
+          placeId: at,
+          role: m.role,
+          ...(m.roleLabel ? { roleLabel: clip(m.roleLabel, L.roleLabelMax) } : {}),
+          ...(m.when ? { when: clip(m.when, L.whenMax) } : {}),
+        });
+      }
+      if (memberships.length > 0) npc.memberships = memberships.slice(0, L.membershipsMax);
       const key = n.statBlockKey;
       if (key !== undefined && key !== '') {
         const cid = customIdOfKey(key);

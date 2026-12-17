@@ -24,6 +24,8 @@ import type {
   DmData,
   DmEncounter,
   DmImportMark,
+  DmMembership,
+  DmRoomTemplate,
   DmItemLedgerEntry,
   DmItemRarity,
   DmWishListEntry,
@@ -44,7 +46,7 @@ import { customIdOfKey, LIBRARY_KEY_MAX, MAX_COMBATANTS, MAX_LOG_LINES } from '.
 import { clampManualStats, DEFAULT_MANUAL_STATS, emptyDmData } from './dm-campaign';
 import { ABILITY_KEYS, blankCustomMonster } from './dm-library';
 import { MAX_BODY, MAX_NOTES, MAX_TITLE, NOTE_KINDS, QUEST_STATUSES } from './dm-journal';
-import { PLACE_KINDS } from './dm-pack';
+import { MEMBERSHIP_ROLES, normaliseTag, PACK_LIMITS, PLACE_KINDS } from './dm-pack';
 import { cleanLabel, MAX_AWARDS, MAX_LABEL, validateAward } from './dm-awards';
 import { validateSharedPayload } from './share-validate';
 import { RULE_INFO } from './dm-rules';
@@ -413,6 +415,52 @@ function sanitizeMonster(raw: unknown): DmCustomMonster | undefined {
     updatedAt: num(raw.updatedAt, 0),
   };
 }
+const oneLine = (v: unknown, max: number): string => str(v).replace(/\s+/g, ' ').trim().slice(0, max);
+
+/** A list of short strings: single-line, repeats dropped (case ignored), at most `maxItems`. `tag` also lower-cases them. */
+function sanitizeStringList(v: unknown, maxItems: number, maxLength: number, tag: boolean): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of v) {
+    if (typeof item !== 'string') continue;
+    let s = oneLine(item.replace(/[[\]<>]/g, ' '), 1000);
+    if (tag) s = normaliseTag(s);
+    s = s.slice(0, maxLength).trim();
+    if (s === '' || seen.has(s.toLowerCase())) continue;
+    seen.add(s.toLowerCase());
+    out.push(s);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+function sanitizeMemberships(v: unknown): DmMembership[] {
+  if (!Array.isArray(v)) return [];
+  const out: DmMembership[] = [];
+  for (const item of v) {
+    if (!isRecord(item)) continue;
+    const placeId = refId(item.placeId);
+    if (placeId === undefined) continue;
+    const role = MEMBERSHIP_ROLES.find((r) => r === item.role) ?? 'other';
+    const roleLabel = oneLine(item.roleLabel, PACK_LIMITS.roleLabelMax);
+    const when = oneLine(item.when, PACK_LIMITS.whenMax);
+    out.push({ placeId, role, ...(roleLabel !== '' ? { roleLabel } : {}), ...(when !== '' ? { when } : {}) });
+    if (out.length >= PACK_LIMITS.membershipsMax) break;
+  }
+  return out;
+}
+
+function sanitizeRoomTemplate(v: unknown): DmRoomTemplate | undefined {
+  if (!isRecord(v)) return undefined;
+  const out: DmRoomTemplate = {};
+  for (const key of ['readAloud', 'dmReality', 'interactables', 'threats'] as const) {
+    const s = str(v[key]).slice(0, PACK_LIMITS.roomFieldMax).trim();
+    if (s !== '') out[key] = s;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function sanitizeNote(raw: unknown): DmNote | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);
@@ -426,6 +474,11 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
   const leaderId = refId(raw.leaderId);
   const imported = sanitizeImportMark(raw.imported);
   const role = str(raw.role).trim().slice(0, 120);
+  const tags = kind === 'location' ? sanitizeStringList(raw.tags, PACK_LIMITS.tagsMax, PACK_LIMITS.tagMax, true) : [];
+  const aliases = kind === 'location' || kind === 'npc' ? sanitizeStringList(raw.aliases, PACK_LIMITS.aliasesMax, PACK_LIMITS.aliasMax, false) : [];
+  const availability = kind === 'location' ? oneLine(raw.availability, PACK_LIMITS.availabilityMax) : '';
+  const roomTemplate = kind === 'location' ? sanitizeRoomTemplate(raw.roomTemplate) : undefined;
+  const memberships = kind === 'npc' ? sanitizeMemberships(raw.memberships).filter((m) => m.placeId !== id) : [];
   return {
     id,
     kind,
@@ -438,6 +491,12 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
       : {}),
     ...(kind === 'npc' && role !== '' ? { role } : {}),
     ...(kind === 'location' && placeKind ? { placeKind } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
+    ...(aliases.length > 0 ? { aliases } : {}),
+    ...(kind === 'location' && raw.mobile === true ? { mobile: true } : {}),
+    ...(availability !== '' ? { availability } : {}),
+    ...(roomTemplate ? { roomTemplate } : {}),
+    ...(memberships.length > 0 ? { memberships } : {}),
     ...(parentId && parentId !== id ? { parentId } : {}),
     ...(placeId && placeId !== id ? { placeId } : {}),
     ...(kind === 'quest' && giverId ? { giverId } : {}),

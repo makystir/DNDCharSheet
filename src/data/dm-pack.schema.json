@@ -14,7 +14,8 @@
     },
     "version": {
       "enum": [
-        1
+        1,
+        1.1
       ],
       "description": "Format version."
     },
@@ -58,7 +59,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "kingdom",
+              "continent",
+              "realm",
               "region",
               "city",
               "town",
@@ -67,9 +69,19 @@
               "pointOfInterest",
               "dungeon",
               "building",
-              "other"
+              "inn",
+              "shop",
+              "temple",
+              "observatory",
+              "burialGround",
+              "camp",
+              "area",
+              "bodyOfWater",
+              "other",
+              "kingdom"
             ],
-            "default": "other"
+            "default": "other",
+            "description": "Kind of place. Version 1 packs wrote \"kingdom\", which is still accepted and means \"realm\". \"kingdom\" is accepted and means \"realm\"."
           },
           "parentId": {
             "type": "string",
@@ -80,6 +92,62 @@
             "type": "string",
             "maxLength": 50000,
             "description": "Plain text. Use [[id:other-id]] to link to another entity in the pack."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 12,
+            "description": "Version 1.1. Short labels such as \"smith\", \"ford\" or \"thin place\". Lower-cased and de-duplicated."
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Old or other names of the place. A later import treats a match on an alias as the same place."
+          },
+          "mobile": {
+            "type": "boolean",
+            "description": "Version 1.1. True for a place that moves or comes and goes, such as a camp or a ship."
+          },
+          "availability": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Version 1.1. When or where a mobile place can be found, e.g. \"appears from day 2\". Single line."
+          },
+          "roomTemplate": {
+            "type": "object",
+            "properties": {
+              "readAloud": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Text to read aloud to the players."
+              },
+              "dmReality": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "What is really going on, for the DM only."
+              },
+              "interactables": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Things the players can use, open or examine."
+              },
+              "threats": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Monsters, traps and other dangers."
+              }
+            },
+            "additionalProperties": false,
+            "description": "Version 1.1. Notes for a keyed part of a place (kind \"area\"): a room, yard or vault."
           }
         },
         "required": [
@@ -87,7 +155,7 @@
           "name"
         ],
         "additionalProperties": false,
-        "description": "A kingdom, region, city, town, village, hamlet, point of interest, dungeon or building."
+        "description": "A place of any size: continent, realm, region, city, town, village, hamlet, pointOfInterest, dungeon, building, inn, shop, temple, observatory, burialGround, camp, area, bodyOfWater, other."
       },
       "maxItems": 1000
     },
@@ -116,7 +184,62 @@
           "placeId": {
             "type": "string",
             "maxLength": 64,
-            "description": "Id of the place where the NPC is found. Points at: places."
+            "description": "Id of the place where the NPC is found. Counts as one membership with role \"other\" unless memberships names the same place. Use memberships when the NPC belongs to several places. Points at: places."
+          },
+          "memberships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "placeId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Id of the place. Points at: places."
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "staff",
+                    "lodger",
+                    "regular",
+                    "tender",
+                    "family",
+                    "buriedHere",
+                    "member",
+                    "other"
+                  ],
+                  "default": "other",
+                  "description": "How the NPC belongs to the place."
+                },
+                "roleLabel": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "Says more than role, e.g. \"Head cook\". Single line."
+                },
+                "when": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "When it is true, e.g. \"from day 3\" or \"during the fall\". Single line."
+                }
+              },
+              "required": [
+                "placeId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20,
+            "description": "Version 1.1. The places the NPC belongs to, each with a role and an optional \"when\". Shown on the place as \"People here\"."
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Old or other names of the NPC. A later import treats a match on an alias as the same NPC."
           },
           "description": {
             "type": "string",

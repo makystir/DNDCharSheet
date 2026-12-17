@@ -6,6 +6,7 @@ import {
   ENTITY_KINDS,
   PACK_FORMAT,
   PACK_LIMITS,
+  MEMBERSHIP_ROLES,
   PLACE_KINDS,
   TABLE_MODES,
   extractIdLinks,
@@ -343,7 +344,7 @@ describe('validatePack: sanitising', () => {
 describe('documentation stays in step with the format', () => {
   const formatDoc = read('DM-IMPORT-FORMAT.md');
   const promptDoc = read('CLAUDE-CAMPAIGN-PACK-PROMPT.md');
-  const enumerations = [...PLACE_KINDS, ...QUEST_STATUSES, ...TABLE_MODES, ...ABILITY_NAMES, ...ENTITY_KINDS];
+  const enumerations = [...PLACE_KINDS, ...MEMBERSHIP_ROLES, ...QUEST_STATUSES, ...TABLE_MODES, ...ABILITY_NAMES, ...ENTITY_KINDS];
 
   it.each([
     ['DM-IMPORT-FORMAT.md', formatDoc],

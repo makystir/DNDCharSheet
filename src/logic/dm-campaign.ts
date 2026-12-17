@@ -433,7 +433,7 @@ export function campaignPackFileName(name: string): string {
 
 const NOTE_LINK_FIELDS = ['parentId', 'placeId', 'giverId', 'leaderId'] as const;
 
-/** Point a note's typed links (place, parent, quest giver, faction leader) at the copies' new ids; a link to a missing note is dropped. */
+/** Point a note's typed links (place, parent, quest giver, faction leader, NPC memberships) at the copies' new ids; a link to a missing note is dropped. */
 function remapNoteLinks(note: DmNote, noteIds: Map<string, string>): DmNote {
   const next: DmNote = { ...note };
   for (const f of NOTE_LINK_FIELDS) {
@@ -442,6 +442,15 @@ function remapNoteLinks(note: DmNote, noteIds: Map<string, string>): DmNote {
     const mapped = noteIds.get(old);
     if (mapped) next[f] = mapped;
     else delete next[f];
+  }
+  if (note.memberships !== undefined) {
+    // An NPC's memberships follow the copied places; one whose place is not in the campaign is dropped.
+    const kept = note.memberships.flatMap((m) => {
+      const mapped = noteIds.get(m.placeId);
+      return mapped ? [{ ...m, placeId: mapped }] : [];
+    });
+    if (kept.length > 0) next.memberships = kept;
+    else delete next.memberships;
   }
   return next;
 }

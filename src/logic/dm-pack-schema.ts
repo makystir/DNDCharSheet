@@ -34,7 +34,24 @@ function fieldSchema(spec: FieldSpec): Json {
     case 'integer':
       return { type: 'integer', minimum: spec.min, maximum: spec.max, ...(spec.default !== undefined ? { default: spec.default } : {}), ...describe(spec) };
     case 'enum':
-      return { type: 'string', enum: [...spec.values], ...(spec.default !== undefined ? { default: spec.default } : {}), ...describe(spec) };
+      return {
+        type: 'string',
+        enum: [...spec.values, ...Object.keys(spec.aliases ?? {})],
+        ...(spec.default !== undefined ? { default: spec.default } : {}),
+        ...describe(
+          spec,
+          Object.entries(spec.aliases ?? {}).map(([from, to]) => `"${from}" is accepted and means "${to}".`),
+        ),
+      };
+    case 'boolean':
+      return { type: 'boolean', ...describe(spec) };
+    case 'stringArray':
+      return {
+        type: 'array',
+        items: { type: 'string', minLength: 1, maxLength: spec.maxLength },
+        maxItems: spec.maxItems,
+        ...describe(spec),
+      };
     case 'id':
       return { type: 'string', pattern: ID_PATTERN, maxLength: PACK_LIMITS.idMax, ...describe(spec) };
     case 'ref':

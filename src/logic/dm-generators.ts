@@ -32,6 +32,7 @@ function pick<T>(rng: RNG, list: readonly T[]): T {
   return pickFrom(rng, [...list]);
 }
 import { saveNote, uniqueTitle } from './dm-journal';
+import { normaliseTag, PACK_LIMITS } from './dm-pack';
 
 export interface NpcOptions {
   /** A species id, or undefined for a random one. */
@@ -330,12 +331,18 @@ export function savePlaceWithOwner(
     status: 'open',
     sessionNumber: null,
     ...(ownerStatBlock?.key ? { statBlockKey: ownerStatBlock.key } : {}),
+    // Format 1.1: the owner belongs to the place they own (shown as "People here" on the place).
+    memberships: [{ placeId: ids.place, role: 'owner' }],
     createdAt: now,
     updatedAt: now,
   };
+  // A tavern is an inn; a shop is a shop, and its trade ("Blacksmith") becomes a tag.
+  const tradeTag = place.kind === 'shop' && place.trade ? normaliseTag(place.trade).slice(0, PACK_LIMITS.tagMax).trim() : '';
   const placeNote: DmNote = {
     id: ids.place,
     kind: 'location',
+    placeKind: place.kind === 'tavern' ? 'inn' : 'shop',
+    ...(tradeTag !== '' ? { tags: [tradeTag] } : {}),
     title: placeTitle,
     body: `A ${what}.\nOwner: [[${ownerTitle}]].\n${place.menuText ? `\n${place.menuText}\n` : ''}`,
     status: 'open',
