@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { DmNote, DmNoteKind, DmQuestStatus } from '../../types/dm';
+import type { DmNote, DmNoteKind, DmQuestStatus, DmTable } from '../../types/dm';
 import {
   KIND_LABELS,
   MAX_BODY,
@@ -16,7 +16,9 @@ import {
 import styles from './dm.module.css';
 import jr from './journal.module.css';
 import { JournalNpcStatBlock } from './NpcStatBlockRow';
-import { PeopleHere, PlaceFacts, PlacesOfNpc } from './JournalPlaceFacts';
+import { PeopleHere, PlaceFacts, PlaceTables, PlacesOfNpc } from './JournalPlaceFacts';
+import { PlaceMenuView } from './PlaceMenuView';
+import { tablesOfPlace } from '../../logic/dm-tables';
 
 interface NoteViewProps {
   note: DmNote;
@@ -30,10 +32,12 @@ interface NoteViewProps {
   onStatBlock?: (key: string) => void;
   /** Tick or untick the checklist line (zero-based line number in the body). */
   onToggleCheck?: (line: number) => void;
+  /** The campaign's random tables, for the ones listed on a place. */
+  tables?: DmTable[];
 }
 
 /** One entry, read-only, with its `[[links]]` as buttons and the entries that link back to it. */
-export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDelete, onStatus, onStatBlock, onToggleCheck }: NoteViewProps) {
+export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDelete, onStatus, onStatBlock, onToggleCheck, tables = [] }: NoteViewProps) {
   const checklist = new Map(parseChecklist(note.body).map((c) => [c.line, c]));
   const bodyLines = note.body.split('\n');
   const back = backlinks(journal, note);
@@ -72,6 +76,8 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
 
       <NoteDetails note={note} journal={journal} onOpen={onOpen} />
       {note.kind === 'location' && <PeopleHere note={note} journal={journal} onOpen={onOpen} />}
+      {note.kind === 'location' && <PlaceMenuView note={note} />}
+      {note.kind === 'location' && <PlaceTables tables={tablesOfPlace(tables, note)} />}
       {note.kind === 'npc' && <PlacesOfNpc note={note} journal={journal} onOpen={onOpen} />}
       <div className={jr.body} data-testid="note-body">
         {note.body.trim() === '' ? (

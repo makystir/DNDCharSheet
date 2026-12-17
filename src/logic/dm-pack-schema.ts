@@ -14,6 +14,7 @@ import {
   type FieldSpec,
   type ObjectSpec,
 } from './dm-pack';
+import { PRICE_PATTERN } from './dm-menu';
 
 type Json = Record<string, unknown>;
 
@@ -29,6 +30,7 @@ function fieldSchema(spec: FieldSpec): Json {
         type: spec.allowNumber ? ['string', 'number'] : 'string',
         ...(spec.required ? { minLength: 1 } : {}),
         maxLength: spec.max,
+        ...(spec.price ? { pattern: PRICE_PATTERN } : {}),
         ...describe(spec, spec.multiline ? [] : ['Single line.']),
       };
     case 'integer':
@@ -58,6 +60,13 @@ function fieldSchema(spec: FieldSpec): Json {
       return {
         type: 'string',
         maxLength: PACK_LIMITS.idMax,
+        ...describe(spec, [`Points at: ${spec.targets.join(' or ')}.`]),
+      };
+    case 'refArray':
+      return {
+        type: 'array',
+        items: { type: 'string', maxLength: PACK_LIMITS.idMax },
+        maxItems: spec.maxItems,
         ...describe(spec, [`Points at: ${spec.targets.join(' or ')}.`]),
       };
     case 'enumArray':

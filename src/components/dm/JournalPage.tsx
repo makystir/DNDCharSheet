@@ -25,6 +25,7 @@ import {
   type NotePatch,
 } from '../../logic/dm-journal';
 import { clockNow } from '../../logic/dm-mode';
+import { tablesOf } from '../../logic/dm-tables';
 import { rulesOf } from '../../logic/dm-rules';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -389,6 +390,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
               onStatus={(s) => patch(selected.id, { status: s })}
               onStatBlock={(key) => patch(selected.id, { statBlockKey: key, body: withoutStatBlockLine(selected.body) })}
               onToggleCheck={(line) => patch(selected.id, { body: toggleChecklistLine(selected.body, line) })}
+              tables={tablesOf(campaign)}
             />
           )}
           {selected && !editing && selected.kind === 'faction' && rules.renown && (

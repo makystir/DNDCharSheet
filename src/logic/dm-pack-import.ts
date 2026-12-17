@@ -735,6 +735,14 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
       }
       const parent = refId(p.parentId, 'place', 'place', `${e.path}.parentId`);
       if (parent !== undefined && parent !== id) note.parentId = parent;
+      // Version 1.1: the menu is copied as written (the DM's own prices); tables are linked by their final ids.
+      if (p.menu) note.menu = structuredClone(p.menu);
+      const tableIds: string[] = [];
+      (p.tableIds ?? []).forEach((tid, k) => {
+        const at = refId(tid, 'table', 'place', `${e.path}.tableIds[${k}]`);
+        if (at !== undefined && !tableIds.includes(at)) tableIds.push(at);
+      });
+      if (tableIds.length > 0) note.tableIds = tableIds;
     } else if (e.type === 'npc') {
       const n = pack.npcs[e.index];
       description = n.description;
@@ -806,6 +814,8 @@ function applyUnsafe(data: DmData, plan: PackPlan, opts: { newId: () => string; 
       rows: t.rows.map((r) => ({ ...r })),
       imported: mark(t.id),
     };
+    const placeId = refId(t.placeId, 'place', 'table', `${e.path}.placeId`);
+    if (placeId !== undefined) table.placeId = placeId;
     next = saveTable(next, campaignId, table, now);
     if (a === 'overwrite') summary.overwritten.table++;
     else summary.created.table++;

@@ -216,6 +216,10 @@ export function placesOfNpc(journal: readonly DmNote[], npc: DmNote): NpcPlace[]
   return out;
 }
 
+/** Names and section headings of a place's menu, for search. */
+export function menuSearchTexts(note: DmNote): string[] {
+  return (note.menu?.sections ?? []).flatMap((s) => [s.name ?? '', ...s.items.map((i) => i.name)]).filter((t) => t !== '');
+}
 function snippet(body: string, q: string): string {
   if (q === '') return '';
   const at = body.toLowerCase().indexOf(q);
@@ -256,7 +260,8 @@ export function searchJournal(journal: DmNote[], f: SearchFilter): JournalHit[] 
   const found = pool.flatMap((note) => {
     // Aliases and tags count as part of the title: a search for an old name or a tag finds the entry first.
     const title = [note.title, ...(note.aliases ?? []), ...(note.tags ?? [])].join('\n').toLowerCase();
-    const body = note.body.toLowerCase();
+    // The names on a place's menu are searchable too, so "ale" finds the inn that sells it.
+    const body = [note.body, ...menuSearchTexts(note)].join('\n').toLowerCase();
     if (!tokens.every((t) => title.includes(t) || body.includes(t))) return [];
     const inTitle = tokens.every((t) => title.includes(t));
     return [{ note, inTitle, snippet: snippet(note.body, tokens.find((t) => body.includes(t)) ?? '') }];

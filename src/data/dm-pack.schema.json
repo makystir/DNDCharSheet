@@ -148,6 +148,137 @@
             },
             "additionalProperties": false,
             "description": "Version 1.1. Notes for a keyed part of a place (kind \"area\"): a room, yard or vault."
+          },
+          "menu": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Heading, e.g. \"Tonight's menu\". Menu when absent. Single line."
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "cheap",
+                  "normal",
+                  "expensive"
+                ],
+                "description": "Which of the catalog's three printed prices a catalogRef shows: cheap, normal or expensive. normal when absent."
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 60,
+                      "description": "Heading of the section, e.g. \"Drinks\" or \"Rooms\". Single line."
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "description": "What is on sale, e.g. \"Ale (mug)\" or \"Room for the night\". Single line."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "good",
+                              "service",
+                              "room",
+                              "meal",
+                              "other"
+                            ],
+                            "default": "other",
+                            "description": "good, service, room, meal or other."
+                          },
+                          "priceText": {
+                            "type": "string",
+                            "maxLength": 40,
+                            "pattern": "^(?:[Ff]ree|\\d[\\d,]*(?:\\.\\d+)? ?(?:pp|gp|sp|cp)(?: \\d[\\d,]*(?:\\.\\d+)? ?(?:pp|gp|sp|cp))*(?: ?(?:per|/) ?[A-Za-z][A-Za-z ]{0,19})?)$",
+                            "description": "The price as printed: amounts such as \"5 gp\" or \"3 sp 2 cp\" (units pp, gp, sp, cp), optionally followed by \"per night\" or \"/ day\", or \"free\". Your own homebrew price: the app never checks it against a rulebook. Single line."
+                          },
+                          "catalogRef": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "maxLength": 100,
+                                "description": "Exact catalog item id, e.g. \"general-store-rope-hempen-50-ft\". Single line."
+                              },
+                              "shop": {
+                                "type": "string",
+                                "maxLength": 100,
+                                "description": "Catalog shop id or printed shop name, e.g. \"meals-and-inn-prices\". Narrows a name that exists in several shops. Single line."
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 100,
+                                "description": "Printed item name, e.g. \"Cheese Omelet\". Single line."
+                              }
+                            },
+                            "anyOf": [
+                              {
+                                "required": [
+                                  "id"
+                                ]
+                              },
+                              {
+                                "required": [
+                                  "name"
+                                ]
+                              }
+                            ],
+                            "additionalProperties": false,
+                            "description": "Version 1.1. An item of the third-party shop catalog (D&D Shop Catalog V-1.8, shown on the Prices page): by catalog id, or by name with an optional shop. The line then shows the catalog's printed price for the menu tier."
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 300,
+                            "description": "A short note about the line. Single line."
+                          },
+                          "limitedStock": {
+                            "type": "boolean",
+                            "description": "True when only a few are for sale."
+                          }
+                        },
+                        "required": [
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 40
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 12
+              }
+            },
+            "required": [
+              "sections"
+            ],
+            "additionalProperties": false,
+            "description": "Version 1.1. A price menu of an inn, a shop or any other place: sections of items. At most 150 items in all."
+          },
+          "tableIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 10,
+            "description": "Version 1.1. Ids of random tables (for example rumours) listed on this place, each with a Roll button. A table can instead name the place with its own placeId. Points at: tables."
           }
         },
         "required": [
@@ -1474,6 +1605,11 @@
               "additionalProperties": false
             },
             "maxItems": 60
+          },
+          "placeId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Version 1.1. Id of the place the table belongs to (rumours heard at an inn). Shown on the place with a Roll button. Points at: places."
           }
         },
         "required": [

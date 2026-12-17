@@ -534,6 +534,16 @@ export function cloneCampaign(source: DmCampaign, input: { newId: () => string; 
                   }),
                 }
               : {}),
+            // A table that belongs to a place follows the copied place (table ids stay: they are scoped to the campaign).
+            ...(source.ext.tables
+              ? {
+                  tables: source.ext.tables.map((t) => {
+                    const { placeId, ...rest } = t;
+                    const mapped = remap(noteIds, placeId);
+                    return mapped ? { ...rest, placeId: mapped } : rest;
+                  }),
+                }
+              : {}),
             ...(source.ext.itemLedger
               ? { itemLedger: source.ext.itemLedger.map((e) => ({ ...e, id: newId(), to: remap(memberIds, e.to) ?? 'party' })) }
               : {}),

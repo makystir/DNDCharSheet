@@ -104,6 +104,10 @@ describe('Shop menu on the Generators page', () => {
     expect(after.filter((t) => !before.includes(t)).length).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: 'Save to journal' }));
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled();
+    // The generated shop menu is attached to the shop place note.
+    const shop = journal().find((n) => n.kind === 'location')!;
+    expect(shop.placeKind).toBe('shop');
+    expect(shop.menu?.sections.length).toBeGreaterThan(0);
     choose('Locale', 'premium');
     fireEvent.click(screen.getByRole('button', { name: 'New menu' }));
     expect(screen.getByTestId('place-name').textContent).toBe(name);
@@ -125,8 +129,11 @@ describe('Shop menu on the Generators page', () => {
     expect(writeText.mock.calls[0][0]).toContain(ATTRIBUTION);
     fireEvent.click(screen.getByRole('button', { name: 'Save to journal' }));
     const place = journal().find((n) => n.kind === 'location')!;
-    expect(place.body).toContain('Room Prices');
-    expect(place.body).toContain(ATTRIBUTION);
+    // The menu is attached to the inn place (shown there like this page's menu), not pasted into the text.
+    expect(place.placeKind).toBe('inn');
+    expect(place.menu?.sections.some((s) => /Room Prices/.test(s.name ?? ''))).toBe(true);
+    expect(place.menu?.tier).toBeDefined();
+    expect(place.body).toBe(`A tavern.\nOwner: [[${journal().find((x) => x.kind === 'npc')!.title}]].\n`);
   });
 
   it('UI6: a DMG shop type with no catalog shop has no menu, and one with a shop has a menu', () => {

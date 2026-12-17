@@ -24,7 +24,11 @@ import type {
   DmData,
   DmEncounter,
   DmImportMark,
+  DmCatalogRef,
   DmMembership,
+  DmMenu,
+  DmMenuItem,
+  DmMenuSection,
   DmRoomTemplate,
   DmItemLedgerEntry,
   DmItemRarity,
@@ -46,6 +50,7 @@ import { customIdOfKey, LIBRARY_KEY_MAX, MAX_COMBATANTS, MAX_LOG_LINES } from '.
 import { clampManualStats, DEFAULT_MANUAL_STATS, emptyDmData } from './dm-campaign';
 import { ABILITY_KEYS, blankCustomMonster } from './dm-library';
 import { MAX_BODY, MAX_NOTES, MAX_TITLE, NOTE_KINDS, QUEST_STATUSES } from './dm-journal';
+import { MENU_ITEM_KINDS, MENU_LIMITS, MENU_TIERS, isPriceText } from './dm-menu';
 import { MEMBERSHIP_ROLES, normaliseTag, PACK_LIMITS, PLACE_KINDS } from './dm-pack';
 import { cleanLabel, MAX_AWARDS, MAX_LABEL, validateAward } from './dm-awards';
 import { validateSharedPayload } from './share-validate';
@@ -451,6 +456,17 @@ function sanitizeMemberships(v: unknown): DmMembership[] {
   return out;
 }
 
+function sanitizeTableIds(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const item of v) {
+    const id = refId(item);
+    if (id !== undefined && !out.includes(id)) out.push(id);
+    if (out.length >= PACK_LIMITS.tableIdsMax) break;
+  }
+  return out;
+}
+
 function sanitizeRoomTemplate(v: unknown): DmRoomTemplate | undefined {
   if (!isRecord(v)) return undefined;
   const out: DmRoomTemplate = {};
@@ -459,6 +475,56 @@ function sanitizeRoomTemplate(v: unknown): DmRoomTemplate | undefined {
     if (s !== '') out[key] = s;
   }
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function sanitizeCatalogRef(v: unknown): DmCatalogRef | undefined {
+  if (!isRecord(v)) return undefined;
+  const id = oneLine(v.id, MENU_LIMITS.catalogTextMax);
+  const shop = oneLine(v.shop, MENU_LIMITS.catalogTextMax);
+  const name = oneLine(v.name, MENU_LIMITS.catalogTextMax);
+  if (id === '' && name === '') return undefined;
+  return { ...(id !== '' ? { id } : {}), ...(shop !== '' ? { shop } : {}), ...(name !== '' ? { name } : {}) };
+}
+
+function sanitizeMenuItem(raw: unknown): DmMenuItem | undefined {
+  if (!isRecord(raw)) return undefined;
+  const name = oneLine(raw.name, MENU_LIMITS.itemNameMax);
+  if (name === '') return undefined;
+  const kind = MENU_ITEM_KINDS.find((k) => k === raw.kind) ?? 'other';
+  const price = oneLine(raw.priceText, MENU_LIMITS.priceMax);
+  const catalogRef = sanitizeCatalogRef(raw.catalogRef);
+  const description = oneLine(raw.description, MENU_LIMITS.descriptionMax);
+  return {
+    name,
+    kind,
+    ...(price !== '' && isPriceText(price) ? { priceText: price } : {}),
+    ...(catalogRef ? { catalogRef } : {}),
+    ...(description !== '' ? { description } : {}),
+    ...(raw.limitedStock === true ? { limitedStock: true } : {}),
+  };
+}
+
+/** A place's menu: text clamped and single-line, unknown kinds become "other", a price that is not a price is dropped, size caps applied. */
+function sanitizeMenu(raw: unknown): DmMenu | undefined {
+  if (!isRecord(raw) || !Array.isArray(raw.sections)) return undefined;
+  const sections: DmMenuSection[] = [];
+  let room: number = MENU_LIMITS.itemsMax;
+  for (const s of raw.sections) {
+    if (!isRecord(s) || !Array.isArray(s.items) || sections.length >= MENU_LIMITS.sectionsMax || room <= 0) continue;
+    const items = s.items
+      .slice(0, MENU_LIMITS.itemsPerSectionMax)
+      .map(sanitizeMenuItem)
+      .filter((i): i is DmMenuItem => i !== undefined)
+      .slice(0, room);
+    if (items.length === 0) continue;
+    room -= items.length;
+    const name = oneLine(s.name, MENU_LIMITS.sectionNameMax);
+    sections.push({ ...(name !== '' ? { name } : {}), items });
+  }
+  if (sections.length === 0) return undefined;
+  const title = oneLine(raw.title, MENU_LIMITS.titleMax);
+  const tier = MENU_TIERS.find((t) => t === raw.tier);
+  return { ...(title !== '' ? { title } : {}), ...(tier ? { tier } : {}), sections };
 }
 
 function sanitizeNote(raw: unknown): DmNote | undefined {
@@ -479,6 +545,8 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
   const availability = kind === 'location' ? oneLine(raw.availability, PACK_LIMITS.availabilityMax) : '';
   const roomTemplate = kind === 'location' ? sanitizeRoomTemplate(raw.roomTemplate) : undefined;
   const memberships = kind === 'npc' ? sanitizeMemberships(raw.memberships).filter((m) => m.placeId !== id) : [];
+  const menu = kind === 'location' ? sanitizeMenu(raw.menu) : undefined;
+  const tableIds = kind === 'location' ? sanitizeTableIds(raw.tableIds) : [];
   return {
     id,
     kind,
@@ -497,6 +565,8 @@ function sanitizeNote(raw: unknown): DmNote | undefined {
     ...(availability !== '' ? { availability } : {}),
     ...(roomTemplate ? { roomTemplate } : {}),
     ...(memberships.length > 0 ? { memberships } : {}),
+    ...(menu ? { menu } : {}),
+    ...(tableIds.length > 0 ? { tableIds } : {}),
     ...(parentId && parentId !== id ? { parentId } : {}),
     ...(placeId && placeId !== id ? { placeId } : {}),
     ...(kind === 'quest' && giverId ? { giverId } : {}),
@@ -595,7 +665,8 @@ function sanitizeTables(raw: unknown): DmTable[] | undefined {
       .map((r) => sanitizeTableRow(r, mode, sides))
       .filter((r): r is DmTableRow => r !== undefined);
     const imported = sanitizeImportMark(t.imported);
-    tables.push({ id, name: str(t.name, 'Table').slice(0, MAX_TABLE_NAME) || 'Table', mode, ...(mode === 'die' ? { sides } : {}), rows, ...(imported ? { imported } : {}) });
+    const placeId = refId(t.placeId);
+    tables.push({ id, name: str(t.name, 'Table').slice(0, MAX_TABLE_NAME) || 'Table', mode, ...(mode === 'die' ? { sides } : {}), rows, ...(placeId ? { placeId } : {}), ...(imported ? { imported } : {}) });
   }
   return tables.length > 0 ? tables : undefined;
 }

@@ -399,6 +399,43 @@ export interface DmRoomTemplate {
   threats?: string;
 }
 
+/** What a menu line is. Same list as MENU_ITEM_KINDS in src/logic/dm-menu.ts. */
+export type DmMenuItemKind = 'good' | 'service' | 'room' | 'meal' | 'other';
+
+/** Points at an item of the third-party shop catalog (src/data/shop-catalog.ts). `id` is exact; otherwise `name` (and `shop`) is matched. */
+export interface DmCatalogRef {
+  id?: string;
+  /** Catalog shop id (for example "meals-and-inn-prices") or its printed name. */
+  shop?: string;
+  name?: string;
+}
+
+/** One line of a place's menu: a good, service, room or meal. */
+export interface DmMenuItem {
+  name: string;
+  kind: DmMenuItemKind;
+  /**
+   * The price as printed, e.g. "5 gp" or "3 sp 2 cp". The DM's own homebrew price: it is never checked against a
+   * rulebook. Without it, a catalog reference supplies the price.
+   */
+  priceText?: string;
+  catalogRef?: DmCatalogRef;
+  description?: string;
+  limitedStock?: boolean;
+}
+
+export interface DmMenuSection {
+  name?: string;
+  items: DmMenuItem[];
+}
+
+/** A price menu on a place (inn, shop, any place). Version 1.1 format; absent in older saves. */
+export interface DmMenu {
+  title?: string;
+  /** Which of the catalog's three printed prices a catalog reference shows. Normal when absent. */
+  tier?: 'cheap' | 'normal' | 'expensive';
+  sections: DmMenuSection[];
+}
 /**
  * One journal entry. The body is plain text; `[[Title]]` in it links to another
  * entry of the same campaign by title.
@@ -428,6 +465,10 @@ export interface DmNote {
   availability?: string;
   /** Place entries only: read-aloud, DM reality, interactables and threats of a keyed area. Absent in older saves. */
   roomTemplate?: DmRoomTemplate;
+  /** Place entries only: a price menu (inn, shop or any place). Absent in older saves. */
+  menu?: DmMenu;
+  /** Place entries only: ids of tables (campaign.ext.tables) listed on this place, e.g. rumours. A table can also name the place with its own placeId. Absent in older saves. */
+  tableIds?: string[];
   /**
    * NPC entries only: the places the NPC belongs to. A place's "People here" list and the NPC's "Places" list are
    * both derived from these (and from `placeId`), so nothing is stored twice. Absent in older saves.
@@ -529,6 +570,8 @@ export interface DmTable {
   /** Die tables only. */
   sides?: number;
   rows: DmTableRow[];
+  /** Note id of the place this table belongs to (rumours heard at an inn). Absent in older saves. */
+  placeId?: string;
   /** Set when the table came from a campaign pack. */
   imported?: DmImportMark;
 }

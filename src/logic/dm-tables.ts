@@ -6,7 +6,7 @@
  * Two kinds: a `list` table picks a row by weight (every row counts once unless the DM gives it a weight), and a
  * `die` table rolls one die and picks the row whose typed range holds the result, like the printed d100 tables.
  */
-import type { DmCampaign, DmData, DmTable, DmTableRow } from '../types/dm';
+import type { DmCampaign, DmData, DmNote, DmTable, DmTableRow } from '../types/dm';
 import type { Breakdown } from './breakdown';
 import type { RNG } from './random';
 
@@ -119,6 +119,21 @@ export function rollTable(t: DmTable, rng: RNG): TableRollResult {
   // Unreachable while rng() < 1; fall back to the last row so a misbehaving rng cannot crash.
   const last = t.rows.length - 1;
   return { ok: true, roll, rowIndex: last, text: t.rows[last].text };
+}
+
+/**
+ * The tables listed on a place (rumours heard at an inn): the ones its `tableIds` name, in that order, then the ones whose
+ * own `placeId` names the place, in table order. Each table once; a table that no longer exists is left out.
+ */
+export function tablesOfPlace(tables: readonly DmTable[], place: Pick<DmNote, 'id' | 'kind' | 'tableIds'>): DmTable[] {
+  if (place.kind !== 'location') return [];
+  const out: DmTable[] = [];
+  for (const id of place.tableIds ?? []) {
+    const t = tables.find((x) => x.id === id);
+    if (t && !out.includes(t)) out.push(t);
+  }
+  for (const t of tables) if (t.placeId === place.id && !out.includes(t)) out.push(t);
+  return out;
 }
 
 /** The line added to a session note for a roll. */

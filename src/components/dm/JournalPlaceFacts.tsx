@@ -1,6 +1,9 @@
-import type { DmMembership, DmNote } from '../../types/dm';
+import { useState } from 'react';
+import type { DmMembership, DmNote, DmTable } from '../../types/dm';
 import { peopleHere, placesOfNpc } from '../../logic/dm-journal';
 import { MEMBERSHIP_ROLE_INFO, PLACE_KIND_INFO } from '../../logic/dm-pack';
+import { rollTable, validateTable, type TableRollResult } from '../../logic/dm-tables';
+import { createDefaultRng } from '../../logic/random';
 import type { TooltipContent } from '../../logic/tooltip-content';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import styles from './dm.module.css';
@@ -157,6 +160,62 @@ export function PlacesOfNpc({ note, journal, onOpen }: FactsProps) {
             <MembershipText membership={membership} />
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+type OkRoll = Extract<TableRollResult, { ok: true }>;
+
+/**
+ * "Tables here" on a place: the random tables listed on it (rumours heard at an inn), each with a Roll button. A roll uses
+ * the same roller as My tables (rollTable in dm-tables.ts): a list table picks by weight, a die table rolls its die.
+ */
+export function PlaceTables({ tables }: { tables: DmTable[] }) {
+  const [results, setResults] = useState<Record<string, OkRoll | string>>({});
+  if (tables.length === 0) return null;
+  const roll = (t: DmTable) => {
+    const r = rollTable(t, createDefaultRng());
+    setResults((cur) => ({ ...cur, [t.id]: r.ok ? r : (r.errors[0] ?? 'This table cannot be rolled.') }));
+  };
+  return (
+    <section aria-label="Tables here" data-testid="place-tables">
+      <h3 className={jr.sectionTitle}>Tables here</h3>
+      <ul className={styles.stack}>
+        {tables.map((t) => {
+          const result = results[t.id];
+          const problems = validateTable(t);
+          return (
+            <li key={t.id} className={styles.stack}>
+              <div className={styles.row}>
+                <strong>{t.name}</strong>
+                <span className={styles.muted}>
+                  {t.mode === 'die' ? `d${t.sides ?? '?'} table` : 'List table'}, {t.rows.length} {t.rows.length === 1 ? 'row' : 'rows'}
+                </span>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  disabled={problems.length > 0}
+                  title={problems[0]}
+                  aria-label={`Roll ${t.name}`}
+                  onClick={() => roll(t)}
+                >
+                  Roll
+                </button>
+              </div>
+              <div aria-live="polite" data-testid={`table-result-${t.id}`}>
+                {result === undefined ? null : typeof result === 'string' ? (
+                  <span className={styles.error}>{result}</span>
+                ) : (
+                  <>
+                    <strong>{result.text}</strong>{' '}
+                    <span className={styles.muted}>{t.mode === 'die' ? `d${t.sides} rolled ${result.roll}` : `Row ${result.rowIndex + 1}`}</span>
+                  </>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

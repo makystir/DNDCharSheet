@@ -7,7 +7,7 @@
  *
  * Every function takes an RNG, so results are repeatable under a fixed seed.
  */
-import type { DmData, DmNote } from '../types/dm';
+import type { DmData, DmMenu, DmNote } from '../types/dm';
 import { ALIGNMENTS, type Alignment } from '../types/character';
 import type { ClassId } from '../data/classes';
 import { SPECIES_LIST, getSpecies, type SpeciesId } from '../data/species';
@@ -266,6 +266,8 @@ export interface PlaceInput {
   trade?: string;
   /** Plain-text menu appended to the note body (see menuText in dm-shop-menu.ts). */
   menuText?: string;
+  /** Format 1.1: the menu attached to the place note itself (shown there like the Generators menu). Use instead of menuText. */
+  menu?: DmMenu;
 }
 
 /** The stat block an NPC note names: a Library entry, plus whether it is the no-match Commoner default. */
@@ -343,6 +345,7 @@ export function savePlaceWithOwner(
     kind: 'location',
     placeKind: place.kind === 'tavern' ? 'inn' : 'shop',
     ...(tradeTag !== '' ? { tags: [tradeTag] } : {}),
+    ...(place.menu ? { menu: place.menu } : {}),
     title: placeTitle,
     body: `A ${what}.\nOwner: [[${ownerTitle}]].\n${place.menuText ? `\n${place.menuText}\n` : ''}`,
     status: 'open',

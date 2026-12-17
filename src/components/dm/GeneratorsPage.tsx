@@ -50,6 +50,7 @@ import { AccessibleTabs } from '../shared/AccessibleTabs';
 import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { NpcStatBlockRow } from './NpcStatBlockRow';
 import { DmgGenerator, type DmgResult } from './DmgGenerator';
+import { menuFromShopMenu } from '../../logic/dm-menu';
 import { ShopMenuView } from './ShopMenuView';
 import { AddToEncounterButton, AddToSessionNoteButton, type PreparedNpcNote } from './GeneratorActions';
 import type { DmData } from '../../types/dm';
@@ -493,7 +494,8 @@ function PlaceGenerator({ kind, dm, onNotify, onOpenJournal, onOpenLibrary, onOp
     kind,
     name: p.name,
     trade: kind === 'shop' ? tradeLabel(p.dmgType, cur.kindId) : undefined,
-    menuText: cur.menu.entries.length > 0 ? menuText(cur.menu, p.name) : undefined,
+    // The menu is attached to the place note as a structured menu, shown there like this page's menu.
+    menu: menuFromShopMenu(cur.menu),
   });
 
   /** The owner's journal note (saved with the place unless it already is), for adding the owner to an encounter. */

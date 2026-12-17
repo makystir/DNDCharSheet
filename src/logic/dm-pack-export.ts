@@ -14,6 +14,7 @@ import type {
   PackEntry,
   PackFile,
   PackMembership,
+  PackMenu,
   PackMonster,
   PackNpc,
   PackPlace,
@@ -274,6 +275,13 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
         }
         if (Object.keys(room).length > 0) place.roomTemplate = room;
       }
+      if (n.menu) place.menu = structuredClone(n.menu) as PackMenu;
+      // Tables listed on the place. A table that was deleted is left out.
+      const tableIds = (n.tableIds ?? []).flatMap((tid) => {
+        const at = tableSlot.get(tid);
+        return at === undefined ? [] : [ids[at]];
+      });
+      if (tableIds.length > 0) place.tableIds = tableIds.slice(0, L.tableIdsMax);
       pack.places.push(place);
     } else if (n.kind === 'npc') {
       const npc: PackNpc = { ...base };
@@ -325,6 +333,7 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
     pack.monsters.push(monster);
   }
   for (const t of tables) {
+    const tablePlace = noteId(t.placeId, 'place');
     const table: PackTable = {
       id: ids[tableSlot.get(t.id) as number],
       name: clip(t.name, L.tableNameMax),
@@ -336,6 +345,7 @@ export function exportCampaignPack(data: DmData, campaignId: string, opts: { now
         ...(r.from !== undefined ? { from: r.from } : {}),
         ...(r.to !== undefined ? { to: r.to } : {}),
       })),
+      ...(tablePlace !== undefined ? { placeId: tablePlace } : {}),
     };
     pack.tables.push(table);
   }

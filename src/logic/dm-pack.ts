@@ -8,7 +8,8 @@
  *
  * Pure logic: no storage, no UI, no change to `DmData`. The importer (`dm-pack-import.ts`) builds on this.
  */
-import type { DmTable } from '../types/dm';
+import type { DmCatalogRef, DmMenuItemKind, DmTable } from '../types/dm';
+import { MENU_ITEM_KINDS, MENU_LIMITS, MENU_TIERS, isPriceText, resolveCatalogRef } from './dm-menu';
 import { MAX_COMBATANTS, LIBRARY_KEY_MAX } from './dm-encounter';
 import { MAX_BODY, MAX_TITLE, QUEST_STATUSES } from './dm-journal';
 import {
@@ -97,6 +98,18 @@ export const PACK_LIMITS = {
   membershipsMax: 20,
   roleLabelMax: 60,
   whenMax: 120,
+  /** Version 1.1: a place's menu (sections, items per section, items in all, and the text limits of a line). */
+  menuSectionsMax: MENU_LIMITS.sectionsMax,
+  menuItemsPerSectionMax: MENU_LIMITS.itemsPerSectionMax,
+  menuItemsMax: MENU_LIMITS.itemsMax,
+  menuTitleMax: MENU_LIMITS.titleMax,
+  menuSectionNameMax: MENU_LIMITS.sectionNameMax,
+  menuItemNameMax: MENU_LIMITS.itemNameMax,
+  menuPriceMax: MENU_LIMITS.priceMax,
+  menuDescriptionMax: MENU_LIMITS.descriptionMax,
+  menuCatalogTextMax: MENU_LIMITS.catalogTextMax,
+  /** Version 1.1: tables listed on one place (`tableIds`). */
+  tableIdsMax: 10,
 } as const;
 
 export const ID_PATTERN = '^[a-z0-9][a-z0-9_-]{0,63}$';
@@ -256,6 +269,30 @@ export interface PackRoomTemplate {
   threats?: string;
 }
 
+/** Version 1.1: one line of a place's menu. */
+export interface PackMenuItem {
+  name: string;
+  kind: DmMenuItemKind;
+  /** A printed price such as "5 gp" or "3 sp 2 cp". The DM's own homebrew price. */
+  priceText?: string;
+  /** Points at an item of the third-party shop catalog. */
+  catalogRef?: DmCatalogRef;
+  description?: string;
+  limitedStock?: boolean;
+}
+
+export interface PackMenuSection {
+  name?: string;
+  items: PackMenuItem[];
+}
+
+/** Version 1.1: a price menu on a place. */
+export interface PackMenu {
+  title?: string;
+  tier?: 'cheap' | 'normal' | 'expensive';
+  sections: PackMenuSection[];
+}
+
 export interface PackPlace {
   id: string;
   name: string;
@@ -272,6 +309,10 @@ export interface PackPlace {
   availability?: string;
   /** Version 1.1. Mostly for kind `area`. */
   roomTemplate?: PackRoomTemplate;
+  /** Version 1.1. Prices of an inn, a shop or any other place. */
+  menu?: PackMenu;
+  /** Version 1.1. Ids of random tables (for example rumours) listed on this place. */
+  tableIds?: string[];
 }
 
 /** Version 1.1: one link from an NPC to a place. */
@@ -364,6 +405,8 @@ export interface PackTable {
   mode: 'list' | 'die';
   sides?: number;
   rows: PackTableRow[];
+  /** Version 1.1. Id of the place the table belongs to. */
+  placeId?: string;
 }
 
 export interface PackFile {
@@ -404,6 +447,7 @@ export type FieldSpec =
   | IdSpec
   | RefSpec
   | EnumArraySpec
+  | RefArraySpec
   | StringArraySpec
   | BooleanSpec
   | ArraySpec
@@ -424,6 +468,8 @@ export interface StringSpec extends SpecBase {
   links?: boolean;
   /** A bare number is accepted and written as text (Challenge Rating 5). */
   allowNumber?: boolean;
+  /** Must read as a printed price (isPriceText in dm-menu.ts), otherwise it is ignored with a warning. */
+  price?: boolean;
 }
 export interface IntegerSpec extends SpecBase {
   kind: 'integer';
@@ -456,6 +502,12 @@ export interface RefSpec extends SpecBase {
   kind: 'ref';
   /** Entity types the id may point at. */
   targets: readonly PackEntityKind[];
+}
+export interface RefArraySpec extends SpecBase {
+  kind: 'refArray';
+  /** Entity types the ids may point at. */
+  targets: readonly PackEntityKind[];
+  maxItems: number;
 }
 export interface EnumArraySpec extends SpecBase {
   kind: 'enumArray';
@@ -594,6 +646,50 @@ const MEMBERSHIP_SPEC: ObjectSpec = {
   },
 };
 
+const CATALOG_REF_SPEC: ObjectSpec = {
+  kind: 'object',
+  doc: 'Version 1.1. An item of the third-party shop catalog (D&D Shop Catalog V-1.8, shown on the Prices page): by catalog id, or by name with an optional shop. The line then shows the catalog\'s printed price for the menu tier.',
+  fields: {
+    id: text(L.menuCatalogTextMax, { doc: 'Exact catalog item id, e.g. "general-store-rope-hempen-50-ft".' }),
+    shop: text(L.menuCatalogTextMax, { doc: 'Catalog shop id or printed shop name, e.g. "meals-and-inn-prices". Narrows a name that exists in several shops.' }),
+    name: text(L.menuCatalogTextMax, { doc: 'Printed item name, e.g. "Cheese Omelet".' }),
+  },
+  atLeastOne: ['id', 'name'],
+};
+
+const MENU_ITEM_SPEC: ObjectSpec = {
+  kind: 'object',
+  fields: {
+    name: text(L.menuItemNameMax, { required: true, doc: 'What is on sale, e.g. "Ale (mug)" or "Room for the night".' }),
+    kind: { kind: 'enum', values: MENU_ITEM_KINDS, default: 'other', doc: 'good, service, room, meal or other.' },
+    priceText: text(L.menuPriceMax, {
+      price: true,
+      doc: 'The price as printed: amounts such as "5 gp" or "3 sp 2 cp" (units pp, gp, sp, cp), optionally followed by "per night" or "/ day", or "free". Your own homebrew price: the app never checks it against a rulebook.',
+    }),
+    catalogRef: CATALOG_REF_SPEC,
+    description: text(L.menuDescriptionMax, { doc: 'A short note about the line.' }),
+    limitedStock: { kind: 'boolean', doc: 'True when only a few are for sale.' },
+  },
+};
+
+const MENU_SECTION_SPEC: ObjectSpec = {
+  kind: 'object',
+  fields: {
+    name: text(L.menuSectionNameMax, { doc: 'Heading of the section, e.g. "Drinks" or "Rooms".' }),
+    items: { kind: 'array', item: MENU_ITEM_SPEC, max: L.menuItemsPerSectionMax, required: true },
+  },
+};
+
+const MENU_SPEC: ObjectSpec = {
+  kind: 'object',
+  doc: `Version 1.1. A price menu of an inn, a shop or any other place: sections of items. At most ${L.menuItemsMax} items in all.`,
+  fields: {
+    title: text(L.menuTitleMax, { doc: 'Heading, e.g. "Tonight\'s menu". Menu when absent.' }),
+    tier: { kind: 'enum', values: MENU_TIERS, doc: 'Which of the catalog\'s three printed prices a catalogRef shows: cheap, normal or expensive. normal when absent.' },
+    sections: { kind: 'array', item: MENU_SECTION_SPEC, max: L.menuSectionsMax, required: true },
+  },
+};
+
 export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
   places: {
     kind: 'object',
@@ -627,6 +723,13 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       mobile: { kind: 'boolean', doc: 'Version 1.1. True for a place that moves or comes and goes, such as a camp or a ship.' },
       availability: text(L.availabilityMax, { doc: 'Version 1.1. When or where a mobile place can be found, e.g. "appears from day 2".' }),
       roomTemplate: ROOM_TEMPLATE_SPEC,
+      menu: MENU_SPEC,
+      tableIds: {
+        kind: 'refArray',
+        targets: ['tables'],
+        maxItems: L.tableIdsMax,
+        doc: 'Version 1.1. Ids of random tables (for example rumours) listed on this place, each with a Roll button. A table can instead name the place with its own placeId.',
+      },
     },
   },
   npcs: {
@@ -726,6 +829,7 @@ export const ENTITY_SPECS: Record<PackEntityKind, ObjectSpec> = {
       mode: { kind: 'enum', values: TABLE_MODES, required: true },
       sides: int(L.tableSidesMin, L.tableSidesMax, { doc: 'Die tables only.' }),
       rows: { kind: 'array', item: TABLE_ROW_SPEC, max: L.tableRowsMax, required: true },
+      placeId: ref(['places'], 'Version 1.1. Id of the place the table belongs to (rumours heard at an inn). Shown on the place with a Roll button.'),
     },
   },
 };
@@ -831,6 +935,10 @@ function sanitizeField(spec: FieldSpec, value: unknown, path: string, ctx: Ctx):
         add(ctx, 'warning', path, `is ${out.length} characters; truncated to ${spec.max}`);
         out = truncate(out, spec.max);
       }
+      if (spec.price && !isPriceText(out)) {
+        add(ctx, 'warning', path, `"${out}" is not a price such as "5 gp" or "3 sp 2 cp"; ignored`);
+        return undefined;
+      }
       if (spec.links) ctx.links.push({ path, text: out });
       return out;
     }
@@ -911,6 +1019,29 @@ function sanitizeField(spec: FieldSpec, value: unknown, path: string, ctx: Ctx):
       if (id === '') return undefined;
       ctx.refs.push({ path, value: id, targets: spec.targets });
       return id;
+    }
+    case 'refArray': {
+      if (!Array.isArray(value)) {
+        problem(ctx, spec, path, 'must be a list of ids');
+        return undefined;
+      }
+      const out: string[] = [];
+      value.forEach((v, i) => {
+        const p = `${path}[${i}]`;
+        if (typeof v !== 'string') {
+          add(ctx, 'warning', p, 'must be an id (text); ignored');
+          return;
+        }
+        const id = truncate(cleanText(v, false, false), L.idMax);
+        if (id === '' || out.includes(id)) return;
+        if (out.length >= spec.maxItems) {
+          add(ctx, 'warning', p, `the list holds at most ${spec.maxItems} ids; ignored`);
+          return;
+        }
+        out.push(id);
+        ctx.refs.push({ path: p, value: id, targets: spec.targets });
+      });
+      return out.length > 0 ? out : undefined;
     }
     case 'enumArray': {
       if (!Array.isArray(value)) {
@@ -1061,7 +1192,7 @@ export function validatePack(raw: unknown): PackValidation {
         drop();
         return;
       }
-      const problems = entityProblems(kind, entity);
+      const problems = entityProblems(kind, entity, path, ctx);
       if (problems !== undefined) {
         add(ctx, 'error', path, problems);
         drop();
@@ -1104,8 +1235,9 @@ export function validatePack(raw: unknown): PackValidation {
 }
 
 /** Checks that need more than one field. Returns an error message to drop the entity, or undefined. */
-function entityProblems(kind: PackEntityKind, e: Rec): string | undefined {
+function entityProblems(kind: PackEntityKind, e: Rec, path: string, ctx: Ctx): string | undefined {
   if (kind === 'places' && isRec(e.roomTemplate) && Object.keys(e.roomTemplate).length === 0) delete e.roomTemplate;
+  if (kind === 'places' && e.menu !== undefined) tidyMenu(e, path, ctx);
   if (kind === 'npcs' && Array.isArray(e.memberships)) {
     // The same place and role twice is one membership; none left means no field.
     const seen = new Set<string>();
@@ -1136,6 +1268,39 @@ function entityProblems(kind: PackEntityKind, e: Rec): string | undefined {
     if (t.mode === 'list') delete e.sides;
   }
   return undefined;
+}
+
+/**
+ * Checks of a place's menu that need more than one field: sections without items go, a catalog reference that matches
+ * no catalog item is dropped (the line stays, with its own price if it has one), and at most `menuItemsMax` lines are kept.
+ */
+function tidyMenu(place: Rec, path: string, ctx: Ctx): void {
+  const menu = place.menu as { sections: { name?: string; items: { catalogRef?: DmCatalogRef }[] }[] };
+  let room: number = L.menuItemsMax;
+  const sections: typeof menu.sections = [];
+  menu.sections.forEach((section, si) => {
+    const items = section.items.slice(0, Math.max(0, room));
+    if (items.length < section.items.length) add(ctx, 'warning', `${path}.menu.sections[${si}]`, `the menu holds at most ${L.menuItemsMax} items in all; the rest are ignored`);
+    items.forEach((item, ii) => {
+      if (item.catalogRef === undefined) return;
+      const found = resolveCatalogRef(item.catalogRef);
+      const p = `${path}.menu.sections[${si}].items[${ii}].catalogRef`;
+      if (!found.ok) {
+        add(ctx, 'warning', p, `${found.reason}; the reference is ignored`);
+        delete item.catalogRef;
+      } else if (found.ambiguous) {
+        add(ctx, 'warning', p, `the name is in several catalog shops; "${found.item.shop}" is used. Add "shop" or use "id" to be exact`);
+      }
+    });
+    room -= items.length;
+    if (items.length > 0) sections.push({ ...section, items });
+  });
+  if (sections.length === 0) {
+    add(ctx, 'warning', `${path}.menu`, 'has no items; ignored');
+    delete place.menu;
+  } else {
+    place.menu = { ...menu, sections };
+  }
 }
 
 function stripUndefined<T extends object>(o: T): T {
