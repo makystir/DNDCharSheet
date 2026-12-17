@@ -154,3 +154,9 @@ separate jsdom project; also try `pool: 'vmThreads'`. Risk: high (order-dependen
 - Menu prices are shown as written. The app does not add up an order, convert coins or compare a hand-written price with the catalog, and the menu has no stock counts.
 - A menu line cannot name a Library item (a spell, weapon or magic item) as its catalog reference. Only items of the third-party shop catalog can be referenced.
 - Rumour tables have no conditions (heard only on day 3, only by regulars). A table belongs to one place through `placeId`, although a place can list several tables, and a table cannot be rolled with a player-safe result.
+- Story threads act on nothing. `effect` is text shown next to a link: reaching a state changes no entry, and a thread does not tick by itself. A thread is not tied to the campaign clock, so a countdown cannot advance by day or by hour.
+- Threads and presence have no in-app editor for links made in a pack beyond the Story threads panel. Faction presence, a quest's or encounter's further places (`placeIds`) and `timing`, and a route can only be set by importing a pack; the Journal editor edits the note text only. A route cannot be created in the app.
+- Routes are a list on both places, not a map. There is no path between two places that are not directly joined, no total travel time, and no filter for routes in the Journal list or the command palette.
+- `dmOnly: false` on a thread is stored and exported but does nothing yet: threads are never part of the player copy. It is reserved for the shareable player view.
+- Thread history keeps the last 50 changes and only records the old and new state with the time; it records no reason and no real campaign day.
+- Several places for notes other than quests and encounters (sessions, NPCs use `memberships`). A session or note cannot name places.
