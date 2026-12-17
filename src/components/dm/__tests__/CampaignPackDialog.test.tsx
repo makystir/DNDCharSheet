@@ -128,6 +128,43 @@ describe('CampaignPackDialog duplicates', () => {
     expect(screen.getByRole('button', { name: /Entries that will be written/ })).toHaveTextContent('3');
   });
 
+  it('says when an entry matches an existing one through an alias', () => {
+    seed((d) =>
+      saveNote(d, 'c', { id: 'old', kind: 'location', title: 'Oakhaven', body: '', status: 'open', sessionNumber: null, aliases: ['Old Oak'], createdAt: 1, updatedAt: 1 }, 5),
+    );
+    render(<Harness />);
+    paste(JSON.stringify({ ...PACK, places: [{ id: 'oak', name: 'Old Oak', kind: 'town' }], npcs: [] }));
+    const dups = within(screen.getByRole('region', { name: 'Duplicates' }));
+    expect(dups.getByText(/Old Oak \(matches Oakhaven through the name "Old Oak"\)/)).toBeInTheDocument();
+    expect(dups.getByRole('radio', { name: 'Skip' })).toBeChecked();
+  });
+
+  it('imports version 1.1 fields and Undo removes them', async () => {
+    seed();
+    render(<Harness />);
+    paste(
+      JSON.stringify({
+        format: 'dnd-campaign-pack',
+        version: 1.1,
+        title: 'Inn pack',
+        places: [{ id: 'inn', name: 'The Anchor Inn', kind: 'inn', tags: ['Alehouse'], mobile: true, availability: 'from day 2' }],
+        npcs: [{ id: 'bob', name: 'Bob', memberships: [{ placeId: 'inn', role: 'owner', when: 'from day 3' }] }],
+      }),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    });
+    await screen.findByTestId('pack-summary');
+    const journal = stored().campaigns[0].journal;
+    const inn = journal.find((n) => n.title === 'The Anchor Inn');
+    expect(inn).toMatchObject({ placeKind: 'inn', tags: ['alehouse'], mobile: true, availability: 'from day 2' });
+    expect(journal.find((n) => n.title === 'Bob')?.memberships).toEqual([{ placeId: inn?.id, role: 'owner', when: 'from day 3' }]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Undo import/ }));
+    });
+    expect(journalTitles()).toEqual([]);
+  });
+
   it('overwrites the existing entry when asked, keeping its id', async () => {
     seed(withTown);
     render(<Harness />);

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { NotebookPen } from 'lucide-react';
-import type { DmNote, DmNoteKind, DmQuestStatus } from '../../types/dm';
+import type { DmNote, DmNoteKind, DmPlaceKind, DmQuestStatus } from '../../types/dm';
+import { PACK_PLACE_KINDS, PLACE_KIND_INFO } from '../../logic/dm-pack';
 import type { DmApi } from './dmApi';
 import { activeCampaign } from '../../logic/dm-campaign';
 import {
@@ -15,6 +16,7 @@ import {
   noteById,
   openThreads,
   patchNote,
+  placeTags,
   retitleNote,
   saveNote,
   searchJournal,
@@ -60,6 +62,8 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<DmNoteKind | ''>('');
   const [status, setStatus] = useState<DmQuestStatus | ''>('');
+  const [placeKind, setPlaceKind] = useState<DmPlaceKind | ''>('');
+  const [tag, setTag] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(initialNoteId ?? null);
   const [editing, setEditing] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
@@ -108,9 +112,17 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
   const threads = useMemo(() => openThreads(journal), [journal]);
   // The time the list's "edited" text counts from; it moves on when the journal changes.
   const listedAt = useMemo(() => (journal ? clockNow() : 0), [journal]);
+  const tags = useMemo(() => placeTags(journal), [journal]);
   const hits = useMemo(
-    () => searchJournal(journal, { query, kind: kind || undefined, status: kind === 'quest' && status ? status : undefined }),
-    [journal, query, kind, status],
+    () =>
+      searchJournal(journal, {
+        query,
+        kind: kind || undefined,
+        status: kind === 'quest' && status ? status : undefined,
+        placeKind: kind === 'location' && placeKind ? placeKind : undefined,
+        tag: kind === 'location' && tag && tags.includes(tag) ? tag : undefined,
+      }),
+    [journal, query, kind, status, placeKind, tag, tags],
   );
 
   if (!campaign) {
@@ -260,6 +272,32 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, comma
                   {QUEST_STATUSES.map((s) => (
                     <option key={s} value={s}>
                       {STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {kind === 'location' && (
+              <label className={`${styles.field} ${styles.fieldMd}`}>
+                <span className={styles.fieldLabel}>Kind of place</span>
+                <select className={styles.input} value={placeKind} onChange={(e) => setPlaceKind(e.target.value as DmPlaceKind | '')}>
+                  <option value="">Any</option>
+                  {PACK_PLACE_KINDS.map((k) => (
+                    <option key={k} value={k} title={PLACE_KIND_INFO[k].description}>
+                      {PLACE_KIND_INFO[k].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {kind === 'location' && tags.length > 0 && (
+              <label className={`${styles.field} ${styles.fieldMd}`}>
+                <span className={styles.fieldLabel}>Tag</span>
+                <select className={styles.input} value={tag} onChange={(e) => setTag(e.target.value)}>
+                  <option value="">Any</option>
+                  {tags.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
                     </option>
                   ))}
                 </select>

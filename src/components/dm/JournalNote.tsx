@@ -8,6 +8,7 @@ import {
   QUEST_STATUSES,
   STATUS_LABELS,
   backlinks,
+  hasPlaceFacts,
   parseBody,
   parseChecklist,
   resolveLink,
@@ -15,6 +16,7 @@ import {
 import styles from './dm.module.css';
 import jr from './journal.module.css';
 import { JournalNpcStatBlock } from './NpcStatBlockRow';
+import { PeopleHere, PlaceFacts, PlacesOfNpc } from './JournalPlaceFacts';
 
 interface NoteViewProps {
   note: DmNote;
@@ -69,6 +71,8 @@ export function NoteView({ note, journal, onOpen, onCreateLinked, onEdit, onDele
       )}
 
       <NoteDetails note={note} journal={journal} onOpen={onOpen} />
+      {note.kind === 'location' && <PeopleHere note={note} journal={journal} onOpen={onOpen} />}
+      {note.kind === 'npc' && <PlacesOfNpc note={note} journal={journal} onOpen={onOpen} />}
       <div className={jr.body} data-testid="note-body">
         {note.body.trim() === '' ? (
           <span className={styles.muted}>Nothing written yet. Press Edit to add to it. Write [[Another entry]] to link to it.</span>
@@ -142,17 +146,12 @@ function NoteDetails({ note, journal, onOpen }: { note: DmNote; journal: DmNote[
     const target = r.id ? journal.find((n) => n.id === r.id) : undefined;
     return target ? [{ label: r.label, target }] : [];
   });
-  if (!note.placeKind && !note.role && links.length === 0 && !note.imported) return null;
+  if (!hasPlaceFacts(note) && !note.role && links.length === 0 && !note.imported) return null;
   return (
     <section aria-label="Details" data-testid="note-details">
       <h3 className={jr.sectionTitle}>Details</h3>
+      <PlaceFacts note={note} />
       <dl className={styles.stack}>
-        {note.placeKind && (
-          <div className={styles.row}>
-            <dt className={styles.fieldLabel}>Kind of place</dt>
-            <dd>{note.placeKind}</dd>
-          </div>
-        )}
         {note.role && (
           <div className={styles.row}>
             <dt className={styles.fieldLabel}>Role</dt>

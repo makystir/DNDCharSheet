@@ -393,7 +393,11 @@ export function CampaignPackDialog({ dm, onClose, onNotify }: CampaignPackDialog
                             <fieldset className={pack.dupRow} aria-label={`${e.title} already exists`}>
                               <legend>
                                 {TYPE_LABELS[e.type]}: {e.title}
-                                {e.duplicateTitle && e.duplicateTitle !== e.title ? ` (matches ${e.duplicateTitle})` : ''}
+                                {e.duplicateVia !== undefined
+                                  ? ` (matches ${e.duplicateTitle} through the name "${e.duplicateVia}")`
+                                  : e.duplicateTitle && e.duplicateTitle !== e.title
+                                    ? ` (matches ${e.duplicateTitle})`
+                                    : ''}
                               </legend>
                               <div className={pack.choices}>
                                 {CHOICES.map((c) => (
