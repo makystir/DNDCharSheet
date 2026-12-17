@@ -24,7 +24,7 @@ Every entity has an `id` that matches `^[a-z0-9][a-z0-9_-]{0,63}$` (lowercase le
 
 | List | Fields (required ones marked *) |
 |---|---|
-| `places` | `id`*, `name`* (up to 100), `kind` (`continent`, `realm`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `inn`, `shop`, `temple`, `observatory`, `burialGround`, `camp`, `area`, `bodyOfWater`, `other`), `parentId` (a place id), `description` (up to 50000), `tags` (up to 12 short labels of up to 40 characters), `aliases` (up to 10 old names of up to 60), `mobile` (true or false), `availability` (up to 120), `roomTemplate` (`readAloud`, `dmReality`, `interactables`, `threats`, each up to 2000) |
+| `places` | `id`*, `name`* (up to 100), `kind` (`continent`, `realm`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `inn`, `shop`, `temple`, `observatory`, `burialGround`, `camp`, `area`, `bodyOfWater`, `other`), `parentId` (a place id), `description` (up to 50000), `tags` (up to 12 short labels of up to 40 characters), `aliases` (up to 10 old names of up to 60), `mobile` (true or false), `availability` (up to 120), `roomTemplate` (`readAloud`, `dmReality`, `interactables`, `threats`, each up to 2000), `menu` (see Menus below), `tableIds` (up to 10 ids of tables) |
 | `npcs` | `id`*, `name`*, `role` (up to 120, for example "Innkeeper"), `placeId`, `memberships` (up to 20), `aliases` (up to 10 of up to 60), `description`, and at most one of `statBlockRef` or `statBlock` |
 | `encounters` | `id`*, `name`*, `placeId`, `notes` (up to 4000), `combatants` (up to 60 groups; at most 60 creatures in total) |
 | `quests` | `id`*, `name`*, `status` (`open`, `done`, `dropped`; default `open`), `giverNpcId` (an NPC id), `placeId`, `description` |
@@ -32,11 +32,15 @@ Every entity has an `id` that matches `^[a-z0-9][a-z0-9_-]{0,63}$` (lowercase le
 | `sessions` | `id`*, `name`*, `sessionNumber` (1 to 9999), `description` |
 | `notes` | `id`*, `name`*, `description` |
 | `monsters` | `id`*, plus a stat block with `name`*, `ac`* and `hpMax`* |
-| `tables` | `id`*, `name`* (up to 60), `mode`* (`list` or `die`), `sides` (2 to 1000, die tables), `rows`* (up to 60) |
+| `tables` | `id`*, `name`* (up to 60), `mode`* (`list` or `die`), `sides` (2 to 1000, die tables), `rows`* (up to 60), `placeId` (a place id) |
 
 Place guidance (format 1.1): `kingdom` is the old name of `realm`; write `realm`. Use `inn` for a tavern or inn and `shop` for a business, with the trade as a tag (`smith`, `herbalist`). A crossing, a wilderness site and an Underdark entrance are not kinds: use `pointOfInterest` or `dungeon` with a tag such as `crossing`, `ford`, `bridge`, `ferry`, `wilderness`, `underdark entrance`, or `thin place`. Use `area` (with `parentId` set to the place that holds it) for a keyed room, yard or vault, and give it a `roomTemplate`. Use `mobile` and `availability` for a camp, a ship or anything that comes and goes. Put old names in `aliases` so a later pack that uses the old name is recognised as the same place or NPC.
 
 Memberships (format 1.1): `memberships` is a list of `{ "placeId", "role", "roleLabel", "when" }` on an NPC. `placeId`* is a place id. `role` is one of `owner`, `staff`, `lodger`, `regular`, `tender`, `family`, `buriedHere`, `member`, `other` (default `other`). `roleLabel` (up to 60) says more, for example "Head cook". `when` (up to 120) is free text such as "from day 3" or "during the fall". Use `memberships` instead of `placeId` when an NPC belongs to several places or the role or time matters. If an NPC has both, the memberships win and `placeId` only adds a place no membership names. The app builds "People here" on a place and "Places" on an NPC from them, so do not repeat that list in descriptions.
+
+Menus (format 1.1): any place, usually an `inn` or a `shop`, can have a `menu`: `{ "title", "tier", "sections" }`. `title` is up to 80 (default "Menu"). `tier` is `cheap`, `normal` or `expensive` (default `normal`) and picks which of the shop catalog's three printed prices a `catalogRef` shows. `sections`* is a list of up to 12 `{ "name", "items" }` (`name` up to 60, `items`* up to 40), and a menu holds at most 150 items in all. An item is `{ "name"*, "kind", "priceText", "catalogRef", "description", "limitedStock" }`: `name` up to 80; `kind` is `good`, `service`, `room`, `meal` or `other` (default `other`); `description` up to 300; `limitedStock` is true or false. `priceText` (up to 40) is a printed price: one or more amounts made of a number and a coin (`pp`, `gp`, `sp`, `cp`), such as `5 gp` or `3 sp 2 cp`, optionally followed by `per night` or `/ day`, or the word `free`. Prices you write are the DM's own homebrew and are never checked against the rulebooks. Do not write prices such as "about 5 gold": they are dropped. `catalogRef` is `{ "id", "shop", "name" }` (each up to 100, `id` or `name` needed) and points at an item of the app's Shop Catalog (third-party fan content, not official rules). Use it only when you know the catalog item's exact printed name (for example `{ "shop": "meals-and-inn-prices", "name": "Cheese Omelet" }`); if unsure, write `priceText` instead. An item with a `catalogRef` and no `priceText` shows the catalog's printed price.
+
+Rumour tables (format 1.1): link a random table to the place where it applies. Either give the table a `placeId`, or list its id in the place's `tableIds` (up to 10), or both. The place then shows the table with a Roll button.
 
 Table rows: `text`* (up to 200), `weight` (list tables, 1 to 100), `from` and `to` (die tables, 1 to 1000). In a die table every roll from 1 to `sides` must be covered by exactly one row.
 
@@ -45,6 +49,8 @@ Stat block reference (`statBlockRef`, or `ref` in a combatant): `{ "name": "Gobl
 Inline stat block (`statBlock`, or a `monsters` entry). Required: `ac` (0 to 40) and `hpMax` (1 to 9999), plus `name` (up to 80) for `monsters`. Optional: `size` (up to 20), `creatureType` (up to 40), `alignment` (up to 40), `cr` (up to 8, for example `"1/4"`), `hpDice` (up to 30), `speed` (up to 120), `abilities` (`str`, `dex`, `con`, `int`, `wis`, `cha`, each 1 to 30), `saveProficiencies` (list of ability names), `proficiencyBonus` (0 to 9), `initiativeMod` (-10 to 30), `skills`, `senses`, `languages`, `resistances`, `vulnerabilities`, `immunities`, `conditionImmunities` (up to 200 each), `traits`, `actions`, `bonusActions`, `reactions`, `legendaryActions` (each a list of up to 40 entries `{ "name": up to 80, "description": up to 2000 }`), `legendaryUses` (0 to 10).
 
 Combatant (in `encounters[].combatants`): exactly one of `ref`, `monsterId` (a `monsters` id in this pack) or `statBlock`; `count` (1 to 60, default 1); `name` (up to 80).
+
+Menu limits at a glance: 12 sections, 40 items per section, 150 items in all; title 80, section name 60, item name 80, price text 40, description 300, catalog reference text 100; at most 10 `tableIds` on a place.
 
 Limits: at most 1000 entities and 2097152 characters (2 MB) per pack. Split a large campaign into several packs, reusing ids for cross-references.
 
@@ -70,7 +76,20 @@ Limits: at most 1000 entities and 2097152 characters (2 MB) per pack. Split a la
       "parentId": "saltmarsh",
       "tags": ["alehouse", "waystation"],
       "aliases": ["The Anchor"],
-      "description": "The only inn."
+      "description": "The only inn.",
+      "menu": {
+        "sections": [
+          {
+            "name": "Food and drink",
+            "items": [
+              { "name": "Ale (mug)", "kind": "meal", "priceText": "4 cp" },
+              { "name": "Cheese omelet", "kind": "meal", "catalogRef": { "shop": "meals-and-inn-prices", "name": "Cheese Omelet" } }
+            ]
+          },
+          { "name": "Rooms", "items": [{ "name": "Private room", "kind": "room", "priceText": "2 sp per night" }] }
+        ]
+      },
+      "tableIds": ["tavern-rumours"]
     }
   ],
   "npcs": [
@@ -142,6 +161,15 @@ Limits: at most 1000 entities and 2097152 characters (2 MB) per pack. Split a la
         { "from": 1, "to": 2, "text": "Nothing happens." },
         { "from": 3, "to": 3, "text": "A merchant cart with a broken wheel." },
         { "from": 4, "to": 4, "text": "Bandits demand a toll." }
+      ]
+    },
+    {
+      "id": "tavern-rumours",
+      "name": "Tavern rumours",
+      "mode": "list",
+      "rows": [
+        { "text": "The lighthouse is haunted.", "weight": 2 },
+        { "text": "Smugglers use the old mine." }
       ]
     }
   ]

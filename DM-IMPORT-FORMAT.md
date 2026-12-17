@@ -10,6 +10,7 @@ Version 1.1 only adds optional fields, so a version 1 pack is still valid and im
 - Places can have `tags`, `aliases`, `mobile` with `availability`, and a `roomTemplate`.
 - NPCs can have `aliases` and `memberships`: a list of the places the NPC belongs to, each with a role and an optional "when". Use `memberships` instead of `placeId` when an NPC belongs to several places.
 - A place shows a "People here" list and an NPC shows a "Places" list. Both are generated from the memberships; nothing is stored twice.
+- Menus and rumour tables: a place can carry a `menu` (sections of priced items, each priced by hand or by a reference to the shop catalog) and a list of `tableIds`, and a table can name its place with `placeId`. The place note shows the menu like the Generators menus (with Copy menu) and the linked tables with a Roll button.
 
 Everything in a pack is your own homebrew. The app checks the shape, sizes and safety of a pack. It does not check the content against the rulebooks.
 
@@ -61,6 +62,8 @@ Titles (`name` of places, NPCs, quests, factions, sessions, notes, tables) are s
 | `mobile` | true or false | no | 1.1. The place moves or comes and goes (a camp, a ship, a travelling court). |
 | `availability` | text, up to 120 | no | 1.1. When or where a mobile place can be found, for example `appears from day 2`. |
 | `roomTemplate` | object | no | 1.1. Notes for a keyed part of a place, mostly for kind `area`: `readAloud`, `dmReality`, `interactables` and `threats`, each text up to 2000. |
+| `menu` | object | no | 1.1. Prices of an inn, a shop or any other place. See Menus below. |
+| `tableIds` | list of ids of tables, up to 10 | no | 1.1. Random tables (for example rumours) listed on this place. See Rumour tables below. |
 
 `kind` values: `continent`, `realm`, `region`, `city`, `town`, `village`, `hamlet`, `pointOfInterest`, `dungeon`, `building`, `inn`, `shop`, `temple`, `observatory`, `burialGround`, `camp`, `area`, `bodyOfWater`, `other`. A version 1 pack that says `kingdom` is accepted and means `realm`; the app shows Realm and exports `realm`.
 
@@ -68,6 +71,45 @@ Titles (`name` of places, NPCs, quests, factions, sessions, notes, tables) are s
 - A crossing, a wilderness site and an Underdark entrance are not kinds. Use `pointOfInterest` or `dungeon` with a tag such as `crossing`, `ford`, `bridge`, `ferry`, `wilderness` or `underdark entrance`. A thin place (where the planes meet) is a tag too, `thin place`.
 - `area` is a keyed part of a place: a room, yard or vault. Give it the `parentId` of the place that holds it.
 - Tags are normalised: lower-cased, single-spaced, without `[`, `]`, `<` or `>`, and repeats are dropped.
+
+#### Menus (1.1)
+
+Any place can carry a `menu`, usually an `inn` (food, drink, rooms) or a `shop` (goods and services). The place note shows it in the same layout as the menus on the Generators page, with a Copy menu button that copies it as plain text.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `title` | text, up to 80 | no | Heading. `Menu` when absent. |
+| `tier` | `cheap`, `normal` or `expensive` | no | Which of the catalog's three printed prices a `catalogRef` shows. `normal` when absent. |
+| `sections` | list of sections, up to 12 | yes | At most 150 items in all sections together; the rest are ignored and reported. |
+
+A section is `{ "name", "items" }`: `name` is text up to 60 (optional), `items` is a list of up to 40 items (required). A section with no items is left out.
+
+An item has these fields:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `name` | text, up to 80 | yes | For example `Ale (mug)` or `Room for the night`. |
+| `kind` | `good`, `service`, `room`, `meal` or `other` | no | Default `other`. Shown as a label with a tooltip. |
+| `priceText` | text, up to 40 | no | The price as printed. See the price format below. |
+| `catalogRef` | object | no | A reference to an item of the shop catalog. See below. |
+| `description` | text, up to 300 | no | A short note about the line. |
+| `limitedStock` | true or false | no | Only a few are for sale. |
+
+- **Price format.** `priceText` is one or more amounts, each a number followed by a coin (`pp`, `gp`, `sp` or `cp`), such as `5 gp`, `0.5 gp`, `1,000 gp` or `3 sp 2 cp`. It may end with what it is for, such as `5 cp per night` or `2 gp / day`, or be the single word `free`. Anything else (`about 5 gold`, `5 coins`) is reported and the price is left out; the item stays.
+- **Your own prices are homebrew.** The app never checks a `priceText` against the rulebooks, and it does not convert or add prices.
+- **Catalog references.** `catalogRef` is `{ "id", "shop", "name" }` and needs `id` or `name`. `id` is the exact id of an item of the Shop Catalog (the Prices page). `name` is the printed item name; `shop` (a catalog shop id such as `meals-and-inn-prices`, or its printed name) narrows a name that exists in several shops. Each text is up to 100 characters. A reference that matches nothing is reported and ignored (the item stays). A name without `shop` that is in several shops uses the first one and is reported; add `shop` or use `id` to be exact.
+- **Which price shows.** An item with a `catalogRef` shows the catalog's printed price for the menu's `tier`. If the item also has `priceText`, that price shows and the catalog price is shown beside it as "Catalog: ...". An item with neither shows "No price listed".
+- **Attribution.** The shop catalog (D&D Shop Catalog V-1.8) is third-party fan content, not official D&D rules, and its prices differ from the Player's Handbook. Whenever a menu uses a catalog price the note shows the catalog's attribution under the menu, and Copy menu ends with it.
+- Item names and section names are searchable in the Journal and the command palette.
+
+#### Rumour tables (1.1)
+
+A random table (see `tables`) can belong to a place, for example the rumours heard at an inn. Link them in either direction, or both:
+
+- the table has `placeId`: the id of the place it belongs to;
+- the place has `tableIds`: a list of up to 10 table ids.
+
+The place note lists every linked table once under "Tables here", with a Roll button that uses the same roller as My tables. An id that is not in the pack is reported and left out. Exporting a campaign writes each link the way it is stored, so an export imports back to the same links.
 
 ### npcs
 
@@ -166,6 +208,7 @@ A custom monster is an `id` plus the stat block fields below, with `name`, `ac` 
 | `mode` | `list` or `die` | yes | `list` picks a row by weight. `die` rolls a die and picks the row whose range holds the result. |
 | `sides` | whole number 2 to 1000 | die tables | Every roll from 1 to `sides` must be covered by exactly one row. |
 | `rows` | list of rows, up to 60 | yes | |
+| `placeId` | id of a place | no | 1.1. The place the table belongs to. See Rumour tables above. |
 
 Row fields: `text` (required, up to 200), `weight` (list tables, whole number 1 to 100, default 1), `from` and `to` (die tables, whole numbers 1 to 1000). Fields that do not belong to the table's mode are ignored.
 
@@ -238,6 +281,11 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
 | Each room template text (1.1) | 2000 |
 | Memberships per NPC (1.1) | 20 |
 | Membership role label, and its `when` text (1.1) | 60 and 120 |
+| Menu sections, items per section, items in all (1.1) | 12, 40 and 150 |
+| Menu title, section name, item name (1.1) | 80, 60 and 80 |
+| Menu price text and item description (1.1) | 40 and 300 |
+| Catalog reference id, shop or name (1.1) | 100 |
+| Tables listed on one place with `tableIds` (1.1) | 10 |
 
 ## What the app does with a pack
 
@@ -414,6 +462,138 @@ A combatant is one group of creatures in an encounter. Give exactly one of `ref`
         { "placeId": "rusty-anchor", "role": "owner" },
         { "placeId": "cellar", "role": "tender", "roleLabel": "Keeps the key", "when": "from day 3" }
       ]
+    }
+  ]
+}
+```
+
+### An inn with a keeper, a lodger, regulars, a menu and a rumour table (1.1)
+
+```json
+{
+  "format": "dnd-campaign-pack",
+  "version": 1.1,
+  "title": "The Rusty Anchor, a full house",
+  "places": [
+    {
+      "id": "rusty-anchor",
+      "name": "The Rusty Anchor",
+      "kind": "inn",
+      "tags": ["alehouse", "waystation"],
+      "description": "A low, smoky inn by the harbour.",
+      "menu": {
+        "title": "Tonight's menu",
+        "tier": "normal",
+        "sections": [
+          {
+            "name": "Food and drink",
+            "items": [
+              { "name": "Ale (mug)", "kind": "meal", "priceText": "4 cp" },
+              { "name": "Fish stew", "kind": "meal", "priceText": "1 sp", "description": "Caught this morning.", "limitedStock": true },
+              { "name": "Cheese omelet", "kind": "meal", "catalogRef": { "shop": "meals-and-inn-prices", "name": "Cheese Omelet" } }
+            ]
+          },
+          {
+            "name": "Rooms",
+            "items": [
+              { "name": "Bed in the common room", "kind": "room", "priceText": "5 cp per night" },
+              { "name": "Private room", "kind": "room", "priceText": "2 sp per night" }
+            ]
+          }
+        ]
+      },
+      "tableIds": ["tavern-rumours"]
+    }
+  ],
+  "npcs": [
+    {
+      "id": "marta-voss",
+      "name": "Marta Voss",
+      "role": "Innkeeper",
+      "memberships": [{ "placeId": "rusty-anchor", "role": "owner" }]
+    },
+    {
+      "id": "jonas-pike",
+      "name": "Jonas Pike",
+      "role": "Pedlar",
+      "memberships": [{ "placeId": "rusty-anchor", "role": "lodger", "when": "this week" }]
+    },
+    {
+      "id": "old-nan",
+      "name": "Old Nan",
+      "role": "Net mender",
+      "memberships": [{ "placeId": "rusty-anchor", "role": "regular", "roleLabel": "Always by the fire" }]
+    },
+    {
+      "id": "dockhand-pell",
+      "name": "Pell the dockhand",
+      "role": "Dockhand",
+      "memberships": [{ "placeId": "rusty-anchor", "role": "regular", "when": "after dark" }]
+    }
+  ],
+  "tables": [
+    {
+      "id": "tavern-rumours",
+      "name": "Tavern rumours",
+      "mode": "list",
+      "rows": [
+        { "text": "The lighthouse is haunted.", "weight": 2 },
+        { "text": "Smugglers use the old mine." },
+        { "text": "The harbourmaster takes bribes." }
+      ]
+    }
+  ]
+}
+```
+
+### A shop with an owner, an apprentice and a menu (1.1)
+
+The tool shop prices one item from the shop catalog by id, one by name and shop, and one by hand.
+
+```json
+{
+  "format": "dnd-campaign-pack",
+  "version": 1.1,
+  "title": "Brenna's Smithy",
+  "places": [
+    {
+      "id": "brennas-smithy",
+      "name": "Brenna's Smithy",
+      "kind": "shop",
+      "tags": ["smith"],
+      "menu": {
+        "tier": "cheap",
+        "sections": [
+          {
+            "name": "Weapons",
+            "items": [
+              { "name": "Dagger", "kind": "good", "catalogRef": { "id": "blacksmith-armory-weapons-simple-melee-weapons-dagger" } },
+              { "name": "Handaxe", "kind": "good", "catalogRef": { "shop": "blacksmith-armory", "name": "Handaxe" }, "limitedStock": true }
+            ]
+          },
+          {
+            "name": "Services",
+            "items": [
+              { "name": "Sharpen a blade", "kind": "service", "priceText": "2 cp" },
+              { "name": "Custom commission", "kind": "service", "priceText": "free", "description": "Brenna names her price after she has seen the metal." }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "id": "brenna",
+      "name": "Brenna",
+      "role": "Blacksmith",
+      "memberships": [{ "placeId": "brennas-smithy", "role": "owner" }]
+    },
+    {
+      "id": "tam",
+      "name": "Tam",
+      "role": "Apprentice smith",
+      "memberships": [{ "placeId": "brennas-smithy", "role": "staff", "roleLabel": "Apprentice" }]
     }
   ]
 }

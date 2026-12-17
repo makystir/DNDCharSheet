@@ -3,7 +3,7 @@
   "version": 1.1,
   "title": "Saltmarsh arrival (sample)",
   "campaign": "Tides of Saltmarsh",
-  "description": "A small slice of a campaign: a village, its inn, three NPCs, a quest, a goblin ambush, a faction, a session note and two random tables.",
+  "description": "A small slice of a campaign: a village, its inn with a menu and a rumour table, three NPCs, a quest, a goblin ambush, a faction, a session note and two random tables.",
   "generator": "Sample pack shipped with the app",
   "places": [
     {
@@ -17,7 +17,8 @@
       "name": "Saltmarsh",
       "kind": "village",
       "parentId": "marches",
-      "description": "A fishing village built on stilts above the tidal flats. Travellers stay at [[id:rusty-anchor]]."
+      "description": "A fishing village built on stilts above the tidal flats. Travellers stay at [[id:rusty-anchor]].",
+      "tableIds": ["road-events"]
     },
     {
       "id": "rusty-anchor",
@@ -26,7 +27,27 @@
       "parentId": "saltmarsh",
       "aliases": ["The Anchor"],
       "tags": ["alehouse", "waystation"],
-      "description": "The only inn. Smugglers drink in the back room. The [[id:anchor-cellar]] is below."
+      "description": "The only inn. Smugglers drink in the back room. The [[id:anchor-cellar]] is below.",
+      "menu": {
+        "title": "Tonight's menu",
+        "sections": [
+          {
+            "name": "Food and drink",
+            "items": [
+              { "name": "Ale (mug)", "kind": "meal", "priceText": "4 cp" },
+              { "name": "Fish stew", "kind": "meal", "priceText": "1 sp", "description": "Caught this morning.", "limitedStock": true },
+              { "name": "Cheese omelet", "kind": "meal", "catalogRef": { "shop": "meals-and-inn-prices", "name": "Cheese Omelet" } }
+            ]
+          },
+          {
+            "name": "Rooms",
+            "items": [
+              { "name": "Bed in the common room", "kind": "room", "priceText": "5 cp per night" },
+              { "name": "Private room", "kind": "room", "priceText": "2 sp per night" }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "anchor-cellar",
@@ -171,6 +192,7 @@
       "id": "tavern-rumours",
       "name": "Tavern rumours",
       "mode": "list",
+      "placeId": "rusty-anchor",
       "rows": [
         { "text": "The lighthouse is haunted.", "weight": 2 },
         { "text": "Smugglers use the old mine." },

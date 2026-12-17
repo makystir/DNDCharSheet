@@ -147,3 +147,7 @@ separate jsdom project; also try `pool: 'vmThreads'`. Risk: high (order-dependen
 - Player character home places and carried objects as typed links. Packs hold no party cards, so a PC's home or an object a PC carries cannot be linked to a place or NPC.
 - A place whose `mobile` flag changes where it is over time. `availability` is free text; the app does not move a mobile place between parents.
 - Memberships to places of other packs after the place is deleted. A membership to a deleted place is hidden, not removed, so Undo brings it back; it is dropped on export and when a campaign is copied.
+- An in-app menu editor. A place menu can only be set by importing a pack or by saving a generated tavern or shop; the Journal editor edits the note text, not the menu lines.
+- Menu prices are shown as written. The app does not add up an order, convert coins or compare a hand-written price with the catalog, and the menu has no stock counts.
+- A menu line cannot name a Library item (a spell, weapon or magic item) as its catalog reference. Only items of the third-party shop catalog can be referenced.
+- Rumour tables have no conditions (heard only on day 3, only by regulars). A table belongs to one place through `placeId`, although a place can list several tables, and a table cannot be rolled with a player-safe result.
