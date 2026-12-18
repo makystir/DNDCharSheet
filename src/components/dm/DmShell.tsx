@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins, Library, Castle, Compass } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { DM_PAGE_INFO, isDmPageVisible } from '../../logic/dm-mode';
+import { DM_PAGE_INFO, clockNow, isDmPageVisible } from '../../logic/dm-mode';
 import { rulesOf } from '../../logic/dm-rules';
 import { DM_COMMAND_EVENT, dmCommandById, dmCommandForKey } from '../../logic/dm-actions';
 import type { DmCommandRequest } from '../../logic/dm-actions';
-import { DM_OPEN_EVENT, publishDmSearchSource, type DmOpenDetail } from '../../logic/dm-search-source';
+import { DM_LOOKUP_EVENT, DM_OPEN_EVENT, publishDmSearchSource, type DmOpenDetail } from '../../logic/dm-search-source';
 import type { DmPage } from '../../logic/dm-mode';
 import type { EncounterCrGroup } from '../../logic/dm-treasure';
 import { activeCampaign } from '../../logic/dm-campaign';
 import { useDmData } from '../../hooks/useDmData';
 import { markAfterCombat, openEncounter } from '../../logic/dm-encounter';
+import { logEvent, setScene } from '../../logic/dm-play';
+import type { DmPlayRef } from '../../types/dm';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { PageContainer } from '../layout/PageContainer';
 import { Toast } from '../shared/Toast';
@@ -24,6 +26,7 @@ import { dmDataToJson } from '../../storage/dm-store';
 import { CampaignPage } from './CampaignPage';
 import { PartyPage } from './PartyPage';
 import { PlayPage } from './PlayPage';
+import { DmLookupOverlay } from './DmLookupOverlay';
 import { EncounterPage } from './EncounterPage';
 import { LibraryPage } from './LibraryPage';
 import { JournalPage } from './JournalPage';
@@ -108,6 +111,10 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
   const [pricesQuery, setPricesQuery] = useState<string | undefined>(undefined);
   // An in-session command (palette or per-page key) waiting for its page to run it. Any other navigation drops it.
   const [command, setCommand] = useState<DmCommandRequest | null>(null);
+  // The DM lookup overlay (Ctrl+Shift+K or the palette command), available on every DM page.
+  const [lookupOpen, setLookupOpen] = useState(false);
+  // A card the lookup overlay's Open in Play asks the Play page to show; a new object each time.
+  const [playRequest, setPlayRequest] = useState<{ ref: DmPlayRef; seq: number } | undefined>(undefined);
   const go = useCallback(
     (target: DmPage) => {
       setXpEncounterId(undefined);
@@ -140,6 +147,10 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     (id: string) => {
       const info = dmCommandById(id);
       if (!info) return;
+      if (info.anyPage) {
+        if (info.id === 'dm-lookup') setLookupOpen(true);
+        return;
+      }
       if (info.page !== pageRef.current) go(info.page);
       setCommand({ id: info.id });
     },
@@ -151,6 +162,21 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     return () => window.removeEventListener(DM_COMMAND_EVENT, onCommand);
   }, [runCommand]);
 
+  useEffect(() => {
+    const onLookup = () => setLookupOpen(true);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setLookupOpen(true);
+      }
+    };
+    window.addEventListener(DM_LOOKUP_EVENT, onLookup);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener(DM_LOOKUP_EVENT, onLookup);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
   const openPartyXp = (encounterId: string, sharers?: number) => {
     setXpEncounterId(encounterId);
     setXpSharers(sharers);
@@ -211,6 +237,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
   // Number-key shortcuts, ignored while typing in a form field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[data-dm-lookup]')) return;
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -305,7 +332,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         {page === 'campaign' && (
           <CampaignPage dm={dm} onNotify={notify} onOpenParty={() => onNavigate('party')} command={command} onCommandHandled={clearCommand} />
         )}
-        {page === 'play' && <PlayPage dm={dm} onNotify={notify} onOpenJournal={openJournal} onOpenEncounter={() => onNavigate('encounter')} onOpenLibrary={openLibrary} onOpenCampaign={() => onNavigate('campaign')} />}
+        {page === 'play' && <PlayPage dm={dm} onNotify={notify} onOpenJournal={openJournal} onOpenEncounter={() => onNavigate('encounter')} onOpenLibrary={openLibrary} onOpenCampaign={() => onNavigate('campaign')} onImportPack={() => runCommand('import-campaign-pack')} openRequest={playRequest} />}
         {page === 'party' && (
           <PartyPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} />
         )}
@@ -326,6 +353,25 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       </PageContainer>
       </div>
 
+      {lookupOpen && (
+        <DmLookupOverlay
+          dm={dm}
+          onNotify={notify}
+          onClose={() => setLookupOpen(false)}
+          onOpenLibrary={openLibrary}
+          onOpenEncounter={() => onNavigate('encounter')}
+          onOpenInPlay={({ ref, placeId }) => {
+            const cid = activeCampaign(dm.data)?.id;
+            if (cid && placeId) {
+              const title = activeCampaign(dm.data)?.journal.find((n) => n.id === placeId)?.title ?? 'a place';
+              updateDm((d) => logEvent(setScene(d, cid, placeId, clockNow()), cid, 'scene', `Scene: ${title}`, clockNow()));
+            }
+            setPlayRequest(ref ? { ref, seq: (playRequest?.seq ?? 0) + 1 } : playRequest);
+            setLookupOpen(false);
+            onNavigate('play');
+          }}
+        />
+      )}
       <Toast key={toast?.id ?? 0} message={toast?.text ?? null} duration={5000} />
       <AriaLiveAnnouncer message={activeLabel} />
       <UpdateBanner />

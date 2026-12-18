@@ -75,11 +75,13 @@ export function Secrets({ secrets }: { secrets: readonly string[] }) {
   );
 }
 
-function TableRoller({ table }: { table: Extract<PlayCardData, { type: 'table' }>['table'] }) {
+function TableRoller({ table, onRoll }: { table: Extract<PlayCardData, { type: 'table' }>['table']; onRoll?: (line: string) => void }) {
   const [result, setResult] = useState<string | undefined>(undefined);
   const roll = () => {
     const r: TableRollResult = rollTable(table, createDefaultRng());
-    setResult(r.ok ? rollLine(table, r) : (r.errors[0] ?? 'This table cannot be rolled.'));
+    const line = r.ok ? rollLine(table, r) : undefined;
+    setResult(line ?? (r.ok ? '' : (r.errors[0] ?? 'This table cannot be rolled.')));
+    if (line) onRoll?.(line);
   };
   return (
     <>
@@ -107,6 +109,8 @@ interface CardsProps {
   onThreadState: (threadId: string, state: string) => void;
   onOpenLibrary: (key: string) => void;
   onOpenEncounterPage: (encounterId: string) => void;
+  /** Called with the result line of each successful table roll (the session log). */
+  onRoll?: (line: string) => void;
 }
 
 export function PlayCards(props: CardsProps) {
@@ -312,7 +316,7 @@ export function PlayCards(props: CardsProps) {
               {data.table.mode === 'die' ? `d${data.table.sides ?? '?'} table` : 'List table'}, {data.table.rows.length} {data.table.rows.length === 1 ? 'row' : 'rows'}
             </p>
             {data.place && <div className={styles.itemRow}><span className={dmStyles.muted}>Found at</span>{noteLink(data.place)}</div>}
-            <TableRoller table={data.table} />
+            <TableRoller table={data.table} onRoll={props.onRoll} />
           </>
         );
     }

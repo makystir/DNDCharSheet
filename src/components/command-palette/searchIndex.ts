@@ -243,7 +243,7 @@ function buildDmPageEntries(): SearchableEntity[] {
 function buildDmCommandEntries(): SearchableEntity[] {
   return DM_COMMANDS.map((cmd) => {
     const pageLabel = DM_PAGE_INFO.find((p) => p.id === cmd.page)?.label ?? cmd.page;
-    const description = `${cmd.description} On the ${pageLabel} page${cmd.key ? `, press ${cmd.key.toUpperCase()}` : ''}.`;
+    const description = cmd.anyPage ? cmd.description : `${cmd.description} On the ${pageLabel} page${cmd.key ? `, press ${cmd.key.toUpperCase()}` : ''}.`;
     return {
       id: `dm-command-${cmd.id}`,
       name: cmd.label,

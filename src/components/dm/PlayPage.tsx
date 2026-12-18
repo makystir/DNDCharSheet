@@ -10,18 +10,21 @@
  * ui-parity: PWACharSheet has no DM journal, so there is no counterpart to match.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EyeOff } from 'lucide-react';
+import { EyeOff, ScrollText } from 'lucide-react';
 import type { DmData, DmPlayRef } from '../../types/dm';
 import type { DmApi, OpenJournal } from './dmApi';
 import { activeCampaign } from '../../logic/dm-campaign';
 import { openEncounter } from '../../logic/dm-encounter';
 import { clockNow } from '../../logic/dm-mode';
-import { PLAY_LIMITS, clearScene, openCard, pin, playOf, readHideDmOnly, sceneBack, setScene, unpin, writeHideDmOnly } from '../../logic/dm-play';
+import { appendToLatestSession } from '../../logic/dm-journal';
+import { PLAY_LIMITS, clearLog, clearRecents, clearScene, logAsLines, logEvent, movePin, openCard, pin, playOf, readHideDmOnly, sceneBack, setLogOn, setScene, unpin, writeHideDmOnly } from '../../logic/dm-play';
 import { sceneContext } from '../../logic/dm-play-scene';
 import { buildPlayIndex } from '../../logic/dm-play-search';
 import type { PlayIndexEntry } from '../../logic/dm-play-search';
 import { setThreadState } from '../../logic/dm-threads';
+import { PlayBrowse, PlayPinsRecents } from './PlayBrowse';
 import { PlayCards } from './PlayCards';
+import { PlayLog } from './PlayLog';
 import { PlayScene } from './PlayScene';
 import { PlaySearch } from './PlaySearch';
 import type { PlaySearchHandle } from './PlaySearch';
@@ -35,13 +38,17 @@ interface PlayPageProps {
   onOpenEncounter: () => void;
   onOpenLibrary: (key: string) => void;
   onOpenCampaign: () => void;
+  /** Open the Campaign page with its Import campaign pack dialog. */
+  onImportPack: () => void;
+  /** A card another page (the lookup overlay) asks to have opened; a new object each time. */
+  openRequest?: { ref: DmPlayRef; seq: number };
 }
 
 type Pane = 'search' | 'scene' | 'cards';
 const NO_REFS: DmPlayRef[] = [];
 const sameRef = (a: DmPlayRef, b: DmPlayRef): boolean => a.type === b.type && a.id === b.id;
 
-export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenLibrary, onOpenCampaign }: PlayPageProps) {
+export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenLibrary, onOpenCampaign, onImportPack, openRequest }: PlayPageProps) {
   const campaign = activeCampaign(dm.data);
   const campaignId = campaign?.id;
   const { update } = dm;
@@ -76,12 +83,27 @@ export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenL
     setPane('cards');
   };
   const closeCard = useCallback((ref: DmPlayRef) => setCards((cur) => cur.filter((c) => !sameRef(c, ref))), []);
+  const titleOfPlace = (id: string): string => campaign?.journal.find((n) => n.id === id)?.title ?? '';
   const makeScene = (placeId: string) => {
-    mutate((d, cid, now) => setScene(d, cid, placeId, now));
+    mutate((d, cid, now) => logEvent(setScene(d, cid, placeId, now), cid, 'scene', `Scene: ${titleOfPlace(placeId) || 'a place'}`, now));
     setPane('scene');
   };
-  const back = useCallback(() => mutate((d, cid, now) => sceneBack(d, cid, now)), [mutate]);
-  const canBack = (play.history ?? []).length > 0;
+  const history = play.history;
+  const canBack = (history ?? []).length > 0;
+  const backTitle = history && history.length > 0 ? (campaign?.journal.find((n) => n.id === history[history.length - 1])?.title ?? '') : '';
+  const back = useCallback(
+    () => mutate((d, cid, now) => logEvent(sceneBack(d, cid, now), cid, 'scene', `Scene: ${backTitle || 'previous place'}`, now)),
+    [mutate, backTitle],
+  );
+  const logRoll = (line: string) => mutate((d, cid, now) => logEvent(d, cid, 'roll', `Rolled ${line}`, now));
+  // A card another page asked for (the lookup overlay's Open in Play).
+  const showCardRef = useRef(showCard);
+  useEffect(() => {
+    showCardRef.current = showCard;
+  });
+  useEffect(() => {
+    if (openRequest) showCardRef.current(openRequest.ref);
+  }, [openRequest]);
 
   const toggleHide = () => {
     const next = !hideDmOnly;
@@ -134,11 +156,26 @@ export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenL
     onOpenEncounter();
   };
   const onOpenResult = (entry: PlayIndexEntry) => showCard(entry.ref);
+  const logOn = play.logOn === true;
+  const addLogToNote = () => {
+    const result = appendToLatestSession(dm.data, campaign.id, logAsLines(play.log).join('\n'), crypto.randomUUID(), clockNow());
+    dm.replace(result.data);
+    onNotify(`Added the log to ${result.created ? 'the new session note' : 'session note'} "${result.title}".`);
+  };
 
   return (
     <div className={styles.page} data-testid="play-page">
       <div className={styles.header}>
         <h1 className={styles.title}>Play</h1>
+        <button
+          type="button"
+          className={styles.toggleBtn}
+          aria-pressed={logOn}
+          title="Session log: while on, scene changes, cards you open and table rolls are written to a short log you can add to your session note. Off by default."
+          onClick={() => mutate((d, cid, now) => setLogOn(d, cid, !logOn, now))}
+        >
+          <ScrollText size={14} aria-hidden="true" /> Session log
+        </button>
         <button
           type="button"
           className={styles.toggleBtn}
@@ -155,14 +192,28 @@ export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenL
           <button type="button" className={styles.linkBtn} onClick={() => onOpenJournal()}>
             Open Journal
           </button>{' '}
-          <button type="button" className={styles.linkBtn} onClick={onOpenCampaign}>
-            Open Campaign
+          <button type="button" className={styles.linkBtn} onClick={onImportPack}>
+            Import campaign pack
           </button>
         </p>
       )}
       <div className={styles.panes}>
         <div className={`${styles.pane} ${styles.paneSearch}`} data-active={pane === 'search'}>
           <PlaySearch ref={searchRef} index={index} recents={recents} hideDmOnly={hideDmOnly} onOpen={onOpenResult} />
+          <PlayBrowse index={index} journal={campaign.journal} hideDmOnly={hideDmOnly} onOpenRef={showCard} />
+          <PlayPinsRecents
+            index={index}
+            pins={pins}
+            recents={recents}
+            hideDmOnly={hideDmOnly}
+            onOpenRef={showCard}
+            onMovePin={(i, delta) => mutate((d, cid, now) => movePin(d, cid, i, delta, now))}
+            onUnpin={(ref) => mutate((d, cid, now) => unpin(d, cid, ref, now))}
+            onClearRecents={() => mutate((d, cid, now) => clearRecents(d, cid, now))}
+          />
+          {(logOn || (play.log ?? []).length > 0) && (
+            <PlayLog log={play.log ?? []} logOn={logOn} onClear={() => mutate((d, cid, now) => clearLog(d, cid, now))} onAddToSession={addLogToNote} />
+          )}
         </div>
         <div className={`${styles.pane} ${styles.paneScene}`} data-active={pane === 'scene'}>
           <PlayScene
@@ -173,6 +224,7 @@ export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenL
             onBack={back}
             onClear={() => mutate((d, cid, now) => clearScene(d, cid, now))}
             onMakeScene={makeScene}
+            onRoll={logRoll}
             onOpenRef={showCard}
             onThreadState={(threadId, state) => mutate((d, cid, now) => setThreadState(d, cid, threadId, state, now))}
           />
@@ -192,6 +244,7 @@ export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenL
             onThreadState={(threadId, state) => mutate((d, cid, now) => setThreadState(d, cid, threadId, state, now))}
             onOpenLibrary={onOpenLibrary}
             onOpenEncounterPage={openEncounterPage}
+            onRoll={logRoll}
           />
         </div>
       </div>

@@ -12,7 +12,8 @@ export type DmCommandId =
   | 'export-campaign'
   | 'duplicate-campaign'
   | 'import-campaign-pack'
-  | 'export-campaign-pack';
+  | 'export-campaign-pack'
+  | 'dm-lookup';
 
 export interface DmCommandInfo {
   id: DmCommandId;
@@ -24,6 +25,8 @@ export interface DmCommandInfo {
   description: string;
   /** Per-page key (a single letter, no modifier), pressed on that page while no field has focus. Absent: palette only. */
   key?: string;
+  /** True for a command that opens over whatever page is showing (the DM lookup overlay): the shell does not change page. */
+  anyPage?: boolean;
 }
 
 /**
@@ -42,6 +45,7 @@ export const DM_COMMANDS: readonly DmCommandInfo[] = [
   { id: 'duplicate-campaign', page: 'campaign', label: 'Duplicate this campaign', description: 'Make a copy of the open campaign.' },
   { id: 'import-campaign-pack', page: 'campaign', label: 'Import campaign pack', description: 'Open the dialog that imports a campaign pack made by Claude.' },
   { id: 'export-campaign-pack', page: 'campaign', label: 'Export campaign pack', description: 'Download the open campaign as a campaign pack that Claude can read.' },
+  { id: 'dm-lookup', page: 'play', label: 'DM lookup', description: 'Search places, NPCs, quests, factions, threads, encounters and tables in a window over the current page (Ctrl+Shift+K).', anyPage: true },
 ];
 
 /** The browser event the App raises when the palette picks a command; the DM shell listens for it. */

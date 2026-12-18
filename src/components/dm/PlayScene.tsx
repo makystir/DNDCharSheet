@@ -27,6 +27,7 @@ interface SceneProps {
   onMakeScene: (placeId: string) => void;
   onOpenRef: (ref: DmPlayRef) => void;
   onThreadState: (threadId: string, state: string) => void;
+  onRoll?: (line: string) => void;
 }
 
 function PlaceLinks({ title, places, onMakeScene }: { title: string; places: DmNote[]; onMakeScene: (id: string) => void }) {
@@ -45,7 +46,7 @@ function PlaceLinks({ title, places, onMakeScene }: { title: string; places: DmN
   );
 }
 
-export function PlayScene({ ctx, hasScene, hideDmOnly, canBack, onBack, onClear, onMakeScene, onOpenRef, onThreadState }: SceneProps) {
+export function PlayScene({ ctx, hasScene, hideDmOnly, canBack, onBack, onClear, onMakeScene, onOpenRef, onThreadState, onRoll }: SceneProps) {
   const noteRef = (id: string): DmPlayRef => ({ type: 'note', id });
   if (!ctx) {
     return (
@@ -141,7 +142,7 @@ export function PlayScene({ ctx, hasScene, hideDmOnly, canBack, onBack, onClear,
         </section>
       )}
       <PlaceMenuView note={place} />
-      <PlaceTables tables={ctx.tables} />
+      <PlaceTables tables={ctx.tables} onRoll={onRoll} />
       {ctx.encounters.length > 0 && (
         <section aria-label="Encounters here">
           <h4 className={styles.sectionTitle}>Encounters here</h4>

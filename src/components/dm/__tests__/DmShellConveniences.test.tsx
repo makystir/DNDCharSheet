@@ -76,6 +76,7 @@ describe('DM palette index and shortcut groups', () => {
       'dm-command-duplicate-campaign',
       'dm-command-import-campaign-pack',
       'dm-command-export-campaign-pack',
+      'dm-command-dm-lookup',
       'action-toggle-theme',
     ]);
   });
