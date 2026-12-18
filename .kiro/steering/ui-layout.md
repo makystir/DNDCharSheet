@@ -29,3 +29,6 @@ On mobile (`@media (max-width: 767px)` or `@media (hover: none)`):
 - Interactive elements must meet 44×44px minimum tap target
 - Use CSS to enlarge controls on touch devices rather than making desktop controls permanently large
 - Controls hidden on desktop via hover-reveal should be always-visible on touch devices
+## Density exception: the DM Play page (fine pointers only)
+
+The Play page (`src/components/dm/play.module.css`) sets its own small controls to 44px (`--hit: 2.75rem`) by default, and to 34px (`--hit: 2.125rem`) only when `@media (pointer: fine) and (hover: hover) and (min-width: 768px)` is true, so a laptop with a mouse or trackpad can see more of the scene. Phones, tablets and any window under 768px keep 44px, which keeps the rule above. Controls from shared components (for example Add to encounter) stay 44px. Do not copy this exception to other pages without the same media query.
