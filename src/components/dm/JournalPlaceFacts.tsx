@@ -23,7 +23,7 @@ const TAG_TOOLTIP: TooltipContent = {
 };
 
 /** The kind of place, with a tooltip that says what the kind is. 'kingdom' (older saves) reads Realm. */
-function PlaceKindText({ kind }: { kind: NonNullable<DmNote['placeKind']> }) {
+export function PlaceKindText({ kind }: { kind: NonNullable<DmNote['placeKind']> }) {
   const info = PLACE_KIND_INFO[kind];
   return (
     <ContentTooltip className={jr.factTrigger} content={{ title: info.label, sections: [{ label: 'What it is', text: info.description }] }} ariaLabel={`About ${info.label}`}>
@@ -55,13 +55,31 @@ interface FactsProps {
   onOpen: (id: string) => void;
 }
 
-/** Version 1.1 facts of a place or NPC: kind, aliases, tags, mobile, and the room template sections. */
-export function PlaceFacts({ note }: Pick<FactsProps, 'note'>) {
+/** The tags of a place as chips, each with its tooltip. */
+export function PlaceTagList({ tags, className }: { tags: readonly string[]; className?: string }) {
+  return (
+    <ul className={className ?? styles.chips} aria-label="Tags" data-testid="note-tags">
+      {tags.map((t) => (
+        <li key={t} className={jr.tagChip}>
+          <ContentTooltip className={jr.tagTrigger} content={{ ...TAG_TOOLTIP, title: `Tag: ${t}` }} ariaLabel={`About the tag ${t}`}>
+            {t}
+          </ContentTooltip>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Version 1.1 facts of a place or NPC: kind, aliases, tags, mobile, and the room template sections.
+ * `headline` leaves out the kind and the tags, for a page that already shows them beside the title (the Play scene).
+ */
+export function PlaceFacts({ note, headline = false }: Pick<FactsProps, 'note'> & { headline?: boolean }) {
   const room = note.roomTemplate;
   return (
     <>
       <dl className={styles.stack}>
-        {note.placeKind && (
+        {note.placeKind && !headline && (
           <div className={styles.row}>
             <dt className={styles.fieldLabel}>Kind of place</dt>
             <dd>
@@ -75,19 +93,11 @@ export function PlaceFacts({ note }: Pick<FactsProps, 'note'>) {
             <dd data-testid="note-aliases">{note.aliases.join(', ')}</dd>
           </div>
         )}
-        {note.tags && note.tags.length > 0 && (
+        {note.tags && note.tags.length > 0 && !headline && (
           <div className={styles.row}>
             <dt className={styles.fieldLabel}>Tags</dt>
             <dd>
-              <ul className={styles.chips} aria-label="Tags" data-testid="note-tags">
-                {note.tags.map((t) => (
-                  <li key={t} className={jr.tagChip}>
-                    <ContentTooltip className={jr.tagTrigger} content={{ ...TAG_TOOLTIP, title: `Tag: ${t}` }} ariaLabel={`About the tag ${t}`}>
-                      {t}
-                    </ContentTooltip>
-                  </li>
-                ))}
-              </ul>
+              <PlaceTagList tags={note.tags} />
             </dd>
           </div>
         )}
@@ -171,7 +181,7 @@ type OkRoll = Extract<TableRollResult, { ok: true }>;
  * "Tables here" on a place: the random tables listed on it (rumours heard at an inn), each with a Roll button. A roll uses
  * the same roller as My tables (rollTable in dm-tables.ts): a list table picks by weight, a die table rolls its die.
  */
-export function PlaceTables({ tables, onRoll }: { tables: DmTable[]; onRoll?: (line: string) => void }) {
+export function PlaceTables({ tables, onRoll, hideTitle = false }: { tables: DmTable[]; onRoll?: (line: string) => void; hideTitle?: boolean }) {
   const [results, setResults] = useState<Record<string, OkRoll | string>>({});
   if (tables.length === 0) return null;
   const roll = (t: DmTable) => {
@@ -181,7 +191,7 @@ export function PlaceTables({ tables, onRoll }: { tables: DmTable[]; onRoll?: (l
   };
   return (
     <section aria-label="Tables here" data-testid="place-tables">
-      <h3 className={jr.sectionTitle}>Tables here</h3>
+      {!hideTitle && <h3 className={jr.sectionTitle}>Tables here</h3>}
       <ul className={styles.stack}>
         {tables.map((t) => {
           const result = results[t.id];

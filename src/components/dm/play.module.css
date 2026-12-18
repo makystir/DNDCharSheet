@@ -1,23 +1,45 @@
-/* Play page: three panes (search, scene, cards) on wide screens, two on medium, one with a bottom bar on narrow. */
+/*
+ * Play page. It lays itself out by the width of its OWN container (the area next to the app's sidebar), not the window:
+ *   wide   (>= 1180px): Find rail, the scene (largest), the card dock, side by side
+ *   medium (760 to 1179px): the scene and ONE side panel that switches between Find and Cards
+ *   narrow (< 760px): one panel at a time with a bar at the bottom
+ * Container queries are supported by every browser this app targets (Chrome/Edge 105+, Safari 16+, Firefox 110+). A
+ * browser without them ignores the @container rules and shows the panels stacked in one column, which still works.
+ *
+ * Touch targets: every control is 44px (--hit: 2.75rem) by default. The exception, for THIS page only: with a fine pointer
+ * (a mouse or trackpad), on a window of 768px or more, the page's own small controls shrink to 34px (--hit: 2.125rem) so
+ * a laptop screen holds more. Phones and tablets (coarse pointer, or no hover, or a window under 768px) keep 44px, as
+ * ui-layout.md requires. Sizes are in rem so the Larger text setting scales them; the breakpoints are in px of width.
+ */
 .page {
+  --hit: 2.75rem;
+  container: play / inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+@media (pointer: fine) and (hover: hover) and (min-width: 768px) {
+  .page {
+    --hit: 2.125rem;
+  }
 }
 
 .header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
 }
 
 .title {
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: 1.25rem;
 }
 
+/* ---- panels ---- */
 .panes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -32,55 +54,146 @@
   gap: 0.75rem;
 }
 
-@media (min-width: 768px) {
-  .panes {
-    grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr);
-    grid-template-areas:
-      'search scene'
-      'search cards';
-  }
-  .paneSearch {
-    grid-area: search;
-  }
-  .paneScene {
-    grid-area: scene;
-  }
-  .paneCards {
-    grid-area: cards;
-  }
+.sideTabs,
+.paneBar {
+  display: none;
 }
 
-@media (min-width: 1200px) {
-  .panes {
-    grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr) minmax(18rem, 1fr);
-    grid-template-areas: 'search scene cards';
-  }
-}
-
-@media (max-width: 767px) {
+/* Narrow: one panel at a time. */
+@container play (max-width: 759px) {
   .page {
-    /* Room for the pane bar that sits above the app's own bottom navigation. */
-    padding-bottom: 4rem;
+    /* Fill the screen so the bar below sits at the bottom of it. */
+    min-height: calc(100dvh - var(--nav-height-mobile, 60px) - 5rem);
   }
   .pane:not([data-active='true']) {
     display: none;
   }
   .paneBar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: var(--nav-height-mobile, 60px);
-    z-index: 90;
     display: flex;
-    background: var(--bg-card, var(--bg-primary));
+    position: sticky;
+    bottom: 0;
+    z-index: 90;
+    margin-top: auto;
+    background: var(--bg-secondary);
     border-top: 1px solid var(--border);
   }
 }
 
-@media (min-width: 768px) {
+/* The app's own bottom navigation sits under the bar on a phone. */
+@media (max-width: 767px) {
   .paneBar {
+    bottom: var(--nav-height-mobile, 60px);
+  }
+}
+
+/* Medium: the scene, and one side panel (Find or Cards) with a tab control above it. */
+@container play (min-width: 760px) {
+  .panes {
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 34%, 22rem);
+    grid-template-areas:
+      'scene tabs'
+      'scene side';
+    grid-template-rows: auto 1fr;
+    column-gap: 1rem;
+    row-gap: 0.5rem;
+  }
+  .paneScene {
+    grid-area: scene;
+  }
+  .sideTabs {
+    display: block;
+    grid-area: tabs;
+  }
+  .paneFind,
+  .paneCards {
+    grid-area: side;
+    position: sticky;
+    top: 0.5rem;
+    align-self: start;
+    max-height: calc(100vh - 4.5rem);
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+  }
+  .panes[data-side='find'] .paneCards,
+  .panes[data-side='cards'] .paneFind {
     display: none;
   }
+}
+
+/* Wide: Find rail, scene, card dock. The scene is the flexible, largest column. */
+@container play (min-width: 1180px) {
+  .panes {
+    grid-template-columns: clamp(16.25rem, 20%, 18.75rem) minmax(0, 1fr) clamp(21.25rem, 27%, 25rem);
+    grid-template-areas: 'find scene cards';
+    grid-template-rows: auto;
+  }
+  .paneFind {
+    grid-area: find;
+  }
+  .paneCards {
+    grid-area: cards;
+  }
+  .sideTabs {
+    display: none;
+  }
+  .panes[data-side='find'] .paneCards,
+  .panes[data-side='cards'] .paneFind {
+    display: flex;
+  }
+}
+
+.sideTabList {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.125rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.sideTab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--hit);
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.sideTabActive {
+  color: var(--bg-primary);
+  background: var(--accent-gold);
+}
+
+.sideTab:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.badge {
+  display: inline-block;
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  text-align: center;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.sideTabActive .badge {
+  color: var(--bg-primary);
+  background: transparent;
+  border-color: var(--bg-primary);
 }
 
 .paneBarBtn {
@@ -103,61 +216,211 @@
   outline-offset: -2px;
 }
 
+/* ---- shared small controls ---- */
+.toggleBtn,
+.smallBtn,
+.smallBtnPrimary,
+.moreBtn,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--hit);
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+}
+
+.smallBtnPrimary {
+  color: #000;
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
+
+.moreBtn,
+.chip {
+  align-self: flex-start;
+  color: var(--text-secondary);
+  border-style: dashed;
+}
+
+.toggleBtn[aria-pressed='true'] {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.toggleBtn:hover,
+.smallBtn:hover,
+.moreBtn:hover,
+.chip:hover {
+  border-color: var(--accent-gold);
+}
+
+.toggleBtn:focus-visible,
+.smallBtn:focus-visible,
+.smallBtnPrimary:focus-visible,
+.moreBtn:focus-visible,
+.chip:focus-visible,
+.iconBtn:focus-visible,
+.linkBtn:focus-visible,
+.rowBtn:focus-visible,
+.chipLink:focus-visible,
+.jumpChip:focus-visible,
+.typeTab:focus-visible,
+.crumbBtn:focus-visible,
+.cardToggle:focus-visible,
+.result:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.smallBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* A square icon button; its name is in aria-label. */
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: var(--hit);
+  min-height: var(--hit);
+  padding: 0;
+  color: var(--text-secondary);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+}
+
+.iconBtn:hover:not(:disabled) {
+  color: var(--accent-gold);
+  border-color: var(--border);
+}
+
+.iconBtn[aria-pressed='true'] {
+  color: var(--accent-gold);
+}
+
+.iconBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.iconRow,
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.iconRow {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0.125rem;
+}
+
+/* ---- Find panel ---- */
 .searchBox {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0;
+}
+
+/* The box and the type switcher stay at the top while the panel scrolls. */
+.findHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding-bottom: 0.375rem;
+  background: var(--bg-primary);
+}
+
+.findBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .searchInput {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--hit);
   box-sizing: border-box;
+  padding: 0 0.625rem;
   font: inherit;
-}
-
-.chipRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  min-height: 44px;
-  padding: 0 0.75rem;
-  font: inherit;
-  border-radius: 999px;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
   border: 1px solid var(--border);
-  background: none;
+  border-radius: var(--radius-sm, 4px);
+}
+
+.searchInput:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+
+/* One row of small chips that scrolls sideways instead of wrapping onto more rows. */
+.typeTabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0 0.125rem;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.typeTabs > li {
+  flex: none;
+}
+
+.typeTab {
+  flex: none;
+  min-height: var(--hit);
+  padding: 0 0.625rem;
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
   color: var(--text-secondary);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.chip[aria-pressed='true'] {
+.typeTab[aria-pressed='true'],
+.typeTabActive {
   color: var(--accent-gold);
   border-color: var(--accent-gold);
-}
-
-.chip:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 2px;
 }
 
 .results {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .groupTitle {
-  margin: 0.25rem 0;
-  font-size: 0.8rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -168,15 +431,15 @@
   flex-direction: column;
   gap: 0.125rem;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--hit);
   box-sizing: border-box;
-  padding: 0.5rem 0.75rem;
+  padding: 0.25rem 0.625rem;
   text-align: left;
   font: inherit;
   color: var(--text-primary);
   background: none;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm, 4px);
   cursor: pointer;
 }
 
@@ -184,17 +447,27 @@
   border-color: var(--accent-gold);
 }
 
-.result:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 2px;
-}
-
 .resultName {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .resultSummary {
-  font-size: 0.85rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.kindIcon {
+  flex: none;
+  align-self: center;
   color: var(--text-secondary);
 }
 
@@ -213,13 +486,232 @@
   white-space: nowrap;
 }
 
+/* One line per entry: icon, name, muted kind. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rowBtn {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  min-height: var(--hit);
+  padding: 0 0.375rem;
+  text-align: left;
+  font: inherit;
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+}
+
+.rowBtn:hover {
+  background: var(--bg-tertiary);
+}
+
+.rowName {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowMuted {
+  min-width: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.rowBtn .rowMuted {
+  flex: 1 1 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pinRow {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pinRow .rowBtn {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Move and Unpin appear on hover or focus on a laptop and are always there on a touch screen. */
+.rowActions {
+  display: inline-flex;
+  flex: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rowActions {
+    visibility: hidden;
+  }
+  .pinRow:hover .rowActions,
+  .pinRow:focus-within .rowActions {
+    visibility: visible;
+  }
+}
+
+/* ---- sections ---- */
+.section {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-secondary);
+}
+
+.sectionSummary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--hit);
+  padding: 0 0.625rem;
+  cursor: pointer;
+}
+
+/* A flex summary loses the browser's triangle, so the open/closed arrow is drawn here. */
+.sectionSummary,
+.secrets summary {
+  list-style: none;
+}
+
+.sectionSummary::-webkit-details-marker,
+.secrets summary::-webkit-details-marker {
+  display: none;
+}
+
+.sectionSummary::after,
+.secrets summary::after {
+  content: '';
+  flex: none;
+  margin-left: auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: rotate(-45deg);
+}
+
+details[open] > .sectionSummary::after,
+.secrets[open] > summary::after {
+  transform: rotate(45deg);
+}
+
+.sectionSummary:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.count {
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  text-align: center;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.sectionBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0 0.625rem 0.625rem;
+}
+
+.subGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.subTitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.personRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  min-height: var(--hit);
+  align-content: center;
+}
+
+.chipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chipLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  min-height: var(--hit);
+  padding: 0 0.625rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chipLink:hover {
+  border-color: var(--accent-gold);
+}
+
+.chipText {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- panels: the scene and the cards ---- */
 .panel {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
   padding: 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md, 8px);
 }
 
 .panelHead {
@@ -232,45 +724,229 @@
 
 .panelTitle {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.crumbs {
+/* The scene is its own container: its sections go to two columns when the scene itself is 700px or wider. */
+.scene {
+  container: scene / inline-size;
+}
+
+.sceneHead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sceneNav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.titleRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 0.25rem 0.625rem;
+}
+
+.titleActions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.description {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.gridItem {
+  min-width: 0;
+}
+
+@container scene (min-width: 700px) {
+  .sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .spanAll {
+    grid-column: 1 / -1;
+  }
+}
+
+.jumpNav {
+  display: flex;
+  flex-wrap: nowrap;
   gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 0.125rem;
+}
+
+.jumpChip {
+  flex: none;
+  min-height: var(--hit);
+  padding: 0 0.625rem;
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.jumpChip:hover {
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
+
+/* Prose keeps a readable line length (about 75 characters) however wide the scene is. */
+.prose {
+  max-width: 75ch;
+  margin: 0 0 0.5em;
+  overflow-wrap: anywhere;
+}
+
+.prose:last-child {
+  margin-bottom: 0;
+}
+
+.proseLine {
+  display: block;
+}
+
+.clampBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.clamped {
+  max-height: 9em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+
+.body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+/* ---- breadcrumb: one line, each crumb shrinks with an ellipsis ---- */
+.crumbs {
+  display: flex;
+  flex: 1;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
+  font-size: 0.85rem;
+}
+
+.crumbsOpen {
+  flex-wrap: wrap;
+}
+
+.crumb,
+.crumbCurrent {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.crumb {
+  flex: 0 1 auto;
+}
+
+.crumbCurrent {
+  flex: 0 1 auto;
+  color: var(--text-primary);
 }
 
 .crumbSep {
+  flex: none;
+  padding: 0 0.25rem;
   color: var(--text-secondary);
 }
 
-.linkBtn {
-  min-height: 44px;
-  padding: 0 0.5rem;
+.crumbBtn {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--hit);
+  padding: 0 0.25rem;
   font: inherit;
+  color: var(--accent-gold);
   background: none;
   border: none;
-  border-bottom: 1px solid var(--accent-gold);
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+}
+
+.crumbBtn:hover {
+  text-decoration: underline;
+}
+
+/* The list clips its overflow, so the focus ring sits inside the button. */
+.crumbBtn:focus-visible {
+  outline-offset: -2px;
+}
+
+.crumbName {
+  display: block;
+  min-width: 0;
+  max-width: 14rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.crumbCurrent .crumbName {
+  max-width: 18rem;
+}
+
+.linkBtn {
+  min-height: var(--hit);
+  padding: 0 0.25rem;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm, 4px);
   color: var(--accent-gold);
   cursor: pointer;
 }
 
-.linkBtn:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 2px;
+.linkBtn:hover {
+  text-decoration: underline;
 }
 
 .linkList {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.5rem;
+  gap: 0.125rem 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -280,22 +956,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.5rem;
-}
-
-.sectionTitle {
-  margin: 0 0 0.25rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.body {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.6;
-  margin: 0;
+  gap: 0.125rem 0.5rem;
 }
 
 .dmMark {
@@ -308,26 +969,81 @@
 
 .secrets {
   border: 1px dashed var(--border);
-  border-radius: 6px;
-  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-md, 8px);
+  padding: 0 0.625rem 0.5rem;
 }
 
 .secrets summary {
-  min-height: 44px;
+  min-height: var(--hit);
   display: flex;
   align-items: center;
   cursor: pointer;
 }
 
 .stateSelect {
-  min-height: 44px;
+  min-height: var(--hit);
   font: inherit;
+  font-size: 0.85rem;
 }
 
+/* ---- cards ---- */
 .cardStack {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.5rem;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cardHeading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.cardToggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.375rem;
+  width: 100%;
+  min-height: var(--hit);
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+}
+
+button.cardToggle {
+  cursor: pointer;
+}
+
+.cardTitle {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.cardBody[hidden] {
+  display: none;
+}
+
+.cardCollapsed {
+  padding-block: 0.125rem;
 }
 
 .empty {
@@ -335,78 +1051,61 @@
   color: var(--text-secondary);
 }
 
-.toggleBtn {
-  min-height: 44px;
-  padding: 0 0.75rem;
-  font: inherit;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: none;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.toggleBtn[aria-pressed='true'] {
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
-}
-
-.toggleBtn:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 2px;
-}
 .stackTight {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
-.chipActive {
-  color: var(--accent-gold);
-  border-color: var(--accent-gold);
-}
+
 .filterRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: 0.375rem 0.75rem;
 }
+
 .filterLabel {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
 }
+
 .tree {
   display: flex;
   flex-direction: column;
 }
+
 .treeRow {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding-inline-start: calc((var(--tree-level, 1) - 1) * 1.25rem);
-  border-radius: 6px;
+  min-height: var(--hit);
+  padding-inline-start: calc((var(--tree-level, 1) - 1) * 1rem);
+  border-radius: var(--radius-sm, 4px);
 }
+
 .treeRow:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: -2px;
 }
+
 .treeToggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 2.75rem;
-  min-height: 44px;
+  width: var(--hit);
+  min-height: var(--hit);
   background: none;
   border: none;
   color: var(--text-secondary);
   cursor: pointer;
 }
+
 .treeName {
   flex: 1;
-  min-height: 44px;
-  padding: 0 0.5rem;
+  min-height: var(--hit);
+  padding: 0 0.375rem;
   text-align: left;
   font: inherit;
   color: var(--text-primary);
@@ -415,6 +1114,7 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+
 .logList {
   margin: 0;
   padding: 0;
@@ -423,6 +1123,8 @@
   overflow-y: auto;
   font-size: 0.85rem;
 }
+
+/* ---- DM lookup window ---- */
 .overlayBackdrop {
   position: fixed;
   inset: 0;
@@ -434,14 +1136,28 @@
   background: rgba(0, 0, 0, 0.6);
   overflow-y: auto;
 }
+
 .overlayDialog {
+  --hit: 2.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   width: min(48rem, 100%);
   padding: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
   background: var(--bg-card, var(--bg-primary));
   color: var(--text-primary);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md, 8px);
+}
+
+@media (pointer: fine) and (hover: hover) and (min-width: 768px) {
+  .overlayDialog {
+    --hit: 2.125rem;
+  }
+}
+
+.overlayDialog .findHead {
+  background: var(--bg-card, var(--bg-primary));
 }

@@ -196,9 +196,7 @@ describe('Play page', () => {
     expect(within(screen.getByTestId('play-scene')).getByRole('button', { name: 'Back' })).toHaveProperty('disabled', false);
     const play = stored().campaigns[0].ext?.play;
     expect(play?.pins).toEqual([{ type: 'note', id: 'inn' }]);
-    type('');
-    expect(screen.getByRole('heading', { name: 'Recent' })).toBeTruthy();
-    expect(options().map((o) => o.textContent).join(' ')).toContain('The Gilded Goose');
+    expect(within(screen.getByRole('region', { name: 'Recents' })).getByRole('button', { name: 'Open The Gilded Goose' })).toBeTruthy();
   });
 
   it('hides DM-only people, threads and secrets, and remembers the choice on this device', () => {

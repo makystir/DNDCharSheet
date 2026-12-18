@@ -35,13 +35,24 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function PlaceMenuView({ note }: { note: DmNote }) {
+export function PlaceMenuView({ note, limit }: { note: DmNote; limit?: number }) {
   const menu = note.menu;
   const [status, setStatus] = useState('');
+  const [showAll, setShowAll] = useState(false);
   if (!menu) return null;
   const usesCatalog = menuUsesCatalog(menu);
   const count = menuItemCount(menu);
-  const lines = menu.sections.map((s) => ({ section: s, lines: s.items.map((item) => menuLine(menu, item)) }));
+  // With a limit (the Play scene) only the first lines show until Show all; the other lines are not removed.
+  const capped = limit !== undefined && !showAll && count > limit;
+  const cap = capped && limit !== undefined ? limit : Number.POSITIVE_INFINITY;
+  const before: number[] = [];
+  menu.sections.reduce((n, s) => {
+    before.push(n);
+    return n + s.items.length;
+  }, 0);
+  const lines = menu.sections
+    .map((s, si) => ({ section: s, lines: s.items.slice(0, Math.max(cap - before[si], 0)).map((item) => menuLine(menu, item)) }))
+    .filter((l) => l.lines.length > 0 || !capped);
   const hasOwnPrice = menu.sections.some((s) => s.items.some((i) => i.priceText !== undefined));
   const copy = async () => setStatus((await copyText(placeMenuText(menu, note.title))) ? 'Copied.' : 'Could not copy. Select the text instead.');
   return (
@@ -108,6 +119,11 @@ export function PlaceMenuView({ note }: { note: DmNote }) {
         <p className={styles.muted} data-testid="menu-attribution">
           {ATTRIBUTION}
         </p>
+      )}
+      {limit !== undefined && count > limit && (
+        <button type="button" className={styles.btn} aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+          {showAll ? 'Show fewer' : `Show all ${count} items`}
+        </button>
       )}
       <div className={styles.row}>
         <button type="button" className={styles.btn} onClick={copy} aria-label={`Copy the menu of ${note.title} as text`}>

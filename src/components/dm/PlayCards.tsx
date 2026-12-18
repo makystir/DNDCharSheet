@@ -6,7 +6,7 @@
  * ui-parity: PWACharSheet has no DM journal, so there is no counterpart to match.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Lock, Pin, PinOff, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, Pin, PinOff, X } from 'lucide-react';
 import type { DmCampaign, DmData, DmNote, DmPlayRef, DmThread, DmVisibility } from '../../types/dm';
 import { cardData, openFacts } from '../../logic/dm-play-scene';
 import type { PlayCardData } from '../../logic/dm-play-scene';
@@ -16,6 +16,7 @@ import { createDefaultRng } from '../../logic/random';
 import { MEMBERSHIP_ROLE_INFO } from '../../logic/dm-pack';
 import { visibilityOf } from '../../logic/dm-visibility';
 import { PlayerVersion } from './PlayerVersion';
+import { Breadcrumb, ClampedText, KindIcon, RichText } from './PlayParts';
 import { PlaceFacts } from './JournalPlaceFacts';
 import { AddToEncounterButton } from './GeneratorActions';
 import type { DmApi } from './dmApi';
@@ -36,19 +37,19 @@ export function DmOnlyMark({ visibility }: { visibility: DmVisibility | boolean 
 }
 
 /** A tappable name that opens another card or scene. */
-export function LinkBtn({ label, onClick, name }: { label: string; onClick: () => void; name?: string }) {
+export function LinkBtn({ label, onClick, name, title }: { label: string; onClick: () => void; name?: string; title?: string }) {
   return (
-    <button type="button" className={styles.linkBtn} onClick={onClick} aria-label={name}>
+    <button type="button" className={styles.linkBtn} onClick={onClick} aria-label={name} title={title}>
       {label}
     </button>
   );
 }
 
 /** The state control of a thread: each change is logged with its time by setThreadState and can be undone on the Journal page. */
-export function ThreadStateSelect({ thread, onChange }: { thread: DmThread; onChange: (threadId: string, state: string) => void }) {
+export function ThreadStateSelect({ thread, onChange, showName = true }: { thread: DmThread; onChange: (threadId: string, state: string) => void; showName?: boolean }) {
   return (
     <label className={styles.itemRow}>
-      <span className={dmStyles.muted}>State of {thread.name}</span>
+      <span className={showName ? dmStyles.muted : styles.srOnly}>State of {thread.name}</span>
       <select className={styles.stateSelect} value={thread.currentState} onChange={(e) => onChange(thread.id, e.target.value)}>
         {thread.states.map((s) => (
           <option key={s} value={s}>
@@ -67,9 +68,7 @@ export function Secrets({ secrets }: { secrets: readonly string[] }) {
     <details className={styles.secrets} data-testid="play-secrets">
       <summary>What is really happening (DM only)</summary>
       {secrets.map((s, i) => (
-        <p key={i} className={styles.body}>
-          {s}
-        </p>
+        <RichText key={i} text={s} />
       ))}
     </details>
   );
@@ -111,11 +110,17 @@ interface CardsProps {
   onOpenEncounterPage: (encounterId: string) => void;
   /** Called with the result line of each successful table roll (the session log). */
   onRoll?: (line: string) => void;
+  /** The place that is the current scene, if any. Its card does not repeat the scene's text. */
+  sceneId?: string;
+  /** Bring the scene panel into view (the narrow layout shows one panel at a time). */
+  onShowScene?: () => void;
 }
 
 export function PlayCards(props: CardsProps) {
-  const { campaign, cards, pins, hideDmOnly, onClose, onTogglePin } = props;
+  const { campaign, cards, pins, hideDmOnly, sceneId, onClose, onTogglePin } = props;
   const topRef = useRef<HTMLElement>(null);
+  // The newest card is open. An older card is one line until its header is clicked (and stays as the DM left it).
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
   const topKey = cards[0] ? `${cards[0].type}:${cards[0].id}` : '';
   // Focus moves to the card that was just opened.
   useEffect(() => {
@@ -147,7 +152,7 @@ export function PlayCards(props: CardsProps) {
         return (
           <>
             {data.role && <p className={dmStyles.muted}>{data.role}</p>}
-            {n.body && <p className={styles.body}>{n.body}</p>}
+            {n.body && <ClampedText text={n.body} />}
             {data.places.length > 0 && (
               <section aria-label="Places">
                 <h4 className={styles.sectionTitle}>Places</h4>
@@ -179,22 +184,28 @@ export function PlayCards(props: CardsProps) {
       }
       case 'place': {
         const { note: shownNote, secrets } = openFacts(data.note, hideDmOnly);
+        // The scene panel already shows this place in full, so its card says so instead of repeating the text.
+        if (data.note.id === sceneId) {
+          return (
+            <div className={styles.actionRow}>
+              <span className={styles.rowMuted}>This is the current scene. Its description, people and routes are in the scene panel.</span>
+              {props.onShowScene && (
+                <button type="button" className={styles.smallBtn} onClick={props.onShowScene}>
+                  Show scene
+                </button>
+              )}
+            </div>
+          );
+        }
         return (
           <>
-            <ul className={styles.crumbs} aria-label="Where it is">
-              {data.breadcrumb.map((b, i) => (
-                <li key={b.id}>
-                  {i > 0 && <span className={styles.crumbSep} aria-hidden="true">{' > '}</span>}
-                  {b.id === data.note.id ? <strong>{b.title}</strong> : noteLink(b)}
-                </li>
-              ))}
-            </ul>
-            <div className={dmStyles.row}>
-              <button type="button" className={dmStyles.btnPrimary} onClick={() => props.onMakeScene(data.note.id)}>
+            <Breadcrumb crumbs={data.breadcrumb} currentId={data.note.id} label="Where it is" verb="Open" onGo={(id) => props.onOpenRef(note(id))} />
+            <div className={styles.actionRow}>
+              <button type="button" className={styles.smallBtnPrimary} onClick={() => props.onMakeScene(data.note.id)}>
                 Make current scene
               </button>
             </div>
-            {data.note.body && <p className={styles.body}>{data.note.body}</p>}
+            {data.note.body && <ClampedText text={data.note.body} />}
             <PlaceFacts note={shownNote} />
             <Secrets secrets={secrets} />
             {data.children.length > 0 && (
@@ -217,7 +228,7 @@ export function PlayCards(props: CardsProps) {
           <>
             <p className={dmStyles.muted}>Status: {data.note.status}</p>
             {data.giver && <div className={styles.itemRow}><span className={dmStyles.muted}>Given by</span>{noteLink(data.giver)}</div>}
-            {data.note.body && <p className={styles.body}>{data.note.body}</p>}
+            {data.note.body && <ClampedText text={data.note.body} />}
             {data.places.length > 0 && (
               <ul className={styles.linkList} aria-label="Places">
                 {data.places.map((p) => (
@@ -233,7 +244,7 @@ export function PlayCards(props: CardsProps) {
         return (
           <>
             {data.leader && <div className={styles.itemRow}><span className={dmStyles.muted}>Led by</span>{noteLink(data.leader)}</div>}
-            {data.note.body && <p className={styles.body}>{data.note.body}</p>}
+            {data.note.body && <ClampedText text={data.note.body} />}
             {data.presence.length > 0 && (
               <section aria-label="Presence">
                 <h4 className={styles.sectionTitle}>Presence</h4>
@@ -253,7 +264,7 @@ export function PlayCards(props: CardsProps) {
           </>
         );
       case 'note':
-        return data.note.body ? <p className={styles.body}>{data.note.body}</p> : <p className={styles.empty}>This note is empty.</p>;
+        return data.note.body ? <ClampedText text={data.note.body} /> : <p className={styles.empty}>This note is empty.</p>;
       case 'encounter':
         return (
           <>
@@ -285,7 +296,7 @@ export function PlayCards(props: CardsProps) {
         return (
           <>
             <p className={dmStyles.muted}>{data.thread.kind}</p>
-            {data.thread.description && <p className={styles.body}>{data.thread.description}</p>}
+            {data.thread.description && <ClampedText text={data.thread.description} />}
             <ThreadStateSelect thread={data.thread} onChange={props.onThreadState} />
             {data.linked.length > 0 && (
               <section aria-label="Linked entries">
@@ -354,39 +365,65 @@ export function PlayCards(props: CardsProps) {
       {cards.map((ref, i) => {
         const data = cardData(campaign, ref, { hideDmOnly });
         if (!data) return null;
+        const key = `${ref.type}:${ref.id}`;
         const pinned = pins.some((p) => sameRef(p, ref));
         const title = titleOf(data);
+        const expanded = i === 0 || expandedKeys[key] === true;
+        const bodyId = `play-card-body-${ref.type}-${ref.id}`;
+        const heading = (
+          <>
+            <KindIcon type={data.type} />
+            <span className={styles.cardTitle}>{title}</span>
+            <span className={styles.rowMuted}>{kindLabel[data.type]}</span>
+            <DmOnlyMark visibility={dmOnlyOf(data)} />
+          </>
+        );
         return (
           <article
-            key={`${ref.type}:${ref.id}`}
+            key={key}
             ref={i === 0 ? topRef : undefined}
             tabIndex={-1}
-            className={styles.panel}
+            className={`${styles.panel} ${expanded ? '' : styles.cardCollapsed}`}
             aria-label={`${kindLabel[data.type]} card: ${title}`}
             data-testid="play-card"
           >
-            <div className={styles.panelHead}>
-              <div>
-                <h3 className={styles.panelTitle}>{title}</h3>
-                <span className={dmStyles.muted}>{kindLabel[data.type]} </span>
-                <DmOnlyMark visibility={dmOnlyOf(data)} />
-              </div>
-              <div className={dmStyles.row}>
+            <div className={styles.cardHead}>
+              <h3 className={styles.cardHeading}>
+                {i === 0 ? (
+                  <span className={styles.cardToggle}>{heading}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.cardToggle}
+                    aria-expanded={expanded}
+                    aria-controls={bodyId}
+                    aria-label={`${expanded ? 'Collapse' : 'Expand'} ${kindLabel[data.type]} card: ${title}`}
+                    onClick={() => setExpandedKeys((cur) => ({ ...cur, [key]: !expanded }))}
+                  >
+                    {expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+                    {heading}
+                  </button>
+                )}
+              </h3>
+              <div className={styles.iconRow}>
                 <button
                   type="button"
-                  className={dmStyles.btn}
+                  className={styles.iconBtn}
                   aria-pressed={pinned}
                   aria-label={`${pinned ? 'Unpin' : 'Pin'} ${title}`}
+                  title={pinned ? 'Unpin' : 'Pin'}
                   onClick={() => onTogglePin(ref, pinned)}
                 >
                   {pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
                 </button>
-                <button type="button" className={dmStyles.btn} aria-label={`Close ${title}`} onClick={() => onClose(ref)}>
+                <button type="button" className={styles.iconBtn} aria-label={`Close ${title}`} title="Close" onClick={() => onClose(ref)}>
                   <X size={14} aria-hidden="true" />
                 </button>
               </div>
             </div>
-            {body(data)}
+            <div id={bodyId} className={styles.cardBody} hidden={!expanded}>
+              {body(data)}
+            </div>
           </article>
         );
       })}

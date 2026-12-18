@@ -112,10 +112,12 @@ describe('Play place tree', () => {
 describe('Play browse tabs, pins and recents', () => {
   it('lists NPCs on the second tab, with Alt+2, and opens one', () => {
     render(<Routed initial="play" />);
-    expect(screen.getAllByRole('tab')).toHaveLength(6);
+    // One type switcher serves search and browse: All plus the eight kinds, and no second set of pills.
+    expect(within(screen.getByRole('tablist', { name: 'Type' })).getAllByRole('tab')).toHaveLength(9);
+    expect(screen.queryByRole('list', { name: 'Filter by type' })).toBeNull();
     fireEvent.keyDown(window, { key: '2', altKey: true });
     expect(screen.getByRole('tab', { name: 'NPCs' }).getAttribute('aria-selected')).toBe('true');
-    const panel = within(screen.getByRole('tabpanel'));
+    const panel = within(screen.getByTestId('play-find-panel'));
     expect(panel.getByRole('button', { name: /Mara Quill/ })).toBeTruthy();
     fireEvent.click(panel.getByRole('button', { name: /Tobin Gray/ }));
     expect(screen.getByRole('article', { name: 'NPC card: Tobin Gray' })).toBeTruthy();
@@ -128,7 +130,7 @@ describe('Play browse tabs, pins and recents', () => {
     expect(screen.getByText(/Nothing opened yet/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Clear recents' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.keyDown(window, { key: '2', altKey: true });
-    fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: /Mara Quill/ }));
+    fireEvent.click(within(screen.getByTestId('play-find-panel')).getByRole('button', { name: /Mara Quill/ }));
     const recents = within(screen.getByRole('region', { name: 'Recents' }));
     expect(recents.getByRole('button', { name: 'Open Mara Quill' })).toBeTruthy();
     expect(stored().campaigns[0].ext?.play?.recents).toHaveLength(1);
@@ -139,7 +141,7 @@ describe('Play browse tabs, pins and recents', () => {
   it('reorders pins with move up and down and keeps the order after a remount', () => {
     render(<Routed initial="play" />);
     fireEvent.keyDown(window, { key: '2', altKey: true });
-    const panel = within(screen.getByRole('tabpanel'));
+    const panel = within(screen.getByTestId('play-find-panel'));
     fireEvent.click(panel.getByRole('button', { name: /Mara Quill/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Pin Mara Quill' }));
     fireEvent.click(panel.getByRole('button', { name: /Tobin Gray/ }));
@@ -152,7 +154,7 @@ describe('Play browse tabs, pins and recents', () => {
     cleanup();
     render(<Routed initial="play" />);
     const labels = within(screen.getByRole('region', { name: 'Pins' })).getAllByRole('button', { name: /^Open / });
-    expect(labels.map((b) => b.textContent)).toEqual(['Tobin Gray', 'Mara Quill']);
+    expect(labels.map((b) => b.getAttribute('aria-label'))).toEqual(['Open Tobin Gray', 'Open Mara Quill']);
     fireEvent.click(within(screen.getByRole('region', { name: 'Pins' })).getByRole('button', { name: 'Unpin Tobin Gray' }));
     expect(stored().campaigns[0].ext?.play?.pins?.map((p) => p.id)).toEqual(['mara']);
   });
