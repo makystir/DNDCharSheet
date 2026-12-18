@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins, Library, Castle } from 'lucide-react';
+import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins, Library, Castle, Compass } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { DM_PAGE_INFO, isDmPageVisible } from '../../logic/dm-mode';
 import { rulesOf } from '../../logic/dm-rules';
@@ -23,6 +23,7 @@ import { dmFileSync, isFileSyncSupported } from '../../storage/dm-file-sync';
 import { dmDataToJson } from '../../storage/dm-store';
 import { CampaignPage } from './CampaignPage';
 import { PartyPage } from './PartyPage';
+import { PlayPage } from './PlayPage';
 import { EncounterPage } from './EncounterPage';
 import { LibraryPage } from './LibraryPage';
 import { JournalPage } from './JournalPage';
@@ -56,6 +57,7 @@ interface DmNavItem {
 
 const DM_ICONS: Record<DmPage, LucideIcon> = {
   campaign: ScrollText,
+  play: Compass,
   party: Users,
   encounter: Swords,
   library: BookOpen,
@@ -272,7 +274,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         {!isMobile && (
           <div className={navStyles.appTitle}>
             <span className={navStyles.appTitleText}>
-              ⚔ D&amp;D 5.5e <span className={styles.dmBadge}>DM</span>
+              âš” D&amp;D 5.5e <span className={styles.dmBadge}>DM</span>
             </span>
           </div>
         )}
@@ -303,6 +305,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         {page === 'campaign' && (
           <CampaignPage dm={dm} onNotify={notify} onOpenParty={() => onNavigate('party')} command={command} onCommandHandled={clearCommand} />
         )}
+        {page === 'play' && <PlayPage dm={dm} onNotify={notify} onOpenJournal={openJournal} onOpenEncounter={() => onNavigate('encounter')} onOpenLibrary={openLibrary} onOpenCampaign={() => onNavigate('campaign')} />}
         {page === 'party' && (
           <PartyPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} />
         )}

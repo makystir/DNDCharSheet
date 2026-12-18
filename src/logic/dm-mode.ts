@@ -30,7 +30,7 @@ export function clockNow(): number {
 
 import type { OptionalRuleId } from './dm-rules';
 
-export const DM_PAGES = ['campaign', 'party', 'encounter', 'library', 'journal', 'generators', 'treasure', 'xp', 'prices', 'reference', 'bastion', 'settings'] as const;
+export const DM_PAGES = ['campaign', 'play', 'party', 'encounter', 'library', 'journal', 'generators', 'treasure', 'xp', 'prices', 'reference', 'bastion', 'settings'] as const;
 export type DmPage = (typeof DM_PAGES)[number];
 export const DEFAULT_DM_PAGE: DmPage = 'party';
 /** The pages that only show while an optional rule is on, and the rule that shows them. */
@@ -43,11 +43,12 @@ export function isDmPageVisible(page: DmPage, rules: Partial<Record<OptionalRule
 
 /**
  * Label and number-key shortcut for each DM page. The single source for the DM
- * navigation (listed in this order, with keys 1-9, then F for Reference, then 0), its shortcut handler, the command palette entries and the
+ * navigation (listed in this order, with keys 1-9, then P for Play, F for Reference, B for Bastions, then 0), its shortcut handler, the command palette entries and the
  * shortcuts overlay, so they cannot drift apart.
  */
 export const DM_PAGE_INFO: ReadonlyArray<{ id: DmPage; label: string; shortcut: string }> = [
   { id: 'campaign', label: 'Campaign', shortcut: '1' },
+  { id: 'play', label: 'Play', shortcut: 'p' },
   { id: 'party', label: 'Party', shortcut: '2' },
   { id: 'encounter', label: 'Encounter', shortcut: '3' },
   { id: 'library', label: 'Library', shortcut: '4' },

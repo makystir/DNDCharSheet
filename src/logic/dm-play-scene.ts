@@ -216,3 +216,10 @@ export function cardData(campaign: DmCampaign, ref: DmPlayRef, opts: PlaySceneOp
   const place = placeOf(table.placeId) ?? journal.find((n) => n.kind === 'location' && (n.tableIds ?? []).includes(table.id));
   return { type: 'table', table, place: place && shown(place, hide) ? place : undefined };
 }
+
+/** A place or NPC note without its DM reality text (shown collapsed on its own), plus that text unless DM-only entries are hidden. */
+export function openFacts(note: DmNote, hideDmOnly: boolean): { note: DmNote; secrets: string[] } {
+  const { dmReality, ...rest } = note.roomTemplate ?? {};
+  const secrets = !hideDmOnly && dmReality && dmReality.trim() !== '' ? [dmReality] : [];
+  return { note: { ...note, roomTemplate: Object.keys(rest).length > 0 ? rest : undefined }, secrets };
+}

@@ -62,10 +62,19 @@ const DM_COMMAND_SHORTCUTS: KeyboardShortcut[] = DM_COMMANDS.flatMap((cmd) => {
   return [{ keys: cmd.key.toUpperCase(), description: `${page}: ${cmd.label.charAt(0).toLowerCase()}${cmd.label.slice(1)}` }];
 });
 
+/** Keys handled by the Play page itself (PlayPage.tsx, PlaySearch.tsx). */
+const PLAY_SHORTCUTS: KeyboardShortcut[] = [
+  { keys: '/', description: 'Play: focus the search' },
+  { keys: '\u2191 / \u2193, Enter', description: 'Play: move through the results and open one as a card' },
+  { keys: 'Alt + \u2190', description: 'Play: back to the previous scene' },
+  { keys: 'Escape', description: 'Play: clear the search, then close the top card' },
+];
+
 /** Shortcut groups shown by the overlay while in the Dungeon Master workspace. */
 export const DM_SHORTCUT_GROUPS: ShortcutGroup[] = [
   { title: 'Dungeon Master pages', shortcuts: DM_PAGE_SHORTCUTS },
   { title: 'On a page (not while typing in a field)', shortcuts: DM_COMMAND_SHORTCUTS },
+  { title: 'On the Play page', shortcuts: PLAY_SHORTCUTS },
   {
     title: 'Actions',
     shortcuts: [{ keys: 'Ctrl / \u2318 + K', description: 'Search your journal, tables, creatures, pages and actions' }],

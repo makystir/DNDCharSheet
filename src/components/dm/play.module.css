@@ -1,0 +1,357 @@
+/* Play page: three panes (search, scene, cards) on wide screens, two on medium, one with a bottom bar on narrow. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .panes {
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr);
+    grid-template-areas:
+      'search scene'
+      'search cards';
+  }
+  .paneSearch {
+    grid-area: search;
+  }
+  .paneScene {
+    grid-area: scene;
+  }
+  .paneCards {
+    grid-area: cards;
+  }
+}
+
+@media (min-width: 1200px) {
+  .panes {
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr) minmax(18rem, 1fr);
+    grid-template-areas: 'search scene cards';
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    /* Room for the pane bar that sits above the app's own bottom navigation. */
+    padding-bottom: 4rem;
+  }
+  .pane:not([data-active='true']) {
+    display: none;
+  }
+  .paneBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--nav-height-mobile, 60px);
+    z-index: 90;
+    display: flex;
+    background: var(--bg-card, var(--bg-primary));
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (min-width: 768px) {
+  .paneBar {
+    display: none;
+  }
+}
+
+.paneBarBtn {
+  flex: 1;
+  min-height: 44px;
+  font: inherit;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.paneBarBtn[aria-pressed='true'] {
+  color: var(--accent-gold);
+  border-top: 2px solid var(--accent-gold);
+}
+
+.paneBarBtn:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
+}
+
+.searchBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.searchInput {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font: inherit;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groupTitle {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font: inherit;
+  color: var(--text-primary);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.result[aria-selected='true'] {
+  border-color: var(--accent-gold);
+}
+
+.result:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.resultName {
+  font-weight: 600;
+}
+
+.resultSummary {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.match {
+  background: none;
+  color: var(--accent-gold);
+  text-decoration: underline;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crumbSep {
+  color: var(--text-secondary);
+}
+
+.linkBtn {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  font: inherit;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+  cursor: pointer;
+}
+
+.linkBtn:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.linkList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itemRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.sectionTitle {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.dmMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.secrets {
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  padding: 0.25rem 0.75rem;
+}
+
+.secrets summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.stateSelect {
+  min-height: 44px;
+  font: inherit;
+}
+
+.cardStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.toggleBtn {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font: inherit;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.toggleBtn[aria-pressed='true'] {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.toggleBtn:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}

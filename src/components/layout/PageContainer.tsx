@@ -34,9 +34,12 @@ export function PageContainer({ children, pageKey, header }: PageContainerProps)
   }, [handleScroll]);
   // Move focus to the main region on route change so keyboard users follow the
   // navigation (FR-5 / review #1). The region is tabIndex=-1 so it is
-  // programmatically focusable without entering the tab order.
+  // programmatically focusable without entering the tab order. A page that already put focus on one of its
+  // own controls when it mounted (the Play page's search box) keeps it.
   useEffect(() => {
-    ref.current?.focus();
+    const main = ref.current;
+    if (main && document.activeElement !== main && main.contains(document.activeElement)) return;
+    main?.focus();
   }, [pageKey]);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
