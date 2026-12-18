@@ -301,7 +301,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         {!isMobile && (
           <div className={navStyles.appTitle}>
             <span className={navStyles.appTitleText}>
-              âš” D&amp;D 5.5e <span className={styles.dmBadge}>DM</span>
+              ⚔ D&amp;D 5.5e <span className={styles.dmBadge}>DM</span>
             </span>
           </div>
         )}
