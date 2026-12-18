@@ -135,7 +135,7 @@ separate jsdom project; also try `pool: 'vmThreads'`. Risk: high (order-dependen
 ## DM campaign pack: deferred items
 
 - Markdown rendering of journal bodies. Packs are plain text; `**bold**`, headings and tables show as typed.
-- A places tree view. Places keep `parentId` and `placeId` links and the journal Details row shows them, but there is no nested kingdom, city, town view.
+- A places tree in the Journal. The Play page now has a place tree (Browse, Places), but the Journal list is still flat.
 - Pack merge of Renown records. A pack can create factions but not party or per-member Renown scores.
 - Importing party members from a pack. Packs hold no player characters or party cards.
 - Combat state in exports. An exported encounter is a setup (creatures and counts); hit points, conditions, initiative and the log are not exported.
@@ -160,3 +160,14 @@ separate jsdom project; also try `pool: 'vmThreads'`. Risk: high (order-dependen
 - `dmOnly: false` on a thread is stored and exported but does nothing yet: threads are never part of the player copy. It is reserved for the shareable player view.
 - Thread history keeps the last 50 changes and only records the old and new state with the time; it records no reason and no real campaign day.
 - Several places for notes other than quests and encounters (sessions, NPCs use `memberships`). A session or note cannot name places.
+
+## DM Play page: shipped and deferred
+
+Shipped: the Play page (key P) with search, scene panel, card stack, place tree browse, pins, recents, hide DM-only, an optional session log, and the Ctrl+Shift+K lookup window on every DM page. Browse tabs use Alt+1 to Alt+6 because plain digits are the DM page keys.
+
+- A map or graph view of places and routes. The Play page shows routes as a list with travel time.
+- Dice rolls that change the scene. A table roll is shown and logged but moves nothing.
+- Drag and drop ordering of pins. Pins move up and down with buttons.
+- A shareable or second-screen player view of the current scene. Hide DM-only only hides text on the DM's own screen.
+- Log lines are free text with the time. They carry no real campaign day and cannot be edited one by one.
+- Editing from the Play page. Cards are read and run views; places, NPCs and notes are edited in the Journal.

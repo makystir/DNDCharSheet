@@ -397,7 +397,7 @@ export function SettingsPage({
             <span className={styles.settingLabel}>
               <span className={styles.settingName}>Run the app as a Dungeon Master</span>
               <span className={styles.settingHint}>
-                Opens the DM workspace (campaigns, party, encounters, library, journal, generators, treasure and party XP) instead of the player sheet. A preference for this
+                Opens the DM workspace (campaigns, the Play page, party, encounters, library, journal, generators, treasure and party XP) instead of the player sheet. A preference for this
                 device. Your characters stay saved, and you can reach them from the DM navigation.
               </span>
             </span>
