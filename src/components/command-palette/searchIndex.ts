@@ -29,6 +29,7 @@ export type EntityType =
   | 'creature'
   | 'table'
   | 'thread'
+  | 'encounter'
   | 'spell'
   | 'feature'
   | 'feat'
@@ -40,7 +41,7 @@ export const CHARACTER_ENTITY_TYPES: readonly EntityType[] = ['spell', 'feature'
 
 
 /** The entity types built from the Dungeon Master's own data (journal, tables, Library creatures). */
-export const DM_ENTITY_TYPES: readonly EntityType[] = ['journal', 'table', 'thread', 'creature'];
+export const DM_ENTITY_TYPES: readonly EntityType[] = ['journal', 'table', 'thread', 'encounter', 'creature'];
 
 /** At most this many results of each journal, table, creature or character type, so one type cannot fill the list. */
 export const MAX_DM_RESULTS_PER_TYPE = 8;
@@ -81,8 +82,8 @@ export interface ConditionDisplayData {
 /** A journal entry, table or Library creature in the Dungeon Master's data; selecting it opens it. */
 export interface DmEntityDisplayData {
   type: 'dm-entity';
-  entityType: 'journal' | 'creature' | 'table' | 'thread';
-  /** Journal note id, Library key, table id, or story thread id. */
+  entityType: 'journal' | 'creature' | 'table' | 'thread' | 'encounter';
+  /** Journal note id, Library key, table id, story thread id, or encounter id. */
   target: string;
   /** One line shown under the name. */
   summary: string;
@@ -350,6 +351,7 @@ const GROUP_ORDER: { type: EntityType; label: string }[] = [
   { type: 'journal', label: 'Journal' },
   { type: 'table', label: 'My tables' },
   { type: 'thread', label: 'Story threads' },
+  { type: 'encounter', label: 'Encounters' },
   { type: 'creature', label: 'Creatures' },
   { type: 'condition', label: 'Conditions' },
 ];

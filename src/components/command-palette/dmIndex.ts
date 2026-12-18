@@ -1,11 +1,11 @@
-import type { DmData } from '../../types/dm';
+import type { DmData, DmNote } from '../../types/dm';
 import { builtInMonsters, typeOf } from '../../logic/dm-library';
 import { activeCampaign } from '../../logic/dm-campaign';
 import { tablesOf } from '../../logic/dm-tables';
-import { threadSearchText, threadsOf } from '../../logic/dm-threads';
+import { allPlaceIds, threadSearchText, threadsOf } from '../../logic/dm-threads';
 import { DM_PAGE_INFO, DM_RULE_GATED_PAGES } from '../../logic/dm-mode';
 import { rulesOf } from '../../logic/dm-rules';
-import { menuSearchTexts } from '../../logic/dm-journal';
+import { membershipsOf, menuSearchTexts } from '../../logic/dm-journal';
 import { placeKindLabel } from '../../logic/dm-pack';
 import { isPlayerVisible } from '../../logic/dm-visibility';
 import { buildDmPageEntry } from './searchIndex';
@@ -31,7 +31,7 @@ function oneLine(text: string, max: number): string {
 }
 
 function entity(
-  type: 'journal' | 'creature' | 'table' | 'thread',
+  type: 'journal' | 'creature' | 'table' | 'thread' | 'encounter',
   rawId: string,
   name: string,
   searchText: string,
@@ -46,6 +46,14 @@ function entity(
   };
 }
 
+/** What else finds an entry: an NPC's role and the places it belongs to, the places of a quest, the places a faction is present at. */
+function relatedText(n: DmNote, titleOf: ReadonlyMap<string, string>): string {
+  const titles = (ids: readonly string[]): string[] => ids.flatMap((id) => { const t = titleOf.get(id); return t ? [t] : []; });
+  if (n.kind === 'npc') return [n.role ?? '', ...titles(membershipsOf(n).map((m) => m.placeId))].join(' ');
+  if (n.kind === 'quest') return [n.status, n.timing ?? '', ...titles(allPlaceIds(n))].join(' ');
+  if (n.kind === 'faction') return titles((n.presence ?? []).map((p) => p.placeId)).join(' ');
+  return '';
+}
 let creatureCache: SearchableEntity[] | undefined;
 
 /** The built-in creatures as palette entries. Built once: they never change. */
@@ -75,11 +83,13 @@ export function buildDmEntities(data: DmData): SearchableEntity[] {
     const rule = DM_RULE_GATED_PAGES[info.id];
     if (rule && rules[rule]) out.push(buildDmPageEntry(info));
   }
+  const titleOf = new Map<string, string>();
+  for (const n of campaign?.journal ?? []) if (n.kind === 'location') titleOf.set(n.id, n.title);
   for (const n of campaign?.journal ?? []) {
     const kind = KIND_LABEL[n.kind] ?? n.kind;
     const body = n.body.slice(0, MAX_INDEXED_BODY);
     out.push(
-      entity('journal', n.id, n.title || 'Untitled', `${n.title} ${(n.aliases ?? []).join(' ')} ${(n.tags ?? []).join(' ')} ${n.placeKind ? placeKindLabel(n.placeKind) : ''} ${menuSearchTexts(n).join(' ')} ${n.playerText ?? ''} ${isPlayerVisible(n) ? 'players' : ''} ${kind} ${body}`, {
+      entity('journal', n.id, n.title || 'Untitled', `${n.title} ${(n.aliases ?? []).join(' ')} ${(n.tags ?? []).join(' ')} ${n.placeKind ? placeKindLabel(n.placeKind) : ''} ${menuSearchTexts(n).join(' ')} ${relatedText(n, titleOf)} ${n.playerText ?? ''} ${isPlayerVisible(n) ? 'players' : ''} ${kind} ${body}`, {
         target: n.id,
         summary: `${kind}${body.trim() ? ` · ${oneLine(body, SUMMARY_CHARS)}` : ''}`,
         detail: oneLine(body, 600),
@@ -103,6 +113,18 @@ export function buildDmEntities(data: DmData): SearchableEntity[] {
         target: t.id,
         summary: `Story thread, ${t.kind}, ${t.currentState}`,
         detail: oneLine(`${t.description} States: ${t.states.join(', ')}. Now: ${t.currentState}.`, 600),
+      }),
+    );
+  }
+  // Encounters: name, places and combatants are searched; selecting one opens it on the Encounter page.
+  for (const e of campaign?.encounters ?? []) {
+    const places = allPlaceIds(e).flatMap((id) => { const t = titleOf.get(id); return t ? [t] : []; });
+    const who = e.combatants.map((c) => c.name).join(' ');
+    out.push(
+      entity('encounter', e.id, e.name, `${e.name} encounter ${places.join(' ')} ${who}`, {
+        target: e.id,
+        summary: ['Encounter', places.join(', ')].filter((s) => s !== '').join(' · '),
+        detail: oneLine(who, 600),
       }),
     );
   }

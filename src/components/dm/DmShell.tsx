@@ -10,7 +10,7 @@ import type { DmPage } from '../../logic/dm-mode';
 import type { EncounterCrGroup } from '../../logic/dm-treasure';
 import { activeCampaign } from '../../logic/dm-campaign';
 import { useDmData } from '../../hooks/useDmData';
-import { markAfterCombat } from '../../logic/dm-encounter';
+import { markAfterCombat, openEncounter } from '../../logic/dm-encounter';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { PageContainer } from '../layout/PageContainer';
 import { Toast } from '../shared/Toast';
@@ -177,6 +177,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     publishDmSearchSource(dm.data);
   }, [dm.data]);
   useEffect(() => () => publishDmSearchSource(null), []);
+  const { update: updateDm } = dm;
   useEffect(() => {
     const onOpen = (e: Event) => {
       const { kind, id } = (e as CustomEvent<DmOpenDetail>).detail;
@@ -190,6 +191,12 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
       } else if (kind === 'creature') {
         setLibraryKey(id);
         onNavigate('library');
+      } else if (kind === 'encounter') {
+        updateDm((d) => {
+          const cid = activeCampaign(d)?.id;
+          return cid ? openEncounter(d, cid, id) : d;
+        });
+        onNavigate('encounter');
       } else {
         setTableId(id);
         onNavigate('generators');
@@ -197,7 +204,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     };
     window.addEventListener(DM_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(DM_OPEN_EVENT, onOpen);
-  }, [onNavigate]);
+  }, [onNavigate, updateDm]);
 
   // Number-key shortcuts, ignored while typing in a form field.
   useEffect(() => {

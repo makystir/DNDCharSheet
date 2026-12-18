@@ -725,6 +725,26 @@ export interface DmCampaignExt {
   threads?: DmThread[];
   /** Roads between two places. Absent in older saves. */
   routes?: DmRoute[];
+  play?: DmPlayState;
+}
+export type DmPlayRefType = 'note' | 'encounter' | 'thread' | 'table';
+export interface DmPlayRef {
+  type: DmPlayRefType;
+  id: string;
+}
+export type DmPlayLogKind = 'scene' | 'card' | 'roll';
+export interface DmPlayLogEntry {
+  at: number;
+  kind: DmPlayLogKind;
+  text: string;
+}
+export interface DmPlayState {
+  sceneId?: string;
+  history?: string[];
+  pins?: DmPlayRef[];
+  recents?: DmPlayRef[];
+  logOn?: boolean;
+  log?: DmPlayLogEntry[];
 }
 
 /** A link from a place, NPC, encounter, quest, faction or route to a story thread. */

@@ -5,6 +5,8 @@
  */
 import { useSyncExternalStore } from 'react';
 import type { DmData } from '../types/dm';
+import { activeCampaign } from './dm-campaign';
+import { buildPlayIndex, type PlayIndex } from './dm-play-search';
 
 let current: DmData | null = null;
 const listeners = new Set<() => void>();
@@ -33,10 +35,17 @@ export function useDmSearchSource(): DmData | null {
 /** The browser event the palette raises to open a DM search result; the DM shell listens for it. */
 export const DM_OPEN_EVENT = 'dm-open';
 
-export type DmOpenKind = 'journal' | 'creature' | 'table' | 'thread';
+export type DmOpenKind = 'journal' | 'creature' | 'table' | 'thread' | 'encounter';
 
 export interface DmOpenDetail {
   kind: DmOpenKind;
-  /** Journal note id, Library key, table id, or story thread id. */
+  /** Journal note id, Library key, table id, story thread id, or encounter id. */
   id: string;
+}
+/** The browser event that opens the DM lookup overlay (Ctrl+Shift+K, or the palette command DM lookup); the DM shell listens for it. */
+export const DM_LOOKUP_EVENT = 'dm-lookup';
+/** The unified Play search index of the open campaign (cached on its journal), or null outside the DM workspace or without a campaign. */
+export function getDmPlayIndex(): PlayIndex | null {
+  const campaign = current ? activeCampaign(current) : undefined;
+  return campaign ? buildPlayIndex(campaign) : null;
 }

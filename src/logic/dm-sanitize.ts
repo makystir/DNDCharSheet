@@ -44,6 +44,9 @@ import type {
   DmTable,
   DmTableRow,
   DmPartyMember,
+  DmPlayLogEntry,
+  DmPlayRef,
+  DmPlayState,
   DmPresence,
   DmRoute,
   DmThread,
@@ -72,6 +75,7 @@ import { sanitizeBastionFacilities, sanitizeBastionLog } from './bastion-sanitiz
 import { MAX_ITEM_NAME, MAX_LEDGER, MAX_WISH_LIST } from './dm-magic-economy';
 import { MAX_CUSTOM_ITEMS, normalizeCustomItem } from './dm-custom-codes';
 import { MAX_HANDOUTS, normalizeHandout } from './dm-handouts';
+import { PLAY_LIMITS } from './dm-play';
 import { cleanStates, PRESENCE_KINDS, THREAD_LIMITS, validState } from './dm-threads';
 import { cleanCalendar, MAX_CALENDAR_MONTHS, MAX_CLOCK_DAY, MAX_CLOCK_LOG, MINUTES_PER_DAY } from './dm-clock';
 
@@ -993,6 +997,44 @@ function sanitizeCustomItem(raw: unknown): DmCustomItem | undefined {
   if (!checked.ok) return undefined;
   return { ...checked.item, id, createdAt: num(raw.createdAt, 0), updatedAt: num(raw.updatedAt, 0) };
 }
+const PLAY_REF_TYPES: readonly string[] = ['note', 'encounter', 'thread', 'table'];
+function sanitizePlayRefs(raw: unknown, cap: number): DmPlayRef[] {
+  if (!Array.isArray(raw)) return [];
+  const out: DmPlayRef[] = [];
+  for (const x of raw) {
+    if (!isRecord(x) || typeof x.type !== 'string' || !PLAY_REF_TYPES.includes(x.type)) continue;
+    const id = refId(x.id);
+    if (id === undefined || out.some((r) => r.type === x.type && r.id === id)) continue;
+    out.push({ type: x.type as DmPlayRef['type'], id });
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+/** The Play page memory of a campaign. Dangling ids are kept: the Play page ignores what no longer exists. */
+export function sanitizePlay(raw: unknown): DmPlayState | undefined {
+  if (!isRecord(raw)) return undefined;
+  const sceneId = refId(raw.sceneId);
+  const history = (Array.isArray(raw.history) ? raw.history : []).flatMap((x) => { const id = refId(x); return id === undefined ? [] : [id]; }).slice(-PLAY_LIMITS.history);
+  const pins = sanitizePlayRefs(raw.pins, PLAY_LIMITS.pins);
+  const recents = sanitizePlayRefs(raw.recents, PLAY_LIMITS.recents);
+  const log: DmPlayLogEntry[] = [];
+  for (const x of Array.isArray(raw.log) ? raw.log : []) {
+    if (!isRecord(x) || (x.kind !== 'scene' && x.kind !== 'card' && x.kind !== 'roll')) continue;
+    const text = str(x.text).replace(/\s+/g, ' ').trim().slice(0, PLAY_LIMITS.logText);
+    if (text === '') continue;
+    log.push({ at: num(x.at, 0), kind: x.kind, text });
+  }
+  const kept = log.slice(-PLAY_LIMITS.log);
+  const play: DmPlayState = {
+    ...(sceneId !== undefined ? { sceneId } : {}),
+    ...(history.length > 0 ? { history } : {}),
+    ...(pins.length > 0 ? { pins } : {}),
+    ...(recents.length > 0 ? { recents } : {}),
+    ...(raw.logOn === true ? { logOn: true } : {}),
+    ...(kept.length > 0 ? { log: kept } : {}),
+  };
+  return Object.keys(play).length > 0 ? play : undefined;
+}
 /** Per-campaign extras (optional rules, clock, loyalty, renown, Session Zero). Absent or junk input gives undefined, so an older save loads unchanged. */
 export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   if (!isRecord(raw)) return undefined;
@@ -1011,9 +1053,10 @@ export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
   const handouts = uniqueList(raw.handouts, sanitizeHandout, MAX_HANDOUTS, false);
   const threads = sanitizeThreads(raw.threads);
   const routes = sanitizeRoutes(raw.routes);
+  const play = sanitizePlay(raw.play);
   if (
     !rules && !clock && !tables && !loyalty && loyaltyMaxOverride === undefined && !renown && !sessionZero && !bastions &&
-    !itemLedger && !wishList && !handouts && !threads && !routes
+    !itemLedger && !wishList && !handouts && !threads && !routes && !play
   ) return undefined;
   return {
     ...(rules ? { rules } : {}),
@@ -1029,6 +1072,7 @@ export function sanitizeExt(raw: unknown): DmCampaignExt | undefined {
     ...(handouts ? { handouts } : {}),
     ...(threads ? { threads } : {}),
     ...(routes ? { routes } : {}),
+    ...(play ? { play } : {}),
   };
 }function sanitizeCampaign(raw: unknown): DmCampaign | undefined {
   if (!isRecord(raw)) return undefined;
