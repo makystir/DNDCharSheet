@@ -1,4 +1,4 @@
-/* SuggestionItem — one suggestion row inside the assistant panel. */
+﻿/* SuggestionItem — one suggestion row inside the assistant panel. */
 
 .item {
   list-style: none;
@@ -22,6 +22,32 @@
 
 .item[data-urgency='info'] {
   border-left: 3px solid var(--border);
+}
+
+/* Owed items are told apart by an icon and a text label (not colour alone) and by the weight of the accent. */
+.item[data-severity='required'] {
+  border-left-width: 5px;
+  border-left-color: var(--accent-red);
+  background: var(--bg-secondary);
+}
+.item[data-severity='recommended'] {
+  border-left-style: solid;
+}
+.item[data-severity='info'] {
+  border-left-style: dashed;
+}
+.severity {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.item[data-severity='required'] .severity {
+  color: var(--accent-red);
 }
 
 .title {

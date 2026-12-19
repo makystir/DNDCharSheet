@@ -1,10 +1,12 @@
-import { useRef, useCallback, useMemo, useState } from 'react';
+﻿import { useRef, useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { Suggestion, SuggestionAction, SuggestionCategory } from '../../logic/assistant/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { assistantOwedBreakdown } from '../../logic/assistant/counts';
+import { CalculatedValue } from '../shared/CalculatedValue';
 import { useAssistantContext } from './assistantContextValue';
 import { SuggestionItem } from './SuggestionItem';
 import styles from './AssistantPanel.module.css';
@@ -72,6 +74,7 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
   const panelRef = useRef<HTMLDivElement>(null);
 
   const groups = useMemo(() => groupByCategory(suggestions), [suggestions]);
+  const owed = useMemo(() => assistantOwedBreakdown(suggestions), [suggestions]);
   const [setupExpanded, setSetupExpanded] = useState(false);
 
   // Lock body scroll while the drawer/sheet is open (dialog convention —
@@ -138,6 +141,12 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
           </button>
         </div>
 
+        {owed.total > 0 && (
+          <p className={styles.owedLine}>
+            <CalculatedValue label="Owed" breakdown={owed}>{owed.total} owed</CalculatedValue>
+            <span> (required and recommended items not snoozed)</span>
+          </p>
+        )}
         <div className={styles.body}>
           {suggestions.length === 0 ? (
             <div className={styles.emptyState}>No suggestions right now.</div>

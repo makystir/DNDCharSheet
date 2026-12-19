@@ -1,4 +1,4 @@
-/* AssistantTrigger — count badge positioned over the Lightbulb icon. The
+﻿/* AssistantTrigger — count badge positioned over the Lightbulb icon. The
    button itself reuses Navigation's nav-item classes (passed via
    buttonClassName), so only the icon wrapper + count badge are styled here. */
 
@@ -26,4 +26,46 @@
   font-weight: 700;
   text-align: center;
   pointer-events: none;
+}
+/* "N owed" text beside the label: what the character still owes (required plus recommended, not snoozed). */
+.owedLabel {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--accent-gold);
+  border-radius: 999px;
+  color: var(--accent-gold);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Collapsed sidebar: a dot (the owed count is in the accessible name and the tooltip). */
+.owedDot {
+  position: absolute;
+  bottom: -3px;
+  right: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent-red);
+  pointer-events: none;
+}
+
+.owedRows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.owedRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.owedNote {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-style: italic;
 }

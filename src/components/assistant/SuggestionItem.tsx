@@ -1,3 +1,4 @@
+﻿import { AlertTriangle, Circle, Info } from 'lucide-react';
 import type { Suggestion, SuggestionAction } from '../../logic/assistant/types';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import styles from './SuggestionItem.module.css';
@@ -39,6 +40,13 @@ function actionLabel(action: SuggestionAction): string {
   }
 }
 
+/** How a completeness item is marked: an icon and a text label, so it never relies on colour alone. */
+const SEVERITY_BADGE = {
+  required: { Icon: AlertTriangle, text: 'Required' },
+  recommended: { Icon: Circle, text: 'Recommended' },
+  info: { Icon: Info, text: 'Note' },
+} as const;
+
 /**
  * One suggestion row: title, rationale, any calculated-total breakdown
  * (rendered through the shared CalculatedValue so every number is explainable —
@@ -53,13 +61,21 @@ function actionLabel(action: SuggestionAction): string {
  */
 export function SuggestionItem({ suggestion, onAction, onDismiss, onSnooze }: SuggestionItemProps) {
   const totals = suggestion.totals ?? [];
+  const badge = suggestion.severity ? SEVERITY_BADGE[suggestion.severity] : undefined;
 
   return (
     <li
       className={styles.item}
       data-urgency={suggestion.urgency}
+      data-severity={suggestion.severity}
       data-testid={`suggestion-${suggestion.id}`}
     >
+      {badge && (
+        <div className={styles.severity}>
+          <badge.Icon size={14} aria-hidden="true" />
+          <span>{badge.text}</span>
+        </div>
+      )}
       <div className={styles.title}>{suggestion.title}</div>
       <div className={styles.rationale}>{suggestion.rationale}</div>
 

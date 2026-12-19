@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Character } from './types/character';
 import { newCharacterId, saveCharacter } from './storage/character-store';
@@ -99,6 +99,7 @@ import type { AssistantRollSeed } from './components/assistant/useAssistantActio
 import { useAssistantDismissals } from './components/assistant/useAssistantDismissals';
 import { AssistantCountAnnouncer } from './components/assistant/AssistantCountAnnouncer';
 import { getSuggestions } from './logic/assistant/engine';
+import { assistantOwedBreakdown, assistantTriggerCount } from './logic/assistant/counts';
 import type { SuggestionContext } from './logic/assistant/types';
 import { getLastBackupAt } from './storage/backup-reminder';
 import { useNow } from './hooks/useNow';
@@ -490,6 +491,10 @@ function App() {
     dismiss: dismissSuggestion,
     snooze: snoozeSuggestion,
   } = useAssistantDismissals(readyCharacter?.id ?? null, rawSuggestions, assistantNow);
+  // The trigger count leaves out info notes and backup advice; the owed figure is the required plus recommended
+  // completeness items that are not snoozed (Q5 of the nudge audit).
+  const assistantCount = assistantTriggerCount(visibleAssistantSuggestions);
+  const assistantOwed = assistantOwedBreakdown(visibleAssistantSuggestions);
 
   // A character produced by the WelcomeScreen (wizard / random / skip): adopt
   // it (persist + make active via the manager), close the management sheet if
@@ -688,7 +693,8 @@ function App() {
             character={character ?? undefined}
             onOpenCharacterManager={() => openManager(desktopTriggerRef)}
             characterManagerTriggerRef={desktopTriggerRef}
-            assistantCount={visibleAssistantSuggestions.length}
+            assistantCount={assistantCount}
+            assistantOwedBreakdown={assistantOwed}
             canUndo={undoStack.canUndo}
             onUndo={performUndo}
             onOpenDungeonMaster={dmMode ? () => { window.location.hash = formatDmHash(DEFAULT_DM_PAGE); } : undefined}
@@ -915,7 +921,7 @@ function App() {
           {/* Announces the active page label to assistive tech on route change. */}
           <AriaLiveAnnouncer message={activeLabel} />
           <AriaLiveAnnouncer message={counterAnnouncement} />
-          <AssistantCountAnnouncer count={visibleAssistantSuggestions.length} />
+          <AssistantCountAnnouncer count={assistantCount} owed={assistantOwed.total} />
 
           {/* Stage B4: PWA update + install affordances. The UpdateBanner reflects
               the single SWUpdateProvider handle (shown only when an update is

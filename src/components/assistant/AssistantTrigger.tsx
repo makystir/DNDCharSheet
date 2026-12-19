@@ -1,4 +1,9 @@
+﻿import { useId, useState } from 'react';
 import { Lightbulb } from 'lucide-react';
+import { useTooltipTrigger } from '../../hooks/useTooltipTrigger';
+import { formatEquation } from '../../logic/breakdown';
+import type { Breakdown } from '../../logic/breakdown';
+import { Tooltip } from '../shared/Tooltip';
 import styles from './AssistantTrigger.module.css';
 
 export type AssistantTriggerVariant = 'desktop' | 'collapsed' | 'mobile';
@@ -6,6 +11,11 @@ export type AssistantTriggerVariant = 'desktop' | 'collapsed' | 'mobile';
 export interface AssistantTriggerProps {
   /** Number of visible suggestions; drives the count badge (0 => no count). */
   count: number;
+  /**
+   * How many of the suggestions the character still owes (required plus recommended, not snoozed), with the
+   * parts it is made of. Shown as "N owed" (a dot when collapsed) and explained in a tooltip on hover or focus.
+   */
+  owedBreakdown?: Breakdown;
   /** Opens the Character Assistant panel. Never navigates. */
   open: () => void;
   /** Which Navigation context this trigger renders in. */
@@ -29,42 +39,84 @@ export interface AssistantTriggerProps {
  * handling): without it the synthesized click would land on whatever is under
  * the finger after the panel opens.
  *
+ * Owed figure (nudge audit Q5): the badge counts suggestions except info notes and backup advice, and a separate
+ * "N owed" label counts what the character still owes. The label has text, not just colour. Its breakdown tooltip opens on
+ * hover only; a tap always opens the panel, which shows the same figure with its own tooltip.
+ *
  * Badge accessibility: when count > 0 the button's accessible name announces
  * the count (`Assistant, N suggestions`) and the visible number is aria-hidden
  * so assistive tech reads the label once, not twice.
  */
-export function AssistantTrigger({ count, open, variant, buttonClassName }: AssistantTriggerProps) {
+export function AssistantTrigger({ count, owedBreakdown, open, variant, buttonClassName }: AssistantTriggerProps) {
   const hasCount = count > 0;
-  const ariaLabel = hasCount ? `Assistant, ${count} suggestions` : 'Assistant';
+  const owed = owedBreakdown?.total ?? 0;
+  const ariaLabel = hasCount
+    ? `Assistant, ${count} suggestions${owed > 0 ? `, ${owed} owed` : ''}`
+    : owed > 0
+      ? `Assistant, ${owed} owed`
+      : 'Assistant';
   const isMobile = variant === 'mobile';
   const collapsed = variant === 'collapsed';
-
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  const tooltipId = useId();
+  const { open: tipOpen, close: closeTip, triggerProps, tooltipProps } = useTooltipTrigger(tooltipId);
+  // Only hover explains the owed figure here. Keyboard focus is not used because the tooltip takes focus on mount,
+  // which would pull a keyboard user out of the nav; the label and the panel carry the same figure. Click opens the panel.
+  const { onMouseEnter, onMouseLeave, onPointerDown } = triggerProps;
   return (
-    <button
-      type="button"
-      className={buttonClassName}
-      onClick={() => open()}
-      onTouchEnd={
-        isMobile
-          ? (e) => {
-              e.preventDefault();
-              open();
-            }
-          : undefined
-      }
-      aria-label={ariaLabel}
-      title={collapsed ? 'Assistant' : undefined}
-      data-section="assistant"
-    >
-      <span className={styles.iconWrapper}>
-        <Lightbulb size={18} />
-        {hasCount && (
-          <span className={styles.countBadge} aria-hidden="true">
-            {count}
+    <>
+      <button
+        ref={setAnchorEl}
+        type="button"
+        className={buttonClassName}
+        onClick={() => open()}
+        onTouchEnd={
+          isMobile
+            ? (e) => {
+                e.preventDefault();
+                open();
+              }
+            : undefined
+        }
+        onMouseEnter={owed > 0 ? onMouseEnter : undefined}
+        onMouseLeave={owed > 0 ? onMouseLeave : undefined}
+        onPointerDown={owed > 0 ? onPointerDown : undefined}
+        aria-label={ariaLabel}
+        aria-describedby={tipOpen ? tooltipId : undefined}
+        title={collapsed && owed === 0 ? 'Assistant' : undefined}
+        data-section="assistant"
+        data-owed={owed > 0 ? owed : undefined}
+      >
+        <span className={styles.iconWrapper}>
+          <Lightbulb size={18} />
+          {hasCount && (
+            <span className={styles.countBadge} aria-hidden="true">
+              {count}
+            </span>
+          )}
+          {collapsed && owed > 0 && <span className={styles.owedDot} aria-hidden="true" />}
+        </span>
+        {!collapsed && <span>Assistant</span>}
+        {!collapsed && owed > 0 && (
+          <span className={styles.owedLabel} aria-hidden="true">
+            {owed} owed
           </span>
         )}
-      </span>
-      {!collapsed && <span>Assistant</span>}
-    </button>
+      </button>
+      {tipOpen && anchorEl && owedBreakdown && (
+        <Tooltip id={tooltipId} anchorEl={anchorEl} title="Owed" onClose={closeTip} {...tooltipProps}>
+          <div className={styles.owedRows}>
+            {owedBreakdown.components.map((c) => (
+              <div key={c.label} className={styles.owedRow}>
+                <span>{c.label}</span>
+                <span>{c.value}</span>
+              </div>
+            ))}
+          </div>
+          <div>{formatEquation(owedBreakdown)}</div>
+          {owedBreakdown.note && <div className={styles.owedNote}>{owedBreakdown.note}</div>}
+        </Tooltip>
+      )}
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -20,6 +20,18 @@ describe('AssistantCountAnnouncer', () => {
     expect(screen.getByRole('status')).toHaveTextContent('1 suggestion');
     rerender(<AssistantCountAnnouncer count={0} />);
     expect(screen.getByRole('status')).toHaveTextContent('0 suggestions');
+  });
+});
+
+describe('AssistantCountAnnouncer owed figure', () => {
+  it('announces the owed figure with the count, and when only the owed figure changes', () => {
+    const { rerender } = render(<AssistantCountAnnouncer count={3} owed={2} />);
+    expect(screen.getByRole('status')).toHaveTextContent('');
+    rerender(<AssistantCountAnnouncer count={3} owed={1} />);
+    expect(screen.getByRole('status')).toHaveTextContent('3 suggestions, 1 owed');
+    rerender(<AssistantCountAnnouncer count={2} owed={0} />);
+    expect(screen.getByRole('status')).toHaveTextContent('2 suggestions');
+    expect(screen.getByRole('status')).not.toHaveTextContent('owed');
   });
 });
 

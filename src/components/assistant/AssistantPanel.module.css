@@ -1,4 +1,4 @@
-/* AssistantPanel — one component, two presentations switched via data-variant.
+﻿/* AssistantPanel — one component, two presentations switched via data-variant.
    drawer: right-side slide-over on desktop. sheet: bottom sheet on mobile. */
 
 .backdrop {
@@ -81,6 +81,18 @@
 
 .closeButton:hover {
   color: var(--text-primary);
+}
+
+.owedLine {
+  margin: 0;
+  padding: 8px 16px 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.owedLine span {
+  font-weight: 400;
+  color: var(--text-secondary);
 }
 
 .body {

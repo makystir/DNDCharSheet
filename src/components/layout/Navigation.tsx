@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+﻿import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   PanelLeftClose,
   PanelLeftOpen,
@@ -20,6 +20,7 @@ import { isTap } from '../../logic/tap';
 import { visibleNavItems } from './navItems';
 import type { PageSection } from './navItems';
 import type { Character } from '../../types/character';
+import type { Breakdown } from '../../logic/breakdown';
 import styles from './Navigation.module.css';
 
 interface NavigationProps {
@@ -46,6 +47,8 @@ interface NavigationProps {
    * AssistantContext; it never navigates.
    */
   assistantCount?: number;
+  /** How many of those the character still owes (required plus recommended, not snoozed), with its breakdown. */
+  assistantOwedBreakdown?: Breakdown;
   /**
    * Dungeon Master mode is on: shows a button that returns to the DM workspace.
    * Omitted when DM mode is off.
@@ -116,6 +119,7 @@ export function Navigation({
   onOpenCharacterManager,
   characterManagerTriggerRef,
   assistantCount = 0,
+  assistantOwedBreakdown,
   onOpenDungeonMaster,
   canUndo = false,
   onUndo,
@@ -283,6 +287,7 @@ export function Navigation({
       {/* Stage B8: Character Assistant trigger (mobile scroll row). */}
       <AssistantTrigger
         count={assistantCount}
+        owedBreakdown={assistantOwedBreakdown}
         open={openAssistant}
         variant="mobile"
         buttonClassName={styles.navItem}
@@ -456,6 +461,7 @@ export function Navigation({
       {!isMobile && (
         <AssistantTrigger
           count={assistantCount}
+        owedBreakdown={assistantOwedBreakdown}
           open={openAssistant}
           variant={collapsed ? 'collapsed' : 'desktop'}
           buttonClassName={`${styles.navItem} ${collapsed ? styles.navItemCollapsed : ''}`}

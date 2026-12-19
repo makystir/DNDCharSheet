@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+﻿import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import type { Suggestion } from '../../../logic/assistant/types';
 import { AssistantProvider } from '../AssistantContext';
@@ -144,5 +144,35 @@ describe('AssistantPanel', () => {
     // The CalculatedValue trigger exposes the breakdown via its aria-label.
     const total = screen.getByRole('button', { name: /Carried weight/ });
     expect(total.textContent).toContain('500 / 120 lb');
+  });
+});
+
+describe('AssistantPanel owed rows (Q5)', () => {
+  const owedItem = (id: string, severity: 'required' | 'recommended' | 'info'): Suggestion => ({
+    id,
+    title: id,
+    rationale: 'Reason.',
+    category: 'setup',
+    urgency: severity === 'info' ? 'info' : 'recommended',
+    severity,
+    action: { kind: 'navigate', page: 'character' },
+  });
+  it('labels each completeness row Required, Recommended or Note in text, with an icon', () => {
+    renderPanel({ suggestions: [owedItem('missing:a', 'required'), owedItem('missing:b', 'recommended'), owedItem('missing:c', 'info')] });
+    const label = (id: string) => screen.getByTestId(`suggestion-${id}`);
+    expect(label('missing:a')).toHaveAttribute('data-severity', 'required');
+    expect(label('missing:a').textContent).toContain('Required');
+    expect(label('missing:b').textContent).toContain('Recommended');
+    expect(label('missing:c').textContent).toContain('Note');
+    expect(label('missing:a').querySelector('svg')).not.toBeNull();
+  });
+  it('shows the owed figure with a breakdown, counting required and recommended only', () => {
+    renderPanel({ suggestions: [owedItem('missing:a', 'required'), owedItem('missing:b', 'recommended'), owedItem('missing:c', 'info')] });
+    const figure = screen.getByRole('button', { name: /Owed: .*2/ });
+    expect(figure.textContent).toBe('2 owed');
+  });
+  it('omits the owed figure when only notes remain', () => {
+    renderPanel({ suggestions: [owedItem('missing:c', 'info')] });
+    expect(screen.queryByRole('button', { name: /Owed/ })).toBeNull();
   });
 });
