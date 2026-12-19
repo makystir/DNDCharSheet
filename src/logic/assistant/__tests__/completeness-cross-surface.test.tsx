@@ -5,6 +5,7 @@ import { createCharacter } from '../../../storage/character-store';
 import type { Character } from '../../../types/character';
 import type { ClassId } from '../../../data/classes';
 import { characterCompleteness } from '../../completeness';
+import { SPELL_CATALOG } from '../../../data/spells';
 import { pendingChoiceCount } from '../../pending-choices';
 import { COMPLETE_ORIGIN } from '../../../test-utils/complete-origin';
 import { CLASS_KEYS } from '../../__tests__/completeness-expected';
@@ -116,8 +117,14 @@ describe('(e) delivery rules', () => {
  * Group 1 of the assistant nudge audit: the new model items (foundations, slot feat picks, background abilities, over-allocation,
  * duplicates, multiclass prerequisites) reach the Assistant one to one, and the badge counts exactly the non-info ones.
  */
+const wizardBook = (n: number) => SPELL_CATALOG.filter((s) => s.level === 1 && (s.classes as readonly string[]).includes('wizard')).slice(0, n).map((s) => s.id);
 const GROUP_ONE_SCENARIOS: Record<string, () => Character> = {
   'a blank sheet (G-01)': () => createCharacter('Blank'),
+  'too many prepared spells and Metamagic options (G-04)': () =>
+    bare('wizard', 1, {
+      ...COMPLETE_ORIGIN,
+      spellcasting: { byClass: { wizard: { spellbook: wizardBook(9), prepared: wizardBook(9) } } },
+    }),
   'a slot feat with no picks (G-02)': () =>
     bare('fighter', 4, { ...COMPLETE_ORIGIN, advancement: { feats: [{ featId: 'ability-score-improvement', level: 4 }] } }),
   'a background with no ability split (G-03)': () => bare('fighter', 1, { ...COMPLETE_ORIGIN, backgroundSelection: { id: 'criminal', abilities: [], equipmentChoice: 'B' } }),

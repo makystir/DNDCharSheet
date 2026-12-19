@@ -109,6 +109,19 @@ function countValid<T>(ids: readonly T[] | undefined, valid: (id: T) => boolean)
  *   prepared feature spells never count against the prepared cap (Spells page).
  */
 export function pendingSetupChoices(character: Character): PendingItem[] {
+  return setupChoices(character, false);
+}
+
+/**
+ * Every spell group of every caster class with its picks made and owed, including groups that are complete or over-picked
+ * (have above 
+eed). Class skills are left out. The over-allocation items read the surplus from here (assistant nudge audit G-04).
+ */
+export function spellPickCounts(character: Character): PendingItem[] {
+  return setupChoices(character, true).filter((item) => item.kind !== 'class-skills');
+}
+
+function setupChoices(character: Character, includeSatisfied: boolean): PendingItem[] {
   const items: PendingItem[] = [];
   const classes = allClasses(character);
   const multi = classes.length >= 2;
@@ -165,7 +178,7 @@ export function pendingSetupChoices(character: Character): PendingItem[] {
         const spell = getSpell(id);
         return spell?.level === 0 && (required.includes(id) || onLists(id, cantripLists));
       });
-      if (have < cantripNeed) {
+      if (includeSatisfied || have < cantripNeed) {
         perClassItems.cantrips.push({ kind: 'cantrips', have, need: cantripNeed, ...label });
       }
     }
@@ -180,7 +193,7 @@ export function pendingSetupChoices(character: Character): PendingItem[] {
         if (ok) book.add(id);
         return ok;
       });
-      if (have < need) {
+      if (includeSatisfied || have < need) {
         perClassItems.spellbook.push({ kind: 'spellbook', have, need, ...label });
       }
     }
@@ -193,7 +206,7 @@ export function pendingSetupChoices(character: Character): PendingItem[] {
         stored.prepared,
         (id) => !always.includes(id) && legalLeveled(id) && (!usesBook || book.has(id)),
       );
-      if (have < preparedNeed) {
+      if (includeSatisfied || have < preparedNeed) {
         perClassItems.prepared.push({ kind: 'prepared', have, need: preparedNeed, ...label });
       }
     }

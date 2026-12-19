@@ -51,6 +51,7 @@ import { featLevel1Count, featSpellRule, legalFeatSpellPicks } from './feat-spel
 import { backgroundFeatOwnChoices } from './origin-feats';
 import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomePicks, pactTomeProgress } from './pact-tome';
 import { savantProgress, savantSchool } from './savant-core';
+import { overAllocations } from './over-allocation';
 import { pendingSlotFeatPicks } from './slot-feat-picks';
 import { discoveriesProgress } from './lore-core';
 import { pendingSpellPicks, spellPickLabel } from './spell-picks-pending';
@@ -802,6 +803,26 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       need: illegal.length,
       fix: { ...FIX_SPELLS, anchor: 'illegal-spells' },
     });
+  }
+
+  // More picks than the class grants (G-04): after Level Undo, a class change or an import. Recommended, never auto-removed; the fix opens the picker.
+  if (mode === 'sheet') {
+    for (const over of overAllocations(character)) {
+      add({
+        id: `over:${over.id}`,
+        area: over.page === 'spells' ? 'spells' : 'class',
+        severity: 'recommended',
+        label: `Too many ${over.label}`,
+        reason: `you have ${over.over} more ${over.label} than your class allows; remove ${over.over}`,
+        citation: over.id.startsWith('choice:')
+          ? (CLASS_CHOICE_GRANTS.find((g) => `choice:${g.key}` === over.id)?.source ?? 'PHB 2024 class features')
+          : 'PHB 2024 class features tables',
+        have: over.have,
+        need: over.need,
+        ...(over.classId ? { classId: over.classId } : {}),
+        fix: { page: over.page, ...(over.subTab ? { subTab: over.subTab } : {}), anchor: over.anchor },
+      });
+    }
   }
 
   // Companion owed by a class feature but not on the sheet (Beast Master Primal Companion).

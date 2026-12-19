@@ -392,7 +392,41 @@ describe('class feature matrix sweep', () => {
 });
 
 describe('completeness golden rows: assistant nudge audit, group 1', () => {
-  it('G-02: a slot feat stored without its own picks owes them (recommended, anchored on the feat slots)', () => {
+  it('G-04: Wizard 1 with 9 prepared spells owes "remove 5" and the surplus spellbook and cantrip picks are nudged too', () => {
+    const book = wizardSpells(1, 1).slice(0, 9);
+    const c = make([{ id: 'wizard', level: 1, skillChoices: ['arcana', 'history'] }], {
+      spellcasting: { byClass: { wizard: { spellbook: book, prepared: book, cantrips: SPELL_CATALOG.filter((s) => s.level === 0 && (s.classes as readonly string[]).includes('wizard')).slice(0, 4).map((s) => s.id) } } },
+    });
+    const list = items(c);
+    const prepared = find(list, 'over:spells:prepared:wizard');
+    expect(prepared).toMatchObject({ area: 'spells', severity: 'recommended', countsInBadge: true, blocksWizardFinish: false, have: 9, need: 4 });
+    expect(prepared?.reason).toBe('you have 5 more Wizard prepared spells than your class allows; remove 5');
+    expect(prepared?.fix).toEqual({ page: 'spells', subTab: 'prepared', anchor: 'spell-picks-wizard-prepared' });
+    expect(find(list, 'over:spells:spellbook:wizard')).toMatchObject({ have: 9, need: 6 });
+    expect(find(list, 'over:spells:cantrips:wizard')).toMatchObject({ have: 4, need: 3 });
+    // Nothing is owed under the cap, and the surplus never counts as an under-pick.
+    expect(find(list, 'spells:prepared:wizard')).toBeUndefined();
+    // Removing the extras clears it; the model never changes the character.
+    const trimmed = { ...c, spellcasting: { byClass: { wizard: { spellbook: book.slice(0, 6), prepared: book.slice(0, 4), cantrips: [] } } } } as Character;
+    expect(idsOf(items(trimmed)).filter((id) => id.startsWith('over:'))).toEqual([]);
+    expect(c.spellcasting?.byClass?.wizard?.prepared).toHaveLength(9);
+  });
+  it('G-04: Sorcerer 2 with 4 Metamagic options, Fighter 1 with 5 masteries and Rogue 1 with 3 Expertise skills each owe their surplus', () => {
+    const metamagic = (choiceOptionIds('sorcerer.metamagic') ?? []).slice(0, 4) as string[];
+    const sorcerer = make([{ id: 'sorcerer', level: 2, skillChoices: ['arcana', 'deception'] }], { classChoices: { 'sorcerer.metamagic': metamagic } });
+    expect(find(items(sorcerer), 'over:choice:sorcerer.metamagic')).toMatchObject({ have: 4, need: 2, severity: 'recommended' });
+    expect(find(items(sorcerer), 'over:choice:sorcerer.metamagic')?.reason).toContain('2 more Metamagic options than your class allows; remove 2');
+    expect(find(items(sorcerer), 'choice:sorcerer.metamagic')).toBeUndefined();
+    const fighter = make([{ id: 'fighter', level: 1, skillChoices: FIGHTER_SKILLS }], {
+      advancement: { feats: [archery] },
+      weaponMasteries: ['greatsword', 'longsword', 'handaxe', 'dagger', 'shortsword'],
+    });
+    expect(find(items(fighter), 'over:mastery')).toMatchObject({ have: 5, need: 3, fix: { page: 'character', subTab: 'build', anchor: 'weapon-mastery' } });
+    const rogue = make([{ id: 'rogue', level: 1, skillChoices: ['stealth', 'acrobatics', 'perception', 'athletics'] }], {
+      skills: { stealth: { proficient: true, expertise: true }, acrobatics: { proficient: true, expertise: true }, perception: { proficient: true, expertise: true } },
+    });
+    expect(find(items(rogue), 'over:expertise')).toMatchObject({ have: 3, need: 2, fix: { page: 'advancement', anchor: 'choices-pending' } });
+  });  it('G-02: a slot feat stored without its own picks owes them (recommended, anchored on the feat slots)', () => {
     const fighter4 = (feat: FeatSelection) =>
       make([{ id: 'fighter', level: 4, skillChoices: FIGHTER_SKILLS }], {
         weaponMasteries: ['greatsword', 'longsword', 'handaxe', 'dagger'],

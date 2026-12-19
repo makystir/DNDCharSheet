@@ -7,7 +7,8 @@ import { FEAT_CATALOG } from '../../data/feats';
 import type { FeatData } from '../../data/feats';
 import { SPECIES_LIST } from '../../data/species';
 import { BACKGROUND_LIST } from '../../data/backgrounds';
-import { CLASS_CHOICE_GRANTS, MULTICLASS_INSTRUMENT_KEY } from '../class-choices';
+import { CLASS_CHOICE_GRANTS, MULTICLASS_INSTRUMENT_KEY, choiceOptionIds, invocationEligibility, stepsOwed } from '../class-choices';
+import { INVOCATION_CATALOG } from '../../data/invocations';
 import { characterCompleteness } from '../completeness';
 import type { CompletenessItem } from '../completeness';
 import { originFeatHasPicks } from '../origin-feats';
@@ -245,6 +246,30 @@ describe('completeness registry: origin', () => {
     const items = owed({ ...createCharacter('Blank'), classes: [], species: undefined, backgroundSelection: undefined } as Character);
     const failing = ['class', 'species', 'background'].filter((k) => !hasPrefix(items, `foundation:${k}`)).map((k) => `foundation:${k}`);
     expectGaps('foundation:', failing);
+  });
+});
+
+describe('completeness registry: over-allocation (G-04)', () => {
+  it('every class choice grant with a fixed option list reports one pick too many, never removing it', () => {
+    const failing: string[] = [];
+    for (const grant of CLASS_CHOICE_GRANTS) {
+      const options = choiceOptionIds(grant.key);
+      if (grant.key === MULTICLASS_INSTRUMENT_KEY || options === undefined) continue;
+      const entry = { id: grant.classId, level: 20, ...(grant.subclassId ? { subclassId: grant.subclassId } : {}) } as ClassEntry;
+      const owedCount = stepsOwed(grant.steps, 20);
+      const picks: string[] = [];
+      const held = base([entry]);
+      for (const id of options) {
+        if (picks.length > owedCount) break;
+        if (grant.key === 'warlock.invocations' && (INVOCATION_CATALOG[id]?.repeatable || !invocationEligibility(held, id, picks).ok)) continue;
+        picks.push(id);
+      }
+      const character = { ...held, classChoices: { [grant.key]: picks } } as Character;
+      const item = owed(character).find((i) => i.id === `over:choice:${grant.key}`);
+      if (!item) failing.push(`over:${grant.key}`);
+      else expect(character.classChoices?.[grant.key]).toEqual(picks);
+    }
+    expect(failing).toEqual([]);
   });
 });
 
