@@ -18,8 +18,11 @@ async function seed(overrides: Partial<Character>) {
     const req = indexedDB.deleteDatabase('dnd-char-sheet');
     req.onsuccess = () => resolve();
     req.onerror = () => resolve();
-    req.onblocked = () => resolve();
+    // A previous test's late-opening connection blocks the delete. Close it and wait
+    // for the delete to finish, so the old character cannot survive into this test.
+    req.onblocked = () => _resetDbForTests();
   });
+  _resetDbForTests();
   await saveCharacter({ ...createCharacter('Badge'), ...overrides });
 }
 
@@ -47,12 +50,17 @@ describe('Advancement tab choices badge', () => {
   });
 
   it('shows no badge when nothing is owed', async () => {
-    await seed({
+    const complete: Partial<Character> = {
+      ...COMPLETE_ORIGIN,
       level: 1,
       classes: [{ id: 'barbarian', level: 1, skillChoices: ['athletics', 'perception'] }],
       weaponMasteries: ['greataxe', 'handaxe'],
-    });
+    };
+    expect(pendingChoiceCount({ ...createCharacter('x'), ...complete })).toBe(0);
+    await seed(complete);
     render(<App />);
+    // Wait for the character to load: before that the tab never has a badge.
+    await screen.findByRole('heading', { name: 'Personal Details' });
     const tab = await screen.findByRole('button', { name: /^Level Up/ });
     expect(within(tab).queryByTestId('nav-badge')).toBeNull();
     expect(tab).not.toHaveAccessibleName(/choice/);
