@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createCharacter } from '../../storage/character-store';
 import type { Character, ClassEntry, SkillId } from '../../types/character';
 import { SPELL_CATALOG } from '../../data/spells';
@@ -386,5 +386,12 @@ describe('class feature matrix sweep', () => {
   });
   it('Mystic Arcanum, Spell Mastery and Signature Spells keep their rows (covered by rows 11 and 17)', () => {
     expect(find(items(make([{ id: 'warlock', level: 11 }])), 'mystic-arcanum:6')).toBeDefined();
+  });
+});
+
+describe('completeness golden rows: assistant nudge audit, group 1', () => {
+  it('G-16: the Pact of the Tome item is editable on the sheet (the Pact card is on the Spells page)', () => {
+    const c = make([{ id: 'warlock', level: 5 }], { classChoices: { 'warlock.invocations': ['pact-of-the-tome'] } });
+    expect(find(items(c), 'pact-of-the-tome')).toMatchObject({ sheetEditable: true });
   });
 });

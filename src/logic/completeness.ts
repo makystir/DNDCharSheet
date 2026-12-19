@@ -523,7 +523,6 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       classId: 'warlock',
       fix: { ...FIX_SPELLS, anchor: 'pact-of-the-tome' },
       ...blocking('spells'),
-      sheetEditable: false,
       wizardId: 'pact-of-the-tome',
     });
   }
@@ -772,7 +771,6 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
         citation: 'PHB 2024 "Choose Starting Equipment"',
         fix: FIX_INVENTORY,
         wizardStep: 'equipment',
-        sheetEditable: false,
       });
     if (classId && extras.classOption) {
       const option = classEquipmentOptions(classId).find((o) => o.id === extras.classOption);
