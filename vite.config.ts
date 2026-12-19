@@ -37,6 +37,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
+    // Windows only: keeps the workers off the E-cores (EcoQoS). See scripts/vitest-global-setup.ts.
+    globalSetup: ['./scripts/vitest-global-setup.ts'],
     // Several suites are fast-check property tests that render the full sheet
     // many times per case; under jsdom and parallel load these can legitimately
     // exceed the 5s default. 15s leaves headroom while still catching a hang.
