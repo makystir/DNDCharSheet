@@ -39,7 +39,8 @@ import { allClasses, primaryClass, subclassOwedEntries } from './classes';
 import { primalCompanionMissing } from './companion-play';
 import { danglingStateNotes } from './dangling-state';
 import { backgroundOpenItems, speciesOpenItems } from './origin-open-items';
-import { proficienciesAlreadyGranted, replacementRuleOn } from './proficiency-granted';
+import { characterDuplicateFlags, proficienciesAlreadyGranted, replacementRuleOn } from './proficiency-granted';
+import type { DuplicateFlag } from './proficiency-granted';
 import type { ReviewEditTarget } from './origin-open-items';
 import { expertiseStatus } from './expertise';
 import { fightingStyleCantripsOwed, fightingStyleSlotOpen, fightingStyleSlots } from './feats';
@@ -128,6 +129,26 @@ const FIX_LEVEL_UP: CompletenessFix = { page: 'advancement' };
 const FIX_SPELLS: CompletenessFix = { page: 'spells', subTab: 'prepared' };
 const FIX_COMPANIONS: CompletenessFix = { page: 'companions', subTab: 'creatures' };
 const FIX_INVENTORY: CompletenessFix = { page: 'inventory' };
+
+/**
+ * Where the player fixes a doubled pick, and the rule behind it, by kind of duplicate (G-11). Class skill picks are the one kind the
+ * model stops counting once another source grants them (validPickCount), so a pick was removed from the count and the player owes a
+ * replacement: recommended. Every other kind stays informational because the pick still stands and nothing is owed (a random
+ * character can hold a tool its class and its background both grant).
+ */
+const DUPLICATE_KINDS: Record<
+  DuplicateFlag['kind'],
+  { label: string; area: CompletenessArea; fix: CompletenessFix; citation: string; recommended: boolean }
+> = {
+  skill: { label: 'skill picks', area: 'proficiency', fix: { page: 'character', subTab: 'build', anchor: 'class-skills' }, citation: 'PHB 2024 "Proficiency": the Proficiency Bonus is never added twice', recommended: true },
+  tool: { label: 'tool picks', area: 'proficiency', fix: { page: 'character', subTab: 'identity', anchor: 'background-tool' }, citation: 'PHB 2024 "Proficiency": the Proficiency Bonus is never added twice', recommended: false },
+  language: { label: 'language picks', area: 'proficiency', fix: { page: 'character', subTab: 'identity', anchor: 'languages' }, citation: 'PHB 2024 "Choose Languages": Common plus two more', recommended: false },
+  spell: { label: 'spell picks', area: 'spells', fix: { page: 'spells', subTab: 'prepared' }, citation: 'PHB 2024 "Spellcasting": the spells you know or prepare', recommended: false },
+  feat: { label: 'feats', area: 'level', fix: { page: 'advancement', anchor: 'feat-slots' }, citation: 'PHB 2024 "Parts of a Feat": a feat is taken once unless it is Repeatable', recommended: false },
+  mastery: { label: 'Weapon Master weapon', area: 'class', fix: { page: 'character', subTab: 'build', anchor: 'weapon-master-kind' }, citation: 'PHB 2024 "Weapon Master" feat', recommended: false },
+  'damage-type': { label: 'Elemental Adept damage types', area: 'class', fix: { page: 'character', subTab: 'build', anchor: 'elemental-adept-type' }, citation: 'PHB 2024 "Elemental Adept" feat: a different type for each copy', recommended: false },
+  resistance: { label: 'resistance picks', area: 'class', fix: { page: 'character', subTab: 'build', anchor: 'chosen-resistances' }, citation: 'PHB 2024 "Resistance": resistances of one type do not stack', recommended: false },
+};
 
 /**
  * Origin items the wizard owns and the sheet can also fix (Personal Details, OriginChoicesCard): `required` in the wizard,
@@ -821,6 +842,27 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
         need: over.need,
         ...(over.classId ? { classId: over.classId } : {}),
         fix: { page: over.page, ...(over.subTab ? { subTab: over.subTab } : {}), anchor: over.anchor },
+      });
+    }
+  }
+
+  // A pick another source already grants, made so by a later change or an import (G-11). One item per kind, naming the source in its
+  // reason. Informational where the pick still stands; recommended where it no longer counts and a replacement is owed. Nothing is removed.
+  if (mode === 'sheet') {
+    const byKind = new Map<DuplicateFlag['kind'], DuplicateFlag[]>();
+    for (const flag of characterDuplicateFlags(character)) byKind.set(flag.kind, [...(byKind.get(flag.kind) ?? []), flag]);
+    for (const [kind, flags] of byKind) {
+      const spec = DUPLICATE_KINDS[kind];
+      add({
+        id: `duplicate:${kind}`,
+        area: spec.area,
+        severity: spec.recommended ? 'recommended' : 'info',
+        label: `Duplicate ${spec.label}`,
+        reason: `${flags[0].text.replace(/\.$/, '')}${flags.length > 1 ? ` (${flags.length - 1} more: ${flags.slice(1).map((f) => f.item).join(', ')})` : ''}`,
+        citation: spec.citation,
+        fix: spec.fix,
+        // Returns when the set of doubled picks changes.
+        stateKey: flags.map((f) => f.item).sort().join(','),
       });
     }
   }

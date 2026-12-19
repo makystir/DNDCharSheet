@@ -125,6 +125,11 @@ const GROUP_ONE_SCENARIOS: Record<string, () => Character> = {
       ...COMPLETE_ORIGIN,
       spellcasting: { byClass: { wizard: { spellbook: wizardBook(9), prepared: wizardBook(9) } } },
     }),
+  'a doubled class skill and a doubled feat (G-11)': () => ({
+    ...bare('fighter', 8, { ...COMPLETE_ORIGIN }),
+    classes: [{ id: 'fighter', level: 8, skillChoices: ['stealth', 'athletics'] }],
+    advancement: { feats: [{ featId: 'alert', level: 4, abilityIncreases: {} }, { featId: 'alert', level: 8, abilityIncreases: {} }] },
+  }),
   'a slot feat with no picks (G-02)': () =>
     bare('fighter', 4, { ...COMPLETE_ORIGIN, advancement: { feats: [{ featId: 'ability-score-improvement', level: 4 }] } }),
   'a background with no ability split (G-03)': () => bare('fighter', 1, { ...COMPLETE_ORIGIN, backgroundSelection: { id: 'criminal', abilities: [], equipmentChoice: 'B' } }),

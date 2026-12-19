@@ -392,7 +392,24 @@ describe('class feature matrix sweep', () => {
 });
 
 describe('completeness golden rows: assistant nudge audit, group 1', () => {
-  it('G-04: Wizard 1 with 9 prepared spells owes "remove 5" and the surplus spellbook and cantrip picks are nudged too', () => {
+  it('G-11: a doubled class skill is a recommended duplicate:skill item naming both sources, and a doubled feat is informational', () => {
+    // Criminal already grants Stealth, so a Fighter pick of Stealth is a duplicate and no longer counts toward the two skills.
+    const fighter = make([{ id: 'fighter', level: 1, skillChoices: ['stealth', 'athletics'] }], { advancement: { feats: [archery] } });
+    const skill = find(items(fighter), 'duplicate:skill');
+    expect(skill).toMatchObject({ area: 'proficiency', severity: 'recommended', countsInBadge: true, fix: { page: 'character', subTab: 'build', anchor: 'class-skills' } });
+    expect(skill?.label).toBe('Duplicate skill picks');
+    expect(skill?.reason).toContain('Stealth is picked in your Fighter skill picks but your Criminal background already grants it');
+    expect(find(items(fighter), 'class-skills:fighter')).toMatchObject({ have: 1, need: 2 });
+    const fixed = make([{ id: 'fighter', level: 1, skillChoices: ['perception', 'athletics'] }], { advancement: { feats: [archery] } });
+    expect(idsOf(items(fixed)).filter((id) => id.startsWith('duplicate:'))).toEqual([]);
+    // Alert taken twice is not Repeatable: informational, one tap to the feat slots, never counted.
+    const twice = make([{ id: 'fighter', level: 8, skillChoices: FIGHTER_SKILLS }], {
+      advancement: { feats: [archery, { featId: 'alert', level: 4, abilityIncreases: {} }, { featId: 'alert', level: 8, abilityIncreases: {} }] },
+    });
+    const feat = find(items(twice), 'duplicate:feat');
+    expect(feat).toMatchObject({ severity: 'info', countsInBadge: false, fix: { page: 'advancement', anchor: 'feat-slots' }, stateKey: 'Alert' });
+    expect(feat?.reason).toContain('Alert is taken 2 times');
+  });  it('G-04: Wizard 1 with 9 prepared spells owes "remove 5" and the surplus spellbook and cantrip picks are nudged too', () => {
     const book = wizardSpells(1, 1).slice(0, 9);
     const c = make([{ id: 'wizard', level: 1, skillChoices: ['arcana', 'history'] }], {
       spellcasting: { byClass: { wizard: { spellbook: book, prepared: book, cantrips: SPELL_CATALOG.filter((s) => s.level === 0 && (s.classes as readonly string[]).includes('wizard')).slice(0, 4).map((s) => s.id) } } },
