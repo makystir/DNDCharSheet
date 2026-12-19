@@ -1,4 +1,4 @@
-/**
+﻿/**
  * The single completeness model: everything a character still owes, in one list.
  *
  * The Level Up badge, the creation wizard (Finish gating, step notices, Review
@@ -379,7 +379,8 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: slot.alternative.cantrips.length,
       need: FIGHTING_STYLE_ALTERNATIVE_CANTRIPS,
       classId: slot.classId,
-      fix: { ...FIX_LEVEL_UP, anchor: 'fighting-style' },
+      // The cantrip picker has its own element, so the jump lands on it rather than on the whole section (G-12).
+      fix: { ...FIX_LEVEL_UP, anchor: `fighting-style-cantrips-${slot.key}` },
     });
   }
 

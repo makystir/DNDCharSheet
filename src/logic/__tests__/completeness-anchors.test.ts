@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import { createCharacter } from '../../storage/character-store';
 import type { Character } from '../../types/character';
 import type { ClassId } from '../../data/classes';
@@ -6,6 +6,7 @@ import { characterCompleteness } from '../completeness';
 import { CLASS_KEYS } from './completeness-expected';
 
 import { anchorProblem } from './completeness-anchor-targets';
+import { danglingStateNotes } from '../dangling-state';
 /**
  * Every fix anchor the completeness model emits must exist as an element id
  * `fix-<anchor>` on its page (the mapping lives in completeness-anchor-targets.ts).
@@ -59,6 +60,21 @@ describe('completeness fix anchors', () => {
     for (const item of characterCompleteness(lore)) if (item.fix.anchor) anchors.add(item.fix.anchor);
     const feyWanderer = { ...bare('ranger', 3), classes: [{ id: 'ranger', level: 3, subclassId: 'feyWanderer' }] } as unknown as Character;
     for (const item of characterCompleteness(feyWanderer)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    // Dangling state notes (G-12): the Attunement card and the worn armor card.
+    const dangling = {
+      ...bare('fighter', 1),
+      inventory: [1, 2, 3, 4].map((n) => ({ id: `r${n}`, kind: 'equipment' as const, name: `Ring ${n}`, quantity: 1, attuned: true })),
+    } as unknown as Character;
+    for (const item of characterCompleteness(dangling)) if (item.fix.anchor) anchors.add(item.fix.anchor);
+    expect(anchors).toContain('attunement');
+    // The Blessed Warrior cantrip picker is its own target, not the whole Fighting Style section (G-12).
+    const blessed = {
+      ...bare('paladin', 2),
+      fightingStyleAlternatives: { paladin: { kind: 'blessed-warrior', cantrips: [] } },
+    } as unknown as Character;
+    const cantripItem = characterCompleteness(blessed).find((i) => i.id === 'fighting-style-cantrips:paladin');
+    expect(cantripItem?.fix.anchor).toBe('fighting-style-cantrips-paladin');
+    anchors.add(cantripItem!.fix.anchor!);
     expect(anchors).toContain('class-flavor');
     expect(anchors).toContain('savant-spells');
     expect(anchors).toContain('magical-discoveries');
@@ -66,5 +82,17 @@ describe('completeness fix anchors', () => {
     for (const anchor of anchors) {
       expect(anchorProblem(anchor), anchor).toBeUndefined();
     }
+  });
+
+  it('every anchor a dangling-state note can carry has a target (attunement, armor)', () => {
+    const kinds: Array<'attunement' | 'armor'> = ['attunement', 'armor'];
+    for (const kind of kinds) expect(anchorProblem(kind), kind).toBeUndefined();
+    // The notes themselves only ever use those two anchors.
+    const worn = {
+      ...bare('fighter', 1),
+      inventory: [{ id: 'a1', kind: 'armor' as const, name: 'Plate', catalogId: 'plate', quantity: 1 }],
+      equipped: { armorItemId: 'a1' },
+    } as unknown as Character;
+    for (const note of danglingStateNotes(worn)) expect(kinds).toContain(note.anchor);
   });
 });

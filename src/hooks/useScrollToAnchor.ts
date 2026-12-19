@@ -1,17 +1,39 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 /** How long to wait for the target to render: lazy page chunks and tabs can mount well after the navigation. */
 const MAX_WAIT_MS = 2500;
+/**
+ * Opens every collapsed CollapsibleSection that contains el (nested ones too) by pressing its header.
+ * Returns whether anything was opened.
+ */
+function openCollapsedSections(el: HTMLElement): boolean {
+  let opened = false;
+  let collapsed = el.closest('[data-expanded="false"]');
+  while (collapsed) {
+    const header = collapsed.previousElementSibling;
+    if (!(header instanceof HTMLButtonElement) || header.getAttribute('aria-expanded') !== 'false') break;
+    header.click();
+    opened = true;
+    collapsed = collapsed.parentElement?.closest('[data-expanded="false"]') ?? null;
+  }
+  return opened;
+}
+
 /**
  * After a navigation that carried an anchor, scrolls the element `fix-<anchor>`
  * into view and focuses it (without a second scroll). The target is awaited with
  * a MutationObserver for up to MAX_WAIT_MS, so a lazy page that is still loading
  * is covered; a target that never appears is a silent no-op. `navSeq` changes on
  * every navigate call, so a repeat jump to the same anchor scrolls again.
+ *
+ * A target inside a collapsed CollapsibleSection is hidden (zero height), so the section is opened first by
+ * pressing its own header button (the saved expanded state follows), and the scroll waits one frame for the
+ * section to lay out (G-12).
  */
 export function useScrollToAnchor(anchor: string | null, navSeq: number, page: string, subTab: string | null): void {
   useEffect(() => {
     if (!anchor || typeof document === 'undefined') return undefined;
     let handle = 0;
+    let revealHandle = 0;
     let timeout = 0;
     let observer: MutationObserver | null = null;
     const stop = () => {
@@ -22,9 +44,13 @@ export function useScrollToAnchor(anchor: string | null, navSeq: number, page: s
     const tryScroll = (): boolean => {
       const el = document.getElementById(`fix-${anchor}`);
       if (!el) return false;
-      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
-      el.scrollIntoView?.({ block: 'start' });
-      el.focus({ preventScroll: true });
+      const reveal = () => {
+        if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+        el.scrollIntoView?.({ block: 'start' });
+        el.focus({ preventScroll: true });
+      };
+      if (openCollapsedSections(el)) revealHandle = requestAnimationFrame(reveal);
+      else reveal();
       return true;
     };
     // One frame first so the page that was just routed to has committed.
@@ -38,6 +64,7 @@ export function useScrollToAnchor(anchor: string | null, navSeq: number, page: s
     });
     return () => {
       cancelAnimationFrame(handle);
+      cancelAnimationFrame(revealHandle);
       stop();
     };
   }, [anchor, navSeq, page, subTab]);

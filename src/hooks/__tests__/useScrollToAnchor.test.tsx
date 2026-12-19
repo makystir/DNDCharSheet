@@ -1,8 +1,11 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+﻿import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, renderHook, screen, cleanup } from '@testing-library/react';
+import { CollapsibleSection } from '../../components/shared/CollapsibleSection';
 import { useScrollToAnchor } from '../useScrollToAnchor';
 
 afterEach(() => {
+  cleanup();
+  localStorage.clear();
   document.body.innerHTML = '';
   vi.restoreAllMocks();
 });
@@ -32,5 +35,34 @@ describe('useScrollToAnchor', () => {
   it('is a silent no-op when the target is missing or no anchor is given', () => {
     expect(() => renderHook(() => useScrollToAnchor('nope', 1, 'character', null))).not.toThrow();
     expect(() => renderHook(() => useScrollToAnchor(null, 0, 'character', null))).not.toThrow();
+  });
+});
+describe('useScrollToAnchor with a collapsed section (G-12)', () => {
+  it('opens the collapsed CollapsibleSection that holds the target, then scrolls to and focuses it', async () => {
+    render(
+      <CollapsibleSection title="Details" storageKey="g12-collapsed" defaultExpanded={false}>
+        <div id="fix-inside" />
+      </CollapsibleSection>,
+    );
+    const el = document.getElementById('fix-inside')!;
+    el.scrollIntoView = vi.fn();
+    const header = screen.getByRole('button', { name: /Details/ });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    renderHook(() => useScrollToAnchor('inside', 1, 'character', 'identity'));
+    await vi.waitFor(() => expect(el.scrollIntoView).toHaveBeenCalled());
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(el);
+  });
+  it('leaves an already open section open', async () => {
+    render(
+      <CollapsibleSection title="Open one" storageKey="g12-open" defaultExpanded>
+        <div id="fix-open-inside" />
+      </CollapsibleSection>,
+    );
+    const el = document.getElementById('fix-open-inside')!;
+    el.scrollIntoView = vi.fn();
+    renderHook(() => useScrollToAnchor('open-inside', 1, 'character', 'identity'));
+    await vi.waitFor(() => expect(el.scrollIntoView).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: /Open one/ })).toHaveAttribute('aria-expanded', 'true');
   });
 });

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+﻿import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 /**
  * Every fix anchor the completeness model emits must exist as an element id
@@ -17,6 +17,9 @@ export const TARGETS: { match: RegExp; file: string; marker: (anchor: string) =>
   { match: /^choices-pending$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^class-choices$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^feat-slots$/, file: 'pages/advancement/FeatSlotsSection.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^fighting-style-cantrips-.+$/, file: 'pages/advancement/FightingStyleSection.tsx', marker: () => 'id={`fix-fighting-style-cantrips-${slot.key}`}' },
+  { match: /^attunement$/, file: 'pages/AttunementCard.tsx', marker: (a) => `anchor="${a}"` },
+  { match: /^armor$/, file: 'pages/InventoryPage.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^fighting-style$/, file: 'pages/advancement/FightingStyleSection.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^expertise$/, file: 'pages/advancement/ExpertisePending.tsx', marker: (a) => `id="fix-${a}"` },
   { match: /^feature-languages$/, file: 'pages/advancement/LanguagePicksPending.tsx', marker: (a) => `id="fix-${a}"` },
