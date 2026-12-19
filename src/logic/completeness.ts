@@ -24,6 +24,7 @@
 
 import type { PageSection } from '../components/layout/navItems';
 import type { Character } from '../types/character';
+import { ABILITY_NAMES } from '../types/character';
 import type { CreationDraftExtras } from './creation-open-items';
 import { getBackground } from '../data/backgrounds';
 import { getClass } from '../data/classes';
@@ -31,7 +32,7 @@ import { getSpecies } from '../data/species';
 import { clampLevel, MAX_LEVEL, proficiencyBonus } from './abilities';
 import { canLevelUp, levelingMode } from './advancement';
 import { unfilledFeatSlots, xpProgress } from './advancement-advisor';
-import { BACKGROUND_PICK_PREFIX, backgroundPickEntries } from './backgrounds';
+import { BACKGROUND_PICK_PREFIX, backgroundPickEntries, isBackgroundAbilityAllocationValid } from './backgrounds';
 import { formatSigned } from './breakdown';
 import { CLASS_CHOICE_GRANTS, CREATION_CHOICE_KEYS, parseInvocationEntry, pendingClassChoices } from './class-choices';
 import { allClasses, primaryClass, subclassOwedEntries } from './classes';
@@ -283,6 +284,21 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
 
   // Origin: species sub-choices, creation languages, Versatile, background tool and feat picks.
   items.push(...originItems(character, mode));
+
+  // Background ability increases (G-03): the +2/+1 or +1/+1/+1 split is validated only by the wizard, so a sheet, an import or a
+  // share link can hold none or an invalid one. Recommended on the sheet; the wizard keeps blocking Finish through its own check.
+  const background = getBackground(character.backgroundSelection?.id);
+  if (mode === 'sheet' && background && !isBackgroundAbilityAllocationValid(background.abilities, character.backgroundSelection?.abilities ?? [])) {
+    add({
+      id: 'background-abilities',
+      area: 'origin',
+      severity: 'recommended',
+      label: 'Background ability increases',
+      reason: `split your ${background.name} ability increases: +2 and +1 on two of ${background.abilities.map((a) => ABILITY_NAMES[a]).join(', ')}, or +1 on all three`,
+      citation: 'PHB 2024 "Parts of a Background": ability scores',
+      fix: { ...FIX_IDENTITY, anchor: 'background-abilities' },
+    });
+  }
 
   // Class skills: the INITIAL class only (PHB 2024 "Multiclassing: Proficiencies").
   const setup = pendingSetupChoices(character);

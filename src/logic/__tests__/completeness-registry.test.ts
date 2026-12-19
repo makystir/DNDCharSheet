@@ -33,7 +33,6 @@ import { anchorProblem } from './completeness-anchor-targets';
 /** Key prefixes whose items are not modelled yet, with the audit gap that closes them (report.md section 6). */
 const KNOWN_GAPS: Record<string, string> = {
   'feat:': 'G-02',
-  'background:': 'G-03',
 };
 
 const PER_USE = 'per-use';

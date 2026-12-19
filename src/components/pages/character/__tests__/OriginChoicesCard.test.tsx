@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { useState } from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { OriginChoicesCard } from '../OriginChoicesCard';
 import { createCharacter } from '../../../../storage/character-store';
 import type { Character } from '../../../../types/character';
 import { applyBackground } from '../../../../logic/backgrounds';
 import { characterCompleteness } from '../../../../logic/completeness';
+import { effectiveAbilityScores } from '../../../../logic/feats';
 import { toolProficiencyList } from '../../../../logic/tool-proficiencies';
 import { versatileSelection } from '../../../../logic/origin-feats';
 import { spellsForClass } from '../../../../data/spells';
@@ -46,6 +47,28 @@ describe('OriginChoicesCard', () => {
     expect(latest.inventory ?? []).toEqual([]);
     expect(latest.coins?.gp ?? 0).toBe(0);
     expect(openIds(latest)).not.toContain('foundation:background');
+  });
+
+  it('allocates the background ability increases on the sheet, scores follow and the item clears (G-03)', () => {
+    const criminal = withBackground('criminal');
+    expect(openIds(criminal)).toContain('background-abilities');
+    render(<Harness initial={criminal} />);
+    expect(document.getElementById('fix-background-abilities')).not.toBeNull();
+    const save = screen.getByRole('button', { name: 'Save increases' });
+    expect(save).toBeDisabled();
+    const group = (name: string) => within(screen.getByRole('group', { name: `${name} increase` }));
+    fireEvent.click(group('Dexterity').getByRole('button', { name: '+2' }));
+    expect(save).toBeDisabled();
+    fireEvent.click(group('Constitution').getByRole('button', { name: '+1' }));
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(latest.backgroundSelection?.abilities).toEqual([
+      { ability: 'dex', amount: 2 },
+      { ability: 'con', amount: 1 },
+    ]);
+    expect(effectiveAbilityScores(latest).dex).toBe(effectiveAbilityScores(criminal).dex + 2);
+    expect(effectiveAbilityScores(latest).con).toBe(effectiveAbilityScores(criminal).con + 1);
+    expect(openIds(latest)).not.toContain('background-abilities');
   });
 
   it('lets an older Human with no Versatile feat choose it and clears the item', () => {

@@ -58,6 +58,7 @@ function buttonLabel(item: CompletenessItem): string {
   if (id === 'primal-companion') return 'Add Primal Companion';
   if (id === 'creation-languages') return 'Choose languages';
   if (id.startsWith('species-versatile')) return 'Choose Versatile feat';
+  if (id === 'background-abilities') return 'Choose ability increases';
   if (id === 'background-tool') return 'Choose tool proficiency';
   if (id === 'background-feat-picks') return 'Choose feat picks';
   if (id.startsWith('species-') || id.startsWith('background-')) return 'Open Personal Details';

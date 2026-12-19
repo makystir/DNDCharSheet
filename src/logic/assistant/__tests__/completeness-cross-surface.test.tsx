@@ -6,6 +6,7 @@ import type { Character } from '../../../types/character';
 import type { ClassId } from '../../../data/classes';
 import { characterCompleteness } from '../../completeness';
 import { pendingChoiceCount } from '../../pending-choices';
+import { COMPLETE_ORIGIN } from '../../../test-utils/complete-origin';
 import { CLASS_KEYS } from '../../__tests__/completeness-expected';
 import { getSuggestions } from '../engine';
 import { visibleSuggestions } from '../visible';
@@ -117,6 +118,7 @@ describe('(e) delivery rules', () => {
  */
 const GROUP_ONE_SCENARIOS: Record<string, () => Character> = {
   'a blank sheet (G-01)': () => createCharacter('Blank'),
+  'a background with no ability split (G-03)': () => bare('fighter', 1, { ...COMPLETE_ORIGIN, backgroundSelection: { id: 'criminal', abilities: [], equipmentChoice: 'B' } }),
 };
 describe('(f) group 1 items agree across the model, the badge and the Assistant', () => {
   for (const [name, build] of Object.entries(GROUP_ONE_SCENARIOS)) {

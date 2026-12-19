@@ -392,7 +392,23 @@ describe('class feature matrix sweep', () => {
 });
 
 describe('completeness golden rows: assistant nudge audit, group 1', () => {
-  it('G-01: a blank sheet owes the class, species and background as recommended, counted, snooze-only items', () => {
+  it('G-03: a background with no or an invalid ability split owes it (recommended on the sheet, not judged by the wizard)', () => {
+    const bg = (abilities: { ability: 'dex' | 'con' | 'int'; amount: number }[]) =>
+      make([{ id: 'fighter', level: 1, skillChoices: FIGHTER_SKILLS }], {
+        backgroundSelection: { id: 'criminal', abilities, equipmentChoice: 'B' },
+      });
+    const none = find(items(bg([])), 'background-abilities');
+    expect(none).toMatchObject({ area: 'origin', severity: 'recommended', countsInBadge: true, blocksWizardFinish: false, sheetEditable: true });
+    expect(none?.fix).toEqual({ page: 'character', subTab: 'identity', anchor: 'background-abilities' });
+    expect(none?.reason).toContain('Dexterity, Constitution, Intelligence');
+    // +2 and +2 is not a legal split; one +1 is not complete.
+    expect(find(items(bg([{ ability: 'dex', amount: 2 }, { ability: 'con', amount: 2 }])), 'background-abilities')).toBeDefined();
+    expect(find(items(bg([{ ability: 'dex', amount: 1 }])), 'background-abilities')).toBeDefined();
+    // +2/+1 and +1/+1/+1 clear it.
+    expect(find(items(bg([{ ability: 'dex', amount: 2 }, { ability: 'int', amount: 1 }])), 'background-abilities')).toBeUndefined();
+    expect(find(items(bg([{ ability: 'dex', amount: 1 }, { ability: 'con', amount: 1 }, { ability: 'int', amount: 1 }])), 'background-abilities')).toBeUndefined();
+    expect(find(items(bg([]), { mode: 'wizard' }), 'background-abilities')).toBeUndefined();
+  });  it('G-01: a blank sheet owes the class, species and background as recommended, counted, snooze-only items', () => {
     const blank = createCharacter('Blank');
     const list = items(blank);
     expect(idsOf(list)).toEqual(['foundation:class', 'foundation:species', 'foundation:background']);

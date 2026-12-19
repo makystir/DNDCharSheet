@@ -7,6 +7,7 @@ import { LanguagePicker } from '../../creation/LanguagePicker';
 import { BackgroundToolPicker } from '../../creation/BackgroundToolPicker';
 import { VersatileFeatPicker } from '../../creation/VersatileFeatPicker';
 import { OriginFeatChoices } from '../../creation/OriginFeatChoices';
+import { BackgroundAbilitiesEditor } from './BackgroundAbilitiesEditor';
 import { backgroundToolName } from '../../../logic/backgrounds';
 import { speciesLanguageSuggestions } from '../../../logic/creation-guidance';
 import { LANGUAGES, knownLanguages } from '../../../logic/languages';
@@ -50,7 +51,9 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
   const showBackgroundFeat = background !== undefined && originFeatHasPicks(background.originFeatId);
   // A sheet with no background offers the chooser (G-01); it grants no equipment, only the background's skills, tool and Origin feat.
   const showChooser = background === undefined;
-  if (!showLanguages && !showVersatile && !showTool && !showBackgroundFeat && !showChooser) return null;
+  // The +2/+1 or +1/+1/+1 split is owed by every background (G-03), and editable any time.
+  const showAbilities = background !== undefined && character.backgroundSelection !== undefined;
+  if (!showLanguages && !showVersatile && !showTool && !showBackgroundFeat && !showChooser && !showAbilities) return null;
 
   const now = () => Date.now();
   const versatileFeat = character.species?.versatileFeat ?? '';
@@ -120,6 +123,17 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
               />
             )}
             <p className={styles.cite}>PHB 2024 &quot;Human&quot;: Versatile gives an Origin feat of your choice.</p>
+          </div>
+        )}
+        {showAbilities && background && (
+          <div id="fix-background-abilities" tabIndex={-1} className={styles.editor} data-testid="origin-editor-background-abilities">
+            <BackgroundAbilitiesEditor
+              key={JSON.stringify(character.backgroundSelection?.abilities ?? [])}
+              character={character}
+              background={background}
+              onChange={onChange}
+            />
+            <p className={styles.cite}>PHB 2024 &quot;Parts of a Background&quot;: increase one score by 2 and another by 1, or three scores by 1.</p>
           </div>
         )}
         {showTool && background && (

@@ -11,8 +11,9 @@
  * the kind) and chapter 5 "Origin Feats" (Crafter, Musician, Skilled, Magic Initiate picks).
  */
 
-import type { Character, FeatSelection, SkillId } from '../types/character';
+import type { Ability, Character, FeatSelection, SkillId } from '../types/character';
 import { getBackground } from '../data/backgrounds';
+import type { BackgroundAbilityAllocation } from './backgrounds';
 import { backgroundToolName } from './backgrounds';
 import { applyFeat } from './feats';
 import { CREATION_LANGUAGE_CHOICES } from './languages';
@@ -149,4 +150,30 @@ export function chooseBackground(character: Character, backgroundId: string, now
   const skills = { ...(withSelection.skills ?? {}) };
   for (const skillId of bg.skills) skills[skillId] = { ...skills[skillId], proficient: true };
   return writeBackgroundSelection({ ...withSelection, skills }, tool, NO_ORIGIN_PICKS, now);
+}
+
+/**
+ * Record the background's ability increases (PHB 2024 "Parts of a Background" and "Adjust Ability Scores": +2 to one and
+ * +1 to another of the three listed abilities, or +1 to all three; none above 20). Written to the background selection and
+ * to the background feat's level 0 selection, where effectiveAbilityScores sums it, like the wizard's applyBackground.
+ * An empty list clears the increases. The caller validates the split (isBackgroundAbilityAllocationValid).
+ */
+export function setBackgroundAbilities(character: Character, allocation: readonly BackgroundAbilityAllocation[], now: number): Character {
+  const bg = getBackground(character.backgroundSelection?.id);
+  if (!bg || !character.backgroundSelection) return character;
+  const abilityIncreases: Partial<Record<Ability, number>> = {};
+  for (const { ability, amount } of allocation) abilityIncreases[ability] = (abilityIncreases[ability] ?? 0) + amount;
+  const withSelection: Character = {
+    ...character,
+    backgroundSelection: { ...character.backgroundSelection, abilities: allocation.map((a) => ({ ...a })) },
+  };
+  const found = backgroundFeatSelection(withSelection);
+  if (!found) {
+    // An imported save with no background feat record: add one carrying the increases.
+    const choices: NonNullable<FeatSelection['choices']> = { skills: [...bg.skills], notes: `Background: ${bg.name}` };
+    return applyFeat(withSelection, { featId: bg.originFeatId, level: 0, abilityIncreases, choices }, now);
+  }
+  const feats = [...(withSelection.advancement?.feats ?? [])];
+  feats[found.index] = { ...found.selection, abilityIncreases };
+  return { ...withSelection, advancement: { ...withSelection.advancement, feats } };
 }
