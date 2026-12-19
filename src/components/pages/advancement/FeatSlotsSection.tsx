@@ -10,6 +10,7 @@ import {
   effectiveAbilityScores,
 } from '../../../logic/feats';
 import { featSlotLevels } from '../../../logic/advancement';
+import { pendingSlotFeatPicks } from '../../../logic/slot-feat-picks';
 import { featNeedsSpellPicks } from '../../../logic/feat-spell-rules';
 import { Card } from '../../shared/Card';
 import { SectionHeader } from '../../shared/SectionHeader';
@@ -72,6 +73,8 @@ export function FeatSlotsSection({ character, onChange, now = Date.now }: FeatSl
   const [pickingLevel, setPickingLevel] = useState<number | null>(null);
   // A feat chosen for a slot that still needs allocation (the dialog is open).
   const [allocating, setAllocating] = useState<{ level: number; featId: string } | null>(null);
+  // A feat already in a slot whose own picks are still open (G-02): reopen the allocation dialog for it.
+  const [completing, setCompleting] = useState<{ level: number; featId: string } | null>(null);
 
   const slotLevels = featSlotLevels(character);
   const assignments = featSlotAssignments(character, slotLevels);
@@ -124,11 +127,22 @@ export function FeatSlotsSection({ character, onChange, now = Date.now }: FeatSl
     onChange(applyFeat(character, selection, now()));
   };
 
+  // The character as it was before the feat was taken, so the dialog's options (skills already held, ability caps) ignore the feat's own old picks.
+  const withoutCompleting = completing ? removeFeat(character, completing.level, now(), completing.featId) : character;
+  const handleCompleteConfirm = (selection: FeatSelection) => {
+    setCompleting(null);
+    const applied = applyFeat(withoutCompleting, selection, now());
+    // A refused pick leaves the feat as it was rather than dropping it.
+    onChange(applied === withoutCompleting ? character : applied);
+  };
+
   const handleRemove = (level: number, featId: string) => {
     onChange(removeFeat(character, level, now(), featId));
   };
 
   const allocatingFeat = allocating ? getFeat(allocating.featId) : undefined;
+  const completingFeat = completing ? getFeat(completing.featId) : undefined;
+  const owedPicks = pendingSlotFeatPicks(character);
 
   return (
     <Card id="adv-section-feats" anchor="feat-slots">
@@ -165,6 +179,19 @@ export function FeatSlotsSection({ character, onChange, now = Date.now }: FeatSl
                   {toolNames.length > 0 && (
                     <span className={styles.summary}>Tools: {toolNames.join(', ')}</span>
                   )}
+                  {owedPicks.some((o) => o.level === level && o.featId === feat.id) && (
+                    <>
+                      <span className={styles.summary} role="note">Picks still open</span>
+                      <button
+                        type="button"
+                        className={styles.chooseBtn}
+                        onClick={() => setCompleting({ level, featId: feat.id })}
+                        aria-label={`Finish the picks for ${feat.name} at level ${level}`}
+                      >
+                        Finish picks
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     className={styles.removeBtn}
@@ -194,6 +221,17 @@ export function FeatSlotsSection({ character, onChange, now = Date.now }: FeatSl
           slotLevel={pickingLevel}
           onSelect={(featId) => handlePicked(pickingLevel, featId)}
           onClose={() => setPickingLevel(null)}
+        />
+      )}
+
+      {completing !== null && completingFeat !== undefined && (
+        <FeatAllocationDialog
+          effectiveBefore={effectiveAbilityScores(withoutCompleting)}
+          character={withoutCompleting}
+          feat={completingFeat}
+          slotLevel={completing.level}
+          onConfirm={handleCompleteConfirm}
+          onCancel={() => setCompleting(null)}
         />
       )}
 

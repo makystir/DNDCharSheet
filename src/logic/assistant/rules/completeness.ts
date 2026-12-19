@@ -48,6 +48,7 @@ function buttonLabel(item: CompletenessItem): string {
   if (id === 'pact-of-the-tome') return 'Pick Pact of the Tome spells';
   if (id.startsWith('subclass:')) return 'Choose subclass';
   if (id.startsWith('slot:feat:')) return 'Choose a feat';
+  if (id.startsWith('feat-picks:')) return 'Finish feat picks';
   if (id.startsWith('level-up:') || id === 'pb-next') return 'Open Level Up';
   if (id.startsWith('hp-unrecorded')) return 'Record Hit Points';
   if (id.startsWith('spells:cantrips:')) return 'Pick cantrips';

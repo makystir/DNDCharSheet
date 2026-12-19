@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createCharacter } from '../../storage/character-store';
-import type { Character, ClassEntry, SkillId } from '../../types/character';
+import type { Character, ClassEntry, FeatSelection, SkillId } from '../../types/character';
 import { SPELL_CATALOG } from '../../data/spells';
 import type { SpellId } from '../../data/spells';
 import { characterCompleteness } from '../completeness';
@@ -392,7 +392,33 @@ describe('class feature matrix sweep', () => {
 });
 
 describe('completeness golden rows: assistant nudge audit, group 1', () => {
-  it('G-03: a background with no or an invalid ability split owes it (recommended on the sheet, not judged by the wizard)', () => {
+  it('G-02: a slot feat stored without its own picks owes them (recommended, anchored on the feat slots)', () => {
+    const fighter4 = (feat: FeatSelection) =>
+      make([{ id: 'fighter', level: 4, skillChoices: FIGHTER_SKILLS }], {
+        weaponMasteries: ['greatsword', 'longsword', 'handaxe', 'dagger'],
+        advancement: { feats: [archery, feat] },
+      });
+    const owed = (feat: FeatSelection, id: string) => find(items(fighter4(feat)), id);
+    // The Ability Score Improvement feat with no allocation, then +2, then +1/+1.
+    const asi = owed({ featId: 'ability-score-improvement', level: 4 }, 'feat-picks:4:ability-score-improvement');
+    expect(asi).toMatchObject({ area: 'level', severity: 'recommended', countsInBadge: true, have: 0, need: 1, fix: { page: 'advancement', anchor: 'feat-slots' } });
+    expect(owed({ featId: 'ability-score-improvement', level: 4, abilityIncreases: { str: 2 } }, 'feat-picks:4:ability-score-improvement')).toBeUndefined();
+    expect(owed({ featId: 'ability-score-improvement', level: 4, abilityIncreases: { str: 1, dex: 1 } }, 'feat-picks:4:ability-score-improvement')).toBeUndefined();
+    expect(owed({ featId: 'ability-score-improvement', level: 4, abilityIncreases: { str: 1 } }, 'feat-picks:4:ability-score-improvement')).toBeDefined();
+    // An "increase one of" feat: Resilient names its ability, and an ability it does not list is no pick.
+    expect(owed({ featId: 'resilient', level: 4 }, 'feat-picks:4:resilient')).toBeDefined();
+    expect(owed({ featId: 'resilient', level: 4, abilityIncreases: { con: 1 } }, 'feat-picks:4:resilient')).toBeUndefined();
+    // Skill Expert: one skill and one Expertise (2 picks), cleared when both are stored.
+    const expert = owed({ featId: 'skill-expert', level: 4, abilityIncreases: { dex: 1 }, choices: { skills: ['stealth'] } }, 'feat-picks:4:skill-expert');
+    expect(expert).toMatchObject({ have: 2, need: 3 });
+    expect(expert?.reason).toContain('1 skill for Expertise');
+    expect(owed({ featId: 'skill-expert', level: 4, abilityIncreases: { dex: 1 }, choices: { skills: ['stealth'], expertise: ['stealth'] } }, 'feat-picks:4:skill-expert')).toBeUndefined();
+    // Keen Mind: one skill, stored as a proficiency or as Expertise.
+    expect(owed({ featId: 'keen-mind', level: 4, abilityIncreases: { int: 1 } }, 'feat-picks:4:keen-mind')).toMatchObject({ have: 0, need: 1 });
+    expect(owed({ featId: 'keen-mind', level: 4, abilityIncreases: { int: 1 }, choices: { skills: ['arcana'] } }, 'feat-picks:4:keen-mind')).toBeUndefined();
+    // A feat with a fixed increase and no picks (Actor) owes nothing.
+    expect(items(fighter4({ featId: 'actor', level: 4, abilityIncreases: { cha: 1 } })).some((i) => i.id.startsWith('feat-picks:'))).toBe(false);
+  });  it('G-03: a background with no or an invalid ability split owes it (recommended on the sheet, not judged by the wizard)', () => {
     const bg = (abilities: { ability: 'dex' | 'con' | 'int'; amount: number }[]) =>
       make([{ id: 'fighter', level: 1, skillChoices: FIGHTER_SKILLS }], {
         backgroundSelection: { id: 'criminal', abilities, equipmentChoice: 'B' },

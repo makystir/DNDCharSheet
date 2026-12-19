@@ -51,6 +51,7 @@ import { featLevel1Count, featSpellRule, legalFeatSpellPicks } from './feat-spel
 import { backgroundFeatOwnChoices } from './origin-feats';
 import { PACT_TOME_CANTRIPS, PACT_TOME_RITUALS, pactTomePicks, pactTomeProgress } from './pact-tome';
 import { savantProgress, savantSchool } from './savant-core';
+import { pendingSlotFeatPicks } from './slot-feat-picks';
 import { discoveriesProgress } from './lore-core';
 import { pendingSpellPicks, spellPickLabel } from './spell-picks-pending';
 import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
@@ -677,6 +678,21 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       have: 0,
       need: 1,
       ...(slot.classId ? { classId: slot.classId } : {}),
+      fix: { ...FIX_LEVEL_UP, anchor: 'feat-slots' },
+    });
+  }
+  // The picks inside a feat already taken in a slot (G-02): its ability increase, Skill Expert's skill and Expertise, Keen Mind and Observant's skill.
+  // Recommended, like the other origin and import gaps: the Level Up dialog enforces them when the feat is taken, an import or an old save may not.
+  for (const owedPicks of pendingSlotFeatPicks(character)) {
+    add({
+      id: `feat-picks:${owedPicks.level}:${owedPicks.featId}`,
+      area: 'level',
+      severity: 'recommended',
+      label: `${owedPicks.featName} picks`,
+      reason: `pick ${owedPicks.parts.join(' and ')} for ${owedPicks.featName} (level ${owedPicks.level} feat)`,
+      citation: `PHB 2024 "${owedPicks.featName}" feat`,
+      have: owedPicks.have,
+      need: owedPicks.need,
       fix: { ...FIX_LEVEL_UP, anchor: 'feat-slots' },
     });
   }

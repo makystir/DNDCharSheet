@@ -165,3 +165,30 @@ describe('FeatSlotsSection — Epic Boon slot only at 19', () => {
     expect(boon).not.toHaveAttribute('aria-disabled');
   });
 });
+
+describe('FeatSlotsSection: finish the picks of a feat already in a slot (G-02)', () => {
+  it('shows Finish picks for an ASI feat stored with no allocation and saves the picks', () => {
+    const { get } = renderStateful({
+      ...fighter4(),
+      advancement: { feats: [{ featId: 'ability-score-improvement', level: 4 }] },
+    });
+    expect(screen.getByRole('note')).toHaveTextContent('Picks still open');
+    fireEvent.click(screen.getByRole('button', { name: /Finish the picks for Ability Score Improvement at level 4/ }));
+    const alloc = screen.getByRole('dialog', { name: /Allocate Ability Score Improvement/ });
+    fireEvent.click(within(within(alloc).getByRole('group', { name: 'Strength increase' })).getByRole('button', { name: '+2' }));
+    fireEvent.click(within(alloc).getByRole('button', { name: /Take Ability Score Improvement/ }));
+    const feats = get().advancement?.feats ?? [];
+    expect(feats).toHaveLength(1);
+    expect(feats[0]).toMatchObject({ featId: 'ability-score-improvement', level: 4, abilityIncreases: { str: 2 } });
+    expect(screen.queryByRole('button', { name: /Finish the picks/ })).toBeNull();
+  });
+  it('cancelling the dialog keeps the feat as it was', () => {
+    const { get } = renderStateful({
+      ...fighter4(),
+      advancement: { feats: [{ featId: 'ability-score-improvement', level: 4 }] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Finish the picks for/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Cancel/ }));
+    expect(get().advancement?.feats).toEqual([{ featId: 'ability-score-improvement', level: 4 }]);
+  });
+});

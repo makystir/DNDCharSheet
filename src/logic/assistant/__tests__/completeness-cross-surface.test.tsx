@@ -118,6 +118,8 @@ describe('(e) delivery rules', () => {
  */
 const GROUP_ONE_SCENARIOS: Record<string, () => Character> = {
   'a blank sheet (G-01)': () => createCharacter('Blank'),
+  'a slot feat with no picks (G-02)': () =>
+    bare('fighter', 4, { ...COMPLETE_ORIGIN, advancement: { feats: [{ featId: 'ability-score-improvement', level: 4 }] } }),
   'a background with no ability split (G-03)': () => bare('fighter', 1, { ...COMPLETE_ORIGIN, backgroundSelection: { id: 'criminal', abilities: [], equipmentChoice: 'B' } }),
 };
 describe('(f) group 1 items agree across the model, the badge and the Assistant', () => {
