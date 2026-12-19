@@ -171,3 +171,9 @@ Shipped: the Play page (key P) with search, scene panel, card stack, place tree 
 - A shareable or second-screen player view of the current scene. Hide DM-only only hides text on the DM's own screen.
 - Log lines are free text with the time. They carry no real campaign day and cannot be edited one by one.
 - Editing from the Play page. Cards are read and run views; places, NPCs and notes are edited in the Journal.
+## Assistant nudge audit: deferred items
+- **XP behind the level (G-14).** A level above the XP threshold in XP mode gets no note. The user decided it is not wanted.
+- **Attuned item whose prerequisite is no longer met (G-21).** `attunement.ts` holds no prerequisite data (PHB 2024 attunement rules), so nothing can be checked. Needs per-item prerequisite data.
+- **Sidekicks and hirelings.** Not nudged by the Assistant (user decision). Their unfinished choices stay unreported.
+- **Multiclass prerequisites on imports (G-15).** Reported as a note only, and not at all when the illegal multiclass house rule is on. It never blocks or removes a class.
+- **Citation page map.** Printed PHB pages come from a one-time map built from the PDF text layer (`src/data/phb-pages.ts`). 26 of 356 section names could not be matched by text because of OCR damage and were checked by eye. DMG and Tasha's citations show book and section only, without a page.
