@@ -1,47 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createCharacter } from '../../storage/character-store';
 import type { Character } from '../../types/character';
 import type { ClassId } from '../../data/classes';
 import { characterCompleteness } from '../completeness';
 import { CLASS_KEYS } from './completeness-expected';
 
+import { anchorProblem } from './completeness-anchor-targets';
 /**
  * Every fix anchor the completeness model emits must exist as an element id
- * `fix-<anchor>` on its page. The mapping below names the component that carries
- * each anchor; the test reads that source file for the matching marker.
- * Anchors with no row here (level-up, hp)
- * are not emitted: they navigate to the page only.
+ * `fix-<anchor>` on its page (the mapping lives in completeness-anchor-targets.ts).
+ * Anchors with no row there (level-up, hp) are not emitted: they navigate to the page only.
  */
-const TARGETS: { match: RegExp; file: string; marker: (anchor: string) => string }[] = [
-  { match: /^class-skills$/, file: 'pages/CharacterPage.tsx', marker: () => 'id="fix-class-skills"' },
-  { match: /^weapon-mastery$/, file: 'pages/CharacterPage.tsx', marker: () => 'id="fix-weapon-mastery"' },
-  { match: /^subclass-.+$/, file: 'pages/CharacterPage.tsx', marker: () => 'fix-subclass-${' },
-  { match: /^personal-details$/, file: 'pages/character/PersonalDetailsSection.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^(languages|versatile|background-tool|background-feat)$/, file: 'pages/character/OriginChoicesCard.tsx', marker: (a) => `id="fix-${a}"` },
-  { match: /^choices-pending$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^class-choices$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^feat-slots$/, file: 'pages/advancement/FeatSlotsSection.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^fighting-style$/, file: 'pages/advancement/FightingStyleSection.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^expertise$/, file: 'pages/advancement/ExpertisePending.tsx', marker: (a) => `id="fix-${a}"` },
-  { match: /^feature-languages$/, file: 'pages/advancement/LanguagePicksPending.tsx', marker: (a) => `id="fix-${a}"` },
-  { match: /^spell-picks-.+-(cantrips|prepared|spellbook)$/, file: 'pages/SpellsPage.tsx', marker: (a) => `-${a.split('-').pop()}\`}` },
-  { match: /^illegal-spells$/, file: 'pages/SpellsPage.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^mystic-arcanum$/, file: 'pages/spells/MysticArcanumCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^feat-spell-picks$/, file: 'pages/spells/FeatSpellPicksCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^elemental-adept-type$/, file: 'combat/ElementalAdeptCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^class-flavor$/, file: 'pages/character/ClassFlavorCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^chosen-resistances$/, file: 'combat/ChosenResistancesCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^weapon-master-kind$/, file: 'combat/WeaponMasterKindCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^savant-spells$/, file: 'pages/spells/SavantSpellsCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^magical-discoveries$/, file: 'pages/spells/MagicalDiscoveriesCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^pact-of-the-tome$/, file: 'pages/spells/PactTomeCard.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^primal-companion$/, file: 'companions/CreaturesTab.tsx', marker: (a) => `anchor="${a}"` },
-];
-
-const read = (file: string): string => readFileSync(join(process.cwd(), 'src', 'components', file), 'utf8');
-
 const bare = (classId: string, level: number): Character => ({
   ...createCharacter('Bare'),
   level,
@@ -95,9 +64,7 @@ describe('completeness fix anchors', () => {
     expect(anchors).toContain('magical-discoveries');
     expect(anchors.size).toBeGreaterThan(5);
     for (const anchor of anchors) {
-      const target = TARGETS.find((t) => t.match.test(anchor));
-      expect(target, `no target mapped for anchor ${anchor}`).toBeDefined();
-      expect(read(target!.file), `${anchor} in ${target!.file}`).toContain(target!.marker(anchor));
+      expect(anchorProblem(anchor), anchor).toBeUndefined();
     }
   });
 });
