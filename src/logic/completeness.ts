@@ -38,6 +38,7 @@ import { CLASS_CHOICE_GRANTS, CREATION_CHOICE_KEYS, parseInvocationEntry, pendin
 import { allClasses, primaryClass, subclassOwedEntries } from './classes';
 import { primalCompanionMissing } from './companion-play';
 import { danglingStateNotes } from './dangling-state';
+import { multiclassPrerequisiteFailures } from './multiclass';
 import { backgroundOpenItems, speciesOpenItems } from './origin-open-items';
 import { characterDuplicateFlags, proficienciesAlreadyGranted, replacementRuleOn } from './proficiency-granted';
 import type { DuplicateFlag } from './proficiency-granted';
@@ -842,6 +843,25 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
         need: over.need,
         ...(over.classId ? { classId: over.classId } : {}),
         fix: { page: over.page, ...(over.subTab ? { subTab: over.subTab } : {}), anchor: over.anchor },
+      });
+    }
+  }
+
+  // Multiclass prerequisites on an imported or edited character (G-15): 13 in the primary ability of every class held. Informational, and
+  // off when the allowIllegalMulticlass house rule is on (the player chose to ignore the prerequisite).
+  if (mode === 'sheet' && character.houseRules?.allowIllegalMulticlass !== true) {
+    const failing = multiclassPrerequisiteFailures(character);
+    if (failing.length > 0) {
+      const names = failing.map((a) => ABILITY_NAMES[a]);
+      add({
+        id: 'multiclass-prerequisites',
+        area: 'class',
+        severity: 'info',
+        label: 'Multiclass prerequisites',
+        reason: `your ${names.join(' and ')} ${failing.length === 1 ? 'is' : 'are'} below 13, the score every class you hold needs in its primary ability`,
+        citation: 'PHB 2024 "Multiclassing": Prerequisites',
+        fix: FIX_IDENTITY,
+        stateKey: failing.slice().sort().join(','),
       });
     }
   }

@@ -392,7 +392,19 @@ describe('class feature matrix sweep', () => {
 });
 
 describe('completeness golden rows: assistant nudge audit, group 1', () => {
-  it('G-11: a doubled class skill is a recommended duplicate:skill item naming both sources, and a doubled feat is informational', () => {
+  it('G-15: an imported Fighter 1 / Wizard 1 below 13 in the primary abilities gets an informational prerequisite item, off with the house rule', () => {
+    const abilities = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+    const multi = (over: Partial<Character> = {}) =>
+      make([{ id: 'fighter', level: 1, skillChoices: FIGHTER_SKILLS }, { id: 'wizard', level: 1 }], { abilities, ...over });
+    const item = find(items(multi()), 'multiclass-prerequisites');
+    expect(item).toMatchObject({ severity: 'info', countsInBadge: false, area: 'class', fix: { page: 'character', subTab: 'identity' } });
+    expect(item?.reason).toContain('Intelligence');
+    // Meeting both primary abilities (Fighter: Strength or Dexterity, Wizard: Intelligence) clears it.
+    expect(find(items(multi({ abilities: { ...abilities, str: 13, int: 13 } })), 'multiclass-prerequisites')).toBeUndefined();
+    // The allowIllegalMulticlass house rule turns it off, and a single class never has it.
+    expect(find(items(multi({ houseRules: { allowIllegalMulticlass: true } })), 'multiclass-prerequisites')).toBeUndefined();
+    expect(find(items(make([{ id: 'wizard', level: 1 }], { abilities })), 'multiclass-prerequisites')).toBeUndefined();
+  });  it('G-11: a doubled class skill is a recommended duplicate:skill item naming both sources, and a doubled feat is informational', () => {
     // Criminal already grants Stealth, so a Fighter pick of Stealth is a duplicate and no longer counts toward the two skills.
     const fighter = make([{ id: 'fighter', level: 1, skillChoices: ['stealth', 'athletics'] }], { advancement: { feats: [archery] } });
     const skill = find(items(fighter), 'duplicate:skill');

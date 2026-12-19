@@ -130,6 +130,11 @@ const GROUP_ONE_SCENARIOS: Record<string, () => Character> = {
     classes: [{ id: 'fighter', level: 8, skillChoices: ['stealth', 'athletics'] }],
     advancement: { feats: [{ featId: 'alert', level: 4, abilityIncreases: {} }, { featId: 'alert', level: 8, abilityIncreases: {} }] },
   }),
+  'a multiclass character below 13 in a primary ability (G-15)': () => ({
+    ...bare('fighter', 2, { ...COMPLETE_ORIGIN }),
+    classes: [{ id: 'fighter', level: 1 }, { id: 'wizard', level: 1 }],
+    abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+  }),
   'a slot feat with no picks (G-02)': () =>
     bare('fighter', 4, { ...COMPLETE_ORIGIN, advancement: { feats: [{ featId: 'ability-score-improvement', level: 4 }] } }),
   'a background with no ability split (G-03)': () => bare('fighter', 1, { ...COMPLETE_ORIGIN, backgroundSelection: { id: 'criminal', abilities: [], equipmentChoice: 'B' } }),

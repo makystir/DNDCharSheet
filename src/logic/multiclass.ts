@@ -105,6 +105,24 @@ export function canMulticlassInto(
   return { ok: true };
 }
 
+/**
+ * The abilities below 13 that break the prerequisite of a class the character already holds (PHB 2024 "Multiclassing: Prerequisites":
+ * 13 in the primary ability of every class). Only a multiclass character can fail it; an imported or edited one may, since the
+ * add-a-class control checks it only when a class is added. Empty for a single-class character. Read-only (assistant nudge audit G-15).
+ */
+export function multiclassPrerequisiteFailures(character: Character): Ability[] {
+  const held = allClasses(character);
+  if (held.length < 2) return [];
+  const scores = effectiveAbilityScores(character);
+  const failing = new Set<Ability>();
+  for (const entry of held) {
+    const data = getClass(entry.id);
+    if (!data) continue;
+    for (const ability of failingAbilitiesFor(data, scores)) failing.add(ability);
+  }
+  return [...failing];
+}
+
 /** The UI decision: may the add-a-class action proceed, and does it warn? */
 export interface MayMulticlassResult {
   /** True when the action is allowed to proceed (RAW met, or house-rule waives). */

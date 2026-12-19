@@ -51,6 +51,7 @@ function buttonLabel(item: CompletenessItem): string {
   if (id.startsWith('feat-picks:')) return 'Finish feat picks';
   if (id.startsWith('over:')) return 'Remove extra picks';
   if (id.startsWith('duplicate:')) return 'Choose a replacement';
+  if (id === 'multiclass-prerequisites') return 'Review ability scores';
   if (id.startsWith('level-up:') || id === 'pb-next') return 'Open Level Up';
   if (id.startsWith('hp-unrecorded')) return 'Record Hit Points';
   if (id.startsWith('spells:cantrips:')) return 'Pick cantrips';
