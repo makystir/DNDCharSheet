@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import type { Character } from '../../../types/character';
@@ -36,14 +36,14 @@ describe('CreationWizard Review step', () => {
     expect(within(skills).getByText(/Insight/)).toBeInTheDocument(); // acolyte background
     expect(within(skills).getByText(/Religion/)).toBeInTheDocument();
     const open = screen.getByTestId('review-open');
-    expect(open).toHaveTextContent(/cantrips: 0 of 3/);
-    expect(open).toHaveTextContent(/spellbook spells: 0 of 6/);
-    expect(open).toHaveTextContent(/prepared spells: 0 of 4/);
+    expect(open).toHaveTextContent(/cantrips: pick 3 more \w+ cantrips/);
+    expect(open).toHaveTextContent(/spellbook spells: pick 6 more \w+ spellbook spells/);
+    expect(open).toHaveTextContent(/prepared spells: pick 4 more \w+ prepared spells/);
     expect(open).toHaveTextContent(/Class skills: pick 1 more class skill/);
     // A missing class skill blocks Finish; the spell gaps are warnings only.
     expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled();
     expect(screen.getByTestId('wizard-missing')).toHaveTextContent('pick 1 more class skill');
-    expect(within(screen.getByTestId('review-warnings')).getByText(/cantrips: 0 of 3/)).toBeInTheDocument();
+    expect(within(screen.getByTestId('review-warnings')).getByText(/cantrips: pick 3 more \w+ cantrips/)).toBeInTheDocument();
     // Q4 of the nudge audit: the Review says the warnings are reminders.
     expect(open).toHaveTextContent(/These are reminders\. They do not block finishing/);
   });
@@ -59,7 +59,7 @@ describe('CreationWizard Review step', () => {
       if (screen.queryByRole('heading', { name: /Review/ })) break;
       next();
     }
-    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: 'Edit cantrips' }));
+    fireEvent.click(within(screen.getByTestId('review-open')).getByRole('button', { name: /^Edit \w+ cantrips$/ }));
     expect(screen.getByRole('group', { name: /cantrips: choose/ })).toBeInTheDocument();
   });
 

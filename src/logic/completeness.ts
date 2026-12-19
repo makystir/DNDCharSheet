@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The single completeness model: everything a character still owes, in one list.
  *
  * The Level Up badge, the creation wizard (Finish gating, step notices, Review
@@ -247,7 +247,6 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
   const extras = opts.wizardExtras ?? {};
   const items: CompletenessItem[] = [];
   const classes = allClasses(character);
-  const multi = classes.length >= 2;
   const initialId = primaryClass(character)?.id;
 
   const add = (
@@ -335,7 +334,8 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       area: 'proficiency',
       severity: 'required',
       label: 'Class skills',
-      reason: `pick ${left} more class ${plural(left, 'skill', 'skills')}`,
+      // G-17: say why the list is shorter than the class table (the exhausted-list note).
+      reason: `pick ${left} more class ${plural(left, 'skill', 'skills')}${item.note && item.need < (getClass(item.classId ?? initialId)?.skillChoices.count ?? item.need) ? `. ${item.note.replace(/\.$/, '')}` : ''}`,
       citation: `PHB 2024 "Core ${className} Traits": Skill Proficiencies`,
       have: item.have,
       need: item.need,
@@ -785,8 +785,9 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       id: `spells:${item.kind}:${classId}`,
       area: 'spells',
       severity: 'required',
-      label: `${multi && item.className ? `${item.className} ` : ''}${spellLabel[item.kind]}`,
-      reason: `${item.have} of ${item.need} ${spellLabel[item.kind]} chosen`,
+      // G-08: always name the class; the count appears once (the Assistant title adds "N of M chosen").
+      label: `${className ?? ''} ${spellLabel[item.kind]}`.trim(),
+      reason: `pick ${item.need - item.have} more ${className ? `${className} ` : ''}${spellLabel[item.kind]}`,
       citation:
         item.kind === 'spellbook'
           ? 'PHB 2024 "Wizard: Spellbook"'

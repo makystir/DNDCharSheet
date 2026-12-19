@@ -70,6 +70,12 @@ describe('pickOptions: skills', () => {
     expect(r.note).toMatch(/lowered/);
     expect(r.note).toMatch(/off/);
   });
+  it('the class-skills item says why its need is lowered (G-17)', () => {
+    const c = rangerCharacter({ houseRules: { replacementProficiency: false } });
+    const item = characterCompleteness(c).find((i) => i.id.startsWith('class-skills'));
+    expect(item?.need).toBe(2);
+    expect(item?.reason).toMatch(/^pick 2 more class skills\. Only 2 of 3 skill picks can be made .*requirement is lowered$/);
+  });
 
   it('lowers the requirement when every skill is held', () => {
     const everything = SKILLS.map((s) => s.id);

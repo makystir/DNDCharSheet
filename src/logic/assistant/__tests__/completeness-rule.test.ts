@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createCharacter } from '../../../storage/character-store';
 import type { Character } from '../../../types/character';
 import type { ClassId } from '../../../data/classes';
@@ -6,6 +6,8 @@ import { pendingChoiceCount } from '../../pending-choices';
 import { CLASS_KEYS } from '../../__tests__/completeness-expected';
 import { getSuggestions } from '../engine';
 import { visibleSuggestions } from '../visible';
+import { buttonLabel } from '../rules/completeness';
+import type { CompletenessItem } from '../../completeness';
 
 /**
  * Count agreement (plan decision 5). For a character that only has completeness
@@ -95,5 +97,35 @@ describe('constant state keys (G-20)', () => {
       getSuggestions(bare('wizard', level), { inCombat: false }).find((x) => x.id === 'missing:spells:prepared:wizard')?.stateKey;
     expect(key(1)).toMatch(/\|0\/\d+$/);
     expect(key(1)).not.toBe(key(2));
+  });
+});
+describe('message wording (G-07, G-08)', () => {
+  const label = (id: string) => buttonLabel({ id, fix: { page: 'character' } } as CompletenessItem);
+  it('names what the tap does for the kinds that used to say "Fix this"', () => {
+    expect(label('savant-spells')).toBe('Add Savant spells');
+    expect(label('magical-discoveries')).toBe('Choose Magical Discoveries');
+    expect(label('weapon-master:4')).toBe('Choose weapon kind');
+    expect(label('elemental-adept:8')).toBe('Choose damage type');
+    expect(label('boon-resistance:19')).toBe('Choose damage types');
+    expect(label('fiendish-resilience')).toBe('Choose damage types');
+    expect(label('feat-spells:4:magic-initiate-cleric')).toBe('Pick feat spells');
+    expect(label('invocation-cantrip:pact-of-the-blade')).toBe('Choose cantrip');
+    expect(label('lessons-feat:lessons-of-the-first-ones')).toBe('Choose Origin feat');
+    expect(label('class-flavor:tool')).toBe('Choose class flavour');
+    expect(label('fighting-style-cantrips:fighter-1')).toBe('Pick cantrips');
+  });
+  it('no bare character at any level gets a generic "Fix this" button', () => {
+    for (const classId of CLASS_KEYS) {
+      for (const level of LEVELS) {
+        for (const s of getSuggestions(bare(classId, level), { inCombat: false })) {
+          if (s.action?.kind === 'navigate') expect(s.action.label, `${classId} ${level} ${s.id}`).not.toBe('Fix this');
+        }
+      }
+    }
+  });
+  it('spell titles name the class and the reason does not repeat the count', () => {
+    const s = getSuggestions(bare('cleric', 1), { inCombat: false }).find((x) => x.id === 'missing:spells:cantrips:cleric');
+    expect(s?.title).toBe('Cleric cantrips: 0 of 3 chosen');
+    expect(s?.rationale).toBe('Pick 3 more Cleric cantrips.');
   });
 });

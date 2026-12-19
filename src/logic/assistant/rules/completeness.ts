@@ -33,7 +33,7 @@ function categoryOf(item: CompletenessItem): SuggestionCategory {
 }
 
 /** The button text: what the player will do when they tap it. */
-function buttonLabel(item: CompletenessItem): string {
+export function buttonLabel(item: CompletenessItem): string {
   const id = item.id;
   if (id === 'foundation:class') return 'Choose class';
   if (id === 'foundation:species') return 'Choose species';
@@ -54,6 +54,17 @@ function buttonLabel(item: CompletenessItem): string {
   if (id === 'multiclass-prerequisites') return 'Review ability scores';
   if (id.startsWith('level-up:') || id === 'pb-next') return 'Open Level Up';
   if (id.startsWith('hp-unrecorded')) return 'Record Hit Points';
+  // G-07: the choices that used to fall through to "Fix this" now say what the tap does.
+  if (id === 'savant-spells') return 'Add Savant spells';
+  if (id === 'magical-discoveries') return 'Choose Magical Discoveries';
+  if (id.startsWith('weapon-master:')) return 'Choose weapon kind';
+  if (id.startsWith('elemental-adept:')) return 'Choose damage type';
+  if (id.startsWith('boon-resistance:') || id === 'fiendish-resilience') return 'Choose damage types';
+  if (id.startsWith('feat-spells:')) return 'Pick feat spells';
+  if (id.startsWith('invocation-cantrip:')) return 'Choose cantrip';
+  if (id.startsWith('lessons-feat:')) return 'Choose Origin feat';
+  if (id.startsWith('class-flavor:')) return 'Choose class flavour';
+  if (id.startsWith('fighting-style-cantrips')) return 'Pick cantrips';
   if (id.startsWith('spells:cantrips:')) return 'Pick cantrips';
   if (id.startsWith('spells:spellbook:')) return 'Pick spellbook spells';
   if (id.startsWith('spells:prepared:')) return 'Pick prepared spells';

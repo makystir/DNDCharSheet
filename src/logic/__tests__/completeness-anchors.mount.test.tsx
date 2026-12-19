@@ -36,7 +36,7 @@ describe('anchors resolve to rendered elements', () => {
     } as unknown as Character;
     const anchor = characterCompleteness(over).find((i) => i.id === 'dangling:attunement-over-limit')?.fix.anchor;
     expect(anchor).toBe('attunement');
-    const { container } = render(<AttunementCard character={over} nameOf={(item) => item.name} onToggle={() => undefined} message={null} />);
+    const { container } = render(<AttunementCard character={over} nameOf={(item) => item.name ?? ''} onToggle={() => undefined} message={null} />);
     expect(container.querySelector(`#fix-${anchor}`)).not.toBeNull();
   });
 });
