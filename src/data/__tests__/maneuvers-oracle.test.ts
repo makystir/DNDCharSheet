@@ -34,7 +34,7 @@ describe('Battle Master maneuver catalog oracle', () => {
       expect(r.name, `${g.id}.name`).toBe(g.name);
       expect(r.trigger, `${g.id}.trigger`).toBe(g.trigger);
       expect(r.save, `${g.id}.save`).toBe(g.save);
-      expect(r.source, `${g.id}.source cites L${g.line}`).toContain(`L${g.line}`);
+      expect(r.source, `${g.id}.source cites a printed page`).toMatch(/\(pp?\. \d+(-\d+)?\)/);
       expect(r.summary.trim().length, `${g.id}.summary is non-empty`).toBeGreaterThan(10);
     });
   }

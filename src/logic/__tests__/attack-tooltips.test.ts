@@ -13,7 +13,7 @@ describe('attack rule tooltips (A5d)', () => {
       expect(tip?.title.length).toBeGreaterThan(0);
       const source = tip?.sections.find((s) => s.label === 'Source');
       expect(source?.text, key).toMatch(/PHB 2024/);
-      expect(source?.text, key).toMatch(/L\d+/);
+      expect(source?.text, key).toMatch(/pp?\. \d+/);
     }
   });
 

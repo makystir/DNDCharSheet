@@ -8,6 +8,7 @@
  * data/__tests__/class-options-golden.ts + class-options-oracle.test.ts.
  */
 
+import { phbPageOfLine } from './phb-pages';
 export interface OrderOption {
   id: string;
   name: string;
@@ -45,7 +46,7 @@ const opt = (id: string, name: string, line: number, summary: string, dice?: Sim
   name,
   ...(dice ? { dice } : {}),
   summary,
-  source: `PHB 2024 "${name}" (L${line})`,
+  source: `PHB 2024 "${name}" (p. ${phbPageOfLine(line)})`,
 });
 
 export const DIVINE_ORDER_OPTIONS: OrderOption[] = [
@@ -57,7 +58,7 @@ export const DIVINE_ORDER_OPTIONS: OrderOption[] = [
     extraCantrips: 0,
     skillBonusSkills: [],
     summary: 'Battle-trained: proficiency with Martial weapons and training with Heavy armor.',
-    source: 'PHB 2024 Cleric "Divine Order: Protector" (L3232)',
+    source: 'PHB 2024 Cleric "Divine Order: Protector" (p. 70)',
   },
   {
     id: 'thaumaturge',
@@ -67,7 +68,7 @@ export const DIVINE_ORDER_OPTIONS: OrderOption[] = [
     extraCantrips: 1,
     skillBonusSkills: ['arcana', 'religion'],
     summary: 'Know one extra Cleric cantrip, and add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks.',
-    source: 'PHB 2024 Cleric "Divine Order: Thaumaturge" (L3234)',
+    source: 'PHB 2024 Cleric "Divine Order: Thaumaturge" (p. 70)',
   },
 ];
 
@@ -80,7 +81,7 @@ export const PRIMAL_ORDER_OPTIONS: OrderOption[] = [
     extraCantrips: 0,
     skillBonusSkills: [],
     summary: 'Battle-trained: proficiency with Martial weapons and training with Medium armor.',
-    source: 'PHB 2024 Druid "Primal Order: Warden" (L3668)',
+    source: 'PHB 2024 Druid "Primal Order: Warden" (p. 80)',
   },
   {
     id: 'magician',
@@ -90,7 +91,7 @@ export const PRIMAL_ORDER_OPTIONS: OrderOption[] = [
     extraCantrips: 1,
     skillBonusSkills: ['arcana', 'nature'],
     summary: 'Know one extra Druid cantrip, and add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks.',
-    source: 'PHB 2024 Druid "Primal Order: Magician" (L3670)',
+    source: 'PHB 2024 Druid "Primal Order: Magician" (p. 80)',
   },
 ];
 
@@ -157,7 +158,7 @@ const tool = (id: string, name: string, line: number, equipmentId: string): Tool
   id,
   name,
   equipmentId,
-  source: `PHB 2024 "${name}" (L${line})`,
+  source: `PHB 2024 "${name}" (p. ${phbPageOfLine(line)})`,
 });
 
 /** The 17 Artisan's Tools (PHB 2024 L9662-L9862); each needs a separate proficiency. */

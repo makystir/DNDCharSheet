@@ -103,7 +103,7 @@ const OPPORTUNITY_ATTACK: ReactionEntry = {
   // PHB 2024 "Opportunity Attacks" (L1020-1023), paraphrased.
   summary:
     'When a creature you can see leaves your reach, use your Reaction to make one melee attack against it with a weapon or an Unarmed Strike, just before it leaves.',
-  source: 'PHB 2024 "Opportunity Attacks" (L1020-1023)',
+  source: 'PHB 2024 "Opportunity Attacks" (p. 26)',
 };
 
 /** Battle Master is the only subclass with maneuvers (PHB L4229-4237). */

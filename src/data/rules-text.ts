@@ -15,12 +15,12 @@ import type { Ability, SkillId } from '../types/character';
 
 /** What each ability's score measures and what its saving throw resists. */
 export const ABILITY_INFO: Record<Ability, { measures: string; saveTo: string; source: string }> = {
-  str: { measures: 'Physical might', saveTo: 'Physically resist direct force', source: 'PHB 2024 Ability Descriptions (L309); Saving Throw Examples (L414)' },
-  dex: { measures: 'Agility, reflexes and balance', saveTo: "Dodge out of harm's way", source: 'PHB 2024 Ability Descriptions (L310); Saving Throw Examples (L415)' },
-  con: { measures: 'Health and stamina', saveTo: 'Endure a toxic hazard', source: 'PHB 2024 Ability Descriptions (L311); Saving Throw Examples (L416)' },
-  int: { measures: 'Reasoning and memory', saveTo: 'Recognize an illusion as fake', source: 'PHB 2024 Ability Descriptions (L312); Saving Throw Examples (L417)' },
-  wis: { measures: 'Perceptiveness and mental fortitude', saveTo: 'Resist a mental assault', source: 'PHB 2024 Ability Descriptions (L313); Saving Throw Examples (L418)' },
-  cha: { measures: 'Confidence, poise and charm', saveTo: 'Assert your identity', source: 'PHB 2024 Ability Descriptions (L314); Saving Throw Examples (L419)' },
+  str: { measures: 'Physical might', saveTo: 'Physically resist direct force', source: 'PHB 2024 Ability Descriptions (p. 10); Saving Throw Examples (p. 12)' },
+  dex: { measures: 'Agility, reflexes and balance', saveTo: "Dodge out of harm's way", source: 'PHB 2024 Ability Descriptions (p. 10); Saving Throw Examples (p. 12)' },
+  con: { measures: 'Health and stamina', saveTo: 'Endure a toxic hazard', source: 'PHB 2024 Ability Descriptions (p. 10); Saving Throw Examples (p. 12)' },
+  int: { measures: 'Reasoning and memory', saveTo: 'Recognize an illusion as fake', source: 'PHB 2024 Ability Descriptions (p. 10); Saving Throw Examples (p. 12)' },
+  wis: { measures: 'Perceptiveness and mental fortitude', saveTo: 'Resist a mental assault', source: 'PHB 2024 Ability Descriptions (p. 10); Saving Throw Examples (p. 12)' },
+  cha: { measures: 'Confidence, poise and charm', saveTo: 'Assert your identity', source: 'PHB 2024 Ability Descriptions (p. 10); Saving Throw Examples (p. 12)' },
 };
 
 /** Example uses for each skill (PHB 2024 Skills table). */
@@ -77,32 +77,32 @@ export const VITAL_INFO: Record<VitalId, { title: string; text: string; formula?
   armorClass: {
     title: 'Armor Class',
     text: 'The target number for an attack roll against you; it shows how hard you are to hit.',
-    source: 'PHB 2024 Armor Class (L20645)',
+    source: 'PHB 2024 Armor Class (p. 361)',
   },
   initiative: {
     title: 'Initiative',
     text: 'Determines the order of turns in combat.',
-    source: 'PHB 2024 Initiative (L21210)',
+    source: 'PHB 2024 Initiative (p. 369)',
   },
   passivePerception: {
     title: 'Passive Perception',
     text: 'Your general awareness. The DM uses it to decide whether you notice something without rolling a Wisdom (Perception) check.',
     formula: '10 + your Wisdom (Perception) check modifier, including every modifier that applies to those checks.',
-    source: 'PHB 2024 Passive Perception (L21358, L1916)',
+    source: 'PHB 2024 Passive Perception (pp. 40, 372)',
   },
   darkvision: {
     title: 'Darkvision',
     text: 'Within its range you see Dim Light as if it were Bright Light, and Darkness as if it were Dim Light. In that Darkness you see only shades of gray.',
-    source: 'PHB 2024 Darkvision (L20921)',
+    source: 'PHB 2024 Darkvision (p. 365)',
   },
   hitDice: {
     title: 'Hit Dice',
     text: 'You spend Hit Dice during a Short Rest to regain Hit Points. You have as many as your character level.',
-    source: 'PHB 2024 Hit Point Dice (L21146)',
+    source: 'PHB 2024 Hit Point Dice (p. 368)',
   },
   tempHp: {
     title: 'Temporary Hit Points',
     text: 'A buffer granted by certain effects that absorbs damage before your real Hit Points are reduced.',
-    source: 'PHB 2024 Temporary Hit Points (L21659)',
+    source: 'PHB 2024 Temporary Hit Points (p. 376)',
   },
 };

@@ -2143,7 +2143,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             </div>
           ))}
         </dl>
-        <p className={styles.guidanceCite}>Source: PHB 2024 "Choose an Alignment" (L1295, L1850-1878).</p>
+        <p className={styles.guidanceCite}>Source: PHB 2024 "Choose an Alignment" (pp. 33, 39).</p>
       </details>
 
       {/* Faith / Deity: a <datalist> of the 27 Gods of Greyhawk suggestions

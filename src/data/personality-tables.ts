@@ -23,7 +23,7 @@ export const ALIGNMENT_TRAITS: Record<AlignmentPart, readonly string[]> = {
   Neutral: ['Selfish', 'Disinterested', 'Laconic', 'Pragmatic'],
 };
 
-export const ALIGNMENT_TRAITS_SOURCE = 'PHB 2024 "Personality Traits by Alignment" (L1886-1896)';
+export const ALIGNMENT_TRAITS_SOURCE = 'PHB 2024 "Personality Traits by Alignment" (p. 40)';
 
 /**
  * Habits and mannerisms, each a complete sentence starting with {N}. The description

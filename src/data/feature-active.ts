@@ -47,7 +47,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Rage',
     duration: { rounds: 100 },
     pool: 'rage',
-    cite: 'PHB L2424-2444',
+    cite: 'PHB p. 51',
     note: 'Extend each turn (attack, Bonus Action, or force a save); ends if you don Heavy armor or are Incapacitated. The timer shows the 10 minute maximum.',
   },
   {
@@ -56,7 +56,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Rage of the Gods',
     duration: { rounds: 10 },
     pool: 'rage-of-the-gods',
-    cite: 'PHB L2667',
+    cite: 'PHB p. 57',
     note: 'Divine form lasts 1 minute or until you drop to 0 Hit Points.',
   },
   {
@@ -65,7 +65,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Wild Shape',
     duration: { halfClassLevelHours: true },
     pool: 'wild-shape',
-    cite: 'PHB L3672-3678',
+    cite: 'PHB p. 80',
     note: 'Ends early if you use Wild Shape again, are Incapacitated, or die. You can leave the form early as a Bonus Action.',
   },
   {
@@ -74,7 +74,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Sacred Weapon',
     duration: { rounds: 100 },
     pool: 'channel-divinity',
-    cite: 'PHB L5125',
+    cite: 'PHB p. 113',
     note: '10 minutes, or until you use this feature again.',
   },
   {
@@ -83,7 +83,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Peerless Athlete',
     duration: { rounds: 600 },
     pool: 'channel-divinity',
-    cite: 'PHB L5185',
+    cite: 'PHB p. 115',
     note: '1 hour.',
   },
   {
@@ -92,7 +92,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Dragon Wings',
     duration: { rounds: 600 },
     pool: 'dragon-wings',
-    cite: 'PHB L6685',
+    cite: 'PHB p. 148',
     note: '1 hour or until you dismiss the wings (no action required).',
   },
   {
@@ -101,7 +101,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Innate Sorcery',
     duration: { rounds: 10 },
     pool: 'innate-sorcery',
-    cite: 'PHB L6308-6315 (printed p.140)',
+    cite: 'PHB p. 140',
     note: 'Sorcerer spell save DC +1 and Advantage on Sorcerer spell attacks for 1 minute. Sorcery Incarnate (no uses left, 2 Sorcery Points) is not modelled.',
   },
   {
@@ -110,7 +110,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Mantle of Majesty',
     duration: { rounds: 10 },
     pool: 'mantle-of-majesty',
-    cite: 'PHB L3037',
+    cite: 'PHB p. 65',
     note: '1 minute or until your Concentration ends.',
   },
   {
@@ -119,7 +119,7 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
     featureName: 'Unbreakable Majesty',
     duration: { rounds: 10 },
     pool: 'unbreakable-majesty',
-    cite: 'PHB L3047',
+    cite: 'PHB p. 66',
     note: '1 minute or until you are Incapacitated.',
   },
 ];

@@ -561,7 +561,7 @@ export const SPECIES_CATALOG = {
             reaction: {
               name: "Stone's Endurance",
               summary: 'When you take damage, roll 1d12, add your Constitution modifier, and reduce the damage by that total. Proficiency Bonus uses per Long Rest (Giant Ancestry).',
-              source: 'PHB 2024 "Goliath Traits: Giant Ancestry, Stone\'s Endurance" (L8196)',
+              source: 'PHB 2024 "Goliath Traits: Giant Ancestry, Stone\'s Endurance" (p. 192)',
             },
           },
           {
@@ -571,7 +571,7 @@ export const SPECIES_CATALOG = {
             reaction: {
               name: "Storm's Thunder",
               summary: 'When you take damage from a creature within 60 feet of you, deal 1d8 Thunder damage to that creature. Proficiency Bonus uses per Long Rest (Giant Ancestry).',
-              source: 'PHB 2024 "Goliath Traits: Giant Ancestry, Storm\'s Thunder" (L8198)',
+              source: 'PHB 2024 "Goliath Traits: Giant Ancestry, Storm\'s Thunder" (p. 192)',
             },
           },
         ],

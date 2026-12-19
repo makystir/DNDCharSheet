@@ -64,43 +64,43 @@ export interface SpeciesInfo {
 export const SPECIES_INFO: Record<string, SpeciesInfo> = {
   aasimar: {
     summary: 'Mortals with a spark of the Upper Planes in their souls, which they can fan into light, healing, and heavenly fury.',
-    source: 'PHB 2024 "Aasimar" (L8001)',
+    source: 'PHB 2024 "Aasimar" (p. 186)',
   },
   dragonborn: {
     summary: 'Descendants of chromatic and metallic dragons. A dragon ancestor sets the damage of their breath weapon and what they resist.',
-    source: 'PHB 2024 "Dragonborn" (L8039)',
+    source: 'PHB 2024 "Dragonborn" (p. 187)',
   },
   dwarf: {
     summary: 'Raised from the earth by a god of the forge: at home with stone and metal, tough as mountains, and living about 350 years.',
-    source: 'PHB 2024 "Dwarf" (L8075)',
+    source: 'PHB 2024 "Dwarf" (p. 188)',
   },
   elf: {
     summary: 'Folk created by the god Corellon. Each elf belongs to a lineage (Drow, High Elf, or Wood Elf) that shapes their magic.',
-    source: 'PHB 2024 "Elf" (L8097)',
+    source: 'PHB 2024 "Elf" (p. 189)',
   },
   gnome: {
     summary: 'Small, clever, magical folk made by gods of invention, illusion, and life underground, split into forest and rock gnomes.',
-    source: 'PHB 2024 "Gnome" (L8157)',
+    source: 'PHB 2024 "Gnome" (p. 191)',
   },
   goliath: {
     summary: 'Towering descendants of giants who carry a giant ancestor\'s boon and can briefly grow close to giant size.',
-    source: 'PHB 2024 "Goliath" (L8179)',
+    source: 'PHB 2024 "Goliath" (p. 192)',
   },
   halfling: {
     summary: 'Small folk who love home and community, many with a brave, adventurous streak. Their size helps them slip through crowds and tight spaces.',
-    source: 'PHB 2024 "Halfling" (L8209)',
+    source: 'PHB 2024 "Halfling" (p. 193)',
   },
   human: {
     summary: 'Found across the multiverse, as varied as they are numerous, and known for their ambition and resourcefulness.',
-    source: 'PHB 2024 "Human" (L8235)',
+    source: 'PHB 2024 "Human" (p. 194)',
   },
   orc: {
     summary: 'Children of the god Gruumsh, gifted with endurance, determination, and the ability to see in the dark.',
-    source: 'PHB 2024 "Orc" (L8261)',
+    source: 'PHB 2024 "Orc" (p. 195)',
   },
   tiefling: {
     summary: 'Linked by blood to a devil, demon, or other Fiend. The fiendish legacy brings power but does not decide their morals.',
-    source: 'PHB 2024 "Tiefling" (L8287)',
+    source: 'PHB 2024 "Tiefling" (p. 196)',
   },
 };
 
@@ -132,48 +132,48 @@ export function speciesLanguageSuggestions(speciesId: string | undefined): strin
 export const ALIGNMENT_INFO: Record<string, { summary: string; source: string }> = {
   'Lawful Good': {
     summary: 'Tries to do the right thing as society expects, like someone who fights injustice and protects the innocent.',
-    source: 'PHB 2024 "The Nine Alignments" (L1862)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   'Neutral Good': {
     summary: 'Does the best they can, working within rules without feeling bound by them, like a kindly person who helps those in need.',
-    source: 'PHB 2024 "The Nine Alignments" (L1864)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   'Chaotic Good': {
     summary: 'Follows their conscience with little care for what others expect, like a rebel who robs a cruel baron to help the poor.',
-    source: 'PHB 2024 "The Nine Alignments" (L1866)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   'Lawful Neutral': {
     summary: 'Acts by law, tradition, or a personal code, unswayed by those in need or by the temptations of evil.',
-    source: 'PHB 2024 "The Nine Alignments" (L1868)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   'True Neutral': {
     summary: 'Avoids moral questions and takes no sides, doing what seems best at the time.',
-    source: 'PHB 2024 "The Nine Alignments" (L1870)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   'Chaotic Neutral': {
     summary: 'Follows their whims and values personal freedom above all, like a scoundrel living by their wits.',
-    source: 'PHB 2024 "The Nine Alignments" (L1872)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   'Lawful Evil': {
     summary: 'Methodically takes what they want within a code of tradition, loyalty, or order, like a scheming, exploitative aristocrat.',
-    source: 'PHB 2024 "The Nine Alignments" (L1874)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   'Neutral Evil': {
     summary: 'Untroubled by the harm they cause while chasing their desires, like a criminal who robs as they please.',
-    source: 'PHB 2024 "The Nine Alignments" (L1876)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   'Chaotic Evil': {
     summary: 'Acts with arbitrary violence driven by hatred or bloodlust, like a villain bent on vengeance and havoc.',
-    source: 'PHB 2024 "The Nine Alignments" (L1878)',
+    source: 'PHB 2024 "The Nine Alignments" (p. 39)',
   },
   Unaligned: {
     summary: 'No alignment at all. In the PHB this is for creatures that lack rational thought, such as animals.',
-    source: 'PHB 2024 "Unaligned Creatures" (L1848)',
+    source: 'PHB 2024 "Unaligned Creatures" (p. 39)',
   },
 };
 
 /** PHB 2024 L1854: player characters are assumed not to be evil; check with the DM first. */
-export const EVIL_ALIGNMENT_NOTE = 'D&D assumes player characters aren\'t evil. Check with your DM before playing an evil character (PHB 2024 L1854).';
+export const EVIL_ALIGNMENT_NOTE = 'D&D assumes player characters aren\'t evil. Check with your DM before playing an evil character (PHB 2024 p. 39).';
 
 export const isEvilAlignment = (alignment: string): boolean => alignment.endsWith(' Evil');
 
@@ -185,7 +185,7 @@ export const ABILITY_METHOD_INFO: Record<'standard-array' | 'point-buy' | 'roll'
   roll: 'Roll four six-sided dice six times, keeping the highest three each time. You might roll higher or lower than the other methods.',
 };
 
-export const ABILITY_METHOD_SOURCE = 'PHB 2024 "Generate Your Scores" (L1670-1678). Your DM might prefer a particular method.';
+export const ABILITY_METHOD_SOURCE = 'PHB 2024 "Generate Your Scores" (p. 38). Your DM might prefer a particular method.';
 
 // ─── Details prompts (PHB 2024 "Imagine Your Past and Present", L1614-1623) ───
 
@@ -198,7 +198,7 @@ export const PAST_PROMPTS: readonly string[] = [
   'What in your past inspires you to go adventuring now?',
 ];
 
-export const PAST_PROMPTS_SOURCE = 'PHB 2024 "Imagine Your Past and Present" (L1614-1623)';
+export const PAST_PROMPTS_SOURCE = 'PHB 2024 "Imagine Your Past and Present" (p. 37)';
 
 // ─── Suggestions derived from the class ─────────────────────────────────────
 
@@ -311,7 +311,7 @@ export function trainingTooltip(entry: string): TrainingTooltip | null {
       sections: [
         { label: 'What it means', text: 'You can use a Shield effectively: it adds +2 to your Armor Class.' },
         { label: 'Without it', text: 'You can still hold a Shield, but you get no Armor Class from it.' },
-        { label: 'Source', text: 'PHB 2024 "Armor Training: Shield" (L9630) and the Armor table' },
+        { label: 'Source', text: 'PHB 2024 "Armor Training: Shield" (p. 219) and the Armor table' },
       ],
     };
   }
@@ -327,7 +327,7 @@ export function trainingTooltip(entry: string): TrainingTooltip | null {
           label: 'Without it',
           text: "Anyone can put armor on, but wearing armor you aren't trained with gives Disadvantage on every D20 Test that uses Strength or Dexterity, and you can't cast spells.",
         },
-        { label: 'Source', text: 'PHB 2024 "Armor Training" (L9613, L9626)' },
+        { label: 'Source', text: 'PHB 2024 "Armor Training" (p. 219)' },
       ],
     };
   }
@@ -340,7 +340,7 @@ export function trainingTooltip(entry: string): TrainingTooltip | null {
           text: 'You add your Proficiency Bonus to attack rolls with these weapons. Every weapon is either Simple (such as daggers, clubs and shortbows) or Martial (such as longswords and longbows).',
         },
         { label: 'Without it', text: 'Anyone can wield any weapon, but without proficiency you don\'t add your Proficiency Bonus to the attack.' },
-        { label: 'Source', text: 'PHB 2024 "Weapons: Category" (L9282) and "Weapon Proficiency" (L9298)' },
+        { label: 'Source', text: 'PHB 2024 "Weapons: Category" (p. 213) and "Weapon Proficiency" (p. 213)' },
       ],
     };
   }

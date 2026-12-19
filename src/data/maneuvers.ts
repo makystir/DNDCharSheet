@@ -7,6 +7,7 @@
  * data/__tests__/maneuvers-golden.ts + maneuvers-oracle.test.ts.
  */
 
+import { phbPageOfLine } from './phb-pages';
 export type ManeuverTrigger = 'hit' | 'miss' | 'ability-check' | 'bonus-action' | 'reaction' | 'attack-action' | 'turn';
 
 export interface ManeuverData {
@@ -34,7 +35,7 @@ const man = (
   trigger,
   ...(save ? { save } : {}),
   summary,
-  source: `PHB 2024 Battle Master "${name}" (L${line})`,
+  source: `PHB 2024 Battle Master "${name}" (p. ${phbPageOfLine(line)})`,
 });
 
 const LIST: ManeuverData[] = [

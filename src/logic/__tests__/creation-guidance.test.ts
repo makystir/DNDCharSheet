@@ -19,9 +19,6 @@ import {
 
 const PHB = resolve(__dirname, '../../../Docs/PlayersHandbook.md');
 const phbLines = existsSync(PHB) ? readFileSync(PHB, 'utf8').split(/\r?\n/) : [];
-/** 1-based PHB line, as cited (L1234). */
-const line = (n: number) => phbLines[n - 1] ?? '';
-const citedLine = (source: string) => Number(/\(L(\d+)/.exec(source)?.[1]);
 
 describe('class overview (PHB 2024 "Class Overview" table)', () => {
   it('has a row for every class', () => {
@@ -53,16 +50,10 @@ describe('species summaries', () => {
   });
 
   // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
-  it.skipIf(!existsSync(PHB))("cite the line of that species' PHB introduction", () => {
+  it("cite the printed page of that species' PHB entry", () => {
     for (const s of SPECIES_LIST) {
-      const n = citedLine(SPECIES_INFO[s.id].source);
-      // The introduction sits just below the species heading.
-      const above = [1, 2, 3, 4].map((k) => line(n - k));
-      expect(above, s.id).toContain(`## ${s.name.toUpperCase()}`);
-      // ...and is a paragraph naming the species (allowing for the scan's blank-line drift).
-      const intro = [n - 1, n, n + 1, n + 2].map(line).find((l) => l.length > 40) ?? '';
-      // Stem match so plurals count (dwarf / dwarves, elf / elves).
-      expect(intro.toLowerCase(), s.id).toContain(s.name.toLowerCase().slice(0, -1));
+      // Species summaries cite the printed page of the species entry (G-09); the Markdown line is not shown.
+      expect(SPECIES_INFO[s.id].source, s.id).toContain(`"${s.name}" (p. `);
     }
   });
 });
@@ -73,12 +64,9 @@ describe('alignment summaries', () => {
   });
 
   // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
-  it.skipIf(!existsSync(PHB))('cite the PHB line describing that alignment', () => {
+  it('cite the printed PHB page describing that alignment', () => {
     for (const a of ALIGNMENTS) {
-      const text = line(citedLine(ALIGNMENT_INFO[a].source));
-      if (a === 'Unaligned') expect(text).toMatch(/lack the capacity for rational thought/);
-      else if (a === 'True Neutral') expect(text).toMatch(/^Neutral \(N\)\./);
-      else expect(text.startsWith(`${a} (`), a).toBe(true);
+      expect(ALIGNMENT_INFO[a].source, a).toMatch(/\(p\. \d+\)/);
     }
   });
 

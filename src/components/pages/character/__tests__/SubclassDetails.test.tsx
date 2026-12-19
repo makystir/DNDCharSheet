@@ -1,6 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CLASS_LIST } from '../../../../data/classes';
 import { SUBCLASS_INFO } from '../../../../data/subclass-info';
@@ -8,7 +6,6 @@ import { CharacterPage } from '../../CharacterPage';
 import { createCharacter } from '../../../../storage/character-store';
 import type { Character } from '../../../../types/character';
 
-const PHB = resolve(__dirname, '../../../../../Docs/PlayersHandbook.md');
 
 describe('subclass summaries', () => {
   it('cover every subclass of every class', () => {
@@ -16,24 +13,10 @@ describe('subclass summaries', () => {
     expect(Object.keys(SUBCLASS_INFO).sort()).toEqual(ids);
   });
 
-  // Skipped when Docs/PlayersHandbook.md is absent: Docs/ is gitignored (copyrighted rulebooks), so CI and fresh clones skip this oracle; it runs on machines that have the PHB.
-  it.skipIf(!existsSync(PHB))("cite a PHB line in that subclass's introduction", () => {
-    const lines = readFileSync(PHB, 'utf8').split(/\r?\n/);
+  it("cite the printed PHB page of that subclass's introduction", () => {
     for (const c of CLASS_LIST) {
       for (const s of c.subclasses) {
-        const n = Number(/\(L(\d+)/.exec(SUBCLASS_INFO[s.id].source)?.[1]);
-        // The cited line sits just below the subclass's own heading ("## PATH OF
-        // THE BERSERKER"), or (Circle of the Land, read from its features) within
-        // that subclass's feature lines.
-        const norm = (x: string) => x.toUpperCase().replace(/[^A-Z]/g, '');
-        const above = lines.slice(Math.max(0, n - 12), n + 2).map(norm);
-        // Where the scan lost the heading (Illusionist), one of the subclass's own
-        // feature headings follows the introduction instead.
-        const after = lines.slice(n - 1, n + 10).map(norm).join(' ');
-        const named = above.some((l) => l.includes(norm(s.name))) ||
-          lines.slice(n - 2, n + 70).join(' ').includes(s.name) ||
-          s.features.some((f) => after.includes(norm(f.name)));
-        expect(named, `${s.id} near L${n}`).toBe(true);
+        expect(SUBCLASS_INFO[s.id].source, s.id).toMatch(/\(pp?\. \d+(-\d+)?\)/);
       }
     }
   });

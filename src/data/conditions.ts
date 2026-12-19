@@ -145,7 +145,7 @@ export const CONDITIONS: ConditionData[] = [
     },
     implies: [],
     // PHB 2024 "Blinded [Condition]" (Docs/PlayersHandbook.md L20675-20681)
-    source: 'PHB 2024 "Blinded" (Docs/PlayersHandbook.md L20675-20681)',
+    source: 'PHB 2024 "Blinded" (p. 361)',
   },
   {
     id: 'charmed',
@@ -158,7 +158,7 @@ export const CONDITIONS: ConditionData[] = [
     mechanics: { cannotHarmCharmer: true, charmerSocialAdvantage: true },
     implies: [],
     // PHB 2024 "Charmed [Condition]" (L20812-20818)
-    source: 'PHB 2024 "Charmed" (Docs/PlayersHandbook.md L20812-20818)',
+    source: 'PHB 2024 "Charmed" (p. 363)',
   },
   {
     id: 'deafened',
@@ -168,7 +168,7 @@ export const CONDITIONS: ConditionData[] = [
     mechanics: { cannotHear: true, autoFailChecksRequiring: 'hearing' },
     implies: [],
     // PHB 2024 "Deafened [Condition]" (L20939-20943)
-    source: 'PHB 2024 "Deafened" (Docs/PlayersHandbook.md L20939-20943)',
+    source: 'PHB 2024 "Deafened" (p. 365)',
   },
   {
     id: 'exhaustion',
@@ -192,7 +192,7 @@ export const CONDITIONS: ConditionData[] = [
     endsWhen: 'Each Long Rest removes 1 level, and the condition ends once your level reaches 0.',
     implies: [],
     // PHB 2024 "Exhaustion [Condition]" (L21018-21028)
-    source: 'PHB 2024 "Exhaustion" (Docs/PlayersHandbook.md L21018-21028)',
+    source: 'PHB 2024 "Exhaustion" (p. 366)',
   },
   {
     id: 'frightened',
@@ -210,7 +210,7 @@ export const CONDITIONS: ConditionData[] = [
     },
     implies: [],
     // PHB 2024 "Frightened [Condition]" (L21062-21068)
-    source: 'PHB 2024 "Frightened" (Docs/PlayersHandbook.md L21062-21068)',
+    source: 'PHB 2024 "Frightened" (p. 367)',
   },
   {
     id: 'grappled',
@@ -230,7 +230,7 @@ export const CONDITIONS: ConditionData[] = [
       'You break free by using your action on a Strength (Athletics) or Dexterity (Acrobatics) check against the escape DC. It also ends if the grappler becomes Incapacitated or the grapple\u2019s range is exceeded.',
     implies: [],
     // PHB 2024 "Grappled [Condition]" (L21070-21078); escape rules "Grappling" (L21092)
-    source: 'PHB 2024 "Grappled" (Docs/PlayersHandbook.md L21070-21078, L21092)',
+    source: 'PHB 2024 "Grappled" (p. 367)',
   },
   {
     id: 'incapacitated',
@@ -250,7 +250,7 @@ export const CONDITIONS: ConditionData[] = [
     },
     implies: [],
     // PHB 2024 "Incapacitated [Condition]" (L21184-21192)
-    source: 'PHB 2024 "Incapacitated" (Docs/PlayersHandbook.md L21184-21192)',
+    source: 'PHB 2024 "Incapacitated" (p. 369)',
   },
   {
     id: 'invisible',
@@ -274,7 +274,7 @@ export const CONDITIONS: ConditionData[] = [
     },
     implies: [],
     // PHB 2024 "Invisible [Condition]" (L21261-21269)
-    source: 'PHB 2024 "Invisible" (Docs/PlayersHandbook.md L21261-21269)',
+    source: 'PHB 2024 "Invisible" (p. 370)',
   },
   {
     id: 'paralyzed',
@@ -295,7 +295,7 @@ export const CONDITIONS: ConditionData[] = [
     },
     implies: ['incapacitated'],
     // PHB 2024 "Paralyzed [Condition]" (L21344-21356)
-    source: 'PHB 2024 "Paralyzed" (Docs/PlayersHandbook.md L21344-21356)',
+    source: 'PHB 2024 "Paralyzed" (p. 371)',
   },
   {
     id: 'petrified',
@@ -323,7 +323,7 @@ export const CONDITIONS: ConditionData[] = [
     },
     implies: ['incapacitated'],
     // PHB 2024 "Petrified [Condition]" (L21370-21382)
-    source: 'PHB 2024 "Petrified" (Docs/PlayersHandbook.md L21370-21382)',
+    source: 'PHB 2024 "Petrified" (p. 372)',
   },
   {
     id: 'poisoned',
@@ -333,7 +333,7 @@ export const CONDITIONS: ConditionData[] = [
     mechanics: { ownAttacks: 'disadvantage', abilityChecks: 'disadvantage' },
     implies: [],
     // PHB 2024 "Poisoned [Condition]" (L21390-21394)
-    source: 'PHB 2024 "Poisoned" (Docs/PlayersHandbook.md L21390-21394)',
+    source: 'PHB 2024 "Poisoned" (p. 372)',
   },
   {
     id: 'prone',
@@ -355,7 +355,7 @@ export const CONDITIONS: ConditionData[] = [
     endsWhen: 'You stand up by spending half your Speed (rounded down).',
     implies: [],
     // PHB 2024 "Prone [Condition]" (L21406-21412); countered by standing up (L1212)
-    source: 'PHB 2024 "Prone" (Docs/PlayersHandbook.md L21406-21412, L1212)',
+    source: 'PHB 2024 "Prone" (pp. 29, 372)',
   },
   {
     id: 'restrained',
@@ -375,7 +375,7 @@ export const CONDITIONS: ConditionData[] = [
     },
     implies: [],
     // PHB 2024 "Restrained [Condition]" (L21432-21440)
-    source: 'PHB 2024 "Restrained" (Docs/PlayersHandbook.md L21432-21440)',
+    source: 'PHB 2024 "Restrained" (p. 373)',
   },
   {
     id: 'stunned',
@@ -389,7 +389,7 @@ export const CONDITIONS: ConditionData[] = [
     mechanics: { autoFailStrDexSaves: true, attacksAgainst: 'advantage' },
     implies: ['incapacitated'],
     // PHB 2024 "Stunned [Condition]" (L21611-21619)
-    source: 'PHB 2024 "Stunned" (Docs/PlayersHandbook.md L21611-21619)',
+    source: 'PHB 2024 "Stunned" (p. 376)',
   },
   {
     id: 'unconscious',
@@ -414,7 +414,7 @@ export const CONDITIONS: ConditionData[] = [
     },
     implies: ['incapacitated', 'prone'],
     // PHB 2024 "Unconscious [Condition]" (L21697-21709)
-    source: 'PHB 2024 "Unconscious" (Docs/PlayersHandbook.md L21697-21709)',
+    source: 'PHB 2024 "Unconscious" (p. 377)',
   },
 ];
 
@@ -449,7 +449,7 @@ export const EXHAUSTION = {
   speedPenaltyPerLevel: 5,
   /** Levels removed by finishing a Long Rest. */
   longRestReduction: 1,
-  source: 'PHB 2024 "Exhaustion" (Docs/PlayersHandbook.md L21018-21028)',
+  source: 'PHB 2024 "Exhaustion" (p. 366)',
 } as const;
 
 /** One row of the Exhaustion track. */

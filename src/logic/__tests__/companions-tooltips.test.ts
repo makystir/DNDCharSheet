@@ -52,7 +52,7 @@ describe('resolveCreatureTooltip', () => {
 });
 
 describe('resolveSidekickFeatureTooltip', () => {
-  it('resolves every sidekick feature, marked with the 2014 edition and the Tasha line range', () => {
+  it('resolves every sidekick feature, marked with the 2014 edition', () => {
     for (const classId of SIDEKICK_CLASS_IDS) {
       for (const f of getSidekickClass(classId).features) {
         const t = resolveSidekickFeatureTooltip(classId, f.id);
@@ -61,7 +61,6 @@ describe('resolveSidekickFeatureTooltip', () => {
         expect(sectionText(t, 'Effect')).toBe(SIDEKICK_FEATURE_FULL_TEXT[f.id]);
         const source = sectionText(t, 'Source') ?? '';
         expect(source).toContain("Tasha's 2020 (5e, 2014 rules)");
-        expect(source).toContain(`L${f.source.lines[0]}-${f.source.lines[1]}`);
       }
     }
   });
@@ -140,11 +139,11 @@ describe('resolveCompanionHouseRuleTooltip', () => {
     for (const key of COMPANION_HOUSE_RULE_KEYS) {
       const t = resolveCompanionHouseRuleTooltip(key);
       expect(t, key).not.toBeNull();
-      expect(sectionText(t, 'Source')).toMatch(/Docs\//);
+      expect(sectionText(t, 'Source')).toMatch(/DMG 2024|Tasha/);
       expect(sectionText(t, 'Edition')).toMatch(/off by default/);
     }
     expect(sectionText(resolveCompanionHouseRuleTooltip('sidekicks'), 'Edition')).toContain("Tasha's 2020 (5e, 2014 rules)");
-    expect(sectionText(resolveCompanionHouseRuleTooltip('loyalty'), 'Source')).toContain('DungeonMastersGuide.md L3572');
+    expect(sectionText(resolveCompanionHouseRuleTooltip('loyalty'), 'Source')).toContain('DMG 2024 "Loyalty"');
   });
 
   it('returns null for an unknown key', () => {

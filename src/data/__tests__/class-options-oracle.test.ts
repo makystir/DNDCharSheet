@@ -60,7 +60,7 @@ function checkSet<T extends { id: string; source: string }, G extends { id: stri
         const r = have.find((x) => x.id === g.id);
         expect(r, `${label}/${g.id} exists`).toBeDefined();
         if (!r) return;
-        expect(r.source, `${label}/${g.id}.source cites L${g.line}`).toContain(`L${g.line}`);
+        expect(r.source, `${label}/${g.id}.source cites a printed page`).toMatch(/\(pp?\. \d+(-\d+)?\)/);
         compare(r, g);
       });
     }

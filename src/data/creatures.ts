@@ -517,7 +517,7 @@ const ANIMALS_AND_OTHERS: CreatureStatBlock[] = [
       melee('Bite', 4, [dmg('1d8+2', 'Piercing', 6)], `${MELEE_TEXT} 6 (1d8 + 2) Piercing damage.`),
       saveAction('Constrict', 'str', 12, [dmg('3d4', 'Bludgeoning', 7)], 'Strength save, DC 12, one Medium or smaller creature the snake can see within 5 feet. Failure: 7 (3d4) Bludgeoning damage and the target has the Grappled condition (escape DC 12).'),
     ],
-    notes: ['The OCR interleaves this block with the Crocodile (L18356-L18530); split by Init/DEX/Speed/HP. INT score 1 is derived (printed mod -5 only fits score 1).'],
+    notes: ['The OCR interleaves this block with the Crocodile (p. 348); split by Init/DEX/Speed/HP. INT score 1 is derived (printed mod -5 only fits score 1).'],
   }),
   mk({
     id: 'crab', name: 'Crab', kind: 'animal', line: 18458, forms: { familiar: true },
@@ -636,7 +636,7 @@ const ANIMALS_AND_OTHERS: CreatureStatBlock[] = [
     actions: [melee('Ram', 2, [dmg('1', 'Bludgeoning', 1), dmg('1d4', 'Bludgeoning', 2)],
       `${MELEE_TEXT} 1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved at least 20 feet straight toward the target immediately before the hit.`)],
     notes: [
-      'The Ram text is displaced by the OCR to after the Giant Spider\'s Web action (L19170); identified by "the goat deals".',
+      'The Ram text is displaced by the OCR to after the Giant Spider\'s Web action (p. 351); identified by "the goat deals".',
       'CR 0 Beast: eligible via "another Beast that has a Challenge Rating of 0".',
     ],
   }),
@@ -757,7 +757,7 @@ const ANIMALS_AND_OTHERS: CreatureStatBlock[] = [
     speeds: { walk: 30, swim: 30 }, abilities: abilities(2, 15, 11, 1, 10, 3),
     senses: { blindsightFt: 10, passivePerception: 10 }, languages: 'None', challenge: PB2('1/8', 25),
     actions: [melee('Bite', 4, [dmg('1d4+2', 'Piercing', 4), dmg('1d6', 'Poison', 3)], `${MELEE_TEXT} 4 (1d4 + 2) Piercing damage plus 3 (1d6) Poison damage.`)],
-    notes: ['Pact of the Chain special form (PHB L7044). INT score 1 derived from the printed mod -5.'],
+    notes: ['Pact of the Chain special form (PHB p. 157). INT score 1 derived from the printed mod -5.'],
   }),
   mk({
     id: 'warhorse', name: 'Warhorse', kind: 'animal', line: 20333, forms: { mount: true },
@@ -881,7 +881,7 @@ const STEEDS: CreatureStatBlock[] = [
     senses: { passivePerception: 10 }, languages: 'None', challenge: PB2('1/4', 50),
     actions: [melee('Hooves', 5, [dmg('1d8+3', 'Bludgeoning', 7)], `${MELEE_TEXT} 7 (1d8 + 3) Bludgeoning damage.`)],
     mountTable: { carryingCapacityLb: 480, costGp: 75 },
-    notes: ['This is the stat block the Phantom Steed spell uses (PHB L15238; Speed becomes 100 ft. for that spell). Find Steed uses the Otherworldly Steed instead.'],
+    notes: ['This is the stat block the Phantom Steed spell uses (PHB p. 304; Speed becomes 100 ft. for that spell). Find Steed uses the Otherworldly Steed instead.'],
   }),
   mk({
     id: 'otherworldly-steed', name: 'Otherworldly Steed', kind: 'steed', line: 13135, section: 'Spell: Find Steed (PHB p. 273; stat block printed as an image)',
@@ -934,7 +934,7 @@ const UNDEAD: CreatureStatBlock[] = [
       ranged('Shortbow', 5, [80, 320], [dmg('1d6+3', 'Piercing', 6)], 'Ranged attack, range 80/320 ft. 6 (1d6 + 3) Piercing damage.'),
     ],
     notes: [
-      'Animate Dead creature (PHB L10965, open point) and a Pact of the Chain special familiar form (L7044).',
+      'Animate Dead creature (PHB p. 240, open point) and a Pact of the Chain special familiar form (p. 157).',
       'PHB-vs-MM (PHB kept): AC 13 in the PHB text, 14 in the MM (p. 282, PDF 285); languages "languages it knew in life" vs MM "Common plus one other language".',
     ],
   }),
@@ -947,7 +947,7 @@ const UNDEAD: CreatureStatBlock[] = [
     traits: [feature('Undead Fortitude', 'If damage reduces the zombie to 0 Hit Points, it makes a Constitution saving throw with a DC of 5 plus the damage taken, unless the damage is Radiant or from a Critical Hit. On a success it drops to 1 Hit Point instead.')],
     actions: [melee('Slam', 3, [dmg('1d6+1', 'Bludgeoning', 4)], `${MELEE_TEXT} 4 (1d6 + 1) Bludgeoning damage.`)],
     notes: [
-      'Animate Dead creature (PHB L10965, open point). The stray "Bite +5, 1 Piercing" in the OCR text under this block is NOT the zombie\'s (it is the Weasel\'s).',
+      'Animate Dead creature (PHB p. 240, open point). The stray "Bite +5, 1 Piercing" in the OCR text under this block is NOT the zombie\'s (it is the Weasel\'s).',
       'WIS save +0 is proficient (-2 + PB 2); the MM (p. 346, PDF 349) prints the same +0.',
       'PHB-vs-MM (PHB kept): Slam 4 (1d6 + 1) in the PHB text, 5 (1d8 + 1) in the MM; languages as for the Skeleton.',
     ],

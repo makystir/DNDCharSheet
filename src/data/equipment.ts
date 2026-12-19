@@ -109,7 +109,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     costGp: 1,
     packageSize: 20,
     description: 'A bundle of 20 arrows for a bow; typically stored in a Quiver (bought separately).',
-    source: 'PHB 2024 "Ammunition" table (L9962: Arrows, 20, 1 lb., 1 GP)',
+    source: 'PHB 2024 "Ammunition" table (p. 222: Arrows, 20, 1 lb., 1 GP)',
   },
   bolts: {
     id: 'bolts',
@@ -119,7 +119,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     costGp: 1,
     packageSize: 20,
     description: 'A bundle of 20 crossbow bolts; typically stored in a Case (bought separately).',
-    source: 'PHB 2024 "Ammunition" table (L9963: Bolts, 20, 1½ lb., 1 GP)',
+    source: 'PHB 2024 "Ammunition" table (p. 222: Bolts, 20, 1½ lb., 1 GP)',
   },
   'bullets-firearm': {
     id: 'bullets-firearm',
@@ -129,7 +129,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     costGp: 3,
     packageSize: 10,
     description: 'A bundle of 10 firearm bullets; typically stored in a Pouch (bought separately).',
-    source: 'PHB 2024 "Ammunition" table (L9964: Bullets, Firearm, 10, 2 lb., 3 GP)',
+    source: 'PHB 2024 "Ammunition" table (p. 222: Bullets, Firearm, 10, 2 lb., 3 GP)',
   },
   'bullets-sling': {
     id: 'bullets-sling',
@@ -139,7 +139,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     costGp: 0.04, // 4 CP (per bundle of 20)
     packageSize: 20,
     description: 'A bundle of 20 sling bullets; typically stored in a Pouch (bought separately).',
-    source: 'PHB 2024 "Ammunition" table (L9965: Bullets, Sling, 20, 1½ lb., 4 CP)',
+    source: 'PHB 2024 "Ammunition" table (p. 222: Bullets, Sling, 20, 1½ lb., 4 CP)',
   },
   needles: {
     id: 'needles',
@@ -149,7 +149,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     costGp: 1,
     packageSize: 50,
     description: 'A bundle of 50 blowgun needles; typically stored in a Pouch (bought separately).',
-    source: 'PHB 2024 "Ammunition" table (L9966: Needles, 50, 1 lb., 1 GP)',
+    source: 'PHB 2024 "Ammunition" table (p. 222: Needles, 50, 1 lb., 1 GP)',
   },
   // ── Equipment Packs (PHB 2024 "Adventuring Gear" table + pack descriptions) ─
   'burglars-pack': {
@@ -159,7 +159,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 42,
     costGp: 16,
     description: 'Backpack, Ball Bearings, Bell, 10 Candles, Crowbar, Hooded Lantern, 7 Oil, 5 Rations, Rope, Tinderbox, Waterskin.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9976) + "Burglar\'s Pack" (L10056)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Burglar\'s Pack" (p. 224)',
   },
   'diplomats-pack': {
     id: 'diplomats-pack',
@@ -168,7 +168,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 39,
     costGp: 39,
     description: 'Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map/Scroll Cases, 4 Oil, 5 Paper, 5 Parchment, Perfume, Tinderbox.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9989) + "Diplomat\'s Pack"',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Diplomat\'s Pack"',
   },
   'dungeoneers-pack': {
     id: 'dungeoneers-pack',
@@ -177,7 +177,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 55,
     costGp: 12,
     description: 'Backpack, Caltrops, Crowbar, 2 Oil, 10 Rations, Rope, Tinderbox, 10 Torches, Waterskin.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9991) + "Dungeoneer\'s Pack" (L10138)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Dungeoneer\'s Pack" (p. 225)',
   },
   'entertainers-pack': {
     id: 'entertainers-pack',
@@ -186,7 +186,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 58.5, // OCR '58½ lb.' → 58.5 lb
     costGp: 40,
     description: 'Backpack, Bedroll, Bell, Bullseye Lantern, 3 Costumes, Mirror, 8 Oil, 9 Rations, Tinderbox, Waterskin.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9992) + "Entertainer\'s Pack" (L10140)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Entertainer\'s Pack" (p. 225)',
   },
   'explorers-pack': {
     id: 'explorers-pack',
@@ -195,7 +195,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 55,
     costGp: 10,
     description: 'Backpack, Bedroll, 2 Oil, 10 Rations, Rope, Tinderbox, 10 Torches, Waterskin.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9993) + "Explorer\'s Pack"',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Explorer\'s Pack"',
   },
   'priests-pack': {
     id: 'priests-pack',
@@ -204,7 +204,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 29,
     costGp: 33,
     description: 'Backpack, Blanket, Holy Water, Lamp, 7 Rations, Robe, Tinderbox.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9981) + "Priest\'s Pack" (L10296)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Priest\'s Pack" (p. 228)',
   },
   'scholars-pack': {
     id: 'scholars-pack',
@@ -213,7 +213,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 22,
     costGp: 40,
     description: 'Backpack, Book, Ink, Ink Pen, Lamp, 10 Oil, 10 Parchment, Tinderbox.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9988) + "Scholar\'s Pack" (L10324)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Scholar\'s Pack" (p. 228)',
   },
   // ── Throwable / drinkable consumables (PHB 2024 gear descriptions) ─────────
   acid: {
@@ -223,7 +223,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 25,
     description: 'Replace one attack to throw it at a target within 20 ft; Dex save (DC 8 + Dex mod + PB) or 2d6 Acid damage.',
-    source: 'PHB 2024 "Acid" (L9930); weight/cost L9959',
+    source: 'PHB 2024 "Acid" (p. 222); weight/cost p. 223',
   },
   'alchemists-fire': {
     id: 'alchemists-fire',
@@ -232,7 +232,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 50,
     description: 'Replace one attack to throw it at a target within 20 ft; Dex save (DC 8 + Dex mod + PB) or 1d4 Fire damage and start burning.',
-    source: 'PHB 2024 "Alchemist\'s Fire" (L9936); weight/cost L9960',
+    source: 'PHB 2024 "Alchemist\'s Fire" (p. 222); weight/cost p. 223',
   },
   antitoxin: {
     id: 'antitoxin',
@@ -241,7 +241,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 0, // PHB lists no weight for Antitoxin → 0
     costGp: 50,
     description: 'Drink as a Bonus Action to gain Advantage on saves to avoid or end the Poisoned condition for 1 hour.',
-    source: 'PHB 2024 "Antitoxin" (L9954); cost L9961',
+    source: 'PHB 2024 "Antitoxin" (p. 222); cost p. 223',
   },
   'holy-water': {
     id: 'holy-water',
@@ -250,7 +250,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 25,
     description: 'Replace one attack to throw it at a target within 20 ft; if a Fiend or Undead, Dex save (DC 8 + Dex mod + PB) or 2d8 Radiant damage.',
-    source: 'PHB 2024 "Holy Water" (L10176); weight/cost L9998',
+    source: 'PHB 2024 "Holy Water" (p. 226); weight/cost p. 223',
   },
   'potion-of-healing': {
     id: 'potion-of-healing',
@@ -259,7 +259,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 0.5, // PHB '1/2 lb.'
     costGp: 50, // OCR 'S0GP' → 50 GP
     description: 'Bonus Action to drink it, or administer it to a creature within 5 feet; the drinker regains 2d4 + 2 Hit Points.',
-    source: 'PHB 2024 "Potion of Healing" (L10286); weight/cost L9979',
+    source: 'PHB 2024 "Potion of Healing" (p. 228); weight/cost p. 223',
   },
   // ── Common Adventuring Gear (PHB 2024 "Adventuring Gear" table, L9958+) ────
   backpack: {
@@ -269,7 +269,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 2,
     description: 'Holds up to 30 pounds within 1 cubic foot; can serve as a saddlebag.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9965) + "Backpack" (L10022)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Backpack" (p. 224)',
   },
   bedroll: {
     id: 'bedroll',
@@ -278,7 +278,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 7, // OCR '716.' → 7 lb
     costGp: 1,
     description: 'Sleeps one Small/Medium creature; auto-succeed on saves vs extreme cold.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9968) + "Bedroll"',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Bedroll"',
   },
   blanket: {
     id: 'blanket',
@@ -287,7 +287,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 3,
     costGp: 0.5, // 5 SP
     description: 'While wrapped in it, you have Advantage on saves vs extreme cold.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9971: Blanket, 3 lb., 5 SP)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223: Blanket, 3 lb., 5 SP)',
   },
   'ball-bearings': {
     id: 'ball-bearings',
@@ -296,7 +296,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2, // OCR '216.' → 2 lb
     costGp: 1,
     description: 'Utilize action to spill over a 10-ft square within 10 ft; a creature entering it makes a DC 10 Dex save or falls Prone (10 min to recover).',
-    source: 'PHB 2024 "Ball Bearings" (L10026); weight/cost L9966',
+    source: 'PHB 2024 "Ball Bearings" (p. 224); weight/cost p. 223',
   },
   caltrops: {
     id: 'caltrops',
@@ -305,7 +305,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2, // OCR '216.' → 2 lb
     costGp: 1,
     description: 'Utilize action to spread over a 5-ft square within 5 ft; a creature entering it makes a DC 15 Dex save or takes 1 Piercing and has Speed 0 until its next turn (10 min to recover).',
-    source: 'PHB 2024 "Caltrops" (L10058); weight/cost L9977',
+    source: 'PHB 2024 "Caltrops" (p. 224); weight/cost p. 223',
   },
   candle: {
     id: 'candle',
@@ -314,7 +314,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 0, // PHB lists no weight → 0
     costGp: 0.01, // 1 CP
     description: 'Sheds Bright Light in a 5-foot radius (and Dim Light 5 more) for 1 hour.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9978) + "Candle"',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223) + "Candle"',
   },
   crowbar: {
     id: 'crowbar',
@@ -323,7 +323,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 2,
     description: 'Grants Advantage on Strength checks where its leverage applies.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9988: Crowbar, 5 lb., 2 GP)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223: Crowbar, 5 lb., 2 GP)',
   },
   'grappling-hook': {
     id: 'grappling-hook',
@@ -332,7 +332,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 4,
     costGp: 2,
     description: 'Utilize action to throw it at a catch within 50 ft; it holds on a successful DC 13 Dex (Acrobatics) check, then you can climb a tied Rope.',
-    source: 'PHB 2024 "Grappling Hook" (L10154); weight/cost L9996',
+    source: 'PHB 2024 "Grappling Hook" (p. 225); weight/cost p. 223',
   },
   'healers-kit': {
     id: 'healers-kit',
@@ -341,7 +341,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 3,
     costGp: 5,
     description: 'Ten uses; expend one as a Utilize action to stabilize a creature at 0 HP without a Wisdom (Medicine) check.',
-    source: 'PHB 2024 "Healer\'s Kit" (L10159); weight/cost L9997',
+    source: 'PHB 2024 "Healer\'s Kit" (p. 225); weight/cost p. 223',
   },
   'hooded-lantern': {
     id: 'hooded-lantern',
@@ -350,7 +350,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2, // OCR '216.' → 2 lb
     costGp: 5,
     description: 'Burns Oil for Bright Light 30 ft (Dim 30 more); as a Bonus Action you can lower the hood to Dim Light 5 ft, or raise it again.',
-    source: 'PHB 2024 "Lantern, Hooded" (L10218); weight/cost L9965',
+    source: 'PHB 2024 "Lantern, Hooded" (p. 226); weight/cost p. 223',
   },
   'bullseye-lantern': {
     id: 'bullseye-lantern',
@@ -359,7 +359,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2, // OCR '216.' → 2 lb
     costGp: 10,
     description: 'Burns Oil for Bright Light in a 60-foot Cone (Dim 60 more).',
-    source: 'PHB 2024 "Lantern, Bullseye" (L10214); weight/cost L9964',
+    source: 'PHB 2024 "Lantern, Bullseye" (p. 226); weight/cost p. 223',
   },
   oil: {
     id: 'oil',
@@ -368,7 +368,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 0.1, // 1 SP
     description: 'Attack action: replace one attack to throw a flask at a target within 20 ft; Dex save (DC 8 + Dex mod + PB) or covered in oil (takes +5 Fire damage if it takes Fire damage before the oil dries after 1 min). Utilize action: pour on level ground over a 5-ft square within 5 ft; if lit, deals 5 Fire damage (once per turn) to a creature entering or ending there. As fuel, a flask burns 6 hours in a Lamp or Lantern.',
-    source: 'PHB 2024 "Oil" (L10251); weight/cost L9970',
+    source: 'PHB 2024 "Oil" (p. 227); weight/cost p. 223',
   },
   rations: {
     id: 'rations',
@@ -377,7 +377,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 0.5, // 5 SP
     description: 'A day of dry travel food (jerky, dried fruit, hardtack, nuts).',
-    source: 'PHB 2024 "Rations" (L10301); weight/cost L9984',
+    source: 'PHB 2024 "Rations" (p. 228); weight/cost p. 223',
   },
   rope: {
     id: 'rope',
@@ -386,7 +386,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 1,
     description: '50 feet of rope; tie a knot on a DC 10 Dex (Sleight of Hand) check, burst it on a DC 20 Str (Athletics) check.',
-    source: 'PHB 2024 "Rope" (L10313); weight/cost L9985',
+    source: 'PHB 2024 "Rope" (p. 228); weight/cost p. 223',
   },
   tinderbox: {
     id: 'tinderbox',
@@ -395,7 +395,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 0.5, // 5 SP
     description: 'Flint, steel, and tinder. Lighting a Candle, Lamp, Lantern, or Torch takes a Bonus Action; lighting any other fire takes 1 minute.',
-    source: 'PHB 2024 "Tinderbox" (L10358); weight/cost L9997',
+    source: 'PHB 2024 "Tinderbox" (p. 229); weight/cost p. 223',
   },
   torch: {
     id: 'torch',
@@ -404,7 +404,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 0.01, // 1 CP
     description: 'Burns for 1 hour, shedding Bright Light in a 20-foot radius (Dim 20 more). With the Attack action you can strike with it as a Simple Melee weapon, dealing 1 Fire damage on a hit.',
-    source: 'PHB 2024 "Torch" (L10362); weight/cost L9998',
+    source: 'PHB 2024 "Torch" (p. 229); weight/cost p. 223',
   },
   waterskin: {
     id: 'waterskin',
@@ -413,7 +413,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5, // PHB '5 lb. (full)'
     costGp: 0.2, // 2 SP
     description: 'Holds 4 pints of liquid; weight is for a full skin.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9999: Waterskin, 5 lb. (full), 2 SP)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223: Waterskin, 5 lb. (full), 2 SP)',
   },
   quiver: {
     id: 'quiver',
@@ -422,7 +422,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 1,
     description: 'Holds up to 20 arrows.',
-    source: 'PHB 2024 "Quiver" (L10300); weight/cost L9982',
+    source: 'PHB 2024 "Quiver" (p. 228); weight/cost p. 223',
   },
   pouch: {
     id: 'pouch',
@@ -431,7 +431,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 0.5, // 5 SP
     description: 'Holds up to 6 pounds within one-fifth of a cubic foot; used for bullets, needles, or small items.',
-    source: 'PHB 2024 "Pouch" (L9962); weight/cost L9980',
+    source: 'PHB 2024 "Pouch" (p. 223); weight/cost p. 223',
   },
   'case-crossbow-bolt': {
     id: 'case-crossbow-bolt',
@@ -440,7 +440,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 1,
     description: 'Holds up to 20 crossbow bolts.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9979: Case, Crossbow Bolt, 1 lb., 1 GP)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223: Case, Crossbow Bolt, 1 lb., 1 GP)',
   },
   robe: {
     id: 'robe',
@@ -449,7 +449,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 4, // OCR '416.' → 4 lb
     costGp: 1,
     description: 'A garment of vocational or ceremonial significance; some places admit only people wearing a Robe of certain colors or symbols.',
-    source: 'PHB 2024 "Robe" (L10310); weight/cost L9985',
+    source: 'PHB 2024 "Robe" (p. 228); weight/cost p. 223',
   },
   book: {
     id: 'book',
@@ -458,7 +458,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 25,
     description: 'Fiction or nonfiction; consulting an accurate nonfiction Book on its topic gives a +5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks about that topic.',
-    source: 'PHB 2024 "Book" (L10044); weight/cost L9973',
+    source: 'PHB 2024 "Book" (p. 224); weight/cost p. 223',
   },
   // ── Spellcasting Foci (PHB 2024 focus tables; granted by caster classes) ──
   'component-pouch': {
@@ -468,7 +468,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2, // OCR '216.' → 2 lb
     costGp: 25,
     description: 'A watertight pouch holding the free Material components of your spells.',
-    source: 'PHB 2024 "Adventuring Gear" table (L9987: Component Pouch, 2 lb., 25 GP)',
+    source: 'PHB 2024 "Adventuring Gear" table (p. 223: Component Pouch, 2 lb., 25 GP)',
   },
   spellbook: {
     id: 'spellbook',
@@ -481,7 +481,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     // rules-compliance rule 1).
     unpriced: true,
     description: 'A Wizard\u2019s unique 100-page book of scribed spells; usable as a Spellcasting Focus and readable only by you (or via Identify).',
-    source: 'PHB 2024 "Wizard: Spellbook" (L7404): Tiny object, weighs 3 lb.',
+    source: 'PHB 2024 "Wizard: Spellbook" (p. 165): Tiny object, weighs 3 lb.',
   },
   // Arcane Focus variants (PHB 2024 "Arcane Focuses" table, L10012-L10016).
   'arcane-focus-crystal': {
@@ -491,7 +491,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 10,
     description: 'A crystal carved to channel arcane magic; a Spellcasting Focus for Sorcerers, Warlocks, and Wizards.',
-    source: 'PHB 2024 "Arcane Focuses" table (L10012: Crystal, 1 lb., 10 GP)',
+    source: 'PHB 2024 "Arcane Focuses" table (p. 224: Crystal, 1 lb., 10 GP)',
   },
   'arcane-focus-orb': {
     id: 'arcane-focus-orb',
@@ -500,7 +500,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 3,
     costGp: 20,
     description: 'An orb carved to channel arcane magic; a Spellcasting Focus for Sorcerers, Warlocks, and Wizards.',
-    source: 'PHB 2024 "Arcane Focuses" table (L10013: Orb, 3 lb., 20 GP)',
+    source: 'PHB 2024 "Arcane Focuses" table (p. 224: Orb, 3 lb., 20 GP)',
   },
   'arcane-focus-rod': {
     id: 'arcane-focus-rod',
@@ -509,7 +509,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 10,
     description: 'A rod carved to channel arcane magic; a Spellcasting Focus for Sorcerers, Warlocks, and Wizards.',
-    source: 'PHB 2024 "Arcane Focuses" table (L10014: Rod, 2 lb., 10 GP)',
+    source: 'PHB 2024 "Arcane Focuses" table (p. 224: Rod, 2 lb., 10 GP)',
   },
   'arcane-focus-staff': {
     id: 'arcane-focus-staff',
@@ -518,7 +518,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 4,
     costGp: 5,
     description: 'A staff (also a Quarterstaff) carved to channel arcane magic; a Spellcasting Focus for Sorcerers, Warlocks, and Wizards.',
-    source: 'PHB 2024 "Arcane Focuses" table (L10015: Staff, 4 lb., 5 GP)',
+    source: 'PHB 2024 "Arcane Focuses" table (p. 224: Staff, 4 lb., 5 GP)',
   },
   'arcane-focus-wand': {
     id: 'arcane-focus-wand',
@@ -527,7 +527,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 10,
     description: 'A wand carved to channel arcane magic; a Spellcasting Focus for Sorcerers, Warlocks, and Wizards.',
-    source: 'PHB 2024 "Arcane Focuses" table (L10016: Wand, 1 lb., 10 GP)',
+    source: 'PHB 2024 "Arcane Focuses" table (p. 224: Wand, 1 lb., 10 GP)',
   },
   // Druidic Focus variants (PHB 2024 "Druidic Focuses" table, L10130-L10133).
   'druidic-focus-sprig': {
@@ -537,7 +537,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 0, // PHB lists no weight → 0
     costGp: 1,
     description: 'A sprig of mistletoe to channel primal magic; a Spellcasting Focus for Druids and Rangers.',
-    source: 'PHB 2024 "Druidic Focuses" table (L10131: Sprig of mistletoe, —, 1 GP)',
+    source: 'PHB 2024 "Druidic Focuses" table (p. 225: Sprig of mistletoe, —, 1 GP)',
   },
   'druidic-focus-staff': {
     id: 'druidic-focus-staff',
@@ -546,7 +546,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 4,
     costGp: 5,
     description: 'A wooden staff (also a Quarterstaff) to channel primal magic; a Spellcasting Focus for Druids and Rangers.',
-    source: 'PHB 2024 "Druidic Focuses" table (L10132: Wooden staff, 4 lb., 5 GP)',
+    source: 'PHB 2024 "Druidic Focuses" table (p. 225: Wooden staff, 4 lb., 5 GP)',
   },
   'druidic-focus-yew-wand': {
     id: 'druidic-focus-yew-wand',
@@ -555,7 +555,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 10,
     description: 'A yew wand to channel primal magic; a Spellcasting Focus for Druids and Rangers.',
-    source: 'PHB 2024 "Druidic Focuses" table (L10133: Yew wand, 1 lb., 10 GP)',
+    source: 'PHB 2024 "Druidic Focuses" table (p. 225: Yew wand, 1 lb., 10 GP)',
   },
   // Holy Symbol variants (PHB 2024 "Holy Symbols" table, L10170-L10172).
   'holy-symbol-amulet': {
@@ -565,7 +565,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 5,
     description: 'A bejeweled or painted amulet (worn or held) to channel divine magic; a Spellcasting Focus for Clerics and Paladins.',
-    source: 'PHB 2024 "Holy Symbols" table (L10170: Amulet, 1 lb., 5 GP)',
+    source: 'PHB 2024 "Holy Symbols" table (p. 226: Amulet, 1 lb., 5 GP)',
   },
   'holy-symbol-emblem': {
     id: 'holy-symbol-emblem',
@@ -574,7 +574,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 0, // PHB lists no weight (borne on fabric or a Shield) → 0
     costGp: 5,
     description: 'An emblem borne on fabric or a Shield to channel divine magic; a Spellcasting Focus for Clerics and Paladins.',
-    source: 'PHB 2024 "Holy Symbols" table (L10171: Emblem, —, 5 GP)',
+    source: 'PHB 2024 "Holy Symbols" table (p. 226: Emblem, —, 5 GP)',
   },
   'holy-symbol-reliquary': {
     id: 'holy-symbol-reliquary',
@@ -583,7 +583,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 5,
     description: 'A held reliquary to channel divine magic; a Spellcasting Focus for Clerics and Paladins.',
-    source: 'PHB 2024 "Holy Symbols" table (L10172: Reliquary, 2 lb., 5 GP)',
+    source: 'PHB 2024 "Holy Symbols" table (p. 226: Reliquary, 2 lb., 5 GP)',
   },
   // ── Common Tools (PHB 2024 "Tools" entries, L9662-L9918) ──────────────────
   'thieves-tools': {
@@ -593,7 +593,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 25,
     description: 'A Dexterity tool used to pick a lock (DC 15) or disarm a trap (DC 15).',
-    source: 'PHB 2024 "Thieves\' Tools" (L9916): 25 GP, Weight 1 lb.',
+    source: 'PHB 2024 "Thieves\' Tools" (p. 221): 25 GP, Weight 1 lb.',
   },
   'herbalism-kit': {
     id: 'herbalism-kit',
@@ -602,7 +602,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 3,
     costGp: 5,
     description: 'An Intelligence tool to identify plants and craft Antitoxin, Healer\u2019s Kits, and Potions of Healing.',
-    source: 'PHB 2024 "Herbalism Kit" (L9880): 5 GP, Weight 3 lb.',
+    source: 'PHB 2024 "Herbalism Kit" (p. 221): 5 GP, Weight 3 lb.',
   },
   'smiths-tools': {
     id: 'smiths-tools',
@@ -611,7 +611,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 8,
     costGp: 20,
     description: "Artisan's Tools (Strength); Utilize: pry open a door or container (DC 20). Forges metal weapons and armor.",
-    source: 'PHB 2024 "Smith\'s Tools" (L9800): 20 GP, Weight 8 lb.',
+    source: 'PHB 2024 "Smith\'s Tools" (p. 221): 20 GP, Weight 8 lb.',
   },
   'carpenters-tools': {
     id: 'carpenters-tools',
@@ -620,7 +620,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 6,
     costGp: 8,
     description: "Artisan's Tools (Strength); Utilize: seal or pry open a door or container (DC 20).",
-    source: 'PHB 2024 "Carpenter\'s Tools" (L9704): 8 GP, Weight 6 lb.',
+    source: 'PHB 2024 "Carpenter\'s Tools" (p. 220): 8 GP, Weight 6 lb.',
   },
   'navigators-tools': {
     id: 'navigators-tools',
@@ -629,7 +629,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 25,
     description: 'A Wisdom tool to plot a course or determine position by stargazing.',
-    source: 'PHB 2024 "Navigator\'s Tools" (L9900): 25 GP, Weight 2 lb.',
+    source: 'PHB 2024 "Navigator\'s Tools" (p. 221): 25 GP, Weight 2 lb.',
   },
   // ── Artisan's Tools variants (PHB 2024 "Artisan's Tools", L9662-L9862) ─────
   // The full legal Artisan's Tools category, so a class/background grant of
@@ -643,7 +643,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 8,
     costGp: 50,
     description: "Artisan's Tools (Intelligence); Utilize: identify a substance (DC 15) or start a fire (DC 15).",
-    source: 'PHB 2024 "Alchemist\'s Supplies" (L9667): 50 GP, Weight 8 lb.',
+    source: 'PHB 2024 "Alchemist\'s Supplies" (p. 220): 50 GP, Weight 8 lb.',
   },
   'brewers-supplies': {
     id: 'brewers-supplies',
@@ -652,7 +652,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 9,
     costGp: 20,
     description: "Artisan's Tools (Intelligence); Utilize: detect poisoned drink (DC 15) or identify alcohol (DC 10).",
-    source: 'PHB 2024 "Brewer\'s Supplies" (L9683): 20 GP, Weight 9 lb.',
+    source: 'PHB 2024 "Brewer\'s Supplies" (p. 220): 20 GP, Weight 9 lb.',
   },
   'calligraphers-supplies': {
     id: 'calligraphers-supplies',
@@ -661,7 +661,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 10,
     description: "Artisan's Tools (Dexterity); Utilize: write flourished text that guards against forgery (DC 15).",
-    source: 'PHB 2024 "Calligrapher\'s Supplies" (L9693): 10 GP, Weight 5 lb.',
+    source: 'PHB 2024 "Calligrapher\'s Supplies" (p. 220): 10 GP, Weight 5 lb.',
   },
   'cartographers-tools': {
     id: 'cartographers-tools',
@@ -670,7 +670,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 6,
     costGp: 15,
     description: "Artisan's Tools (Wisdom); Utilize: draft a map of a small area (DC 15).",
-    source: 'PHB 2024 "Cartographer\'s Tools" (L9711): 15 GP, Weight 6 lb.',
+    source: 'PHB 2024 "Cartographer\'s Tools" (p. 220): 15 GP, Weight 6 lb.',
   },
   'cobblers-tools': {
     id: 'cobblers-tools',
@@ -679,7 +679,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 5,
     description: "Artisan's Tools (Dexterity); Utilize: modify footwear to give Advantage on the wearer's next Dexterity (Acrobatics) check (DC 10).",
-    source: 'PHB 2024 "Cobbler\'s Tools" (L9719): 5 GP, Weight 5 lb.',
+    source: 'PHB 2024 "Cobbler\'s Tools" (p. 220): 5 GP, Weight 5 lb.',
   },
   'cooks-utensils': {
     id: 'cooks-utensils',
@@ -688,7 +688,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 8,
     costGp: 1,
     description: "Artisan's Tools (Wisdom); Utilize: improve food's flavor (DC 10) or detect spoiled or poisoned food (DC 15).",
-    source: 'PHB 2024 "Cook\'s Utensils" (L9727): 1 GP, Weight 8 lb.',
+    source: 'PHB 2024 "Cook\'s Utensils" (p. 220): 1 GP, Weight 8 lb.',
   },
   'glassblowers-tools': {
     id: 'glassblowers-tools',
@@ -697,7 +697,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 30,
     description: "Artisan's Tools (Intelligence); Utilize: discern what a glass object held in the past 24 hours (DC 15).",
-    source: 'PHB 2024 "Glassblower\'s Tools" (L9739): 30 GP, Weight 5 lb.',
+    source: 'PHB 2024 "Glassblower\'s Tools" (p. 220): 30 GP, Weight 5 lb.',
   },
   'jewelers-tools': {
     id: 'jewelers-tools',
@@ -706,7 +706,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 25,
     description: "Artisan's Tools (Intelligence); Utilize: discern a gem's value (DC 15).",
-    source: 'PHB 2024 "Jeweler\'s Tools" (L9747): 25 GP, Weight 2 lb.',
+    source: 'PHB 2024 "Jeweler\'s Tools" (p. 220): 25 GP, Weight 2 lb.',
   },
   'leatherworkers-tools': {
     id: 'leatherworkers-tools',
@@ -715,7 +715,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 5,
     description: "Artisan's Tools (Dexterity); Utilize: add a design to a leather item (DC 10).",
-    source: 'PHB 2024 "Leatherworker\'s Tools" (L9757): 5 GP, Weight 5 lb.',
+    source: 'PHB 2024 "Leatherworker\'s Tools" (p. 220): 5 GP, Weight 5 lb.',
   },
   'masons-tools': {
     id: 'masons-tools',
@@ -724,7 +724,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 8,
     costGp: 10,
     description: "Artisan's Tools (Strength); Utilize: chisel a symbol or hole in stone (DC 10).",
-    source: 'PHB 2024 "Mason\'s Tools" (L9773): 10 GP, Weight 8 lb.',
+    source: 'PHB 2024 "Mason\'s Tools" (p. 221): 10 GP, Weight 8 lb.',
   },
   'painters-supplies': {
     id: 'painters-supplies',
@@ -733,7 +733,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 10,
     description: "Artisan's Tools (Wisdom); Utilize: paint a recognizable image of something you've seen (DC 10).",
-    source: 'PHB 2024 "Painter\'s Supplies" (L9781): 10 GP, Weight 5 lb.',
+    source: 'PHB 2024 "Painter\'s Supplies" (p. 221): 10 GP, Weight 5 lb.',
   },
   'potters-tools': {
     id: 'potters-tools',
@@ -742,7 +742,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 3,
     costGp: 10,
     description: "Artisan's Tools (Intelligence); Utilize: discern what a ceramic object held in the past 24 hours (DC 15).",
-    source: 'PHB 2024 "Potter\'s Tools" (L9789): 10 GP, Weight 3 lb.',
+    source: 'PHB 2024 "Potter\'s Tools" (p. 221): 10 GP, Weight 3 lb.',
   },
   'tinkers-tools': {
     id: 'tinkers-tools',
@@ -751,7 +751,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 10,
     costGp: 50,
     description: "Artisan's Tools (Dexterity); Utilize: assemble a Tiny item of scrap that falls apart in 1 minute (DC 20).",
-    source: 'PHB 2024 "Tinker\'s Tools" (L9820): 50 GP, Weight 10 lb.',
+    source: 'PHB 2024 "Tinker\'s Tools" (p. 221): 50 GP, Weight 10 lb.',
   },
   'weavers-tools': {
     id: 'weavers-tools',
@@ -760,7 +760,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 1,
     description: "Artisan's Tools (Dexterity); Utilize: mend a tear in clothing (DC 10) or sew a Tiny design (DC 10).",
-    source: 'PHB 2024 "Weaver\'s Tools" (L9828): 1 GP, Weight 5 lb.',
+    source: 'PHB 2024 "Weaver\'s Tools" (p. 221): 1 GP, Weight 5 lb.',
   },
   'woodcarvers-tools': {
     id: 'woodcarvers-tools',
@@ -769,7 +769,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 5,
     costGp: 1,
     description: "Artisan's Tools (Dexterity); Utilize: carve a pattern in wood (DC 10).",
-    source: 'PHB 2024 "Woodcarver\'s Tools" (L9836): 1 GP, Weight 5 lb.',
+    source: 'PHB 2024 "Woodcarver\'s Tools" (p. 221): 1 GP, Weight 5 lb.',
   },
   'disguise-kit': {
     id: 'disguise-kit',
@@ -782,7 +782,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 3,
     costGp: 25,
     description: 'A Charisma tool used to apply makeup (DC 10) and craft costumes.',
-    source: 'PHB 2024 "Disguise Kit" (L9852): 25 GP, Weight 3 lb. (verified; see comment)',
+    source: 'PHB 2024 "Disguise Kit" (p. 221): 25 GP, Weight 3 lb. (verified; see comment)',
   },
   // Musical Instrument variants (PHB 2024 "Musical Instrument" (L9890-L9896)).
   // A Bard can use any of these as a Spellcasting Focus.
@@ -793,7 +793,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 6,
     costGp: 30,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: Bagpipes, 30 GP, 6 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: Bagpipes, 30 GP, 6 lb.)',
   },
   'instrument-drum': {
     id: 'instrument-drum',
@@ -802,7 +802,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 3,
     costGp: 6,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: drum, 6 GP, 3 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: drum, 6 GP, 3 lb.)',
   },
   'instrument-dulcimer': {
     id: 'instrument-dulcimer',
@@ -811,7 +811,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 10,
     costGp: 25,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: dulcimer, 25 GP, 10 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: dulcimer, 25 GP, 10 lb.)',
   },
   'instrument-flute': {
     id: 'instrument-flute',
@@ -820,7 +820,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 2,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: flute, 2 GP, 1 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: flute, 2 GP, 1 lb.)',
   },
   'instrument-horn': {
     id: 'instrument-horn',
@@ -829,7 +829,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 3,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: horn, 3 GP, 2 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: horn, 3 GP, 2 lb.)',
   },
   'instrument-lute': {
     id: 'instrument-lute',
@@ -838,7 +838,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 35,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: lute, 35 GP, 2 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: lute, 35 GP, 2 lb.)',
   },
   'instrument-lyre': {
     id: 'instrument-lyre',
@@ -847,7 +847,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 30,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: lyre, 30 GP, 2 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: lyre, 30 GP, 2 lb.)',
   },
   'instrument-pan-flute': {
     id: 'instrument-pan-flute',
@@ -856,7 +856,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 2,
     costGp: 12,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: pan flute, 12 GP, 2 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: pan flute, 12 GP, 2 lb.)',
   },
   'instrument-shawm': {
     id: 'instrument-shawm',
@@ -865,7 +865,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 2,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: shawm, 2 GP, 1 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: shawm, 2 GP, 1 lb.)',
   },
   'instrument-viol': {
     id: 'instrument-viol',
@@ -874,7 +874,7 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     weightLb: 1,
     costGp: 30,
     description: 'A musical instrument; a Bard can use it as a Spellcasting Focus.',
-    source: 'PHB 2024 "Musical Instrument" variants (L9896: viol, 30 GP, 1 lb.)',
+    source: 'PHB 2024 "Musical Instrument" variants (p. 221: viol, 30 GP, 1 lb.)',
   },
   'lamp': {
     id: 'lamp',

@@ -123,7 +123,7 @@ export interface WeaponData {
 }
 
 /** The PHB 2024 Weapons table citation shared by every weapon row (L9388-9430). */
-const WEAPONS_TABLE_SOURCE = 'PHB 2024 "Weapons" table (Docs/PlayersHandbook.md L9388-9430)';
+const WEAPONS_TABLE_SOURCE = 'PHB 2024 "Weapons" table (p. 215)';
 
 /**
  * Short, paraphrased definitions of each weapon property for the content

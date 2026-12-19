@@ -204,7 +204,7 @@ export function choiceOptionViews(character: Character, key: ClassChoiceKey): Ch
         id: o.id,
         name: o.name,
         summary: `Always-prepared Circle spells by Druid level: ${landSpellSummary(o.id)}.`,
-        source: 'PHB 2024 "Circle of the Land: Circle of the Land Spells" (L3860-3890)',
+        source: 'PHB 2024 "Circle of the Land: Circle of the Land Spells" (pp. 84-85)',
       }));
     case 'fighter.studentOfWarTool':
       return ARTISANS_TOOLS.map((t) => ({ id: t.id, name: t.name, summary: "Artisan's Tools proficiency.", source: t.source }));

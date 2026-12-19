@@ -219,7 +219,7 @@ function magicInitiate(list: 'Cleric' | 'Druid' | 'Wizard'): FeatData {
     ),
     effect: `Learn two ${list} cantrips and one level 1 ${list} spell. The level 1 spell is always prepared and can be cast once per Long Rest without a slot (or with a slot). Choose Intelligence, Wisdom or Charisma as the spellcasting ability. You can swap one of the spells for another of the same level when you gain a level. Taking Magic Initiate again requires a different spell list.`,
     uses: { count: 1, recharge: 'long-rest', pool: 'free-cast' }, // PHB L8506-8512: the level 1 spell once per Long Rest without a slot
-    source: 'PHB 2024 "Magic Initiate" (L8506)',
+    source: 'PHB 2024 "Magic Initiate" (p. 201)',
   };
 }
 
@@ -238,7 +238,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['initiative:+proficiency-bonus'] }),
     effect:
       'Add your Proficiency Bonus to Initiative rolls. Right after rolling Initiative you can swap results with one willing ally in the same combat, unless either of you is Incapacitated.',
-    source: 'PHB 2024 "Alert" (L8458)',
+    source: 'PHB 2024 "Alert" (p. 200)',
   },
   crafter: {
     id: 'crafter',
@@ -248,7 +248,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({ tools: 3 }, { toolsFrom: 'artisan-tools-fast-crafting' }),
     effect:
       "Gain proficiency with three different Artisan's Tools from the Fast Crafting table (Carpenter's, Leatherworker's, Mason's, Potter's, Smith's, Tinker's, Weaver's, Woodcarver's). Nonmagical items cost you 20 percent less. After a Long Rest you can craft one piece of gear from the Fast Crafting table if you have the matching tools and proficiency; it falls apart after your next Long Rest.",
-    source: 'PHB 2024 "Crafter" (L8468)',
+    source: 'PHB 2024 "Crafter" (p. 200)',
   },
   healer: {
     id: 'healer',
@@ -257,7 +257,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       "With a Healer's Kit you can spend one use as a Utilize action to tend a creature within 5 feet: it may spend a Hit Point Die, and it regains the roll plus your Proficiency Bonus. When you roll dice to restore Hit Points with a spell or this feat, you can reroll a 1 (use the new roll).",
-    source: 'PHB 2024 "Healer" (L8488)',
+    source: 'PHB 2024 "Healer" (p. 201)',
   },
   lucky: {
     id: 'lucky',
@@ -267,7 +267,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     effect:
       'You have Luck Points equal to your Proficiency Bonus, regained on a Long Rest. Spend 1 to gain Advantage on a d20 for a D20 Test, or to impose Disadvantage on a creature’s d20 attack roll against you.',
     uses: { count: { by: 'proficiency-bonus' }, recharge: 'long-rest', pool: 'luck-points', unit: ['Luck Point', 'Luck Points'] }, // PHB L8496-8500: Luck Points = Proficiency Bonus (total level)
-    source: 'PHB 2024 "Lucky" (L8496)',
+    source: 'PHB 2024 "Lucky" (p. 201)',
   },
   'magic-initiate-cleric': magicInitiate('Cleric'),
   'magic-initiate-druid': magicInitiate('Druid'),
@@ -279,7 +279,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({ tools: 3 }, { toolsFrom: 'musical-instruments' }),
     effect:
       'Gain proficiency with three Musical Instruments of your choice. As you finish a Short or Long Rest you can play a song on an instrument you are proficient with, giving Heroic Inspiration to a number of allies who hear it equal to your Proficiency Bonus.',
-    source: 'PHB 2024 "Musician" (L8520)',
+    source: 'PHB 2024 "Musician" (p. 201)',
   },
   'savage-attacker': {
     id: 'savage-attacker',
@@ -288,7 +288,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Once per turn when you hit a target with a weapon, you can roll the weapon’s damage dice twice and use either roll.',
-    source: 'PHB 2024 "Savage Attacker" (L8528)',
+    source: 'PHB 2024 "Savage Attacker" (p. 201)',
   },
   skilled: {
     id: 'skilled',
@@ -298,7 +298,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     // PHB L8532: proficiency in any combination of three skills or tools.
     mechanics: mech({ skillsOrTools: 3 }),
     effect: 'Gain proficiency in any combination of three skills or tools of your choice.',
-    source: 'PHB 2024 "Skilled" (L8532)',
+    source: 'PHB 2024 "Skilled" (p. 201)',
   },
   'tavern-brawler': {
     id: 'tavern-brawler',
@@ -307,7 +307,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['weapon-proficiency:improvised'] }),
     effect:
       'Your Unarmed Strike can deal 1d4 + Strength modifier Bludgeoning damage, and you can reroll a 1 on its damage die. You are proficient with improvised weapons. Once per turn, when you hit with an Unarmed Strike as part of the Attack action, you can also push the target 5 feet away.',
-    source: 'PHB 2024 "Tavern Brawler" (L8538)',
+    source: 'PHB 2024 "Tavern Brawler" (p. 202)',
   },
   tough: {
     id: 'tough',
@@ -316,7 +316,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['hp-max:+2-per-level'] }),
     effect:
       'Your Hit Point maximum increases by twice your character level when you gain this feat, and by 2 more each time you gain a level afterward.',
-    source: 'PHB 2024 "Tough" (L8550)',
+    source: 'PHB 2024 "Tough" (p. 202)',
   },
 
   // ══ General feats (Level 4+ — PHB L8554+) ═════════════════════════════════
@@ -329,7 +329,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     abilityIncrease: { kind: 'asi' },
     mechanics: mech(),
     effect: 'Increase one ability score by 2, or two ability scores by 1 (maximum 20).',
-    source: 'PHB 2024 "Ability Score Improvement" (L8558)',
+    source: 'PHB 2024 "Ability Score Improvement" (p. 202)',
   },
   actor: {
     id: 'actor',
@@ -340,7 +340,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Charisma by 1 (maximum 20). While disguised as a real or fictional person you have Advantage on Charisma (Deception or Performance) checks to pass as them. You can mimic other creatures’ sounds and speech; a listener needs a successful Wisdom (Insight) check against DC 8 + your Charisma modifier + your Proficiency Bonus to spot the fake.',
-    source: 'PHB 2024 "Actor" (L8564)',
+    source: 'PHB 2024 "Actor" (p. 202)',
   },
   athlete: {
     id: 'athlete',
@@ -351,7 +351,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['speed:climb-equals-speed'] }),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). You gain a Climb Speed equal to your Speed. Standing up from Prone costs only 5 feet of movement. You can make a running Long or High Jump after moving only 5 feet.',
-    source: 'PHB 2024 "Athlete" (L8576)',
+    source: 'PHB 2024 "Athlete" (p. 202)',
   },
   charger: {
     id: 'charger',
@@ -362,7 +362,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). Your Speed gains +10 feet when you take the Dash action. Once per turn, if you move at least 10 feet straight toward a target and then hit it with a melee attack as part of the Attack action, you either add 1d8 damage or push the target up to 10 feet (if it is no more than one size larger than you).',
-    source: 'PHB 2024 "Charger" (L8592)',
+    source: 'PHB 2024 "Charger" (p. 202)',
   },
   chef: {
     id: 'chef',
@@ -373,7 +373,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['tool-proficiency:cooks-utensils'] }),
     effect:
       "Increase Constitution or Wisdom by 1 (maximum 20). Gain proficiency with Cook's Utensils if you lack it. During a Short Rest you can cook a meal for 4 + your Proficiency Bonus creatures; those who eat it and spend Hit Dice regain an extra 1d8 Hit Points. With 1 hour of work or after a Long Rest you can make treats equal to your Proficiency Bonus, lasting 8 hours; eating one as a Bonus Action grants Temporary Hit Points equal to your Proficiency Bonus.",
-    source: 'PHB 2024 "Chef" (L8604)',
+    source: 'PHB 2024 "Chef" (p. 202)',
   },
   'crossbow-expert': {
     id: 'crossbow-expert',
@@ -384,7 +384,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Dexterity by 1 (maximum 20). You ignore the Loading property of Hand, Heavy and Light Crossbows and can load one without a free hand. Being within 5 feet of an enemy does not impose Disadvantage on your crossbow attacks. On the Light-property extra attack with a Light crossbow, you can add your ability modifier to the damage if you are not already doing so.',
-    source: 'PHB 2024 "Crossbow Expert" (L8618)',
+    source: 'PHB 2024 "Crossbow Expert" (p. 203)',
   },
   crusher: {
     id: 'crusher',
@@ -395,7 +395,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength or Constitution by 1 (maximum 20). Once per turn, when you hit with an attack that deals Bludgeoning damage, you can move the target 5 feet to an unoccupied space if it is no more than one size larger than you. When you score a Critical Hit with Bludgeoning damage, attack rolls against that creature have Advantage until the start of your next turn.',
-    source: 'PHB 2024 "Crusher" (L8632)',
+    source: 'PHB 2024 "Crusher" (p. 203)',
   },
   'defensive-duelist': {
     id: 'defensive-duelist',
@@ -410,10 +410,10 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
       {
         name: 'Defensive Duelist: Parry',
         summary: 'While holding a Finesse weapon, when a creature hits you with a melee attack, add your Proficiency Bonus to your AC against melee attacks until the start of your next turn, which can make the attack miss.',
-        source: 'PHB 2024 "Defensive Duelist: Parry" (L8652)',
+        source: 'PHB 2024 "Defensive Duelist: Parry" (p. 203)',
       },
     ],
-    source: 'PHB 2024 "Defensive Duelist" (L8644)',
+    source: 'PHB 2024 "Defensive Duelist" (p. 203)',
   },
   'dual-wielder': {
     id: 'dual-wielder',
@@ -424,7 +424,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). After the Attack action with a Light weapon, you can make one extra attack as a Bonus Action with a different Melee weapon that lacks the Two-Handed property; you add the ability modifier to its damage only if it is negative. You can draw or stow two weapons that lack the Two-Handed property at once.',
-    source: 'PHB 2024 "Dual Wielder" (L8654)',
+    source: 'PHB 2024 "Dual Wielder" (p. 203)',
   },
   durable: {
     id: 'durable',
@@ -435,7 +435,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Constitution by 1 (maximum 20). You have Advantage on Death Saving Throws. As a Bonus Action you can spend one Hit Point Die, roll it, and regain Hit Points equal to the roll.',
-    source: 'PHB 2024 "Durable" (L8666)',
+    source: 'PHB 2024 "Durable" (p. 203)',
   },
   'elemental-adept': {
     id: 'elemental-adept',
@@ -456,7 +456,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     ),
     effect:
       'Increase Intelligence, Wisdom or Charisma by 1 (maximum 20). Choose Acid, Cold, Fire, Lightning or Thunder: your spells ignore Resistance to that damage type, and you can treat a 1 on a damage die of such a spell as a 2. Repeat the feat with a different damage type each time.',
-    source: 'PHB 2024 "Elemental Adept" (L8678)',
+    source: 'PHB 2024 "Elemental Adept" (p. 203)',
   },
   'fey-touched': {
     id: 'fey-touched',
@@ -474,7 +474,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     effect:
       'Increase Intelligence, Wisdom or Charisma by 1 (maximum 20). Choose one level 1 Divination or Enchantment spell. That spell and Misty Step are always prepared, and each can be cast once per Long Rest without a slot (or with a slot). The increased ability is their spellcasting ability.',
     uses: { count: 1, recharge: 'long-rest', pool: 'free-cast', variants: ['Chosen spell', 'Misty Step'] }, // PHB L8690-8698: each spell once per Long Rest free
-    source: 'PHB 2024 "Fey-Touched" (L8690)',
+    source: 'PHB 2024 "Fey-Touched" (p. 204)',
   },
   grappler: {
     id: 'grappler',
@@ -485,7 +485,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). Once per turn, when you hit with an Unarmed Strike as part of the Attack action, you can both deal damage and Grapple. You have Advantage on attack rolls against a creature you are Grappling. Your Speed is not halved when you move a Grappled creature of your size or smaller.',
-    source: 'PHB 2024 "Grappler" (L8700)',
+    source: 'PHB 2024 "Grappler" (p. 204)',
   },
   'great-weapon-master': {
     id: 'great-weapon-master',
@@ -496,7 +496,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength by 1 (maximum 20). When you hit with a Heavy weapon as part of the Attack action, you deal extra damage equal to your Proficiency Bonus. Right after a Critical Hit or reducing a creature to 0 Hit Points with a Melee weapon, you can make one attack with the same weapon as a Bonus Action.',
-    source: 'PHB 2024 "Great Weapon Master" (L8714)',
+    source: 'PHB 2024 "Great Weapon Master" (p. 204)',
   },
   'heavily-armored': {
     id: 'heavily-armored',
@@ -506,7 +506,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     abilityIncrease: choose(['con', 'str']),
     mechanics: mech({}, { fixed: ['armor-training:heavy'] }),
     effect: 'Increase Constitution or Strength by 1 (maximum 20). You gain training with Heavy armor.',
-    source: 'PHB 2024 "Heavily Armored" (L8728)',
+    source: 'PHB 2024 "Heavily Armored" (p. 204)',
   },
   'heavy-armor-master': {
     id: 'heavy-armor-master',
@@ -517,7 +517,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Constitution or Strength by 1 (maximum 20). While you wear Heavy armor, Bludgeoning, Piercing and Slashing damage from attacks that hit you is reduced by your Proficiency Bonus.',
-    source: 'PHB 2024 "Heavy Armor Master" (L8738)',
+    source: 'PHB 2024 "Heavy Armor Master" (p. 204)',
   },
   'inspiring-leader': {
     id: 'inspiring-leader',
@@ -528,7 +528,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Wisdom or Charisma by 1 (maximum 20). After a Short or Long Rest you can give an inspiring performance to up to six allies (yourself included) within 30 feet; each gains Temporary Hit Points equal to your character level plus the modifier of the ability you increased with this feat.',
-    source: 'PHB 2024 "Inspiring Leader" (L8748)',
+    source: 'PHB 2024 "Inspiring Leader" (p. 204)',
   },
   'keen-mind': {
     id: 'keen-mind',
@@ -551,7 +551,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     ),
     effect:
       'Increase Intelligence by 1 (maximum 20). Choose Arcana, History, Investigation, Nature or Religion: you gain proficiency in it, or Expertise if you are already proficient. You can take the Study action as a Bonus Action.',
-    source: 'PHB 2024 "Keen Mind" (L8758)',
+    source: 'PHB 2024 "Keen Mind" (p. 205)',
   },
   'lightly-armored': {
     id: 'lightly-armored',
@@ -561,7 +561,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     abilityIncrease: choose(STR_DEX),
     mechanics: mech({}, { fixed: ['armor-training:light', 'armor-training:shield'] }),
     effect: 'Increase Strength or Dexterity by 1 (maximum 20). You gain training with Light armor and Shields.',
-    source: 'PHB 2024 "Lightly Armored" (L8768)',
+    source: 'PHB 2024 "Lightly Armored" (p. 205)',
   },
   'mage-slayer': {
     id: 'mage-slayer',
@@ -573,7 +573,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). A creature you damage while it is concentrating has Disadvantage on the save to keep Concentration. If you fail an Intelligence, Wisdom or Charisma saving throw, you can succeed instead; you regain this use after a Short or Long Rest.',
     uses: { count: 1, recharge: 'short-or-long-rest', pool: 'guarded-mind' }, // PHB L8776-8784
-    source: 'PHB 2024 "Mage Slayer" (L8776)',
+    source: 'PHB 2024 "Mage Slayer" (p. 205)',
   },
   'martial-weapon-training': {
     id: 'martial-weapon-training',
@@ -583,7 +583,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     abilityIncrease: choose(STR_DEX),
     mechanics: mech({}, { fixed: ['weapon-proficiency:martial'] }),
     effect: 'Increase Strength or Dexterity by 1 (maximum 20). You gain proficiency with Martial weapons.',
-    source: 'PHB 2024 "Martial Weapon Training" (L8786)',
+    source: 'PHB 2024 "Martial Weapon Training" (p. 205)',
   },
   'medium-armor-master': {
     id: 'medium-armor-master',
@@ -594,7 +594,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['ac:medium-armor-plus-3-if-dex-16-plus'] }),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). While wearing Medium armor, you add 3 instead of 2 to your AC if your Dexterity score is 16 or higher.',
-    source: 'PHB 2024 "Medium Armor Master" (L8796)',
+    source: 'PHB 2024 "Medium Armor Master" (p. 205)',
   },
   'moderately-armored': {
     id: 'moderately-armored',
@@ -604,7 +604,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     abilityIncrease: choose(STR_DEX),
     mechanics: mech({}, { fixed: ['armor-training:medium'] }),
     effect: 'Increase Strength or Dexterity by 1 (maximum 20). You gain training with Medium armor.',
-    source: 'PHB 2024 "Moderately Armored" (L8806)',
+    source: 'PHB 2024 "Moderately Armored" (p. 205)',
   },
   'mounted-combatant': {
     id: 'mounted-combatant',
@@ -615,7 +615,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength, Dexterity or Wisdom by 1 (maximum 20). While mounted you have Advantage on attacks against unmounted creatures within 5 feet of your mount that are at least one size smaller than it. Your mount takes no damage on a successful Dexterity save against half-damage effects, and half on a failure. You can redirect an attack that hits your mount to yourself if you are not Incapacitated.',
-    source: 'PHB 2024 "Mounted Combatant" (L8816)',
+    source: 'PHB 2024 "Mounted Combatant" (p. 205)',
   },
   observant: {
     id: 'observant',
@@ -637,7 +637,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     ),
     effect:
       'Increase Intelligence or Wisdom by 1 (maximum 20). Choose Insight, Investigation or Perception: you gain proficiency in it, or Expertise if you are already proficient. You can take the Search action as a Bonus Action.',
-    source: 'PHB 2024 "Observant" (L8828)',
+    source: 'PHB 2024 "Observant" (p. 205)',
   },
   piercer: {
     id: 'piercer',
@@ -648,7 +648,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). Once per turn, when you hit with an attack that deals Piercing damage, you can reroll one of its damage dice and must use the new roll. On a Critical Hit with Piercing damage, roll one additional damage die.',
-    source: 'PHB 2024 "Piercer" (L8840)',
+    source: 'PHB 2024 "Piercer" (p. 206)',
   },
   poisoner: {
     id: 'poisoner',
@@ -659,7 +659,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['tool-proficiency:poisoners-kit'] }),
     effect:
       "Increase Dexterity or Intelligence by 1 (maximum 20). Your Poison damage ignores Resistance to Poison. You gain proficiency with the Poisoner's Kit; with 1 hour of work and 50 GP of materials you can make doses equal to your Proficiency Bonus. A dose applied (Bonus Action) to a weapon or ammunition lasts 1 minute or until it hits; the target must succeed on a Constitution save (DC 8 + the increased ability's modifier + your Proficiency Bonus) or take 2d8 Poison damage and be Poisoned until the end of your next turn.",
-    source: 'PHB 2024 "Poisoner" (L8852)',
+    source: 'PHB 2024 "Poisoner" (p. 206)',
   },
   'polearm-master': {
     id: 'polearm-master',
@@ -674,10 +674,10 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
       {
         name: 'Polearm Master: Reactive Strike',
         summary: 'While holding a Quarterstaff, a Spear, or a Heavy and Reach weapon, make one melee attack against a creature that enters your reach with that weapon.',
-        source: 'PHB 2024 "Polearm Master: Reactive Strike" (L8872)',
+        source: 'PHB 2024 "Polearm Master: Reactive Strike" (p. 206)',
       },
     ],
-    source: 'PHB 2024 "Polearm Master" (L8862)',
+    source: 'PHB 2024 "Polearm Master" (p. 206)',
   },
   resilient: {
     id: 'resilient',
@@ -690,7 +690,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({ saveProficiencyChoice: true }),
     effect:
       'Choose an ability in which you lack saving throw proficiency. Increase it by 1 (maximum 20) and gain saving throw proficiency with it.',
-    source: 'PHB 2024 "Resilient" (L8874)',
+    source: 'PHB 2024 "Resilient" (p. 206)',
   },
   'ritual-caster': {
     id: 'ritual-caster',
@@ -707,7 +707,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     effect:
       'Increase Intelligence, Wisdom or Charisma by 1 (maximum 20). Choose a number of level 1 spells with the Ritual tag equal to your Proficiency Bonus; they are always prepared and the increased ability is their spellcasting ability. Add another whenever your Proficiency Bonus rises. Once per Long Rest you can cast a prepared Ritual spell at its normal casting time without a slot.',
     uses: { count: 1, recharge: 'long-rest', pool: 'quick-ritual' }, // PHB L8884-8900
-    source: 'PHB 2024 "Ritual Caster" (L8884)',
+    source: 'PHB 2024 "Ritual Caster" (p. 206)',
   },
   sentinel: {
     id: 'sentinel',
@@ -723,10 +723,10 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
         name: 'Sentinel: Guardian',
         // An Opportunity Attack is made with a Reaction (PHB "Making an Opportunity Attack" L1029).
         summary: 'Right after a creature within 5 feet takes the Disengage action or hits a target other than you, make an Opportunity Attack against it (an Opportunity Attack uses your Reaction).',
-        source: 'PHB 2024 "Sentinel: Guardian" (L8910)',
+        source: 'PHB 2024 "Sentinel: Guardian" (p. 207)',
       },
     ],
-    source: 'PHB 2024 "Sentinel" (L8902)',
+    source: 'PHB 2024 "Sentinel" (p. 207)',
   },
   'shadow-touched': {
     id: 'shadow-touched',
@@ -744,7 +744,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     effect:
       'Increase Intelligence, Wisdom or Charisma by 1 (maximum 20). Choose one level 1 Illusion or Necromancy spell. That spell and Invisibility are always prepared, and each can be cast once per Long Rest without a slot (or with a slot). The increased ability is their spellcasting ability.',
     uses: { count: 1, recharge: 'long-rest', pool: 'free-cast', variants: ['Chosen spell', 'Invisibility'] }, // PHB L8914-8922: each spell once per Long Rest free
-    source: 'PHB 2024 "Shadow-Touched" (L8914)',
+    source: 'PHB 2024 "Shadow-Touched" (p. 207)',
   },
   sharpshooter: {
     id: 'sharpshooter',
@@ -755,7 +755,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Dexterity by 1 (maximum 20). Your ranged weapon attacks ignore Half Cover and Three-Quarters Cover, and long range does not impose Disadvantage on your Ranged weapon attacks.',
-    source: 'PHB 2024 "Sharpshooter" (L8924)',
+    source: 'PHB 2024 "Sharpshooter" (p. 207)',
   },
   'shield-master': {
     id: 'shield-master',
@@ -770,10 +770,10 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
       {
         name: 'Shield Master: Interpose Shield',
         summary: 'When an effect lets you make a Dexterity save to take half damage, take no damage if you succeed and are holding a Shield.',
-        source: 'PHB 2024 "Shield Master: Interpose Shield" (L8948)',
+        source: 'PHB 2024 "Shield Master: Interpose Shield" (p. 207)',
       },
     ],
-    source: 'PHB 2024 "Shield Master" (L8938)',
+    source: 'PHB 2024 "Shield Master" (p. 207)',
   },
   'skill-expert': {
     id: 'skill-expert',
@@ -785,7 +785,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({ skills: 1, expertise: 1 }),
     effect:
       'Increase one ability score of your choice by 1 (maximum 20). Gain proficiency in one skill of your choice, then choose one skill you are proficient in but lack Expertise in and gain Expertise in it.',
-    source: 'PHB 2024 "Skill Expert" (L8950)',
+    source: 'PHB 2024 "Skill Expert" (p. 207)',
   },
   skulker: {
     id: 'skulker',
@@ -796,7 +796,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['sense:blindsight-10'] }),
     effect:
       'Increase Dexterity by 1 (maximum 20). You have Blindsight with a range of 10 feet. You have Advantage on Dexterity (Stealth) checks made as part of the Hide action in combat. A missed attack roll made while hidden does not reveal your position.',
-    source: 'PHB 2024 "Skulker" (L8962)',
+    source: 'PHB 2024 "Skulker" (p. 208)',
   },
   slasher: {
     id: 'slasher',
@@ -807,7 +807,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). Once per turn, when you hit with an attack that deals Slashing damage, you can reduce the target’s Speed by 10 feet until the start of your next turn. On a Critical Hit with Slashing damage, the target has Disadvantage on attack rolls until the start of your next turn.',
-    source: 'PHB 2024 "Slasher" (L8976)',
+    source: 'PHB 2024 "Slasher" (p. 208)',
   },
   speedy: {
     id: 'speedy',
@@ -818,7 +818,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['speed:+10'] }),
     effect:
       'Increase Dexterity or Constitution by 1 (maximum 20). Your Speed increases by 10 feet. When you take the Dash action, Difficult Terrain costs you no extra movement for the rest of that turn. Opportunity Attacks against you have Disadvantage.',
-    source: 'PHB 2024 "Speedy" (L8988)',
+    source: 'PHB 2024 "Speedy" (p. 208)',
   },
   'spell-sniper': {
     id: 'spell-sniper',
@@ -829,7 +829,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Intelligence, Wisdom or Charisma by 1 (maximum 20). Being within 5 feet of an enemy does not impose Disadvantage on your spell attack rolls, and your spell attacks ignore Half Cover and Three-Quarters Cover. A spell with a range of at least 10 feet that requires an attack roll has its range increased by 60 feet.',
-    source: 'PHB 2024 "Spell Sniper" (L9002)',
+    source: 'PHB 2024 "Spell Sniper" (p. 208)',
   },
   telekinetic: {
     id: 'telekinetic',
@@ -840,7 +840,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['spell:mage-hand'] }),
     effect:
       'Increase Intelligence, Wisdom or Charisma by 1 (maximum 20). You learn Mage Hand, castable without Verbal or Somatic components, with an Invisible hand and +30 feet range; the increased ability is its spellcasting ability. As a Bonus Action you can shove a creature you can see within 30 feet: it needs a Strength save (DC 8 + the increased ability modifier + Proficiency Bonus) or is moved 5 feet toward or away from you.',
-    source: 'PHB 2024 "Telekinetic" (L9016)',
+    source: 'PHB 2024 "Telekinetic" (p. 208)',
   },
   telepathic: {
     id: 'telepathic',
@@ -852,7 +852,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     effect:
       'Increase Intelligence, Wisdom or Charisma by 1 (maximum 20). You can speak telepathically to any creature you can see within 60 feet, in a language you know (it cannot reply telepathically). Detect Thoughts is always prepared; cast it once per Long Rest without a slot or components (or with a slot), using the increased ability.',
     uses: { count: 1, recharge: 'long-rest', pool: 'detect-thoughts' }, // PHB L9028-9040
-    source: 'PHB 2024 "Telepathic" (L9028)',
+    source: 'PHB 2024 "Telepathic" (p. 208)',
   },
   'war-caster': {
     id: 'war-caster',
@@ -867,10 +867,10 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
       {
         name: 'War Caster: Reactive Spell',
         summary: 'When a creature provokes an Opportunity Attack from you by leaving your reach, cast a spell at it instead; the spell needs a casting time of one action and must target only that creature.',
-        source: 'PHB 2024 "War Caster: Reactive Spell" (L9052)',
+        source: 'PHB 2024 "War Caster: Reactive Spell" (p. 209)',
       },
     ],
-    source: 'PHB 2024 "War Caster" (L9042)',
+    source: 'PHB 2024 "War Caster" (p. 209)',
   },
   'weapon-master': {
     id: 'weapon-master',
@@ -886,7 +886,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     ),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 20). Choose one kind of Simple or Martial weapon you are proficient with and use its mastery property; you can change the chosen kind whenever you finish a Long Rest.',
-    source: 'PHB 2024 "Weapon Master" (L9056)',
+    source: 'PHB 2024 "Weapon Master" (p. 209)',
   },
 
   // ══ Fighting Style feats (Prerequisite: Fighting Style Feature — PHB L9064+) ══
@@ -897,7 +897,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     prerequisite: FIGHTING_STYLE,
     mechanics: mech({}, { fixed: ['attack-bonus:+2-ranged'] }),
     effect: 'You gain a +2 bonus to attack rolls with Ranged weapons.',
-    source: 'PHB 2024 "Archery" (L9068)',
+    source: 'PHB 2024 "Archery" (p. 209)',
   },
   'blind-fighting': {
     id: 'blind-fighting',
@@ -906,7 +906,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     prerequisite: FIGHTING_STYLE,
     mechanics: mech({}, { fixed: ['sense:blindsight-10'] }),
     effect: 'You have Blindsight with a range of 10 feet.',
-    source: 'PHB 2024 "Blind Fighting" (L9072)',
+    source: 'PHB 2024 "Blind Fighting" (p. 209)',
   },
   defense: {
     id: 'defense',
@@ -915,7 +915,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     prerequisite: FIGHTING_STYLE,
     mechanics: mech({}, { fixed: ['ac:+1-while-wearing-light-medium-or-heavy-armor'] }),
     effect: 'While you wear Light, Medium or Heavy armor, you gain a +1 bonus to Armor Class.',
-    source: 'PHB 2024 "Defense" (L9076)',
+    source: 'PHB 2024 "Defense" (p. 209)',
   },
   dueling: {
     id: 'dueling',
@@ -925,7 +925,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['damage:+2-one-handed-melee'] }),
     effect:
       'While holding a Melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.',
-    source: 'PHB 2024 "Dueling" (L9082)',
+    source: 'PHB 2024 "Dueling" (p. 209)',
   },
   'great-weapon-fighting': {
     id: 'great-weapon-fighting',
@@ -935,7 +935,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'When you roll damage for a Melee weapon attack with a weapon held in two hands, you can treat a 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property.',
-    source: 'PHB 2024 "Great Weapon Fighting" (L9088)',
+    source: 'PHB 2024 "Great Weapon Fighting" (p. 209)',
   },
   interception: {
     id: 'interception',
@@ -949,10 +949,10 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
       {
         name: 'Interception',
         summary: 'When a creature you can see hits another creature within 5 feet of you, reduce the damage by 1d10 plus your Proficiency Bonus. You must hold a Shield or a Simple or Martial weapon.',
-        source: 'PHB 2024 "Interception" (L9094)',
+        source: 'PHB 2024 "Interception" (p. 209)',
       },
     ],
-    source: 'PHB 2024 "Interception" (L9092)',
+    source: 'PHB 2024 "Interception" (p. 209)',
   },
   protection: {
     id: 'protection',
@@ -966,10 +966,10 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
       {
         name: 'Protection',
         summary: 'When a creature you can see attacks a target other than you within 5 feet of you, interpose your Shield (if held) to impose Disadvantage on that attack roll and all other attack rolls against the target until the start of your next turn, if you stay within 5 feet of it.',
-        source: 'PHB 2024 "Protection" (L9100)',
+        source: 'PHB 2024 "Protection" (p. 209)',
       },
     ],
-    source: 'PHB 2024 "Protection" (L9096)',
+    source: 'PHB 2024 "Protection" (p. 209)',
   },
   'thrown-weapon-fighting': {
     id: 'thrown-weapon-fighting',
@@ -979,7 +979,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['damage:+2-thrown-ranged'] }),
     effect:
       'When you hit with a ranged attack roll using a weapon with the Thrown property, you gain a +2 bonus to the damage roll.',
-    source: 'PHB 2024 "Thrown Weapon Fighting" (L9104)',
+    source: 'PHB 2024 "Thrown Weapon Fighting" (p. 210)',
   },
   'two-weapon-fighting': {
     id: 'two-weapon-fighting',
@@ -989,7 +989,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'When you make the extra attack granted by a weapon with the Light property, you can add your ability modifier to that attack’s damage if you are not already adding it.',
-    source: 'PHB 2024 "Two-Weapon Fighting" (L9110)',
+    source: 'PHB 2024 "Two-Weapon Fighting" (p. 210)',
   },
   'unarmed-fighting': {
     id: 'unarmed-fighting',
@@ -999,7 +999,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Your Unarmed Strike can deal 1d6 + Strength modifier Bludgeoning damage (1d8 if you hold no weapons or Shield when you make the attack roll). At the start of each of your turns, you can deal 1d4 Bludgeoning damage to one creature you are Grappling.',
-    source: 'PHB 2024 "Unarmed Fighting" (L9116)',
+    source: 'PHB 2024 "Unarmed Fighting" (p. 210)',
   },
 
   // ══ Epic Boon feats (Level 19+; +1 to an ability, maximum 30 — PHB L9124+) ══
@@ -1012,7 +1012,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase one ability score by 1 (maximum 30). When you miss with an attack roll you can hit instead; you cannot use this again until the start of your next turn.',
-    source: 'PHB 2024 "Boon of Combat Prowess" (L9130)',
+    source: 'PHB 2024 "Boon of Combat Prowess" (p. 210)',
   },
   'boon-of-dimensional-travel': {
     id: 'boon-of-dimensional-travel',
@@ -1023,7 +1023,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase one ability score by 1 (maximum 30). Right after taking the Attack or Magic action, you can teleport up to 30 feet to an unoccupied space you can see.',
-    source: 'PHB 2024 "Boon of Dimensional Travel" (L9142)',
+    source: 'PHB 2024 "Boon of Dimensional Travel" (p. 210)',
   },
   'boon-of-energy-resistance': {
     id: 'boon-of-energy-resistance',
@@ -1059,10 +1059,10 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
       {
         name: 'Boon of Energy Resistance: Energy Redirection',
         summary: 'When you take damage of a type chosen for Energy Resistances, direct that damage type at another creature you can see within 60 feet (not behind Total Cover): it makes a Dexterity save (DC 8 + Constitution modifier + Proficiency Bonus) or takes 2d12 + your Constitution modifier.',
-        source: 'PHB 2024 "Boon of Energy Resistance: Energy Redirection" (L9160)',
+        source: 'PHB 2024 "Boon of Energy Resistance: Energy Redirection" (p. 210)',
       },
     ],
-    source: 'PHB 2024 "Boon of Energy Resistance" (L9152)',
+    source: 'PHB 2024 "Boon of Energy Resistance" (p. 210)',
   },
   'boon-of-fate': {
     id: 'boon-of-fate',
@@ -1074,7 +1074,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     effect:
       'Increase one ability score by 1 (maximum 30). When you or a creature within 60 feet succeeds or fails a D20 Test, you can roll 2d4 and apply it as a bonus or penalty to the d20. You regain this use when you roll Initiative or finish a Short or Long Rest.',
     uses: { count: 1, recharge: 'short-or-long-rest', pool: 'improve-fate', alsoRestoredBy: 'roll Initiative' }, // PHB L9164-9170: Initiative regain is manual
-    source: 'PHB 2024 "Boon of Fate" (L9164)',
+    source: 'PHB 2024 "Boon of Fate" (p. 210)',
   },
   'boon-of-fortitude': {
     id: 'boon-of-fortitude',
@@ -1085,7 +1085,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['hp-max:+40'] }),
     effect:
       'Increase one ability score by 1 (maximum 30). Your Hit Point maximum increases by 40. Once per turn, when you regain Hit Points you can regain extra Hit Points equal to your Constitution modifier.',
-    source: 'PHB 2024 "Boon of Fortitude" (L9172)',
+    source: 'PHB 2024 "Boon of Fortitude" (p. 210)',
   },
   'boon-of-irresistible-offense': {
     id: 'boon-of-irresistible-offense',
@@ -1096,7 +1096,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Strength or Dexterity by 1 (maximum 30). Your Bludgeoning, Piercing and Slashing damage always ignores Resistance. When you roll a 20 on an attack roll, you deal extra damage equal to the ability score you increased with this feat, of the attack’s damage type.',
-    source: 'PHB 2024 "Boon of Irresistible Offense" (L9180)',
+    source: 'PHB 2024 "Boon of Irresistible Offense" (p. 211)',
   },
   'boon-of-recovery': {
     id: 'boon-of-recovery',
@@ -1112,7 +1112,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
       { count: 1, recharge: 'long-rest', pool: 'last-stand' }, // PHB L9196
       { count: 10, recharge: 'long-rest', pool: 'recover-vitality', unit: ['die', 'dice'], dieSize: 10 }, // PHB L9198: ten d10s
     ],
-    source: 'PHB 2024 "Boon of Recovery" (L9190)',
+    source: 'PHB 2024 "Boon of Recovery" (p. 211)',
   },
   'boon-of-skill': {
     id: 'boon-of-skill',
@@ -1124,7 +1124,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({ allSkills: true, expertise: 1 }),
     effect:
       'Increase one ability score by 1 (maximum 30). You gain proficiency in all skills, and Expertise in one skill of your choice that lacks it.',
-    source: 'PHB 2024 "Boon of Skill" (L9200)',
+    source: 'PHB 2024 "Boon of Skill" (p. 211)',
   },
   'boon-of-speed': {
     id: 'boon-of-speed',
@@ -1135,7 +1135,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech({}, { fixed: ['speed:+30'] }),
     effect:
       'Increase one ability score by 1 (maximum 30). Your Speed increases by 30 feet. As a Bonus Action you can take the Disengage action, which also ends the Grappled condition on you.',
-    source: 'PHB 2024 "Boon of Speed" (L9212)',
+    source: 'PHB 2024 "Boon of Speed" (p. 211)',
   },
   'boon-of-spell-recall': {
     id: 'boon-of-spell-recall',
@@ -1147,7 +1147,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase Intelligence, Wisdom or Charisma by 1 (maximum 30). When you cast a spell using a level 1 to 4 slot, roll 1d4; if the result equals the slot’s level, the slot is not expended.',
-    source: 'PHB 2024 "Boon of Spell Recall" (L9226)',
+    source: 'PHB 2024 "Boon of Spell Recall" (p. 211)',
   },
   'boon-of-the-night-spirit': {
     id: 'boon-of-the-night-spirit',
@@ -1158,7 +1158,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     mechanics: mech(),
     effect:
       'Increase one ability score by 1 (maximum 30). In Dim Light or Darkness you can become Invisible as a Bonus Action (it ends right after you take an action, Bonus Action or Reaction), and you have Resistance to all damage except Psychic and Radiant.',
-    source: 'PHB 2024 "Boon of the Night Spirit" (L9236)',
+    source: 'PHB 2024 "Boon of the Night Spirit" (p. 211)',
   },
   'boon-of-truesight': {
     id: 'boon-of-truesight',
@@ -1168,7 +1168,7 @@ export const FEAT_CATALOG: Record<string, FeatData> = {
     abilityIncrease: boon(),
     mechanics: mech({}, { fixed: ['sense:truesight-60'] }),
     effect: 'Increase one ability score by 1 (maximum 30). You have Truesight with a range of 60 feet.',
-    source: 'PHB 2024 "Boon of Truesight" (L9246)',
+    source: 'PHB 2024 "Boon of Truesight" (p. 211)',
   },
 };
 

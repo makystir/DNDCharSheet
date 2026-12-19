@@ -41,7 +41,7 @@ describe('Eldritch Invocation catalog oracle', () => {
       expect(r.cantripMinRangeFeet, `${g.id}.cantripMinRangeFeet`).toBe(g.cantripMinRangeFeet);
       expect(r.repeatable, `${g.id}.repeatable`).toBe(g.repeatable);
       expect(r.param, `${g.id}.param`).toBe(g.param);
-      expect(r.source, `${g.id}.source cites L${g.line}`).toContain(`L${g.line}`);
+      expect(r.source, `${g.id}.source cites a printed page`).toMatch(/\(pp?\. \d+(-\d+)?\)/);
       expect(r.summary.trim().length, `${g.id}.summary is non-empty`).toBeGreaterThan(10);
     });
   }

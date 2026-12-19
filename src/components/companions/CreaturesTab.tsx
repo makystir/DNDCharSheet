@@ -88,7 +88,7 @@ export function CreaturesTab({ character, onChange, undo }: CreaturesTabProps) {
       label: `${companionDisplayName(p.m)} capacity ${p.lb} lb x ${VEHICLE_PULL_FACTOR}`,
       value: p.lb * VEHICLE_PULL_FACTOR,
     })),
-    note: 'Five times the sum of the pulling animals\u2019 carrying capacities, including the weight of the vehicle (PHB L10378).',
+    note: 'Five times the sum of the pulling animals\u2019 carrying capacities, including the weight of the vehicle (PHB p. 229).',
   };
 
   const speed = speedBreakdown(character);

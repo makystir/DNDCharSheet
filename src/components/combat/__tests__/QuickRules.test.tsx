@@ -30,7 +30,7 @@ describe('quick rules data', () => {
     for (const id of ['opportunity-attack', 'unseen', 'range', 'unarmed-strike', 'help', 'hide', 'difficult-terrain', 'break-up-move', 'falling']) {
       const rule = quickRules().find((r) => r.id === id)!;
       const source = rule.content.sections.find((s) => s.label === 'Source')?.text ?? '';
-      expect(source, id).toMatch(/PHB 2024 .*L\d+/);
+      expect(source, id).toMatch(/PHB 2024 .*pp?\. \d+/);
     }
   });
 

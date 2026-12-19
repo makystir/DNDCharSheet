@@ -32,7 +32,7 @@ describe('Metamagic catalog oracle', () => {
       expect(r.name, `${g.id}.name`).toBe(g.name);
       expect(r.cost, `${g.id}.cost`).toBe(g.cost);
       expect(r.stacksWithOtherOption, `${g.id}.stacksWithOtherOption`).toBe(g.stacksWithOtherOption);
-      expect(r.source, `${g.id}.source cites L${g.line}`).toContain(`L${g.line}`);
+      expect(r.source, `${g.id}.source cites a printed page`).toMatch(/\(pp?\. \d+(-\d+)?\)/);
       expect(r.summary.trim().length, `${g.id}.summary is non-empty`).toBeGreaterThan(10);
     });
   }

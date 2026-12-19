@@ -57,6 +57,7 @@ import { CREATURE_CATALOG } from '../data/creatures';
 import { SIDEKICK_CLASS_IDS, getSidekickClass } from '../data/sidekicks';
 import type { SidekickClassId } from '../data/sidekicks';
 import { sidekickFeatureDice, sidekickFeatureUses } from './sidekick';
+import { phbPageOfLine } from '../data/phb-pages';
 
 /** Structured content for a tooltip popover (same shape as the PWA source). */
 export interface TooltipContent {
@@ -322,7 +323,7 @@ const HP_RULE_TOOLTIPS: Record<HpRuleTooltipKey, TooltipContent> = {
         label: 'Rule',
         text: 'You are Bloodied while you have half your Hit Points or fewer. It has no game effect on its own, but other effects can key off it.',
       },
-      { label: 'Source', text: 'PHB 2024 "Hit Points" (Docs/PlayersHandbook.md L1079)' },
+      { label: 'Source', text: 'PHB 2024 "Hit Points" (p. 27)' },
     ],
   },
   stable: {
@@ -340,7 +341,7 @@ const HP_RULE_TOOLTIPS: Record<HpRuleTooltipKey, TooltipContent> = {
         label: 'How',
         text: 'Become Stable with a third Death Saving Throw success, or when someone takes the Help action and succeeds on a DC 10 Wisdom (Medicine) check.',
       },
-      { label: 'Source', text: 'PHB 2024 "Stabilizing a Character" (L1176-1177)' },
+      { label: 'Source', text: 'PHB 2024 "Stabilizing a Character" (p. 29)' },
     ],
   },
   'temp-hp': {
@@ -359,7 +360,7 @@ const HP_RULE_TOOLTIPS: Record<HpRuleTooltipKey, TooltipContent> = {
         text: 'They are not Hit Points: healing cannot restore them, receiving them is not healing, and they do not wake you at 0 Hit Points.',
       },
       { label: 'Duration', text: 'They last until depleted or until you finish a Long Rest.' },
-      { label: 'Source', text: 'PHB 2024 "Temporary Hit Points" (L1179-1193)' },
+      { label: 'Source', text: 'PHB 2024 "Temporary Hit Points" (p. 29)' },
     ],
   },
   'death-saves': {
@@ -389,7 +390,7 @@ const HP_RULE_TOOLTIPS: Record<HpRuleTooltipKey, TooltipContent> = {
         label: 'Exhaustion',
         text: 'The PHB does not say outright that a Death Saving Throw is a D20 Test. This app treats it as one, so Exhaustion reduces the roll by 2 per level.',
       },
-      { label: 'Source', text: 'PHB 2024 "Death Saving Throws" (L1155-1171)' },
+      { label: 'Source', text: 'PHB 2024 "Death Saving Throws" (pp. 28-29)' },
     ],
   },
   'massive-damage': {
@@ -403,7 +404,7 @@ const HP_RULE_TOOLTIPS: Record<HpRuleTooltipKey, TooltipContent> = {
         label: 'Temporary Hit Points',
         text: 'The PHB does not say how Temporary Hit Points interact. This app spends them first; what is left after they and your Hit Points are used up is the remainder.',
       },
-      { label: 'Source', text: 'PHB 2024 "Instant Death" (L1145)' },
+      { label: 'Source', text: 'PHB 2024 "Instant Death" (p. 28)' },
     ],
   },
 };
@@ -446,7 +447,7 @@ const REST_RULE_TOOLTIPS: Record<RestRuleTooltipKey, TooltipContent> = {
         label: 'This app',
         text: 'Exhaustion reduces the save roll by 2 per level. A natural 1 or 20 has no special effect on a saving throw. Damage absorbed by Temporary Hit Points counts, unless you turn that off.',
       },
-      { label: 'Source', text: 'PHB 2024 "Concentration" (Docs/PlayersHandbook.md L20767-20777)' },
+      { label: 'Source', text: 'PHB 2024 "Concentration" (p. 363)' },
     ],
   },
   'short-rest': {
@@ -470,7 +471,7 @@ const REST_RULE_TOOLTIPS: Record<RestRuleTooltipKey, TooltipContent> = {
       },
       {
         label: 'Source',
-        text: 'PHB 2024 "Short Rest" (L21475-21490); Warlock "Pact Magic" (L6854)',
+        text: 'PHB 2024 "Short Rest" (p. 373); Warlock "Pact Magic" (p. 154)',
       },
     ],
   },
@@ -499,7 +500,7 @@ const REST_RULE_TOOLTIPS: Record<RestRuleTooltipKey, TooltipContent> = {
       },
       {
         label: 'Source',
-        text: 'PHB 2024 "Long Rest" (L21240-21262, L21296-21306); "Temporary Hit Points" (L1179-1193); Warlock "Mystic Arcanum" (L6892)',
+        text: 'PHB 2024 "Long Rest" (pp. 370-371); "Temporary Hit Points" (p. 29); Warlock "Mystic Arcanum" (p. 155)',
       },
     ],
   },
@@ -545,7 +546,7 @@ const TURN_RULE_TOOLTIPS: Record<TurnRuleTooltipKey, TooltipContent> = {
         label: 'This app',
         text: 'Exhaustion reduces the roll by 2 per level. A natural 1 or 20 has no special effect on a Dexterity check. Feats and features that add to Initiative are not modelled; use the Initiative bonus.',
       },
-      { label: 'Source', text: 'PHB 2024 "Initiative" (Docs/PlayersHandbook.md L870-879); Incapacitated, Invisible and "Advantage/Disadvantage" (L472-487)' },
+      { label: 'Source', text: 'PHB 2024 "Initiative" (p. 23); Incapacitated, Invisible and "Advantage/Disadvantage" (pp. 12-13)' },
     ],
   },
   surprise: {
@@ -563,7 +564,7 @@ const TURN_RULE_TOOLTIPS: Record<TurnRuleTooltipKey, TooltipContent> = {
         label: 'Related',
         text: 'If you are Incapacitated when you roll Initiative, you also have Disadvantage. Disadvantage from several sources is still just Disadvantage.',
       },
-      { label: 'Source', text: 'PHB 2024 "Surprise" (L21625-21628); "Initiative" (L875)' },
+      { label: 'Source', text: 'PHB 2024 "Surprise" (p. 376); "Initiative" (p. 23)' },
     ],
   },
   action: {
@@ -585,7 +586,7 @@ const TURN_RULE_TOOLTIPS: Record<TurnRuleTooltipKey, TooltipContent> = {
         label: 'This app',
         text: 'The tracker only advises. If a feature gives you another action, you can record it and the warning is just a reminder.',
       },
-      { label: 'Source', text: 'PHB 2024 "Actions" (L586-613); "Your Turn" (L880-897)' },
+      { label: 'Source', text: 'PHB 2024 "Actions" (p. 15); "Your Turn" (pp. 23-24)' },
     ],
   },
   'bonus-action': {
@@ -603,7 +604,7 @@ const TURN_RULE_TOOLTIPS: Record<TurnRuleTooltipKey, TooltipContent> = {
         label: 'Incapacitated',
         text: 'Anything that stops you taking actions also stops Bonus Actions, such as the Incapacitated condition.',
       },
-      { label: 'Source', text: 'PHB 2024 "Bonus Actions" (L615-621); glossary "Bonus Action" (L20695)' },
+      { label: 'Source', text: 'PHB 2024 "Bonus Actions" (p. 15); glossary "Bonus Action" (p. 362)' },
     ],
   },
   reaction: {
@@ -621,7 +622,7 @@ const TURN_RULE_TOOLTIPS: Record<TurnRuleTooltipKey, TooltipContent> = {
         label: 'Timing',
         text: 'A Reaction happens right after its trigger, unless its description says otherwise. If it interrupts a turn, that creature carries on afterwards.',
       },
-      { label: 'Source', text: 'PHB 2024 "Reactions" (L623-629); glossary "Reaction" (L21417)' },
+      { label: 'Source', text: 'PHB 2024 "Reactions" (p. 15); glossary "Reaction" (p. 372)' },
     ],
   },
   dash: {
@@ -643,7 +644,7 @@ const TURN_RULE_TOOLTIPS: Record<TurnRuleTooltipKey, TooltipContent> = {
         label: 'This app',
         text: 'Dash uses your action and adds one Speed to the movement allowance. The tracker uses the Speed you give it; Speed penalties are not applied yet.',
       },
-      { label: 'Source', text: 'PHB 2024 "Dash [Action]" (L20925-20931)' },
+      { label: 'Source', text: 'PHB 2024 "Dash [Action]" (p. 365)' },
     ],
   },
 };
@@ -685,7 +686,7 @@ const ATTACK_RULE_TOOLTIPS: Record<AttackRuleTooltipKey, TooltipContent> = {
         label: 'This app',
         text: 'Exhaustion reduces the roll by 2 per level and is shown as its own line.',
       },
-      { label: 'Source', text: 'PHB 2024 "Attack Rolls" (Docs/PlayersHandbook.md L432-492)' },
+      { label: 'Source', text: 'PHB 2024 "Attack Rolls" (pp. 12-13)' },
     ],
   },
   'critical-hit': {
@@ -699,7 +700,7 @@ const ATTACK_RULE_TOOLTIPS: Record<AttackRuleTooltipKey, TooltipContent> = {
         label: 'Modifiers',
         text: 'Ability modifiers and flat bonuses are added once, not doubled. A fixed damage amount with no dice stays the same.',
       },
-      { label: 'Source', text: 'PHB 2024 "Critical Hits" (L1087-1100) and "Critical Hit" (L20857)' },
+      { label: 'Source', text: 'PHB 2024 "Critical Hits" (pp. 27-28) and "Critical Hit" (p. 364)' },
     ],
   },
   cover: {
@@ -713,7 +714,7 @@ const ATTACK_RULE_TOOLTIPS: Record<AttackRuleTooltipKey, TooltipContent> = {
         label: 'No stacking',
         text: 'If the target has several kinds of cover, only the most protective degree applies. They are not added together.',
       },
-      { label: 'Source', text: 'PHB 2024 "Cover" (L977-1000)' },
+      { label: 'Source', text: 'PHB 2024 "Cover" (pp. 25-26)' },
     ],
   },
   'weapon-mastery': {
@@ -731,7 +732,7 @@ const ATTACK_RULE_TOOLTIPS: Record<AttackRuleTooltipKey, TooltipContent> = {
         label: 'This app',
         text: 'A mastery is usable only when your class unlocks it and you chose that weapon. Features from species, feats or subclasses that unlock masteries are not modelled.',
       },
-      { label: 'Source', text: 'PHB 2024 "Mastery Properties" (L9351-9352)' },
+      { label: 'Source', text: 'PHB 2024 "Mastery Properties" (p. 214)' },
     ],
   },
 };
@@ -767,7 +768,7 @@ export function resolveMasteryLockedTooltip(reason: string): TooltipContent | nu
         label: 'Rule',
         text: 'A mastery property is usable only by a character who has a feature, such as Weapon Mastery, that unlocks it.',
       },
-      { label: 'Source', text: 'PHB 2024 "Mastery Properties" (L9351-9352)' },
+      { label: 'Source', text: 'PHB 2024 "Mastery Properties" (p. 214)' },
     ],
   };
 }
@@ -909,7 +910,7 @@ export function resolveSkillTooltip(skillId: SkillId, character?: Character): To
     const status = t.expertise ? 'Expertise (Proficiency Bonus counted twice)' : t.proficient ? 'Proficient' : 'Not proficient';
     sections.push({ label: 'Your training', text: t.sourceLabel ? `${status}: ${t.sourceLabel}` : status });
   }
-  sections.push({ label: 'Source', text: 'PHB 2024 Skills table (L535)' });
+  sections.push({ label: 'Source', text: 'PHB 2024 Skills table (p. 14)' });
   return { title: `${skill.name} (${ABILITY_NAMES[skill.ability]})`, sections };
 }
 
@@ -927,7 +928,7 @@ export function resolveSaveTooltip(ability: Ability, character?: Character): Too
     const how = p.source === 'class' ? ` (${p.classLabel ?? 'class'})` : p.source === 'feat' ? ' (feat)' : p.source === 'manual' ? ' (marked manually)' : '';
     sections.push({ label: 'Your training', text: p.proficient ? `Proficient${how}: add your Proficiency Bonus.` : 'Not proficient.' });
   }
-  sections.push({ label: 'Source', text: 'PHB 2024 Saving Throw Examples (L412)' });
+  sections.push({ label: 'Source', text: 'PHB 2024 Saving Throw Examples (p. 11)' });
   return { title: `${ABILITY_NAMES[ability]} saving throw`, sections };
 }
 
@@ -1039,7 +1040,7 @@ export function resolveLanguageTooltip(languageId: string): TooltipContent | nul
     sections: [
       { label: 'Origin', text: info.origin },
       { label: 'Kind', text: info.kind === 'standard' ? 'Standard language' : 'Rare language' },
-      { label: 'Source', text: 'PHB 2024 Standard and Rare Languages tables (L1631)' },
+      { label: 'Source', text: 'PHB 2024 Standard and Rare Languages tables (p. 37)' },
     ],
   };
 }
@@ -1086,7 +1087,7 @@ export function resolveCreatureTooltip(creatureId: string): TooltipContent | nul
     });
   }
   const page = c.source.printedPage !== undefined ? `, printed page ${c.source.printedPage}` : '';
-  const line = c.source.line !== undefined ? ` (Docs/PlayersHandbook.md L${c.source.line})` : '';
+  const line = c.source.line !== undefined ? ` (p. ${phbPageOfLine(c.source.line)})` : '';
   sections.push({ label: 'Source', text: `${c.source.book}, ${c.source.section}${page}${line}` });
   return { title: c.name, sections };
 }
@@ -1126,7 +1127,7 @@ export function resolveSidekickFeatureTooltip(classId: string, featureId: string
   }
   sections.push({
     label: 'Source',
-    text: `${feature.source.edition}: ${feature.source.book}, ${feature.source.section} (Docs/TashasCauldronOfEverything.md L${feature.source.lines[0]}-${feature.source.lines[1]})`,
+    text: `${feature.source.edition}: ${feature.source.book}, ${feature.source.section}`,
   });
   return { title: feature.name, sections };
 }
@@ -1148,7 +1149,7 @@ const COMPANION_HOUSE_RULE_TOOLTIPS: Record<CompanionHouseRuleKey, TooltipConten
         label: 'Edition',
         text: "Tasha's 2020 (5e, 2014 rules). Not part of the 2024 rules, so it is an opt-in house rule and off by default.",
       },
-      { label: 'Source', text: "Tasha's Cauldron of Everything, \"Sidekicks\" (Docs/TashasCauldronOfEverything.md L6917-7275)" },
+      { label: 'Source', text: "Tasha's Cauldron of Everything, \"Sidekicks\"" },
     ],
   },
   loyalty: {
@@ -1166,7 +1167,7 @@ const COMPANION_HOUSE_RULE_TOOLTIPS: Record<CompanionHouseRuleKey, TooltipConten
         label: 'Edition',
         text: 'Optional rule in the 2024 Dungeon Master\'s Guide, so it is an opt-in house rule and off by default.',
       },
-      { label: 'Source', text: 'DMG 2024 "Loyalty" (Docs/DungeonMastersGuide.md L3572-3586)' },
+      { label: 'Source', text: 'DMG 2024 "Loyalty"' },
     ],
   },
 };
@@ -1241,7 +1242,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'When the familiar drops to 0 Hit Points it disappears and reappears after you cast Find Familiar again. It leaves behind anything it was wearing or carrying. You can also dismiss it to a pocket dimension, or forever.',
       },
-      { label: 'Source', text: 'PHB 2024, Find Familiar, "Disappearance of the Familiar" (Docs/PlayersHandbook.md L13127)' },
+      { label: 'Source', text: 'PHB 2024, Find Familiar, "Disappearance of the Familiar" (p. 272)' },
     ],
   },
   'wild-companion': {
@@ -1251,7 +1252,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'A familiar summoned with Wild Companion is Fey and disappears when you finish a Long Rest. At 0 Hit Points it disappears like any familiar.',
       },
-      { label: 'Source', text: 'PHB 2024, Druid, "Level 2: Wild Companion" (Docs/PlayersHandbook.md L3704-3708)' },
+      { label: 'Source', text: 'PHB 2024, Druid, "Level 2: Wild Companion" (p. 81)' },
     ],
   },
   'primal-revival': {
@@ -1261,7 +1262,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'If the beast died within the last hour, you can take a Magic action to touch it and expend a spell slot. It returns to life after 1 minute with all its Hit Points restored. After a Long Rest you can summon a different primal beast, and the old one vanishes.',
       },
-      { label: 'Source', text: 'PHB 2024, Ranger: Beast Master, "Primal Companion" (Docs/PlayersHandbook.md L5589)' },
+      { label: 'Source', text: 'PHB 2024, Ranger: Beast Master, "Primal Companion" (p. 122)' },
     ],
   },
   'steed-zero-hp': {
@@ -1271,7 +1272,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'The steed disappears if it drops to 0 Hit Points or if you die. It leaves behind anything it was wearing or carrying. If you cast Find Steed again, you decide whether to summon the same steed or a different one.',
       },
-      { label: 'Source', text: 'PHB 2024, Find Steed, "Disappearance of the Steed" (Docs/PlayersHandbook.md L13147)' },
+      { label: 'Source', text: 'PHB 2024, Find Steed, "Disappearance of the Steed" (p. 273)' },
     ],
   },
   'monster-death': {
@@ -1281,7 +1282,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'A monster dies the instant it drops to 0 Hit Points, although the DM can ignore this for an individual monster and treat it like a character.',
       },
-      { label: 'Source', text: 'PHB 2024, "Instant Death" (Docs/PlayersHandbook.md L1139-1140)' },
+      { label: 'Source', text: 'PHB 2024, "Instant Death" (p. 28)' },
     ],
   },
   'mounted-combat': {
@@ -1291,7 +1292,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'A willing creature that is at least one size larger than its rider and has an appropriate anatomy can serve as a mount.',
       },
-      { label: 'Source', text: 'PHB 2024, "Mounted Combat" (Docs/PlayersHandbook.md L1031-1033)' },
+      { label: 'Source', text: 'PHB 2024, "Mounted Combat" (p. 26)' },
     ],
   },
   'mount-dismount': {
@@ -1301,7 +1302,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'During your move you can mount a creature within 5 feet of you or dismount. Doing so costs movement equal to half your Speed, rounded down. At Speed 30 that is 15 feet.',
       },
-      { label: 'Source', text: 'PHB 2024, "Mounting and Dismounting" (Docs/PlayersHandbook.md L1035-1037)' },
+      { label: 'Source', text: 'PHB 2024, "Mounting and Dismounting" (p. 26)' },
     ],
   },
   'controlled-mount': {
@@ -1311,7 +1312,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'You can control a mount only if it has been trained to accept a rider (domesticated horses, mules and similar creatures are). A controlled mount takes your Initiative, moves as you direct on your turn, and can only Dash, Disengage or Dodge. It can move and act on the turn you mount it.',
       },
-      { label: 'Source', text: 'PHB 2024, "Controlling a Mount" (Docs/PlayersHandbook.md L1039-1043)' },
+      { label: 'Source', text: 'PHB 2024, "Controlling a Mount" (p. 26)' },
     ],
   },
   'carrying-capacity': {
@@ -1321,7 +1322,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'The Mounts and Other Animals table lists the carrying capacity of common mounts and pack animals. For other animals this app derives Strength x the size multiplier from the Carrying Capacity table (an extension of the character rule). The Mule counts as one size larger (Beast of Burden); its table value already includes that step.',
       },
-      { label: 'Source', text: 'PHB 2024, "Mounts and Other Animals" (Docs/PlayersHandbook.md L10390-10401); "Carrying Capacity" (L20792-20800)' },
+      { label: 'Source', text: 'PHB 2024, "Mounts and Other Animals" (p. 229); "Carrying Capacity" (p. 363)' },
     ],
   },
   'vehicle-pull': {
@@ -1331,7 +1332,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'An animal pulling a carriage, cart, chariot, sled or wagon can move weight up to five times its base carrying capacity, including the weight of the vehicle. If several animals pull the same vehicle, add their carrying capacities together.',
       },
-      { label: 'Source', text: 'PHB 2024, "Tack, Harness, and Drawn Vehicles" (Docs/PlayersHandbook.md L10378)' },
+      { label: 'Source', text: 'PHB 2024, "Tack, Harness, and Drawn Vehicles" (p. 229)' },
     ],
   },
   barding: {
@@ -1341,7 +1342,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'Barding is armor designed for a mount. Any armor on the Armor table can be bought as barding. It costs four times the normal cost and weighs twice as much.',
       },
-      { label: 'Source', text: 'PHB 2024, "Barding" (Docs/PlayersHandbook.md L10382-10384)' },
+      { label: 'Source', text: 'PHB 2024, "Barding" (p. 229)' },
     ],
   },
   saddles: {
@@ -1351,7 +1352,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: 'A saddle comes with a bit, a bridle, reins and other needed equipment. A Military Saddle gives Advantage on any ability check you make to remain mounted. An Exotic Saddle is required to ride an aquatic or a flying mount.',
       },
-      { label: 'Source', text: 'PHB 2024, "Saddles" (Docs/PlayersHandbook.md L10386-10388)' },
+      { label: 'Source', text: 'PHB 2024, "Saddles" (p. 229)' },
     ],
   },
   'hireling-services': {
@@ -1362,7 +1363,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         text: 'Skilled hirelings do a service that involves a proficiency (a mercenary, artisan or scribe). The pay on the Hirelings table is a minimum; some experts want more. Untrained hirelings (laborers, porters) need no proficiency. Skilled 2 GP per day, untrained 2 SP per day, messenger 2 CP per mile.',
       },
       { label: 'Stat block', text: 'The PHB gives hirelings no statistics, so none are filled in. Enter a Monster Manual stat block by hand if you want one.' },
-      { label: 'Source', text: 'PHB 2024, "Hirelings" (Docs/PlayersHandbook.md L10523-10533)' },
+      { label: 'Source', text: 'PHB 2024, "Hirelings" (p. 232)' },
     ],
   },
   'npc-party-cr': {
@@ -1372,7 +1373,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Rule',
         text: "Use a Monster Manual stat block whose Challenge Rating is no higher than half the characters' level, so the NPC does not overshadow the player characters. These NPCs don't gain Experience Points and don't become more powerful. This app warns about a higher CR but never blocks it.",
       },
-      { label: 'Source', text: 'DMG 2024, "NPCs as Party Members" (Docs/DungeonMastersGuide.md L3553-3557)' },
+      { label: 'Source', text: 'DMG 2024, "NPCs as Party Members"' },
     ],
   },
   'loyalty-score': {
@@ -1383,7 +1384,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         text: "Loyalty is measured from 0 to 20. The maximum is the highest Charisma score in the party (this sheet uses this character's score unless you override it) and the starting score is half that. It rises by 1d4 when the NPC is helped with a personal goal or treated particularly well, falls by 1d4 when the party acts against its alignment or personality, and falls by 2d4 when it is abused, misled or endangered for selfish reasons. It never drops below 0 or rises above the maximum.",
       },
       { label: 'Interpretation', text: 'A Charisma above 20 is capped at the 0-20 scale. Half the maximum rounds down. The DMG writes Loyalty for NPC party members only; using it for hirelings is an extension in this app.' },
-      { label: 'Source', text: 'DMG 2024, "Loyalty" (Docs/DungeonMastersGuide.md L3572-3582)' },
+      { label: 'Source', text: 'DMG 2024, "Loyalty"' },
     ],
   },
   'loyalty-bands': {
@@ -1393,7 +1394,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
       { label: '1 to 9', text: 'Tenuously faithful to the party.' },
       { label: '0', text: "No longer acts in the party's best interests. The NPC leaves the party or secretly works against it." },
       { label: 'Interpretation', text: 'The book says "10 or higher" and "between 1 and 10", so 10 overlaps. This app treats 10 as "risks anything".' },
-      { label: 'Source', text: 'DMG 2024, "Loyalty" (Docs/DungeonMastersGuide.md L3584)' },
+      { label: 'Source', text: 'DMG 2024, "Loyalty"' },
     ],
   },
   'sidekick-edition': {
@@ -1407,7 +1408,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Level',
         text: "A sidekick's level equals the average level of the group and rises when that average rises. The book does not say how to round, so this app rounds down. You enter the party level yourself (single-character sheet).",
       },
-      { label: 'Source', text: "Tasha's Cauldron of Everything, \"Sidekicks\" (Docs/TashasCauldronOfEverything.md L6927-6952)" },
+      { label: 'Source', text: "Tasha's Cauldron of Everything, \"Sidekicks\"" },
     ],
   },
   'sidekick-stat-adjustment': {
@@ -1421,7 +1422,7 @@ const COMPANION_RULE_TOOLTIPS: Record<CompanionRuleTooltipKey, TooltipContent> =
         label: 'Interpretation',
         text: 'The rule does not mention saving throw or skill bonuses, so those are not adjusted.',
       },
-      { label: 'Source', text: "Tasha's Cauldron of Everything, \"Sidekicks\" (Docs/TashasCauldronOfEverything.md L6964)" },
+      { label: 'Source', text: "Tasha's Cauldron of Everything, \"Sidekicks\"" },
     ],
   },
 };

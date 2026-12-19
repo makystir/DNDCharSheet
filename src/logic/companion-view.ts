@@ -72,9 +72,9 @@ export function primalCompanionOwner(character: Character): PrimalCompanionOwner
   const ok = rangerLevel >= PRIMAL_COMPANION_MIN_LEVEL;
   let warning: string | undefined;
   if (!ok) {
-    warning = `A Primal Companion needs a Ranger with the Beast Master subclass at level ${PRIMAL_COMPANION_MIN_LEVEL} (PHB 2024 Ranger: Beast Master, L5581). Your Ranger level is ${rangerLevel}.`;
+    warning = `A Primal Companion needs a Ranger with the Beast Master subclass at level ${PRIMAL_COMPANION_MIN_LEVEL} (PHB 2024 Ranger: Beast Master, p. 122). Your Ranger level is ${rangerLevel}.`;
   } else if (!isBeastMaster) {
-    warning = 'This character is a Ranger but not a Beast Master, so it does not normally have a Primal Companion (PHB 2024 Ranger: Beast Master, L5581).';
+    warning = 'This character is a Ranger but not a Beast Master, so it does not normally have a Primal Companion (PHB 2024 Ranger: Beast Master, p. 122).';
   }
   return { rangerLevel, wisdomModifier, proficiencyBonus: pb, isBeastMaster, ok, ...(warning ? { warning } : {}) };
 }

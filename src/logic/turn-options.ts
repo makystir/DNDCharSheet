@@ -49,7 +49,7 @@ export const STANDARD_ACTIONS: readonly StandardAction[] = [
   { name: 'Utilize', summary: 'Use a nonmagical object.' },
 ];
 
-export const STANDARD_ACTIONS_SOURCE = 'PHB 2024 "Actions" table (Docs/PlayersHandbook.md L590-605)';
+export const STANDARD_ACTIONS_SOURCE = 'PHB 2024 "Actions" table (p. 15)';
 
 export interface BonusActionSpell {
   id: string;

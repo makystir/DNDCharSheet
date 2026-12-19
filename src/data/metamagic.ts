@@ -6,6 +6,7 @@
  * Pinned by data/__tests__/metamagic-golden.ts + metamagic-oracle.test.ts.
  */
 
+import { phbPageOfLine } from './phb-pages';
 export interface MetamagicData {
   id: string;
   name: string;
@@ -22,7 +23,7 @@ export interface MetamagicData {
   source: string;
 }
 
-const src = (name: string, line: number): string => `PHB 2024 "${name}" (L${line})`;
+const src = (name: string, line: number): string => `PHB 2024 "${name}" (p. ${phbPageOfLine(line)})`;
 
 export const METAMAGIC_CATALOG: Record<string, MetamagicData> = {
   'careful-spell': {

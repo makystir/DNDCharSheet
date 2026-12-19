@@ -54,31 +54,31 @@ export interface ChoiceGrant {
 
 export const CLASS_CHOICE_GRANTS: readonly ChoiceGrant[] = [
   // Sorcerer: counts are prose-only (no table column): two at 2, two more at 10, two more at 17.
-  { key: 'sorcerer.metamagic', classId: 'sorcerer', label: 'Metamagic options', steps: [[2, 2], [10, 4], [17, 6]], kind: 'options', swappable: true, source: 'PHB 2024 "Sorcerer: Metamagic" (L6341-6347)' },
+  { key: 'sorcerer.metamagic', classId: 'sorcerer', label: 'Metamagic options', steps: [[2, 2], [10, 4], [17, 6]], kind: 'options', swappable: true, source: 'PHB 2024 "Sorcerer: Metamagic" (p. 141)' },
   // Warlock: Eldritch Invocations column of the Warlock Features table (OCR-damaged; prose cross-checked).
-  { key: 'warlock.invocations', classId: 'warlock', label: 'Eldritch Invocations', steps: [[1, 1], [2, 3], [5, 5], [7, 6], [9, 7], [12, 8], [15, 9], [18, 10]], kind: 'options', swappable: true, source: 'PHB 2024 "Warlock: Eldritch Invocations" (L6811-6817, table L6831-6853)' },
-  { key: 'fighter.maneuvers', classId: 'fighter', subclassId: 'battleMaster', label: 'Maneuvers', steps: [[3, 3], [7, 5], [10, 7], [15, 9]], kind: 'options', swappable: true, source: 'PHB 2024 "Battle Master: Combat Superiority" (L4235-4237)' },
-  { key: 'cleric.divineOrder', classId: 'cleric', label: 'Divine Order', steps: [[1, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Cleric: Divine Order" (L3228-3234)' },
-  { key: 'cleric.blessedStrikes', classId: 'cleric', label: 'Blessed Strikes', steps: [[7, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Cleric: Blessed Strikes" (L3260-3266)' },
-  { key: 'druid.primalOrder', classId: 'druid', label: 'Primal Order', steps: [[1, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Druid: Primal Order" (L3664-3670)' },
-  { key: 'druid.elementalFury', classId: 'druid', label: 'Elemental Fury', steps: [[7, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Druid: Elemental Fury" (L3722-3730)' },
-  { key: 'barbarian.primalKnowledge', classId: 'barbarian', label: 'Primal Knowledge skill', steps: [[3, 1]], kind: 'skills', swappable: false, source: 'PHB 2024 "Barbarian: Primal Knowledge" (L2493-2497)' },
-  { key: 'barbarian.aspectOfTheWilds', classId: 'barbarian', subclassId: 'wildHeart', label: 'Aspect of the Wilds', steps: [[6, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Wild Heart: Aspect of the Wilds" (L2593)' },
-  { key: 'fighter.studentOfWarSkill', classId: 'fighter', subclassId: 'battleMaster', label: 'Student of War skill', steps: [[3, 1]], kind: 'skills', swappable: false, source: 'PHB 2024 "Battle Master: Student of War" (L4249-4251)' },
-  { key: 'fighter.studentOfWarTool', classId: 'fighter', subclassId: 'battleMaster', label: "Student of War Artisan's Tools", steps: [[3, 1]], kind: 'tool', swappable: false, source: 'PHB 2024 "Battle Master: Student of War" (L4249-4251)' },
-  { key: 'bard.loreSkills', classId: 'bard', subclassId: 'lore', label: 'Bonus Proficiencies (Lore)', steps: [[3, 3]], kind: 'skills', swappable: false, source: 'PHB 2024 "College of Lore: Bonus Proficiencies" (L3057)' },
-  { key: 'ranger.glamourSkill', classId: 'ranger', subclassId: 'feyWanderer', label: 'Otherworldly Glamour skill', steps: [[3, 1]], kind: 'skills', swappable: false, source: 'PHB 2024 "Fey Wanderer: Otherworldly Glamour" (L5745)' },
-  { key: 'ranger.huntersPrey', classId: 'ranger', subclassId: 'hunter', label: "Hunter's Prey", steps: [[3, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Hunter: Hunter\'s Prey" (L5825)' },
-  { key: 'ranger.defensiveTactics', classId: 'ranger', subclassId: 'hunter', label: 'Defensive Tactics', steps: [[7, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Hunter: Defensive Tactics" (L5833)' },
-  { key: 'ranger.primalCompanion', classId: 'ranger', subclassId: 'beastMaster', label: 'Primal Companion', steps: [[3, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Beast Master: Primal Companion" (L5583-5591)' },
+  { key: 'warlock.invocations', classId: 'warlock', label: 'Eldritch Invocations', steps: [[1, 1], [2, 3], [5, 5], [7, 6], [9, 7], [12, 8], [15, 9], [18, 10]], kind: 'options', swappable: true, source: 'PHB 2024 "Warlock: Eldritch Invocations" (p. 153, table p. 154)' },
+  { key: 'fighter.maneuvers', classId: 'fighter', subclassId: 'battleMaster', label: 'Maneuvers', steps: [[3, 3], [7, 5], [10, 7], [15, 9]], kind: 'options', swappable: true, source: 'PHB 2024 "Battle Master: Combat Superiority" (p. 93)' },
+  { key: 'cleric.divineOrder', classId: 'cleric', label: 'Divine Order', steps: [[1, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Cleric: Divine Order" (p. 70)' },
+  { key: 'cleric.blessedStrikes', classId: 'cleric', label: 'Blessed Strikes', steps: [[7, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Cleric: Blessed Strikes" (p. 71)' },
+  { key: 'druid.primalOrder', classId: 'druid', label: 'Primal Order', steps: [[1, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Druid: Primal Order" (p. 80)' },
+  { key: 'druid.elementalFury', classId: 'druid', label: 'Elemental Fury', steps: [[7, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Druid: Elemental Fury" (p. 81)' },
+  { key: 'barbarian.primalKnowledge', classId: 'barbarian', label: 'Primal Knowledge skill', steps: [[3, 1]], kind: 'skills', swappable: false, source: 'PHB 2024 "Barbarian: Primal Knowledge" (p. 52)' },
+  { key: 'barbarian.aspectOfTheWilds', classId: 'barbarian', subclassId: 'wildHeart', label: 'Aspect of the Wilds', steps: [[6, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Wild Heart: Aspect of the Wilds" (p. 55)' },
+  { key: 'fighter.studentOfWarSkill', classId: 'fighter', subclassId: 'battleMaster', label: 'Student of War skill', steps: [[3, 1]], kind: 'skills', swappable: false, source: 'PHB 2024 "Battle Master: Student of War" (p. 94)' },
+  { key: 'fighter.studentOfWarTool', classId: 'fighter', subclassId: 'battleMaster', label: "Student of War Artisan's Tools", steps: [[3, 1]], kind: 'tool', swappable: false, source: 'PHB 2024 "Battle Master: Student of War" (p. 94)' },
+  { key: 'bard.loreSkills', classId: 'bard', subclassId: 'lore', label: 'Bonus Proficiencies (Lore)', steps: [[3, 3]], kind: 'skills', swappable: false, source: 'PHB 2024 "College of Lore: Bonus Proficiencies" (p. 66)' },
+  { key: 'ranger.glamourSkill', classId: 'ranger', subclassId: 'feyWanderer', label: 'Otherworldly Glamour skill', steps: [[3, 1]], kind: 'skills', swappable: false, source: 'PHB 2024 "Fey Wanderer: Otherworldly Glamour" (p. 124)' },
+  { key: 'ranger.huntersPrey', classId: 'ranger', subclassId: 'hunter', label: "Hunter's Prey", steps: [[3, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Hunter: Hunter\'s Prey" (p. 127)' },
+  { key: 'ranger.defensiveTactics', classId: 'ranger', subclassId: 'hunter', label: 'Defensive Tactics', steps: [[7, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Hunter: Defensive Tactics" (p. 127)' },
+  { key: 'ranger.primalCompanion', classId: 'ranger', subclassId: 'beastMaster', label: 'Primal Companion', steps: [[3, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Beast Master: Primal Companion" (p. 122)' },
   // Circle of the Land: one land type from Druid 3; PHB L3860-3866 lets the druid choose again after each Long Rest.
-  { key: 'druid.landType', classId: 'druid', subclassId: 'land', label: 'Land type', steps: [[3, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Circle of the Land: Circle of the Land Spells" (L3860-3866)' },
-  { key: 'sorcerer.elementalAffinity', classId: 'sorcerer', subclassId: 'draconic', label: 'Elemental Affinity', steps: [[6, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Draconic Sorcery: Elemental Affinity" (L6679)' },
+  { key: 'druid.landType', classId: 'druid', subclassId: 'land', label: 'Land type', steps: [[3, 1]], kind: 'options', swappable: true, source: 'PHB 2024 "Circle of the Land: Circle of the Land Spells" (p. 84)' },
+  { key: 'sorcerer.elementalAffinity', classId: 'sorcerer', subclassId: 'draconic', label: 'Elemental Affinity', steps: [[6, 1]], kind: 'options', swappable: false, source: 'PHB 2024 "Draconic Sorcery: Elemental Affinity" (p. 148)' },
   // Level 1 tool picks, Core Traits of the initial class (a multiclass Bard picks one instrument instead, bard.multiclassInstrument).
-  { key: 'bard.instruments', classId: 'bard', label: 'Musical Instruments', steps: [[1, 3]], kind: 'tool', swappable: false, initialOnly: true, source: 'PHB 2024 "Core Bard Traits": Tool Proficiencies, choose 3 Musical Instruments (L2693)' },
-  { key: 'monk.tool', classId: 'monk', label: "Tool proficiency (Artisan's Tools or Musical Instrument)", steps: [[1, 1]], kind: 'tool', swappable: false, initialOnly: true, source: "PHB 2024 'Core Monk Traits': Tool Proficiencies, one Artisan's Tools or Musical Instrument (L4489-4493)" },
-  { key: 'wizard.spellMastery', classId: 'wizard', label: 'Spell Mastery spells', steps: [[18, 2]], kind: 'spells', swappable: true, source: 'PHB 2024 "Wizard: Spell Mastery" (L7479-7483)' },
-  { key: 'wizard.signatureSpells', classId: 'wizard', label: 'Signature Spells', steps: [[20, 2]], kind: 'spells', swappable: false, source: 'PHB 2024 "Wizard: Signature Spells" (L7489-7491)' },
+  { key: 'bard.instruments', classId: 'bard', label: 'Musical Instruments', steps: [[1, 3]], kind: 'tool', swappable: false, initialOnly: true, source: 'PHB 2024 "Core Bard Traits": Tool Proficiencies, choose 3 Musical Instruments (p. 59)' },
+  { key: 'monk.tool', classId: 'monk', label: "Tool proficiency (Artisan's Tools or Musical Instrument)", steps: [[1, 1]], kind: 'tool', swappable: false, initialOnly: true, source: "PHB 2024 'Core Monk Traits': Tool Proficiencies, one Artisan's Tools or Musical Instrument (p. 101)" },
+  { key: 'wizard.spellMastery', classId: 'wizard', label: 'Spell Mastery spells', steps: [[18, 2]], kind: 'spells', swappable: true, source: 'PHB 2024 "Wizard: Spell Mastery" (p. 167)' },
+  { key: 'wizard.signatureSpells', classId: 'wizard', label: 'Signature Spells', steps: [[20, 2]], kind: 'spells', swappable: false, source: 'PHB 2024 "Wizard: Signature Spells" (p. 167)' },
 ];
 
 /** Bard multiclass instrument (not a class-table grant; see logic/multiclass-picks.ts). */

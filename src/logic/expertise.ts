@@ -54,19 +54,19 @@ export interface ExpertiseGrant {
 }
 
 export const EXPERTISE_GRANTS: readonly ExpertiseGrant[] = [
-  { classId: 'bard', level: 2, count: 2, feature: 'Expertise', source: 'PHB 2024 "Bard: Expertise" (L2794-2796)' },
-  { classId: 'bard', level: 9, count: 2, feature: 'Expertise', source: 'PHB 2024 "Bard: Expertise" (L2798)' },
-  { classId: 'ranger', level: 2, count: 1, feature: 'Deft Explorer', source: 'PHB 2024 "Ranger: Deft Explorer" (L5412-5414)' },
-  { classId: 'ranger', level: 9, count: 2, feature: 'Expertise', source: 'PHB 2024 "Ranger: Expertise" (L5438-5440)' },
-  { classId: 'rogue', level: 1, count: 2, feature: 'Expertise', source: 'PHB 2024 "Rogue: Expertise" (L5882-5884)' },
-  { classId: 'rogue', level: 6, count: 2, feature: 'Expertise', source: 'PHB 2024 "Rogue: Expertise" (L5886)' },
+  { classId: 'bard', level: 2, count: 2, feature: 'Expertise', source: 'PHB 2024 "Bard: Expertise" (p. 60)' },
+  { classId: 'bard', level: 9, count: 2, feature: 'Expertise', source: 'PHB 2024 "Bard: Expertise" (p. 60)' },
+  { classId: 'ranger', level: 2, count: 1, feature: 'Deft Explorer', source: 'PHB 2024 "Ranger: Deft Explorer" (p. 120)' },
+  { classId: 'ranger', level: 9, count: 2, feature: 'Expertise', source: 'PHB 2024 "Ranger: Expertise" (p. 121)' },
+  { classId: 'rogue', level: 1, count: 2, feature: 'Expertise', source: 'PHB 2024 "Rogue: Expertise" (p. 129)' },
+  { classId: 'rogue', level: 6, count: 2, feature: 'Expertise', source: 'PHB 2024 "Rogue: Expertise" (p. 129)' },
   {
     classId: 'wizard',
     level: 2,
     count: 1,
     feature: 'Scholar',
     from: ['arcana', 'history', 'investigation', 'medicine', 'nature', 'religion'],
-    source: 'PHB 2024 "Wizard: Scholar" (L7465-7467)',
+    source: 'PHB 2024 "Wizard: Scholar" (p. 166)',
   },
 ];
 

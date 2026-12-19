@@ -17,7 +17,7 @@ function valueAt(amount: RiderAmount, level: number): string | number | undefine
 describe('DAMAGE_RIDERS golden (O34)', () => {
   it('has unique ids and a citation each', () => {
     expect(new Set(DAMAGE_RIDERS.map((r) => r.id)).size).toBe(DAMAGE_RIDERS.length);
-    for (const r of DAMAGE_RIDERS) expect(r.cite).toMatch(/^PHB L\d+/);
+    for (const r of DAMAGE_RIDERS) expect(r.cite).toMatch(/^PHB pp?\. \d+/);
   });
 
   it.each(DAMAGE_RIDERS.filter((r) => r.classId).map((r) => [r.id, r] as const))(

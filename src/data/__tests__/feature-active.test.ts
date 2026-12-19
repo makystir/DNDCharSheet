@@ -33,7 +33,7 @@ describe('FEATURE_ACTIVE golden (O04)', () => {
     } else {
       expect((uses as OwnUses).pool ?? slug(feature!.name)).toBe(entry.pool);
     }
-    expect(entry.cite).toMatch(/^PHB L\d+/);
+    expect(entry.cite).toMatch(/^PHB pp?\. \d+/);
     expect(entry.note.length).toBeGreaterThan(0);
     expect(entry.note.length).toBeLessThanOrEqual(MAX_EFFECT_NOTE);
     if ('rounds' in entry.duration) {

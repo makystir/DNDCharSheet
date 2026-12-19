@@ -42,7 +42,7 @@ export const CLASS_MASTERY_RULES: Record<ClassId, ClassMasteryRule> = {
   barbarian: {
     counts: [[1, 2], [4, 3], [10, 4]],
     eligibility: 'simple-or-martial-melee',
-    source: 'PHB 2024 Barbarian "Weapon Mastery" (L2475-2479) and Barbarian Features table (L2452-2474)',
+    source: 'PHB 2024 Barbarian "Weapon Mastery" (p. 52) and Barbarian Features table (p. 52)',
   },
   bard: { counts: [], eligibility: 'none', source: 'PHB 2024 Bard: no Weapon Mastery feature' },
   cleric: { counts: [], eligibility: 'none', source: 'PHB 2024 Cleric: no Weapon Mastery feature' },
@@ -50,23 +50,23 @@ export const CLASS_MASTERY_RULES: Record<ClassId, ClassMasteryRule> = {
   fighter: {
     counts: [[1, 3], [4, 4], [10, 5], [16, 6]],
     eligibility: 'simple-or-martial',
-    source: 'PHB 2024 Fighter "Weapon Mastery" (L4122-4140) and Fighter Features table (L4159-4180)',
+    source: 'PHB 2024 Fighter "Weapon Mastery" (p. 91) and Fighter Features table (p. 92)',
   },
   monk: { counts: [], eligibility: 'none', source: 'PHB 2024 Monk: no Weapon Mastery feature' },
   paladin: {
     counts: [[1, 2]],
     eligibility: 'proficient',
-    source: 'PHB 2024 Paladin "Weapon Mastery" (L4902)',
+    source: 'PHB 2024 Paladin "Weapon Mastery" (p. 110)',
   },
   ranger: {
     counts: [[1, 2]],
     eligibility: 'proficient',
-    source: 'PHB 2024 Ranger "Weapon Mastery" (L5404)',
+    source: 'PHB 2024 Ranger "Weapon Mastery" (p. 120)',
   },
   rogue: {
     counts: [[1, 2]],
     eligibility: 'proficient',
-    source: 'PHB 2024 Rogue "Weapon Mastery" (L5900)',
+    source: 'PHB 2024 Rogue "Weapon Mastery" (p. 129)',
   },
   sorcerer: { counts: [], eligibility: 'none', source: 'PHB 2024 Sorcerer: no Weapon Mastery feature' },
   warlock: { counts: [], eligibility: 'none', source: 'PHB 2024 Warlock: no Weapon Mastery feature' },

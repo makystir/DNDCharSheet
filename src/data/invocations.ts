@@ -9,6 +9,7 @@
  */
 
 import type { OwnUses, ReactionTag } from './classes';
+import { phbPageOfLine } from './phb-pages';
 
 export type InvocationCantripRequirement = 'damage' | 'damage-attack-roll';
 export type InvocationParam = 'cantrip' | 'origin-feat';
@@ -37,7 +38,7 @@ export interface InvocationData {
   source: string;
 }
 
-const src = (name: string, line: number): string => `PHB 2024 "${name}" (L${line})`;
+const src = (name: string, line: number): string => `PHB 2024 "${name}" (p. ${phbPageOfLine(line)})`;
 
 type Extra = Partial<Pick<InvocationData, 'requiresInvocation' | 'requiresCantrip' | 'cantripMinRangeFeet' | 'repeatable' | 'param' | 'uses' | 'reaction'>>;
 const inv = (id: string, name: string, line: number, minLevel: number, summary: string, extra: Extra = {}): InvocationData => ({
@@ -84,7 +85,7 @@ const LIST: InvocationData[] = [
     reaction: {
       name: 'Investment of the Chain Master: Resistance',
       summary: 'When your Find Familiar familiar takes damage, grant it Resistance against that damage.',
-      source: 'PHB 2024 "Investment of the Chain Master: Resistance" (L6996)',
+      source: 'PHB 2024 "Investment of the Chain Master: Resistance" (p. 156)',
     },
   }),
   inv('lessons-of-the-first-ones', 'Lessons of the First Ones', 6998, 2, 'Gain one Origin feat of your choice. Repeat with a different Origin feat.', {

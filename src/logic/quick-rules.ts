@@ -43,7 +43,7 @@ export interface QuickRule {
   content: TooltipContent;
 }
 
-const PHB = 'Docs/PlayersHandbook.md';
+const PHB = 'PHB';
 
 /** Rules with no tooltip elsewhere in the app, paraphrased from the PHB 2024. */
 const EXTRA: QuickRule[] = [
@@ -61,7 +61,7 @@ const EXTRA: QuickRule[] = [
           label: 'Avoiding one',
           text: "Taking the Disengage action avoids it. So does teleporting, or being moved without using your movement, action, Bonus Action or Reaction (for example being thrown by an explosion).",
         },
-        { label: 'Source', text: `PHB 2024 "Opportunity Attacks" (${PHB} L1023-1029, L21340-21342)` },
+        { label: 'Source', text: `PHB 2024 "Opportunity Attacks" (${PHB} pp. 26, 371)` },
       ],
     },
   },
@@ -74,7 +74,7 @@ const EXTRA: QuickRule[] = [
         { label: "Target you can't see", text: "Disadvantage on the attack roll. If the target isn't where you aimed, you miss." },
         { label: "Target can't see you", text: 'Advantage on attack rolls against it.' },
         { label: 'Hidden', text: 'Attacking gives away your location, hit or miss.' },
-        { label: 'Source', text: `PHB 2024 "Unseen Attackers and Targets" (${PHB} L983-987)` },
+        { label: 'Source', text: `PHB 2024 "Unseen Attackers and Targets" (${PHB} p. 26)` },
       ],
     },
   },
@@ -92,7 +92,7 @@ const EXTRA: QuickRule[] = [
           label: 'In close combat',
           text: "A ranged attack roll has Disadvantage while you are within 5 feet of an enemy who can see you and isn't Incapacitated.",
         },
-        { label: 'Source', text: `PHB 2024 "Range" and "Ranged Attacks in Close Combat" (${PHB} L1005-1013)` },
+        { label: 'Source', text: `PHB 2024 "Range" and "Ranged Attacks in Close Combat" (${PHB} p. 26)` },
       ],
     },
   },
@@ -111,7 +111,7 @@ const EXTRA: QuickRule[] = [
           label: 'Shove',
           text: 'Same save and DC; on a failure you push it 5 feet away or knock it Prone. It must be no more than one size larger than you.',
         },
-        { label: 'Source', text: `PHB 2024 "Unarmed Strike" (${PHB} L21683-21690)` },
+        { label: 'Source', text: `PHB 2024 "Unarmed Strike" (${PHB} p. 377)` },
       ],
     },
   },
@@ -129,7 +129,7 @@ const EXTRA: QuickRule[] = [
           label: 'Attack roll',
           text: 'Distract an enemy within 5 feet: the next attack roll by one of your allies against it has Advantage. Lost when your next turn starts.',
         },
-        { label: 'Source', text: `PHB 2024 "Help [Action]" (${PHB} L21110-21116)` },
+        { label: 'Source', text: `PHB 2024 "Help [Action]" (${PHB} p. 368)` },
       ],
     },
   },
@@ -151,7 +151,7 @@ const EXTRA: QuickRule[] = [
           label: 'It ends when',
           text: 'You make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component.',
         },
-        { label: 'Source', text: `PHB 2024 "Hide [Action]" (${PHB} L21126-21132)` },
+        { label: 'Source', text: `PHB 2024 "Hide [Action]" (${PHB} p. 368)` },
       ],
     },
   },
@@ -166,7 +166,7 @@ const EXTRA: QuickRule[] = [
           label: 'Examples',
           text: "A creature that isn't Tiny or your ally, furniture your size or larger, heavy snow, ice, rubble or undergrowth.",
         },
-        { label: 'Source', text: `PHB 2024 "Difficult Terrain" (${PHB} L20967-20973)` },
+        { label: 'Source', text: `PHB 2024 "Difficult Terrain" (${PHB} p. 366)` },
       ],
     },
   },
@@ -181,7 +181,7 @@ const EXTRA: QuickRule[] = [
           text: 'You can split your movement around your action, Bonus Action or Reaction: with a Speed of 30 feet, move 10, act, then move 20.',
         },
         { label: 'Dropping Prone', text: "Going Prone on your turn costs no action or Speed (not possible while your Speed is 0)." },
-        { label: 'Source', text: `PHB 2024 "Breaking Up Your Move" and "Dropping Prone" (${PHB} L936-942)` },
+        { label: 'Source', text: `PHB 2024 "Breaking Up Your Move" and "Dropping Prone" (${PHB} p. 25)` },
       ],
     },
   },
@@ -199,7 +199,7 @@ const EXTRA: QuickRule[] = [
           label: 'Into water',
           text: 'Use your Reaction for a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check to enter feet or head first; on a success the damage is halved.',
         },
-        { label: 'Source', text: `PHB 2024 "Falling [Hazard]" (${PHB} L21044-21046)` },
+        { label: 'Source', text: `PHB 2024 "Falling [Hazard]" (${PHB} p. 367)` },
       ],
     },
   },

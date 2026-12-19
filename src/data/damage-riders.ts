@@ -62,7 +62,7 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     condition:
       'A Finesse or Ranged weapon hit with Advantage, or with an ally within 5 feet of the target who is not Incapacitated and you have no Disadvantage.',
     oncePerTurn: true,
-    cite: 'PHB L5888-5894, Rogue Features table L5907-5930',
+    cite: 'PHB p. 129, Rogue Features table p. 130',
   },
   {
     id: 'rogue/surprising-strikes',
@@ -73,7 +73,7 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     damageType: "the weapon's type",
     condition: 'Only when your Sneak Attack hits during the first round of a combat.',
     oncePerTurn: false,
-    cite: 'PHB L6082',
+    cite: 'PHB p. 134',
   },
   {
     id: 'barbarian/brutal-strike',
@@ -84,7 +84,7 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     damageType: "the weapon's type",
     condition: 'You forgo the Advantage from Reckless Attack on that attack and it hits.',
     oncePerTurn: false,
-    cite: 'PHB L2509-2511, L2537',
+    cite: 'PHB p. 53',
   },
   {
     id: 'cleric/divine-strike',
@@ -95,7 +95,7 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     damageType: 'Necrotic or Radiant (your choice)',
     condition: 'Only if you chose Divine Strike (not Potent Spellcasting) for Blessed Strikes. A weapon attack roll that hits.',
     oncePerTurn: true,
-    cite: 'PHB L3264, L3274',
+    cite: 'PHB p. 71',
   },
   {
     id: 'druid/primal-strike',
@@ -106,7 +106,7 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     damageType: 'Cold, Fire, Lightning, or Thunder (choose when you hit)',
     condition: 'Only if you chose Primal Strike (not Potent Spellcasting) for Elemental Fury. A weapon or Wild Shape Beast form attack roll that hits.',
     oncePerTurn: true,
-    cite: 'PHB L3728, L3734',
+    cite: 'PHB p. 81',
   },
   {
     id: 'ranger/colossus-slayer',
@@ -117,7 +117,7 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     damageType: "the weapon's type",
     condition: "Only if you chose Colossus Slayer for Hunter's Prey. A weapon hit on a target that is missing any of its Hit Points.",
     oncePerTurn: true,
-    cite: 'PHB L5827',
+    cite: 'PHB p. 127',
   },
   {
     id: 'paladin/radiant-strikes',
@@ -128,7 +128,7 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     damageType: 'Radiant',
     condition: 'A hit with a Melee weapon or an Unarmed Strike.',
     oncePerTurn: false,
-    cite: 'PHB L4973',
+    cite: 'PHB p. 111',
   },
   {
     id: 'spell/hex',
@@ -138,7 +138,7 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     condition: 'Whenever you hit the cursed target with an attack roll.',
     oncePerTurn: false,
     requires: { spellId: 'hex', hint: 'Cast Hex and track it first.' },
-    cite: 'PHB L14011',
+    cite: 'PHB p. 285',
   },
   {
     id: 'spell/hunter-s-mark',
@@ -148,6 +148,6 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     condition: 'Whenever you hit the marked target with an attack roll.',
     oncePerTurn: false,
     requires: { spellId: 'hunter-s-mark', hint: "Cast Hunter's Mark and track it first." },
-    cite: 'PHB L14073',
+    cite: 'PHB p. 287',
   },
 ];

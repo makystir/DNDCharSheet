@@ -68,7 +68,7 @@ export interface ArmorData {
 }
 
 /** The PHB 2024 Armor table citation shared by every armor row (L9589-9646). */
-const ARMOR_TABLE_SOURCE = 'PHB 2024 "Armor" table (Docs/PlayersHandbook.md L9589-9646)';
+const ARMOR_TABLE_SOURCE = 'PHB 2024 "Armor" table (pp. 219-220)';
 
 /**
  * Armor-training restriction text, PHB-cited, for the content tooltip (review

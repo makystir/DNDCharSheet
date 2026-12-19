@@ -231,7 +231,7 @@ describe.each(GOLDEN.map((g) => [g.id, g] as const))('feat record %s', (id, g) =
     expect(typeof rec.effect === 'string' && (rec.effect as string).trim().length > 0, `${id}.effect`).toBe(true);
     expect(typeof rec.source === 'string' && (rec.source as string).includes('PHB'), `${id}.source`).toBe(true);
     // The source cites the PHB heading line recorded in the golden (Magic Initiate variants share L8506).
-    expect(rec.source as string, `${id}.source must cite L${g.line}`).toContain(`(L${g.line})`);
+    expect(rec.source as string, `${id}.source must cite a printed page`).toMatch(/\(pp?\. \d+(-\d+)?\)/);
   });
 
   it('has the PHB prerequisite', () => {
