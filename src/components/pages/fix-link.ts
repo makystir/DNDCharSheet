@@ -1,4 +1,4 @@
-import type { CompletenessFix } from '../../logic/completeness';
+﻿import type { CompletenessFix } from '../../logic/completeness';
 import { formatHash } from '../../logic/hash-route';
 
 /**
@@ -10,6 +10,8 @@ export function fixLink(fix: CompletenessFix): { href: string; text: string } {
   switch (fix.page) {
     case 'spells':
       return { href: formatHash('spells', 'prepared'), text: 'Choose on Spells' };
+    case 'inventory':
+      return { href: formatHash('inventory'), text: 'Open Inventory' };
     case 'companions':
       return { href: formatHash('companions', 'creatures'), text: 'Add on Companions' };
     case 'character':

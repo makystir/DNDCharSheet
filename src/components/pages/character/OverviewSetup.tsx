@@ -1,4 +1,4 @@
-import { ClipboardList } from 'lucide-react';
+﻿import { ClipboardList } from 'lucide-react';
 import type { Character } from '../../../types/character';
 import { getClass } from '../../../data/classes';
 import { characterCompleteness } from '../../../logic/completeness';
@@ -14,8 +14,11 @@ export interface OverviewSetupProps {
   character: Character;
 }
 
-/** The areas the card lists. Level-area items (subclass, feat slots, HP) stay on Level Up and the Assistant. */
-const CARD_AREAS: ReadonlySet<CompletenessItem['area']> = new Set(['origin', 'class', 'proficiency', 'spells']);
+/**
+ * The areas the card lists: every area of the model, so a subclass, a feat slot, an earned level, unrecorded
+ * rolled Hit Points and an equipment gap are rows too (G-10). Info notes are never rows.
+ */
+const CARD_AREAS: ReadonlySet<CompletenessItem['area']> = new Set(['origin', 'class', 'proficiency', 'spells', 'level', 'equipment']);
 
 /** The `data-testid` of a row, kept stable for the tests that read the card. */
 function rowTestId(item: CompletenessItem): string {
@@ -43,6 +46,8 @@ function countText(item: CompletenessItem): string {
   if (item.id === 'primal-companion') return 'not added';
   if (item.id === 'illegal-spells') return `${item.need ?? 0} to remove`;
   if (item.need !== undefined) return `${item.have ?? 0} of ${item.need}`;
+  if (item.id.startsWith('level-up:')) return 'not applied';
+  if (item.id.startsWith('hp-unrecorded:')) return 'not recorded';
   return 'not chosen';
 }
 
@@ -82,7 +87,7 @@ export function OverviewSetup({ character }: OverviewSetupProps) {
     <Card>
       <SectionHeader icon={ClipboardList} title="Finish setting up" />
       <p className={styles.intro}>
-        A few choices are still open. Finish them any time — this card disappears when you&apos;re
+        A few choices are still open. These are reminders, not blockers: finish them any time — this card disappears when you&apos;re
         done.
       </p>
       <ul className={styles.list} aria-label="Open choices">

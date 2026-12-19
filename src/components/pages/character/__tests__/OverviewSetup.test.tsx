@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+﻿import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, within } from '@testing-library/react';
 import { OverviewSetup } from '../OverviewSetup';
 import { createCharacter } from '../../../../storage/character-store';
@@ -59,7 +59,7 @@ describe('OverviewSetup', () => {
     render(<OverviewSetup character={wizard} />);
     expect(screen.getByRole('heading', { name: 'Finish setting up' })).toBeInTheDocument();
     expect(
-      screen.getByText(/A few choices are still open\. Finish them any time/),
+      screen.getByText(/A few choices are still open\. These are reminders, not blockers: finish them any time/),
     ).toBeInTheDocument();
     const skills = screen.getByTestId('overview-setup-class-skills');
     expect(skills).toHaveTextContent('Class skills');
@@ -179,9 +179,9 @@ describe('OverviewSetup rows the card did not show before (AS-12, AS-15, AS-07)'
     };
     render(<OverviewSetup character={fighter} />);
     expect(screen.getByTestId('overview-setup-weapon-mastery')).toHaveTextContent('3 of 4');
-    // Level-area items (subclass, feat slot) stay on Level Up, not on this card.
-    expect(screen.queryByTestId('overview-setup-subclass:fighter')).toBeNull();
-    expect(screen.queryByTestId('overview-setup-slot:feat:4:fighter')).toBeNull();
+    // Level-area items (subclass, feat slot) are rows too (G-10).
+    expect(screen.getByTestId('overview-setup-subclass:fighter')).toBeInTheDocument();
+    expect(screen.getByTestId('overview-setup-slot:feat:4:fighter')).toBeInTheDocument();
   });
 
   it('lists Pact of the Tome with a link to Spells', () => {
@@ -211,7 +211,7 @@ describe('OverviewSetup agrees with the completeness model (cross-surface)', () 
       const expected = characterCompleteness(c).filter(
         (i) =>
           i.severity !== 'info' &&
-          ['origin', 'class', 'proficiency', 'spells'].includes(i.area) &&
+          ['origin', 'class', 'proficiency', 'spells', 'level', 'equipment'].includes(i.area) &&
           (i.area !== 'origin' || i.sheetEditable),
       );
       const { container, unmount } = render(<OverviewSetup character={c} />);
@@ -220,5 +220,28 @@ describe('OverviewSetup agrees with the completeness model (cross-surface)', () 
       expect(new Set(rows.map((r) => r.getAttribute('data-testid'))).size, c.name).toBe(rows.length);
       unmount();
     }
+  });
+});
+
+describe('OverviewSetup level-area rows (G-10)', () => {
+  const lists = (c: Character): string[] => Array.from(render(<OverviewSetup character={c} />).container.querySelectorAll('li[data-testid]')).map((r) => r.getAttribute('data-testid') ?? '');
+  it('lists the subclass, an open feat slot and an earned level, each linking to Level Up', () => {
+    const c: Character = {
+      ...createCharacter('Lvl'),
+      ...COMPLETE_ORIGIN,
+      level: 4,
+      classes: [{ id: 'fighter', level: 4 }],
+      advancement: { leveling: { mode: 'xp', xp: 355000 } },
+    };
+    const ids = lists(c);
+    expect(ids).toEqual(expect.arrayContaining(['overview-setup-subclass:fighter', 'overview-setup-slot:feat:4:fighter', 'overview-setup-level-up:5']));
+    expect(within(screen.getByTestId('overview-setup-level-up:5')).getByRole('link')).toHaveAttribute('href', '#advancement');
+    expect(screen.getByTestId('overview-setup-level-up:5')).toHaveTextContent('not applied');
+  });
+  it('lists unrecorded rolled Hit Points, and not the fixed-value note', () => {
+    const c: Character = { ...createCharacter('Hp'), ...COMPLETE_ORIGIN, level: 2, classes: [{ id: 'fighter', level: 2 }], houseRules: { rolledHp: true } };
+    expect(lists(c)).toContain('overview-setup-hp-unrecorded:2');
+    cleanup();
+    expect(lists({ ...c, houseRules: undefined })).not.toContain('overview-setup-hp-unrecorded');
   });
 });

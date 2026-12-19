@@ -44,6 +44,8 @@ describe('CreationWizard Review step', () => {
     expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled();
     expect(screen.getByTestId('wizard-missing')).toHaveTextContent('pick 1 more class skill');
     expect(within(screen.getByTestId('review-warnings')).getByText(/cantrips: 0 of 3/)).toBeInTheDocument();
+    // Q4 of the nudge audit: the Review says the warnings are reminders.
+    expect(open).toHaveTextContent(/These are reminders\. They do not block finishing/);
   });
 
   it('gives each "Still open" row an Edit button that returns to the step owning it (editStep)', () => {
