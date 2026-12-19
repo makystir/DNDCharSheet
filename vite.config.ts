@@ -2,6 +2,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { swPrecachePlugin } from './src/build/vite-plugin-sw-precache.ts'
+import { computeMaxWorkers } from './scripts/vitest-workers.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -43,9 +44,10 @@ export default defineConfig({
     // many times per case; under jsdom and parallel load these can legitimately
     // exceed the 5s default. 15s leaves headroom while still catching a hang.
     testTimeout: 15000,
-    // maxWorkers is left at the default (one per thread). Measured on an idle
-    // machine: cap 12 = 63.7 to 66.6 s, cap 16 = 60 to 73 s, default (19) = 57.6 s,
-    // so a cap was not faster. See .agents/tasks/test-suite-evaluation/progress.md.
+    // maxWorkers = min(threads - 1, RAM-based budget); VITEST_MAX_WORKERS overrides it.
+    // On the 20-thread, 32 GB desktop this is 19, the fastest measured (cap 12 = 63.7 to
+    // 66.6 s, cap 16 = 60 to 73 s, 19 = 57.6 s). See scripts/vitest-workers.ts.
+    maxWorkers: computeMaxWorkers(),
     // Global cleanup: every test starts with the mocks and stubbed globals
     // (vi.spyOn, vi.stubGlobal, vi.stubEnv) restored.
     restoreMocks: true,

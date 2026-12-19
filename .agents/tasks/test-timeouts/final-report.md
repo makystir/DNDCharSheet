@@ -1,6 +1,6 @@
 # Test timeouts: final report
 
-Repo d:\Git\DNDCharSheet, branch main, base e151a40. Commits: 24243f1, b27620d, a27ffbe (local, not pushed).
+Repo d:\Git\DNDCharSheet, branch main, base e151a40. Commits: 24243f1, b27620d, a27ffbe, bb2ac4a, plus the worker-budget commit (local, not pushed).
 Sources: diagnosis.md, diag-review.md (APPROVED), fix-notes.md, proof.md, runs.csv.
 
 ## Verdict
@@ -36,7 +36,8 @@ does this while the user is active" rests on inference plus the forced reproduct
 - 24243f1 flaky `Navigation.choicesBadge` "shows no badge when nothing is owed": the fixture owed species and
   background and only passed because it read the tab before the character loaded. It now uses a complete
   origin, asserts the owed count is 0 and waits for the character to load. `seed()` waits for the DB delete.
-- `testTimeout` stays 15000; worker count and pool stay default (default is fastest when unthrottled).
+- Worker budget (final-review finding 1 and 2): `scripts/vitest-workers.ts` sets `maxWorkers = min(threads - 1, (RAM MB - 4096) / 1200)`, with a `VITEST_MAX_WORKERS` override (`--maxWorkers` on the CLI still wins). 1200 MB per worker comes from proof.md (about 22.7 GB used with 19 workers on 32 GB). The desktop still gets 19 workers (min(19, 23)), so its speed is unchanged: full suite 58.6 s, 10,549 tests (6 new for the helper), 0 failures, 0 timeouts. A 16 GB laptop with 16 threads would get 10 workers. Unit tests: `scripts/vitest-workers.test.ts`.
+- `testTimeout` stays 15000; pool stays default.
 
 ## Durations (full suite, one run at a time)
 | condition | seconds | timeouts |
@@ -48,6 +49,9 @@ does this while the user is active" rests on inference plus the forced reproduct
 | After, 6 busy processes (l1, l2) | 81.3, 81.7 | 0 |
 | After, `--maxWorkers=2` (CI-like, fix-notes) | 207.8 | 0 timeouts, 1 flaky failure, since fixed |
 | Last full run (fix-notes) | 54.9 | 0 |
+| After the worker budget change (19 workers) | 58.6 | 0 |
+
+The 207.8 s CI-like figure is `--maxWorkers=2` on the 20-thread desktop, not a real 2-core machine, and no re-run after the flaky fix was recorded. Treat the CI time (about 4 to 6 minutes) as an estimate.
 
 ## Remaining risks
 1. Unproven for the real trigger: no run with the user active and screen unlocked after the fix. The
@@ -64,6 +68,9 @@ does this while the user is active" rests on inference plus the forced reproduct
 6. If a slow run recurs (about 25% CPU, many timeouts), that refutes or limits this root cause; capture
    `qos.ps1` data during that run before changing anything else.
 
+7. The laptop (the user's real machine) was not measured. Its RAM and core layout decide the worker count, and EcoQoS may not apply if it has no hybrid cores. The helper and the budget are only validated on the desktop.
+8. `powercfg` is the only complete fix for the first ~100 ms of each worker; it is recommended in the steering, not optional.
+
 ## Steering check
 `running-tests.md` lists `test:ci-log`, `test:summary`, `test:safe`, `test:logic`, `test:changed` and
 `test:related`; all exist in package.json. The numbers it quotes (56 s, 19/12/8/6 workers = 56/64/83/100 s)
@@ -71,6 +78,7 @@ match runs.csv and the diagnosis. `test:ci-log` and `test:summary` were run in f
 The steering says the helper "can" throttle, which matches the inference caveat.
 
 ## Manual steps for the user
+(Step 2 is the open verification: please run it on the laptop and the desktop and report.)
 1. Administrator prompt: `powercfg /powerthrottling disable /path "C:\Program Files\nodejs\node.exe"`
    (undo with `reset`). Recommended; it also covers the first moments of each worker.
 2. Verification run while you work in another window, screen unlocked:

@@ -1,4 +1,4 @@
-﻿---
+---
 inclusion: always
 ---
 # Running tests
@@ -26,21 +26,25 @@ inclusion: always
 
 ## Why timeouts happened, and the fix
 Root cause (`.agents/tasks/test-timeouts/diagnosis.md`): while the user works in another window,
-Windows can put the vitest workers on the 4 E-cores (EcoQoS power throttling). 19 workers then share 4
-slow cores, the heaviest wizard tests run 8 to 9 times slower and pass 15 s, the run takes 250 to 410 s
+Windows can put the vitest workers on the E-cores (EcoQoS power throttling; on the i7-12700KF desktop
+where this was measured, 4 E-cores). 19 workers then shared 4 slow cores, the heaviest wizard tests ran
+8 to 9 times slower and passed 15 s, the run took 250 to 410 s
 at only about 25% total CPU, and the terminal tool stalls. Memory, Defender, disk and ordinary CPU
 contention were ruled out by measurement.
 
 The fix is `globalSetup` in `vite.config.ts` (`scripts/vitest-global-setup.ts`). On Windows it starts a
 hidden helper (`scripts/vitest-ecoqos-optout.ps1`) that opts the vitest process and every worker out of
-EcoQoS. It is a no-op on other platforms, on CI, and when `VITEST_NO_QOS=1`. Do not remove it. Do not
-cap workers by default: unthrottled, the default worker count is the fastest (19 workers 56 s, 12 = 64 s,
-8 = 83 s, 6 = 100 s).
+EcoQoS. It is a no-op on other platforms, on CI, and when `VITEST_NO_QOS=1`. Do not remove it.
+The fix was measured on the desktop only (idle or locked screen). A run with the user active after the fix
+has not been observed yet. Hybrid-core layouts differ on a laptop.
+Worker count: `maxWorkers` is `min(threads - 1, (RAM MB - 4096) / 1200)` (`scripts/vitest-workers.ts`),
+so a laptop with less RAM gets fewer workers. Set `VITEST_MAX_WORKERS=<n>` to override it (`--maxWorkers` on the command line wins over both). On the 20-thread,
+32 GB desktop it is 19, the fastest measured (19 workers 56 s, 12 = 64 s, 8 = 83 s, 6 = 100 s).
 
 If a run still shows about 25% total CPU and many timeouts, stop issuing commands, wait for it to end,
 and use `npm run test:safe`. Do not start a second run.
 
-## Manual steps for the user (administrator, optional)
+## Manual steps for the user (administrator, recommended)
 - `powercfg /powerthrottling disable /path "C:\Program Files\nodejs\node.exe"` in an elevated prompt
   stops Windows throttling any node.exe, including the first moments of each worker. Undo with
   `powercfg /powerthrottling reset /path "C:\Program Files\nodejs\node.exe"`.
