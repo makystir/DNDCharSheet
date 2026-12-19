@@ -6,6 +6,7 @@ import { indexedDB } from 'fake-indexeddb';
 import { pendingChoices, pendingChoiceCount, choiceCountBreakdown } from '../../../logic/pending-choices';
 import { characterCompleteness } from '../../../logic/completeness';
 import type { Character } from '../../../types/character';
+import { COMPLETE_ORIGIN } from '../../../test-utils/complete-origin';
 
 /**
  * The Advancement tab shows a count badge of the choices the character owes, from
@@ -94,6 +95,7 @@ describe('pendingChoices', () => {
   it('class skills and Weapon Mastery growth now count (AS-06, AS-07)', () => {
     const base: Character = {
       ...createCharacter('x'),
+      ...COMPLETE_ORIGIN,
       level: 1,
       classes: [{ id: 'fighter', level: 1, skillChoices: ['athletics', 'perception'] }],
       weaponMasteries: ['greatsword', 'longsword', 'handaxe'],

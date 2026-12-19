@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { CharacterPage } from '../CharacterPage';
 import { createCharacter } from '../../../storage/character-store';
 import type { Character } from '../../../types/character';
+import { COMPLETE_ORIGIN } from '../../../test-utils/complete-origin';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -35,6 +36,7 @@ describe('CharacterPage Overview order', () => {
 
     const done: Character = {
       ...createCharacter('Done'),
+      ...COMPLETE_ORIGIN,
       classes: [{ id: 'fighter', level: 1, skillChoices: ['athletics', 'acrobatics'] }],
       // Fighter 1 also picks a Fighting Style feat.
       advancement: { feats: [{ featId: 'archery', level: 0, grantedBy: 'fighter' }] },

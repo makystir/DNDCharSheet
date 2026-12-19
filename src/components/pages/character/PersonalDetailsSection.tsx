@@ -104,9 +104,9 @@ function RollSlotPlaceholder() {
  * the roll slot. Every cell has this exact shape so labels, controls and roll
  * buttons line up across each row.
  */
-function FieldCell({ field, roll, testId }: { field: ReactNode; roll: ReactNode; testId: string }) {
+function FieldCell({ field, roll, testId, anchorId }: { field: ReactNode; roll: ReactNode; testId: string; anchorId?: string }) {
   return (
-    <div className={styles.cell} data-testid={testId}>
+    <div className={styles.cell} data-testid={testId} {...(anchorId ? { id: anchorId, tabIndex: -1 } : {})}>
       <div className={styles.cellMain}>{field}</div>
       {roll}
     </div>
@@ -457,6 +457,7 @@ export function PersonalDetailsSection({
                 {/* Row 3: Species, its sub-choices, and Size. */}
                 <FieldCell
                   testId="pd-field-species"
+                  anchorId="fix-foundation-species"
                   field={
                     <>
                       <span className={styles.labelRow}>

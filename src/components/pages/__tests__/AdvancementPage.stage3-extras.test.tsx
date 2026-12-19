@@ -5,6 +5,7 @@ import { AdvancementPage } from '../AdvancementPage';
 import { SettingsPage } from '../SettingsPage';
 import type { Character } from '../../../types/character';
 import { createCharacter } from '../../../storage/character-store';
+import { COMPLETE_ORIGIN } from '../../../test-utils/complete-origin';
 
 afterEach(cleanup);
 
@@ -43,6 +44,7 @@ describe('Choices Pending: owed spell picks', () => {
 
   it('each spell item is counted once in the heading (no double count)', () => {
     renderAdvancement({
+      ...COMPLETE_ORIGIN,
       level: 1,
       classes: [{ id: 'wizard', level: 1, skillChoices: ['arcana', 'history'] }],
       advancement: { levels: [] },

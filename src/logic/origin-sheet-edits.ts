@@ -127,3 +127,26 @@ export function setBackgroundTool(character: Character, tool: string, now: numbe
 export function setBackgroundFeatPicks(character: Character, picks: OriginPicks, now: number): Character {
   return writeBackgroundSelection(character, character.backgroundSelection?.toolProficiency, picks, now);
 }
+
+/**
+ * Choose the background on the sheet, for a character that has none (a "Skip the Wizard" sheet, G-01 of the
+ * assistant nudge audit). It records the background, grants its two skills and its fixed tool, and adds its Origin
+ * feat as the level 0 selection with no ability increases yet; the ability split, a category tool and the feat's
+ * own picks are then owed through the normal items. It grants NO equipment or gold: the player adds items on the
+ * Inventory page. PHB 2024 "Parts of a Background" (skills, tool, Origin feat, ability increases).
+ */
+export function chooseBackground(character: Character, backgroundId: string, now: number): Character {
+  const bg = getBackground(backgroundId);
+  if (!bg || character.backgroundSelection) return character;
+  // A specific tool is stored by display name, like the wizard; a category tool stays unset until the player picks it.
+  const tool = bg.tool.id ? backgroundToolName(bg, bg.tool.id) : undefined;
+  const hasNote = (character.background ?? '').trim().length > 0;
+  const withSelection: Character = {
+    ...character,
+    ...(hasNote ? {} : { background: bg.name }),
+    backgroundSelection: { id: bg.id as NonNullable<Character['backgroundSelection']>['id'], abilities: [], ...(tool ? { toolProficiency: tool } : {}) },
+  };
+  const skills = { ...(withSelection.skills ?? {}) };
+  for (const skillId of bg.skills) skills[skillId] = { ...skills[skillId], proficient: true };
+  return writeBackgroundSelection({ ...withSelection, skills }, tool, NO_ORIGIN_PICKS, now);
+}

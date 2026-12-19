@@ -4,6 +4,7 @@ import { OverviewSetup } from '../OverviewSetup';
 import { createCharacter } from '../../../../storage/character-store';
 import type { Character } from '../../../../types/character';
 import { characterCompleteness } from '../../../../logic/completeness';
+import { COMPLETE_ORIGIN } from '../../../../test-utils/complete-origin';
 
 afterEach(cleanup);
 
@@ -11,6 +12,7 @@ describe('OverviewSetup', () => {
   it('renders nothing when no choices are pending', () => {
     const fighter: Character = {
       ...createCharacter('Done'),
+      ...COMPLETE_ORIGIN,
       classes: [{ id: 'fighter', level: 1, skillChoices: ['athletics', 'acrobatics'] }],
       // Fighter 1 also picks a Fighting Style feat.
       advancement: { feats: [{ featId: 'archery', level: 0, grantedBy: 'fighter' }] },
@@ -41,9 +43,12 @@ describe('OverviewSetup', () => {
     expect(screen.getByTestId('overview-setup-expertise')).toHaveTextContent('0 of 2');
   });
 
-  it('renders nothing without a class', () => {
-    const { container } = render(<OverviewSetup character={createCharacter('None')} />);
-    expect(container).toBeEmptyDOMElement();
+  it('lists the class, species and background of a blank sheet as the things to finish first (G-01)', () => {
+    render(<OverviewSetup character={createCharacter('None')} />);
+    expect(screen.getByRole('heading', { name: 'Finish setting up' })).toBeInTheDocument();
+    expect(screen.getByTestId('overview-setup-foundation:class')).toBeInTheDocument();
+    expect(screen.getByTestId('overview-setup-foundation:species')).toBeInTheDocument();
+    expect(screen.getByTestId('overview-setup-foundation:background')).toBeInTheDocument();
   });
 
   it('lists the open choices with counts and links, and the friendly intro', () => {
@@ -141,6 +146,7 @@ describe('OverviewSetup reads the creation open-items model', () => {
       ...createCharacter('Elf'),
       classes: [{ id: 'monk', level: 1, skillChoices: ['acrobatics', 'athletics'] }],
       classChoices: { 'monk.tool': ['viol'] },
+      backgroundSelection: COMPLETE_ORIGIN.backgroundSelection,
       species: { id: 'elf', elvenLineage: 'highElf', spellcastingAbility: 'int', keenSensesSkill: 'perception' },
       languages: { chosen: ['elvish', 'dwarvish'] },
     };

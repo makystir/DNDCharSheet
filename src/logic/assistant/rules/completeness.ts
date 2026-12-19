@@ -35,6 +35,9 @@ function categoryOf(item: CompletenessItem): SuggestionCategory {
 /** The button text: what the player will do when they tap it. */
 function buttonLabel(item: CompletenessItem): string {
   const id = item.id;
+  if (id === 'foundation:class') return 'Choose class';
+  if (id === 'foundation:species') return 'Choose species';
+  if (id === 'foundation:background') return 'Choose background';
   if (id.startsWith('class-skills:')) return 'Choose class skills';
   if (id.startsWith('fighting-style:')) return 'Choose Fighting Style';
   if (id.startsWith('choice:')) return `Choose ${item.label}`;

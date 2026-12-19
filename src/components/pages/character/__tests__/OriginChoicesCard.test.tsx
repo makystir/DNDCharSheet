@@ -27,9 +27,25 @@ const withBackground = (id: string, base: Character = createCharacter('Tester'))
   applyBackground(base, id as never, { abilityAllocation: [], equipmentChoice: 'B' }, 0);
 
 describe('OriginChoicesCard', () => {
-  it('renders nothing for a character with no species or background', () => {
-    const { container } = render(<Harness initial={createCharacter('Blank')} />);
-    expect(container).toBeEmptyDOMElement();
+  it('offers only the background chooser to a character with no species or background', () => {
+    render(<Harness initial={createCharacter('Blank')} />);
+    expect(document.getElementById('fix-foundation-background')).not.toBeNull();
+    expect(document.getElementById('fix-languages')).toBeNull();
+    expect(document.getElementById('fix-versatile')).toBeNull();
+  });
+
+  it('chooses a background on a blank sheet: skills, fixed tool and Origin feat, no equipment, and the foundation item clears (G-01)', () => {
+    const blank = createCharacter('Blank');
+    expect(openIds(blank)).toContain('foundation:background');
+    render(<Harness initial={blank} />);
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'criminal' } });
+    expect(latest.backgroundSelection).toMatchObject({ id: 'criminal', abilities: [], toolProficiency: "Thieves' Tools" });
+    expect(latest.skills?.stealth?.proficient).toBe(true);
+    expect(latest.skills?.sleightOfHand?.proficient).toBe(true);
+    expect(latest.advancement?.feats).toEqual([expect.objectContaining({ featId: 'alert', level: 0, abilityIncreases: {} })]);
+    expect(latest.inventory ?? []).toEqual([]);
+    expect(latest.coins?.gp ?? 0).toBe(0);
+    expect(openIds(latest)).not.toContain('foundation:background');
   });
 
   it('lets an older Human with no Versatile feat choose it and clears the item', () => {

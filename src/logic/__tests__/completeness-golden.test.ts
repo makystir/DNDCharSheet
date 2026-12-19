@@ -7,6 +7,7 @@ import { characterCompleteness } from '../completeness';
 import type { CompletenessItem, CompletenessOptions } from '../completeness';
 import { choiceOptionIds } from '../class-choices';
 import { pactTomeCantripPool, pactTomeRitualPool } from '../pact-tome';
+import { COMPLETE_ORIGIN } from '../../test-utils/complete-origin';
 
 /**
  * The 22 golden rows of the assistant audit (report.md section 6). Each row builds a
@@ -19,6 +20,7 @@ function make(classes: ClassEntry[], over: Partial<Character> = {}): Character {
     ...createCharacter('T'),
     level: classes.reduce((sum, c) => sum + c.level, 0),
     classes,
+    ...COMPLETE_ORIGIN,
     ...over,
   };
 }
@@ -390,7 +392,24 @@ describe('class feature matrix sweep', () => {
 });
 
 describe('completeness golden rows: assistant nudge audit, group 1', () => {
-  it('G-16: the Pact of the Tome item is editable on the sheet (the Pact card is on the Spells page)', () => {
+  it('G-01: a blank sheet owes the class, species and background as recommended, counted, snooze-only items', () => {
+    const blank = createCharacter('Blank');
+    const list = items(blank);
+    expect(idsOf(list)).toEqual(['foundation:class', 'foundation:species', 'foundation:background']);
+    for (const item of list) expect(item).toMatchObject({ severity: 'recommended', countsInBadge: true, blocksWizardFinish: false });
+    expect(find(list, 'foundation:class')?.fix).toEqual({ page: 'character', subTab: 'build', anchor: 'foundation-class' });
+    expect(find(list, 'foundation:species')?.fix).toEqual({ page: 'character', subTab: 'identity', anchor: 'foundation-species' });
+    expect(find(list, 'foundation:background')?.fix).toEqual({ page: 'character', subTab: 'identity', anchor: 'foundation-background' });
+    // The wizard owns these steps, so a wizard-mode judgement does not repeat them.
+    expect(idsOf(items(blank, { mode: 'wizard' }))).toEqual([]);
+  });
+  it('G-01: each foundation clears when it is chosen, and a chosen class then owes its normal picks', () => {
+    const withClass = items({ ...createCharacter('T'), level: 1, classes: [{ id: 'fighter', level: 1 }] });
+    expect(idsOf(withClass)).not.toContain('foundation:class');
+    expect(idsOf(withClass)).toEqual(expect.arrayContaining(['foundation:species', 'foundation:background', 'class-skills:fighter']));
+    expect(idsOf(items(make([], { level: 1 })))).toEqual(['foundation:class']);
+    expect(idsOf(items({ ...createCharacter('T'), ...COMPLETE_ORIGIN, species: undefined }))).toEqual(['foundation:class', 'foundation:species']);
+  });  it('G-16: the Pact of the Tome item is editable on the sheet (the Pact card is on the Spells page)', () => {
     const c = make([{ id: 'warlock', level: 5 }], { classChoices: { 'warlock.invocations': ['pact-of-the-tome'] } });
     expect(find(items(c), 'pact-of-the-tome')).toMatchObject({ sheetEditable: true });
   });

@@ -4,6 +4,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { AdvancementPage } from '../AdvancementPage';
 import type { Character } from '../../../types/character';
 import { createCharacter } from '../../../storage/character-store';
+import { COMPLETE_ORIGIN } from '../../../test-utils/complete-origin';
 import { encodeAward } from '../../../logic/dm-awards';
 
 /**
@@ -373,7 +374,7 @@ describe('AdvancementPage Expertise', () => {
 });
 describe('AdvancementPage class-feature choices', () => {
   it('counts owed class choices in Choices Pending and shows the Class Choices card', () => {
-    renderStateful({ level: 2, classes: [{ id: 'sorcerer', level: 2, skillChoices: ['arcana', 'deception'] }] });
+    renderStateful({ ...COMPLETE_ORIGIN, level: 2, classes: [{ id: 'sorcerer', level: 2, skillChoices: ['arcana', 'deception'] }] });
     expect(screen.getByRole('heading', { name: /Choices Pending \(3\)/ })).toBeInTheDocument(); // Metamagic + Sorcerer cantrips + prepared spells (Spells page); unrecorded HP uses the fixed value (AS-11)
     expect(screen.getByRole('heading', { name: /Class Choices \(1\)/ })).toBeInTheDocument();
     const item = screen.getByTestId('pending-choice-sorcerer.metamagic');
@@ -529,6 +530,7 @@ describe('AdvancementPage - layout', () => {
 
   it('keeps a quiet Choices Pending note at the bottom when nothing is owed', () => {
     renderStateful({
+      ...COMPLETE_ORIGIN,
       level: 1,
       classes: [{ id: 'barbarian', level: 1, skillChoices: ['athletics', 'perception'] }],
       weaponMasteries: ['greataxe', 'handaxe'],
@@ -630,7 +632,7 @@ describe('AdvancementPage - DM code card (O10)', () => {
 
 describe('AdvancementPage Choices Pending lists every badge item (FEAT-002)', () => {
   it('lists class skills and Weapon Mastery as link rows and counts them in the heading', () => {
-    renderStateful({ level: 1, classes: [{ id: 'barbarian', level: 1 }] });
+    renderStateful({ ...COMPLETE_ORIGIN, level: 1, classes: [{ id: 'barbarian', level: 1 }] });
     // Class skills (0 of 2) and Weapon Mastery (0 of 2) have no picker on this page: each is a link row.
     const skills = screen.getByTestId('pending-other-class-skills:barbarian');
     expect(within(skills).getByRole('link', { name: 'Choose on Class & Features' })).toHaveAttribute('href', '#character/build');

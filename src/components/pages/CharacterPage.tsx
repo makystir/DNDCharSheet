@@ -356,7 +356,7 @@ export function CharacterPage({
       <Card>
         <CollapsibleSection title="Class" storageKey="dnd-collapse-class">
           <div className={styles.classGrid}>
-            <div className={styles.speciesField}>
+            <div className={styles.speciesField} id="fix-foundation-class" tabIndex={-1}>
               <label className={styles.fieldLabel} htmlFor="class-select">
                 Class
               </label>

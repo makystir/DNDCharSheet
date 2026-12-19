@@ -1,6 +1,6 @@
 ﻿import { Compass } from 'lucide-react';
 import type { Character } from '../../../types/character';
-import { getBackground } from '../../../data/backgrounds';
+import { BACKGROUND_LIST, getBackground } from '../../../data/backgrounds';
 import { Card } from '../../shared/Card';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { LanguagePicker } from '../../creation/LanguagePicker';
@@ -13,6 +13,7 @@ import { LANGUAGES, knownLanguages } from '../../../logic/languages';
 import { backgroundFeatOwnChoices, originFeatHasPicks, sanitizeFeatChoices } from '../../../logic/origin-feats';
 import {
   choicesAsOriginPicks,
+  chooseBackground,
   setBackgroundFeatPicks,
   setBackgroundTool,
   setCreationLanguages,
@@ -47,7 +48,9 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
   const showVersatile = character.species?.id === 'human';
   const showTool = background?.tool.category !== undefined && character.backgroundSelection !== undefined;
   const showBackgroundFeat = background !== undefined && originFeatHasPicks(background.originFeatId);
-  if (!showLanguages && !showVersatile && !showTool && !showBackgroundFeat) return null;
+  // A sheet with no background offers the chooser (G-01); it grants no equipment, only the background's skills, tool and Origin feat.
+  const showChooser = background === undefined;
+  if (!showLanguages && !showVersatile && !showTool && !showBackgroundFeat && !showChooser) return null;
 
   const now = () => Date.now();
   const versatileFeat = character.species?.versatileFeat ?? '';
@@ -62,6 +65,28 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
         Choices your species and background offer at creation. Change them here at any time.
       </p>
       <div className={styles.editors}>
+        {showChooser && (
+          <div id="fix-foundation-background" tabIndex={-1} className={styles.editor} data-testid="origin-editor-background-choose">
+            <label htmlFor="origin-background-choose">Background</label>
+            <select
+              id="origin-background-choose"
+              value=""
+              onChange={(e) => {
+                if (e.target.value !== '') onChange(chooseBackground(character, e.target.value, now()));
+              }}
+            >
+              <option value="">Choose a background</option>
+              {BACKGROUND_LIST.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <p className={styles.cite}>
+              PHB 2024 &quot;Parts of a Background&quot;: two skills, a tool, an Origin feat and ability increases. Choosing one here adds no equipment.
+            </p>
+          </div>
+        )}
         {showLanguages && (
           <div id="fix-languages" tabIndex={-1} className={styles.editor} data-testid="origin-editor-languages">
             <LanguagePicker

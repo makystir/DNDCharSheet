@@ -34,7 +34,6 @@ import { anchorProblem } from './completeness-anchor-targets';
 const KNOWN_GAPS: Record<string, string> = {
   'feat:': 'G-02',
   'background:': 'G-03',
-  'foundation:': 'G-01',
 };
 
 const PER_USE = 'per-use';

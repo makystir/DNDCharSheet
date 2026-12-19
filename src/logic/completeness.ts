@@ -18,6 +18,8 @@
  *   Finish. In `mode: 'sheet'` they are `recommended` and never block.
  * - Spell picks are `required` and equipment gaps are `recommended`, but neither
  *   blocks Finish (wizard audit decision Q1).
+ * - A sheet with no class, species or background owes each as a `recommended` foundation item
+ *   (`foundation:<kind>`, assistant nudge audit G-01). Only the sheet judges them; the wizard owns those steps.
  */
 
 import type { PageSection } from '../components/layout/navItems';
@@ -25,6 +27,7 @@ import type { Character } from '../types/character';
 import type { CreationDraftExtras } from './creation-open-items';
 import { getBackground } from '../data/backgrounds';
 import { getClass } from '../data/classes';
+import { getSpecies } from '../data/species';
 import { clampLevel, MAX_LEVEL, proficiencyBonus } from './abilities';
 import { canLevelUp, levelingMode } from './advancement';
 import { unfilledFeatSlots, xpProgress } from './advancement-advisor';
@@ -238,6 +241,45 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
     ...(step ? { wizardStep: step } : {}),
     blocksWizardFinish: mode === 'wizard' && step !== undefined,
   });
+
+  // Foundations of a sheet (G-01): a class, a species and a background. A "Skip the Wizard" sheet has none of them, so each
+  // missing one is a recommended reminder, cleared when chosen. The wizard owns these steps itself, so only the sheet judges them.
+  // Everything a class then owes (skills, spells, subclass, ...) arrives through the normal items below once it is chosen.
+  if (mode === 'sheet') {
+    if (classes.length === 0) {
+      add({
+        id: 'foundation:class',
+        area: 'class',
+        severity: 'recommended',
+        label: 'Class',
+        reason: 'choose your class (it sets your Hit Points, proficiencies and spells)',
+        citation: 'PHB 2024 "Creating a Character": choose a class',
+        fix: { ...FIX_BUILD, anchor: 'foundation-class' },
+      });
+    }
+    if (getSpecies(character.species?.id) === undefined) {
+      add({
+        id: 'foundation:species',
+        area: 'origin',
+        severity: 'recommended',
+        label: 'Species',
+        reason: 'choose your species (it sets your size, speed and traits)',
+        citation: 'PHB 2024 "Creating a Character": choose a species',
+        fix: { ...FIX_IDENTITY, anchor: 'foundation-species' },
+      });
+    }
+    if (getBackground(character.backgroundSelection?.id) === undefined) {
+      add({
+        id: 'foundation:background',
+        area: 'origin',
+        severity: 'recommended',
+        label: 'Background',
+        reason: 'choose your background (it gives skills, a tool, an Origin feat and ability increases)',
+        citation: 'PHB 2024 "Creating a Character": choose a background',
+        fix: { ...FIX_IDENTITY, anchor: 'foundation-background' },
+      });
+    }
+  }
 
   // Origin: species sub-choices, creation languages, Versatile, background tool and feat picks.
   items.push(...originItems(character, mode));

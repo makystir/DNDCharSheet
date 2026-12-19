@@ -5,6 +5,7 @@ import { createCharacter } from '../../../storage/character-store';
 import type { Character } from '../../../types/character';
 import type { ClassId } from '../../../data/classes';
 import { characterCompleteness } from '../../completeness';
+import { pendingChoiceCount } from '../../pending-choices';
 import { CLASS_KEYS } from '../../__tests__/completeness-expected';
 import { getSuggestions } from '../engine';
 import { visibleSuggestions } from '../visible';
@@ -109,4 +110,28 @@ describe('(e) delivery rules', () => {
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Snooze' }).length).toBe(Math.min(3, required.length));
   });
+});
+/**
+ * Group 1 of the assistant nudge audit: the new model items (foundations, slot feat picks, background abilities, over-allocation,
+ * duplicates, multiclass prerequisites) reach the Assistant one to one, and the badge counts exactly the non-info ones.
+ */
+const GROUP_ONE_SCENARIOS: Record<string, () => Character> = {
+  'a blank sheet (G-01)': () => createCharacter('Blank'),
+};
+describe('(f) group 1 items agree across the model, the badge and the Assistant', () => {
+  for (const [name, build] of Object.entries(GROUP_ONE_SCENARIOS)) {
+    it(name, () => {
+      const c = build();
+      const items = characterCompleteness(c);
+      expect(items.length).toBeGreaterThan(0);
+      expect([...missingIds(c)].sort()).toEqual(items.map((i) => `missing:${i.id}`).sort());
+      expect(pendingChoiceCount(c)).toBe(items.filter((i) => i.severity !== 'info').length);
+      const suggestions = getSuggestions(c, { inCombat: false }).filter((s) => s.id.startsWith('missing:'));
+      for (const item of items) {
+        const s = suggestions.find((x) => x.id === `missing:${item.id}`);
+        expect(s?.dismissible, item.id).toBe(item.severity === 'info');
+        expect(s?.action).toMatchObject({ kind: 'navigate', page: item.fix.page });
+      }
+    });
+  }
 });
