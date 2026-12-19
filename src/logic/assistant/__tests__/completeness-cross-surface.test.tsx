@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { createCharacter } from '../../../storage/character-store';
@@ -58,10 +58,10 @@ describe('(e) delivery rules', () => {
   });
 
   it('a dismissed info item stays hidden until its stateKey changes', () => {
-    // Fixed Hit Points apply to unrecorded levels: an info item whose state is the count of levels.
-    const at3 = bare('fighter', 3);
-    const at4 = bare('fighter', 4);
-    const info3 = getSuggestions(at3, { inCombat: false }).find((s) => s.id === 'missing:hp-unrecorded');
+    // The Proficiency Bonus heads-up reports the two bonuses; at level 8 it reports different ones.
+    const at3 = bare('fighter', 4);
+    const at4 = bare('fighter', 8);
+    const info3 = getSuggestions(at3, { inCombat: false }).find((s) => s.id === 'missing:pb-next');
     expect(info3?.dismissible).toBe(true);
     expect(info3?.stateKey).toBeTruthy();
     dismissStore.dismiss('c1', info3!.id, info3!.stateKey);
@@ -69,7 +69,7 @@ describe('(e) delivery rules', () => {
     expect(visibleSuggestions(getSuggestions(at3, { inCombat: false }), record, 0).map((s) => s.id)).not.toContain(info3!.id);
     // One more unrecorded level: the state it reports changed, so it returns.
     const later = visibleSuggestions(getSuggestions(at4, { inCombat: false }), record, 0).map((s) => s.id);
-    expect(later).toContain('missing:hp-unrecorded');
+    expect(later).toContain('missing:pb-next');
   });
 
   it('a snoozed required item reappears after 24 hours', () => {

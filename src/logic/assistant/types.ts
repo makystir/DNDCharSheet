@@ -106,6 +106,11 @@ export interface Suggestion {
    * recommended ones that share an urgency.
    */
   priority?: number;
+  /**
+   * Completeness suggestions only: how much the character owes. `required` and `recommended` items
+   * are "owed" (counted in the owed figure unless snoozed); `info` items are notes and never count.
+   */
+  severity?: 'required' | 'recommended' | 'info';
 }
 
 export interface SuggestionTotal {

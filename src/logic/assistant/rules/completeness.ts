@@ -74,8 +74,19 @@ function buttonLabel(item: CompletenessItem): string {
 
 /** The numbers an info item reports (levels, Hit Point counts, bonuses), so rewording its text never resurfaces a dismissed item. */
 function stateKeyOf(item: CompletenessItem): string {
+  // The fixed-Hit-Points note reports no state worth a second look: its key is constant, so a dismissal
+  // survives each level-up (the level count in its reason changes every time) (G-20).
+  if (item.id === 'hp-unrecorded') return item.id;
   if (item.stateKey) return [item.id, item.stateKey].join('|');
   return [item.id, (item.reason.match(/[+-]?\d+/g) ?? []).join(',')].join('|');
+}
+/**
+ * The key a snooze is remembered against. A counted item is keyed by `have/need`, so a snooze lapses when
+ * the need grows (a level up raises it) or a pick is made. Other owed items carry no key (time-limited only) (G-06).
+ */
+function snoozeKeyOf(item: CompletenessItem): string | undefined {
+  if (item.have === undefined || item.need === undefined) return item.stateKey ? [item.id, item.stateKey].join('|') : undefined;
+  return [item.id, `${item.have}/${item.need}`].join('|');
 }
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -102,8 +113,9 @@ export function completenessSuggestions(character: Character): Suggestion[] {
       },
       citation: item.citation,
       dismissible: info,
-      // An info item returns when what it reports changes.
-      ...(info ? { stateKey: stateKeyOf(item) } : {}),
+      severity: item.severity,
+      // An info item returns when what it reports changes; a snoozed owed item returns when its need changes.
+      ...(info ? { stateKey: stateKeyOf(item) } : snoozeKeyOf(item) !== undefined ? { stateKey: snoozeKeyOf(item) } : {}),
     };
   });
 }

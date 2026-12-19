@@ -17,6 +17,12 @@ export interface DismissState {
    * current `stateKey` differs from the recorded one.
    */
   dismissedState?: Record<string, string>;
+  /**
+   * Suggestion id -> the `stateKey` the suggestion had when it was snoozed. A snoozed suggestion
+   * whose current `stateKey` differs (for example a counted item whose need grew) is shown again.
+   * A snooze with no recorded key (saved before this field existed) is time-limited only.
+   */
+  snoozedState?: Record<string, string>;
 }
 
 /**
@@ -43,7 +49,11 @@ export function visibleSuggestions(
       if (!stateChanged) return false;
     }
     const snoozedUntil = dismissState.snoozedUntil[s.id];
-    if (snoozedUntil !== undefined && now < snoozedUntil) return false;
+    if (snoozedUntil !== undefined && now < snoozedUntil) {
+      const recorded = dismissState.snoozedState?.[s.id];
+      const stateChanged = s.stateKey !== undefined && recorded !== undefined && s.stateKey !== recorded;
+      if (!stateChanged) return false;
+    }
     return true;
   });
 }

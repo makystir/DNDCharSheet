@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import { createCharacter } from '../../../storage/character-store';
 import type { Character } from '../../../types/character';
 import type { ClassId } from '../../../data/classes';
@@ -80,5 +80,20 @@ describe('Dangling-state suggestions (AS-16)', () => {
 
   it('never adds to the Level Up badge', () => {
     expect(pendingChoiceCount(overAttuned())).toBe(pendingChoiceCount(bare('fighter', 1)));
+  });
+});
+
+describe('constant state keys (G-20)', () => {
+  it('the fixed Hit Points note keeps one stateKey however many levels are unrecorded', () => {
+    const key = (level: number) =>
+      getSuggestions(bare('fighter', level), { inCombat: false }).find((x) => x.id === 'missing:hp-unrecorded')?.stateKey;
+    expect(key(3)).toBeTruthy();
+    expect(key(3)).toBe(key(6));
+  });
+  it('a counted owed item is keyed by have and need, so a snooze lapses when the need grows', () => {
+    const key = (level: number) =>
+      getSuggestions(bare('wizard', level), { inCombat: false }).find((x) => x.id === 'missing:spells:prepared:wizard')?.stateKey;
+    expect(key(1)).toMatch(/\|0\/\d+$/);
+    expect(key(1)).not.toBe(key(2));
   });
 });

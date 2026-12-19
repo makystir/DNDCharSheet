@@ -1,4 +1,4 @@
-import type { DismissState } from '../../logic/assistant/visible';
+﻿import type { DismissState } from '../../logic/assistant/visible';
 
 /**
  * Local-only dismiss/snooze persistence for Assistant suggestions. Ported
@@ -51,6 +51,9 @@ function sanitizeRecord(value: unknown): DismissRecord {
   };
   if (parsed.dismissedState && typeof parsed.dismissedState === 'object') {
     record.dismissedState = { ...parsed.dismissedState };
+  }
+  if (parsed.snoozedState && typeof parsed.snoozedState === 'object') {
+    record.snoozedState = { ...parsed.snoozedState };
   }
   return record;
 }
@@ -142,14 +145,22 @@ function dismiss(characterId: string, id: string, stateKey?: string): DismissRec
   return save(characterId, next);
 }
 
-/** Snooze a suggestion id for a fixed 24h window from `now` (epoch ms). */
-function snooze(characterId: string, id: string, now: number): DismissRecord {
+/**
+ * Snooze a suggestion id for a fixed 24h window from `now` (epoch ms). With a `stateKey` the snooze also
+ * lapses when the suggestion's own stateKey changes (a counted item whose need grew).
+ */
+function snooze(characterId: string, id: string, now: number, stateKey?: string): DismissRecord {
   const current = read(characterId);
   const next: DismissRecord = {
     ...current,
     dismissed: [...current.dismissed],
     snoozedUntil: { ...current.snoozedUntil, [id]: now + SNOOZE_DURATION_MS },
   };
+  if (stateKey !== undefined) next.snoozedState = { ...current.snoozedState, [id]: stateKey };
+  else if (current.snoozedState && id in current.snoozedState) {
+    next.snoozedState = { ...current.snoozedState };
+    delete next.snoozedState[id];
+  }
   return save(characterId, next);
 }
 
@@ -157,33 +168,51 @@ function snooze(characterId: string, id: string, now: number): DismissRecord {
  * Drop dismissed ids that are no longer emitted by the engine, so a suggestion
  * reappears when its condition re-triggers. Snoozed entries whose id is no
  * longer active are pruned too. Only the given character's record is touched.
+ *
+ * `stateKeys` maps each active id to its current `stateKey` (when it has one). It does two things for snoozes:
+ * a snooze recorded against a different key has lapsed (the need grew), so it is dropped; and a snooze saved
+ * before keys were recorded is stamped with the current key, so it follows the new scheme without being lost (G-06).
  * Returns the resulting record; a no-op write is skipped.
  */
-function pruneDismissed(characterId: string, activeIds: Set<string>): DismissRecord {
+function pruneDismissed(
+  characterId: string,
+  activeIds: Set<string>,
+  stateKeys: Record<string, string | undefined> = {},
+): DismissRecord {
   const current = read(characterId);
   const dismissed = current.dismissed.filter((id) => activeIds.has(id));
   const snoozedUntil: Record<string, number> = {};
+  const snoozedState: Record<string, string> = {};
   for (const [id, until] of Object.entries(current.snoozedUntil)) {
-    if (activeIds.has(id)) snoozedUntil[id] = until;
+    if (!activeIds.has(id)) continue;
+    const recorded = current.snoozedState?.[id];
+    const key = stateKeys[id];
+    if (recorded !== undefined && key !== undefined && recorded !== key) continue; // lapsed: the need changed
+    snoozedUntil[id] = until;
+    const kept = recorded ?? key;
+    if (kept !== undefined) snoozedState[id] = kept;
   }
   const dismissedState: Record<string, string> = {};
   for (const [id, key] of Object.entries(current.dismissedState ?? {})) {
     if (activeIds.has(id)) dismissedState[id] = key;
   }
   const stateCount = Object.keys(current.dismissedState ?? {}).length;
+  const snoozeStateChanged =
+    JSON.stringify(Object.entries(snoozedState).sort()) !==
+    JSON.stringify(Object.entries(current.snoozedState ?? {}).sort());
   if (
     dismissed.length === current.dismissed.length &&
     Object.keys(snoozedUntil).length === Object.keys(current.snoozedUntil).length &&
-    Object.keys(dismissedState).length === stateCount
+    Object.keys(dismissedState).length === stateCount &&
+    !snoozeStateChanged
   ) {
     return current; // nothing pruned: avoid a redundant write
   }
   const next: DismissRecord = { dismissed, snoozedUntil };
   if (current.dismissedState) next.dismissedState = dismissedState;
+  if (Object.keys(snoozedState).length > 0) next.snoozedState = snoozedState;
   return save(characterId, next);
-}
-
-export const dismissStore = {
+}export const dismissStore = {
   read,
   dismiss,
   snooze,

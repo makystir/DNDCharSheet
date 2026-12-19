@@ -23,8 +23,10 @@ export function useAssistantDismissals(
   useEffect(() => {
     if (characterId === null) return;
     const activeIds = new Set<string>(rawSuggestions.map((s) => s.id));
+    const stateKeys: Record<string, string | undefined> = {};
+    for (const s of rawSuggestions) stateKeys[s.id] = s.stateKey;
     const before = dismissStore.read(characterId);
-    const pruned = dismissStore.pruneDismissed(characterId, activeIds);
+    const pruned = dismissStore.pruneDismissed(characterId, activeIds, stateKeys);
     if (
       before.dismissed.length !== pruned.dismissed.length ||
       Object.keys(before.snoozedUntil).length !== Object.keys(pruned.snoozedUntil).length
@@ -57,10 +59,11 @@ export function useAssistantDismissals(
   const snooze = useCallback(
     (id: string) => {
       if (characterId === null) return;
-      dismissStore.snooze(characterId, id, Date.now());
+      const stateKey = rawSuggestions.find((s) => s.id === id)?.stateKey;
+      dismissStore.snooze(characterId, id, Date.now(), stateKey);
       setVersion((v) => v + 1);
     },
-    [characterId],
+    [characterId, rawSuggestions],
   );
 
   return { visible, dismiss, snooze };
