@@ -1,4 +1,4 @@
-﻿import { AlertTriangle, Circle, Info } from 'lucide-react';
+import { AlertTriangle, Circle, Info } from 'lucide-react';
 import type { Suggestion, SuggestionAction } from '../../logic/assistant/types';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import styles from './SuggestionItem.module.css';
@@ -20,7 +20,7 @@ function actionLabel(action: SuggestionAction): string {
   // A navigate action may carry its own, more specific label (missing-choice items).
   if (action.kind === 'navigate' && action.label) return action.label;
   if (action.kind === 'roll') return `Roll: ${action.label}`;
-  if (action.kind === 'backup-file') return 'Back up now';
+  if (action.kind === 'backup-file') return 'Save a backup file';
   // navigate
   switch (action.page) {
     case 'advancement':

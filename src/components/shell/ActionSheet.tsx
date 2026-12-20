@@ -216,8 +216,8 @@ export function ActionSheet({
             >
               <Share2 size={20} aria-hidden="true" className={styles.actionIcon} />
               <span className={styles.actionText}>
-                Share a read-only link
-                <span className={styles.actionHint}>For your DM or a friend: a snapshot of this sheet</span>
+                Share with your DM
+                <span className={styles.actionHint}>Copy a read-only link to your full sheet</span>
               </span>
             </button>
             {showShare && (

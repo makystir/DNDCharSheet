@@ -174,7 +174,7 @@ const ACTION_DEFS: ActionDef[] = [
   {
     action: 'open-settings',
     name: 'Open settings',
-    description: 'Go to the Settings page for theme, backups, import, and export.',
+    description: 'Go to the Settings page for theme, sharing with your DM, saving to a file, and restoring from a file.',
   },
 ];
 /**

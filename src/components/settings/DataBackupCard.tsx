@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Database, Download, Upload, History, RotateCcw, ArchiveRestore } from 'lucide-react';
+import { Database, Download, Upload, History, RotateCcw } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { RestoreConfirmDialog } from '../shared/RestoreConfirmDialog';
+import { ShareLinkPanel } from '../shared/ShareLinkPanel';
 import { exportToFile, importFromJSON } from '../../storage/export-import';
 import type { ImportPayload } from '../../storage/import-service';
 import { assembleBackup, downloadBackup } from '../../storage/backup-service';
@@ -17,7 +18,7 @@ import type { RestoreSummary } from '../../storage/backup-types';
 import styles from './DataBackupCard.module.css';
 
 export interface DataBackupCardProps {
-  /** The active character to export. */
+  /** The active character: shared with the DM, and saved by "Just this character". */
   character: Character;
   /**
    * Add imported characters as NEW records (fresh id, snapshot taken first, portrait
@@ -28,13 +29,10 @@ export interface DataBackupCardProps {
   onOpenCharacter?: (id: string) => void;
   /** Called after a successful bulk restore so the shell can refresh its roster. */
   onRestored: () => void;
-  /**
-   * Which part of the card to show. Settings splits the card between its two groups: 'character' shows
-   * only this character's export and import, 'device' shows the full backup, restore and auto-backup
-   * controls. Omitted, the whole card shows.
-   */
-  scope?: 'character' | 'device';
 }
+
+/** What "Save to file" writes: every character (a full backup file) or only the open one. */
+type SaveScope = 'all' | 'one';
 
 /** Transient status shown under the controls. */
 type Status = { kind: 'idle' } | { kind: 'ok'; text: string; openId?: string; openName?: string } | { kind: 'error'; text: string };
@@ -56,30 +54,24 @@ function summarize(summary: RestoreSummary): string {
 }
 
 /**
- * The Settings "Data & Backup" card: every data-safety control in one place,
- * grouped by scope.
+ * The Settings "Data & Backup" card: one place for sharing and data safety, in two sections.
  *
- *   - This character: export to a `.json` file; import from a file.
- *   - All characters: download a full backup file; restore from a backup file.
- *   - Automatic safety net: the auto-backup toggle, last-backed-up reminder, and
- *     restore from the in-browser snapshots.
+ *   - Share with your DM: one "Copy link for my DM" button (the full sheet, read-only).
+ *   - Back up and restore: "Save to file" with a scope dropdown (All my characters, the default, or Just
+ *     this character), "Restore from file", and the automatic in-browser backups (toggle plus
+ *     "Restore from an automatic backup").
  *
- * File picking: "Import from file" and "Restore from backup file" share ONE
- * hidden file input and ONE handler. The handler sniffs the content with
- * `detectImportKind` and routes it — a single-character export is adopted as a
- * NEW character (portrait restored); a full backup goes through
- * `buildRestorePlan` (the same `validateBackupFile` guard) -> RestoreConfirmDialog
- * -> `commitSnapshotRestore` (the same commit path as the snapshot restore) ->
- * `onRestored()`. Rather than erroring when the "wrong" button is used, both
- * buttons accept either kind and route correctly; the buttons differ only in
- * wording/scope. Every restore ADDS characters as new records and never
- * overwrites live data.
+ * "Restore from file" handles both file kinds: the content is sniffed with `detectImportKind` and
+ * routed. A single-character file is adopted as a NEW character (portrait restored); a full backup goes
+ * through `buildRestorePlan` (the same `validateBackupFile` guard) -> RestoreConfirmDialog ->
+ * `commitSnapshotRestore` (the same commit path as the snapshot restore) -> `onRestored()`. Every restore
+ * ADDS characters as new records and never overwrites live data. File formats and names are unchanged,
+ * so older exports and backups still restore.
  *
- * B2/B3 durability infra, no game mechanics — no rulebook citation applies.
+ * B2/B3 durability infra, no game mechanics: no rulebook citation applies.
  */
-export function DataBackupCard({ character, onImport, onOpenCharacter, onRestored, scope }: DataBackupCardProps) {
-  const showCharacter = scope !== 'device';
-  const showDevice = scope !== 'character';
+export function DataBackupCard({ character, onImport, onOpenCharacter, onRestored }: DataBackupCardProps) {
+  const [saveScope, setSaveScope] = useState<SaveScope>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [autoBackupEnabled, setAutoBackupEnabledState] = useState<boolean>(() =>
     isAutoBackupEnabled(),
@@ -124,17 +116,19 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
     setAutoBackupEnabledState(enabled);
   };
 
-  const handleExport = async () => {
+  /** "Just this character": one character file (name and date in the file name) to send to another player. */
+  const handleSaveOne = async () => {
     setStatus({ kind: 'idle' });
     try {
       await exportToFile(character, character.id);
-      setStatus({ kind: 'ok', text: `Exported “${character.name || 'character'}”.` });
+      setStatus({ kind: 'ok', text: `Saved “${character.name || 'character'}” to a file.` });
     } catch {
-      setStatus({ kind: 'error', text: 'Export failed. Please try again.' });
+      setStatus({ kind: 'error', text: 'Saving to a file failed. Please try again.' });
     }
   };
 
-  const handleDownload = async () => {
+  /** "All my characters": the full backup file; also resets the backup reminder. */
+  const handleSaveAll = async () => {
     setBusy(true);
     setStatus({ kind: 'idle' });
     try {
@@ -149,7 +143,7 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
         return;
       }
       const count = result.payload.characterCount;
-      const text = `Backup downloaded — ${count} character${count !== 1 ? 's' : ''} saved.`;
+      const text = `Saved a backup file with ${count} character${count !== 1 ? 's' : ''}.`;
       // downloadBackup recorded the timestamp; refresh the reminder state.
       setLastBackupAt(getLastBackupAt());
       setStatus({ kind: 'ok', text });
@@ -159,6 +153,8 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
       setBusy(false);
     }
   };
+
+  const handleSave = () => (saveScope === 'all' ? handleSaveAll() : handleSaveOne());
 
   const openFilePicker = () => {
     fileInputRef.current?.click();
@@ -265,11 +261,11 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
 
   return (
     <Card>
-      <SectionHeader icon={Database} title={scope === 'character' ? 'Export & Import' : scope === 'device' ? 'Backups' : 'Data & Backup'} />
+      <SectionHeader icon={Database} title="Data & Backup" />
       <p className={styles.hint}>
-        Your characters live in this browser. Export or download a file to keep a copy off this
-        device, and restore it here whenever you need it. Importing or restoring always{' '}
-        <strong>adds</strong> characters as new records — existing characters are never overwritten.
+        Your characters live in this browser. Save them to a file to keep a copy off this device, and
+        restore that file whenever you need it. Restoring always <strong>adds</strong> characters as new
+        records. Existing characters are never overwritten.
       </p>
 
       <input
@@ -278,107 +274,56 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
         accept="application/json,.json"
         className={styles.fileInput}
         onChange={(e) => void handleFileChosen(e)}
-        aria-label="Choose a character JSON file to import"
+        aria-label="Choose a file to restore"
       />
 
-      {showCharacter && (
-      <section className={styles.group} aria-labelledby="data-backup-this-character">
-        <h3 id="data-backup-this-character" className={styles.groupTitle}>
-          {scope === 'character' ? 'Export or import a file' : 'This character'}
+      <section className={styles.group} aria-labelledby="data-backup-share">
+        <h3 id="data-backup-share" className={styles.groupTitle}>
+          Share with your DM
         </h3>
-        <p className={styles.hint}>
-          Export <strong>{character.name || 'the current character'}</strong> to a{' '}
-          <code>.json</code> file (portrait included). Import also accepts a full backup file and
-          routes it to the restore step.
-        </p>
+        <ShareLinkPanel character={character} />
+      </section>
+
+      <section className={styles.group} aria-labelledby="data-backup-files">
+        <h3 id="data-backup-files" className={styles.groupTitle}>
+          Back up and restore
+        </h3>
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.button}
-            onClick={() => void handleExport()}
-            disabled={busy}
-          >
+          <label className={styles.selectLabel} htmlFor="data-backup-scope">
+            <span className={styles.selectName}>What to save</span>
+            <select
+              id="data-backup-scope"
+              className={styles.select}
+              value={saveScope}
+              onChange={(e) => setSaveScope(e.target.value as SaveScope)}
+              disabled={busy}
+            >
+              <option value="all">All my characters</option>
+              <option value="one">Just this character</option>
+            </select>
+          </label>
+          <button type="button" className={styles.button} onClick={() => void handleSave()} disabled={busy}>
             <Download size={16} aria-hidden="true" />
-            Export current character
+            {busy ? 'Working…' : 'Save to file'}
           </button>
-          <button
-            type="button"
-            className={styles.button}
-            onClick={openFilePicker}
-            disabled={busy}
-          >
+          <button type="button" className={styles.button} onClick={openFilePicker} disabled={busy}>
             <Upload size={16} aria-hidden="true" />
-            {busy ? 'Working…' : 'Import from file'}
+            Restore from file
           </button>
         </div>
-      </section>
-      )}
-
-      {showDevice && (
-      <>
-      <section className={styles.group} aria-labelledby="data-backup-all-characters">
-        <h3 id="data-backup-all-characters" className={styles.groupTitle}>
-          All characters
-        </h3>
         <p className={styles.hint}>
-          The full backup file holds every character and is your off-device safety net. Restore it
-          here to bring them back.
-        </p>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.button}
-            onClick={() => void handleDownload()}
-            disabled={busy}
-          >
-            <Download size={16} aria-hidden="true" />
-            {busy ? 'Working…' : 'Download full backup'}
-          </button>
-          <button
-            type="button"
-            className={styles.button}
-            onClick={openFilePicker}
-            disabled={busy}
-          >
-            <ArchiveRestore size={16} aria-hidden="true" />
-            Restore from backup file
-          </button>
-        </div>
-      </section>
-
-      <section className={styles.group} aria-labelledby="data-backup-auto">
-        <h3 id="data-backup-auto" className={styles.groupTitle}>
-          Automatic safety net
-        </h3>
-        <p className={styles.hint}>
-          Keeps a small rolling set of automatic backups of <strong>all</strong> your characters.
-          They live only in this browser, so clearing site data removes them — download a full
-          backup file for real safety.
+          To use your characters on another device: Save to file here, then Restore from file there.
         </p>
 
         <div className={styles.settingRow}>
-          <span className={styles.settingLabel}>
-            <span className={styles.settingName}>Automatic backups</span>
-            <span className={styles.settingHint}>
-              {autoBackupEnabled ? 'On' : 'Off'} — kept only in this browser.
-            </span>
-          </span>
           <label className={styles.toggleControl}>
             <input
               type="checkbox"
               checked={autoBackupEnabled}
-              aria-label="Enable automatic backups"
               onChange={(e) => handleToggle(e.target.checked)}
             />
-            <span>{autoBackupEnabled ? 'On' : 'Off'}</span>
+            <span>Automatic backups in this browser: {autoBackupEnabled ? 'On' : 'Off'}</span>
           </label>
-        </div>
-
-        <p className={backupReminder.show ? styles.reminderWarn : styles.reminder}>
-          {reminderText}
-        </p>
-
-        <div className={styles.actions}>
           <button
             type="button"
             className={styles.button}
@@ -387,9 +332,14 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
             aria-expanded={showSnapshots}
           >
             <History size={16} aria-hidden="true" />
-            Restore from auto-backup
+            Restore from an automatic backup
           </button>
         </div>
+        <p className={styles.hint}>
+          Automatic backups keep the last few copies of all your characters in this browser only.
+          Clearing site data removes them, so use Save to file for real safety.
+        </p>
+        <p className={backupReminder.show ? styles.reminderWarn : styles.reminder}>{reminderText}</p>
 
         {showSnapshots && (
           <div className={styles.snapshotList}>
@@ -419,8 +369,6 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
           </div>
         )}
       </section>
-      </>
-      )}
 
       {status.kind !== 'idle' && (
         <p

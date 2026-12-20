@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ActionSheet } from '../ActionSheet';
 import { createCharacter } from '../../../storage/character-store';
 import type { RollHistoryEntry } from '../../shared/rollHistoryAdapter';
@@ -104,15 +104,27 @@ describe('ActionSheet', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(h.onClose).toHaveBeenCalledTimes(2);
   });
-  it('has a Share row that opens the read-only share controls (UX report P21)', () => {
+  it('has a Share with your DM row that opens the one Copy link for my DM button', () => {
     renderSheet();
-    expect(screen.queryByRole('button', { name: 'Copy read-only link' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^Share a read-only link/ }));
-    expect(screen.getByRole('button', { name: 'Copy read-only link' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy link for my DM' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Share with your DM/ }));
+    expect(screen.getByRole('button', { name: 'Copy link for my DM' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Short card/i })).toBeNull();
+  });
+  it('Copy link for my DM copies a full sheet link from the sheet', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true, writable: true });
+    vi.stubGlobal('ClipboardItem', undefined);
+    renderSheet();
+    fireEvent.click(screen.getByRole('button', { name: /^Share with your DM/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(String(writeText.mock.calls[0][0])).toContain('#view/');
+    vi.unstubAllGlobals();
   });
   it('has no Share row without a character', () => {
     renderSheet({ character: undefined });
-    expect(screen.queryByRole('button', { name: /^Share a read-only link/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Share with your DM/ })).toBeNull();
   });
 });
 describe('ActionSheet quick note (FEAT-007)', () => {

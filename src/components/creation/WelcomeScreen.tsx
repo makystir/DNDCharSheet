@@ -24,9 +24,8 @@ export interface WelcomeScreenProps {
   onCancel?: () => void;
   /**
    * First-run restore (UX report P3). Supplied together; when present the chooser
-   * offers "Restore from backup file" (and any automatic backups).
+   * offers "Restore from file" (and "Restore an automatic backup").
    */
-  onAdopt?: (next: Character) => Promise<Character>;
   onImport?: (payloads: ImportPayload[]) => Promise<Character[]>;
   onRestored?: () => void;
 }
@@ -48,7 +47,6 @@ export function WelcomeScreen({
   onCharacterReady,
   onCancel,
   onDungeonMaster,
-  onAdopt,
   onImport,
   onRestored,
 }: WelcomeScreenProps) {
@@ -153,7 +151,7 @@ export function WelcomeScreen({
         <p id="welcome-skip-desc" className={styles.modeDesc}>
           For experienced players: start from a blank sheet and fill it in yourself.
         </p>
-        {onAdopt && onImport && onRestored && <WelcomeRestore onAdopt={onAdopt} onImport={onImport} onRestored={onRestored} />}
+        {onImport && onRestored && <WelcomeRestore onImport={onImport} onRestored={onRestored} />}
         {onDungeonMaster && (
           <>
             <button

@@ -37,10 +37,10 @@ export function fileBackupSuggestions(_character: Character, ctx: SuggestionCont
   return [
     {
       id: 'backup:file-stale',
-      title: 'Back up your characters to a file',
+      title: 'Back up your characters',
       rationale: reminder.never
-        ? 'You have no saved file backup yet. Characters live in this browser only.'
-        : `It has been ${reminder.daysSince} days since your last file backup.`,
+        ? 'You have no backup file yet. Characters live in this browser only. Save a backup file to keep a copy off this device.'
+        : `It has been ${reminder.daysSince} days since your last backup file. Save a new one to keep a copy off this device.`,
       category: 'resource',
       urgency: 'info',
       action: { kind: 'backup-file' },

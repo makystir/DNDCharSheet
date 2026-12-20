@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { BLANK_CHARACTER } from '../../../types/character';
@@ -21,7 +21,7 @@ describe('SaveStatusBanner (UX report P2)', () => {
   it('shows a persistent alert with a one-tap export when a save failed', () => {
     render(<SaveStatusBanner state="failed" character={character} savedTick={0} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/not being saved/i);
-    fireEvent.click(screen.getByRole('button', { name: 'Export now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to file' }));
     expect(exportToFile).toHaveBeenCalledWith(character, 'c1');
   });
 

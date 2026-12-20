@@ -2,6 +2,10 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ShareLinkPanel } from '../ShareLinkPanel';
 import { createCharacter } from '../../../storage/character-store';
+import { decodeSharePayload } from '../../../logic/share-codec';
+import { validateSharedPayload } from '../../../logic/share-validate';
+import { parseTableCardPayload } from '../../../logic/table-card';
+import { parseViewRoute } from '../../../logic/view-route';
 
 const character = { ...createCharacter('Aric'), level: 3 };
 
@@ -22,88 +26,61 @@ function domError(name: string): Error {
   return e;
 }
 
-describe('ShareLinkPanel (UX report P21)', () => {
-  it('has no Share button when the browser has no share sheet, only Copy', () => {
-    stubNavigator({ clipboard: { writeText: vi.fn() } });
+describe('ShareLinkPanel: one Copy link for my DM button', () => {
+  it('has one action button, no Share sheet button, no short card option and no Copy as text', () => {
+    stubNavigator({ share: vi.fn(), canShare: () => true, clipboard: { writeText: vi.fn() } });
     render(<ShareLinkPanel character={character} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Copy link for my DM' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Copy read-only link' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Short card/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy as text' })).toBeNull();
   });
 
-  it('copies a link that carries the snapshot date, and says so', async () => {
+  it('copies a FULL sheet link (the whole character, with the snapshot date) and says so', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubNavigator({ clipboard: { writeText } });
     vi.stubGlobal('ClipboardItem', undefined);
     render(<ShareLinkPanel character={character} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Read-only link copied.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Link copied.'));
     expect(writeText).toHaveBeenCalledTimes(1);
-    expect(String(writeText.mock.calls[0][0])).toContain('#view/');
+    const href = String(writeText.mock.calls[0][0]);
+    expect(href).toContain('#view/');
+    const decoded = await decodeSharePayload(parseViewRoute(href.slice(href.indexOf('#')))!);
+    if (!decoded.ok) throw new Error('decode failed');
+    // A full sheet, not a table card.
+    expect(parseTableCardPayload(decoded.json)).toBeUndefined();
+    const valid = validateSharedPayload(decoded.json);
+    expect(valid.ok && valid.character.name).toBe('Aric');
+    expect(valid.ok && valid.character.level).toBe(3);
     expect(screen.getByText(/Snapshot taken/)).toBeInTheDocument();
   });
 
-  it('Short card copies a card link, and Copy as text copies plain lines (FEAT-010)', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    stubNavigator({ clipboard: { writeText } });
-    vi.stubGlobal('ClipboardItem', undefined);
-    render(<ShareLinkPanel character={character} />);
-    fireEvent.click(screen.getByRole('checkbox', { name: /Short card/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Copy short card link' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    expect(String(writeText.mock.calls[0][0])).toContain('#view/');
-    fireEvent.click(screen.getByRole('button', { name: 'Copy as text' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
-    const lines = String(writeText.mock.calls[1][0]).split('\n');
-    expect(lines[0]).toBe('Aric');
-    expect(lines).toContain('Proficiency bonus: +2');
-  });
   it('shows the link to copy by hand when every copy route is refused', async () => {
     stubNavigator({ clipboard: { writeText: vi.fn().mockRejectedValue(domError('NotAllowedError')) } });
     vi.stubGlobal('ClipboardItem', undefined);
     document.execCommand = vi.fn().mockReturnValue(false);
     render(<ShareLinkPanel character={character} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
-    const field = await screen.findByLabelText('Read-only share link');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
+    const field = await screen.findByLabelText('Link for my DM');
     expect((field as HTMLInputElement).value).toContain('#view/');
     expect(screen.getByRole('alert')).toHaveTextContent(/would not copy the link automatically/);
   });
 
-  it('opens the share sheet with the link when Web Share is available', async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    stubNavigator({ share, clipboard: {} });
+  it('a second tap for the same character reuses the built link', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ clipboard: { writeText } });
+    vi.stubGlobal('ClipboardItem', undefined);
     render(<ShareLinkPanel character={character} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
-    expect(share.mock.calls[0][0].url).toContain('#view/');
-    expect(share.mock.calls[0][0].title).toContain('Aric');
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Shared.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Copy link for my DM' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(writeText.mock.calls[1][0]).toBe(writeText.mock.calls[0][0]);
   });
-
-  it('keeps the built link and asks for one more tap when the browser says the tap is no longer active (Safari), then shares at once', async () => {
-    const share = vi.fn().mockRejectedValueOnce(domError('NotAllowedError')).mockResolvedValue(undefined);
-    stubNavigator({ share, clipboard: {} });
-    render(<ShareLinkPanel character={character} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Tap Share once more'));
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Shared.'));
-    expect(share).toHaveBeenCalledTimes(2);
-    // Same link both times: the second tap did not rebuild it.
-    expect(share.mock.calls[1][0].url).toBe(share.mock.calls[0][0].url);
-  });
-
-  it('says nothing when the person closes the share sheet', async () => {
-    const share = vi.fn().mockRejectedValue(domError('AbortError'));
-    stubNavigator({ share, clipboard: {} });
-    render(<ShareLinkPanel character={character} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-    await waitFor(() => expect(share).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeEnabled());
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryByRole('status')).toBeNull();
-  });
-});
-describe('ShareLinkPanel and player notes (UX report P27)', () => {
+});describe('ShareLinkPanel and player notes (UX report P27)', () => {
   // Deterministic text that gzip cannot shrink, so a few notes make a long link.
   function noise(length: number, seed: number): string {
     const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -124,7 +101,7 @@ describe('ShareLinkPanel and player notes (UX report P27)', () => {
     expect(screen.queryByLabelText(/Include my notes/)).toBeNull();
     unmount();
     render(<ShareLinkPanel character={smallNotes} />);
-    expect(screen.getByLabelText('Include my notes in the link (1)')).toBeChecked();
+    expect(screen.getByLabelText('Include my notes (1)')).toBeChecked();
   });
 
   it('says so when notes are left out, and the copied link then has no notes', async () => {
@@ -134,11 +111,11 @@ describe('ShareLinkPanel and player notes (UX report P27)', () => {
     render(<ShareLinkPanel character={smallNotes} />);
     fireEvent.click(screen.getByLabelText(/Include my notes/));
     expect(screen.getByText(/notes are left out of this link/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const without = String(writeText.mock.calls[0][0]);
     fireEvent.click(screen.getByLabelText(/Include my notes/));
-    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     expect(String(writeText.mock.calls[1][0]).length).toBeGreaterThan(without.length);
   });
@@ -148,12 +125,12 @@ describe('ShareLinkPanel and player notes (UX report P27)', () => {
     stubNavigator({ clipboard: { writeText } });
     vi.stubGlobal('ClipboardItem', undefined);
     render(<ShareLinkPanel character={bigNotes} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Copy read-only link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
     const alert = await screen.findByRole('alert', undefined, { timeout: 10000 });
     expect(alert).toHaveTextContent(/Your notes make this link [\d,]+ characters long/);
     expect(alert).toHaveTextContent('8,000');
     expect(alert).toHaveTextContent('16,000');
-    expect(alert).toHaveTextContent('Include my notes in the link');
+    expect(alert).toHaveTextContent('Include my notes');
     // The link was copied with the notes in it: nothing was dropped silently.
     expect(String(writeText.mock.calls[0][0]).length).toBeGreaterThanOrEqual(8000);
     expect(screen.getByLabelText(/Include my notes/)).toBeChecked();

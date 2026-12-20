@@ -12,8 +12,6 @@ import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { InstallPromptControl } from '../shared/InstallPromptControl';
 import { DataBackupCard } from '../settings/DataBackupCard';
-import { ShareLinkCard } from '../settings/ShareLinkCard';
-import { TransferLinkCard } from '../settings/TransferLinkCard';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
 import { resolveCompanionHouseRuleTooltip } from '../../logic/tooltip-content';
 import { loyaltyEnabled, setCompanionHouseRule, sidekicksEnabled } from '../../logic/companions-actions';
@@ -324,9 +322,6 @@ export function SettingsPage({
         })}
       </Card>
 
-      <ShareLinkCard character={character} />
-      <TransferLinkCard character={character} />
-
       <Card>
         <SectionHeader icon={Printer} title="Print" />
         <div className={styles.settingRow}>
@@ -349,10 +344,9 @@ export function SettingsPage({
         </div>
       </Card>
 
-      <DataBackupCard character={character} onImport={onImport} onOpenCharacter={onOpenCharacter} onRestored={onRestored} scope="character" />
       </SettingsGroup>
 
-      <SettingsGroup id="settings-this-device" icon={Smartphone} title="This device" hint="Preferences and backups that apply to this browser, whichever character is open.">
+      <SettingsGroup id="settings-this-device" icon={Smartphone} title="This device" hint="Preferences, sharing and backups for this browser.">
       <Card>
         <SectionHeader icon={SettingsIcon} title="Appearance" />
         <div className={styles.settingRow}>
@@ -457,7 +451,7 @@ export function SettingsPage({
         </Card>
       )}
 
-      <DataBackupCard character={character} onImport={onImport} onOpenCharacter={onOpenCharacter} onRestored={onRestored} scope="device" />
+      <DataBackupCard character={character} onImport={onImport} onOpenCharacter={onOpenCharacter} onRestored={onRestored} />
       </SettingsGroup>
     </div>
   );

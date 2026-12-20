@@ -50,9 +50,9 @@ export function SaveStatusBanner({ state, character, savedTick }: SaveStatusBann
     return (
       <div className={styles.banner} role="alert">
         <span className={styles.message}>
-          Changes are not being saved on this device. Export your character now so you do not lose
-          this session.
-          {exportError && ' Export failed; try again.'}
+          Changes are not being saved on this device. Save your character to a file now so you do not
+          lose this session.
+          {exportError && ' Saving to a file failed; try again.'}
         </span>
         <button
           type="button"
@@ -60,7 +60,7 @@ export function SaveStatusBanner({ state, character, savedTick }: SaveStatusBann
           onClick={() => void handleExport()}
           disabled={!character}
         >
-          Export now
+          Save to file
         </button>
       </div>
     );

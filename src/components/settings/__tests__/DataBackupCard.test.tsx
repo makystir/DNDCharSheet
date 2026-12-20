@@ -20,7 +20,7 @@ import type { ImportPayload } from '../../../storage/import-service';
  * the real storage layer bound to this app's async manager.
  *
  * Covers: the card renders; the toggle persists via snapshot-settings;
- * "Download full backup" calls the backup path; and the restore list routes a
+ * "Save to file" (default All my characters) calls the backup path; and the restore list routes a
  * chosen snapshot through restoreFromSnapshot/commitSnapshotRestore and calls
  * onRestored.
  */
@@ -44,7 +44,7 @@ function jsonFile(content: string, name = 'data.json'): File {
   return new File([content], name, { type: 'application/json' });
 }
 
-const FILE_INPUT = 'Choose a character JSON file to import';
+const FILE_INPUT = 'Choose a file to restore';
 
 async function resetAllDbs(): Promise<void> {
   _resetSnapshotDbForTests();
@@ -76,15 +76,10 @@ describe('DataBackupCard', () => {
   it('renders the card with its controls', () => {
     render(<DataBackupCard {...baseProps()} />);
     expect(screen.getByText('Data & Backup')).toBeInTheDocument();
-    expect(
-      screen.getByRole('checkbox', { name: 'Enable automatic backups' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Download full backup/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Restore from auto-backup/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Automatic backups in this browser/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save to file' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore from file' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore from an automatic backup' })).toBeInTheDocument();
     // Never backed up in a fresh store.
     expect(screen.getByText('Last backed up: never')).toBeInTheDocument();
   });
@@ -93,7 +88,7 @@ describe('DataBackupCard', () => {
     const user = userEvent.setup();
     render(<DataBackupCard {...baseProps()} />);
 
-    const toggle = screen.getByRole('checkbox', { name: 'Enable automatic backups' });
+    const toggle = screen.getByRole('checkbox', { name: /Automatic backups in this browser: On/ });
     expect(toggle).toBeChecked(); // default ON
 
     await user.click(toggle);
@@ -105,7 +100,7 @@ describe('DataBackupCard', () => {
     expect(isAutoBackupEnabled()).toBe(true);
   });
 
-  it('"Download full backup" calls the backup path', async () => {
+  it('"Save to file" with All my characters (the default) calls the backup path', async () => {
     await adoptCharacter(makeCharacter('Hero'));
 
     const assembleSpy = vi.spyOn(backupService, 'assembleBackup');
@@ -115,14 +110,15 @@ describe('DataBackupCard', () => {
     const user = userEvent.setup();
 
     render(<DataBackupCard {...baseProps()} />);
-    await user.click(screen.getByRole('button', { name: /Download full backup/ }));
+    await user.click(screen.getByRole('button', { name: 'Save to file' }));
 
     await waitFor(() => {
       expect(assembleSpy).toHaveBeenCalledTimes(1);
       expect(downloadSpy).toHaveBeenCalledTimes(1);
     });
     expect(anchorClick).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText(/Backup downloaded — 1 character saved\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Saved a backup file with 1 character\./)).toBeInTheDocument();
+    //— 1 character saved\./)).toBeInTheDocument();
   });
 
   it('routes a chosen snapshot through restore and calls onRestored', async () => {
@@ -138,7 +134,7 @@ describe('DataBackupCard', () => {
     render(<DataBackupCard {...baseProps({ onRestored })} />);
 
     // Reveal the snapshot list, then choose the snapshot.
-    await user.click(screen.getByRole('button', { name: /Restore from auto-backup/ }));
+    await user.click(screen.getByRole('button', { name: 'Restore from an automatic backup' }));
     const snapshotButton = await screen.findByText(/1 character/, { selector: 'span' });
     await user.click(snapshotButton);
 
@@ -158,26 +154,69 @@ describe('DataBackupCard', () => {
     expect(summaries[0].name).toBe('Ghost');
   });
 
-  it('renders all three scopes with their controls', () => {
+  it('has the Share and Back up sections, the scope dropdown defaults to All, and no removed controls', () => {
     render(<DataBackupCard {...baseProps()} />);
-    expect(screen.getByRole('heading', { name: 'This character' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'All characters' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Automatic safety net' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Export current character/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Import from file/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Restore from backup file/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Share with your DM' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Back up and restore' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy link for my DM' })).toBeInTheDocument();
+    const scope = screen.getByRole('combobox', { name: 'What to save' }) as HTMLSelectElement;
+    expect(scope.value).toBe('all');
+    expect(Array.from(scope.options).map((o) => o.textContent)).toEqual(['All my characters', 'Just this character']);
+    expect(screen.getByText('To use your characters on another device: Save to file here, then Restore from file there.')).toBeInTheDocument();
+    for (const gone of [/Export/, /Download full backup/, /Import from file/, /Restore from backup file/, /Move to another device/, /transfer/i, /Short card/i, /read-only link/i]) {
+      expect(screen.queryByRole('button', { name: gone })).toBeNull();
+    }
+    expect(screen.queryByRole('checkbox', { name: /Short card/i })).toBeNull();
   });
 
-  it('export still calls exportToFile', async () => {
+  it('Save to file with Just this character exports the open character with name and date in the file name', async () => {
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    const assembleSpy = vi.spyOn(backupService, 'assembleBackup');
+    const props = { ...baseProps(), character: { ...makeCharacter('Aric the Bold') } };
+    const user = userEvent.setup();
+    render(<DataBackupCard {...props} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'What to save' }), 'Just this character');
+    await user.click(screen.getByRole('button', { name: 'Save to file' }));
+    expect(await screen.findByText(/Saved .Aric the Bold. to a file\./)).toBeInTheDocument();
+    expect(names).toHaveLength(1);
+    expect(names[0]).toMatch(/^Aric_the_Bold_\d{8}-\d{4}\.json$/);
+    expect(assembleSpy).not.toHaveBeenCalled();
+  });
+
+  it('Save to file with All my characters writes a dnd-backup file holding every character', async () => {
+    await adoptCharacter(makeCharacter('Alpha'));
+    await adoptCharacter(makeCharacter('Beta'));
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    const blobs: Blob[] = [];
+    vi.mocked(URL.createObjectURL).mockImplementation((b) => {
+      blobs.push(b as Blob);
+      return 'blob:test';
+    });
+    const user = userEvent.setup();
+    render(<DataBackupCard {...baseProps()} />);
+    await user.click(screen.getByRole('button', { name: 'Save to file' }));
+    expect(await screen.findByText(/Saved a backup file with 2 characters\./)).toBeInTheDocument();
+    expect(names[0]).toMatch(/^dnd-backup_\d{8}-\d{4}\.json$/);
+    const payload = JSON.parse(await blobs[0].text()) as { version: number; characterCount: number; characters: unknown[] };
+    expect(payload.version).toBe(1);
+    expect(payload.characterCount).toBe(2);
+    expect(payload.characters).toHaveLength(2);
+  });
+  it('Just this character calls exportToFile with the character and its id', async () => {
     const exportSpy = vi.spyOn(exportImport, 'exportToFile').mockResolvedValue();
     const props = baseProps();
     const user = userEvent.setup();
     render(<DataBackupCard {...props} />);
-    await user.click(screen.getByRole('button', { name: /Export current character/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'What to save' }), 'Just this character');
+    await user.click(screen.getByRole('button', { name: 'Save to file' }));
     await waitFor(() => expect(exportSpy).toHaveBeenCalledWith(props.character, props.character.id));
-    expect(await screen.findByText(/Exported/)).toBeInTheDocument();
   });
-
   it('imports a single-character file as a new character', async () => {
     const props = baseProps();
     const user = userEvent.setup();
@@ -247,7 +286,7 @@ describe('DataBackupCard', () => {
     const props = baseProps();
     const user = userEvent.setup();
     render(<DataBackupCard {...props} />);
-    await user.click(screen.getByRole('button', { name: /Restore from backup file/ }));
+    await user.click(screen.getByRole('button', { name: 'Restore from file' }));
     await user.upload(
       screen.getByLabelText(FILE_INPUT),
       jsonFile(JSON.stringify(assembled.payload)),
@@ -307,5 +346,36 @@ describe('DataBackupCard', () => {
     expect(input.value).toBe('');
     await user.upload(input, bad);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('an old single-character export file (with an id and a portrait field) is added as a new character', async () => {
+    const props = baseProps();
+    const user = userEvent.setup();
+    render(<DataBackupCard {...props} />);
+    const oldExport = { ...makeCharacter('Old Export'), id: 'c-from-another-device', portrait: '' };
+    await user.upload(screen.getByLabelText(FILE_INPUT), jsonFile(JSON.stringify(oldExport, null, 2), 'Old_Export_20240131-1409.json'));
+    await waitFor(() => expect(props.onImport).toHaveBeenCalledTimes(1));
+    const imported = props.onImport.mock.calls[0][0][0].character;
+    expect(imported.name).toBe('Old Export');
+    expect(imported.id).toBe('');
+  });
+
+  it('an old version-1 full backup file is accepted and listed before anything is added', async () => {
+    const props = baseProps();
+    const user = userEvent.setup();
+    render(<DataBackupCard {...props} />);
+    const oldBackup = {
+      version: 1,
+      exportedAt: '2024-01-31T14:09:00.000Z',
+      characterCount: 1,
+      characters: [{ id: 'old-1', character: makeCharacter('Old Hero'), portrait: '' }],
+    };
+    await user.upload(screen.getByLabelText(FILE_INPUT), jsonFile(JSON.stringify(oldBackup), 'dnd-backup_20240131-1409.json'));
+    expect(await screen.findByText(/Restore 1 character\?/)).toBeInTheDocument();
+    expect(screen.getByText(/Old Hero/)).toBeInTheDocument();
+    expect(await listSummaries()).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(props.onRestored).toHaveBeenCalledTimes(1));
+    expect((await listSummaries()).map((c) => c.name)).toEqual(['Old Hero']);
   });
 });

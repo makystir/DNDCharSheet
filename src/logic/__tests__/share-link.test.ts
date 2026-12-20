@@ -2,13 +2,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildShareLink,
-  canWebShare,
   copyText,
   formatSnapshotDate,
   linkLimitSentence,
   notesLinkAdvice,
-  shareDataFor,
-  shareViaSheet,
   type ShareNavigator,
 } from '../share-link';
 import { parseViewRoute } from '../view-route';
@@ -19,8 +16,6 @@ import { createCharacter } from '../../storage/character-store';
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-
-const data = shareDataFor('Aric', 'https://x.test/#view/abc');
 
 function domError(name: string): Error {
   const e = new Error(name);
@@ -70,41 +65,6 @@ describe('an older link without a date still decodes (saved links stay valid)', 
       expect('sharedAt' in valid).toBe(false);
       expect('sharedAt' in valid.character).toBe(false);
     }
-  });
-});
-
-describe('canWebShare', () => {
-  it('is false when the browser has no share function', () => {
-    expect(canWebShare(undefined, data)).toBe(false);
-    expect(canWebShare({}, data)).toBe(false);
-  });
-  it('is true with share and no canShare', () => {
-    expect(canWebShare({ share: vi.fn() }, data)).toBe(true);
-  });
-  it('follows canShare, and treats a throwing canShare as false', () => {
-    expect(canWebShare({ share: vi.fn(), canShare: () => false }, data)).toBe(false);
-    expect(canWebShare({ share: vi.fn(), canShare: () => true }, data)).toBe(true);
-    expect(
-      canWebShare(
-        {
-          share: vi.fn(),
-          canShare: () => {
-            throw new Error('x');
-          },
-        },
-        data,
-      ),
-    ).toBe(false);
-  });
-});
-
-describe('shareViaSheet', () => {
-  it('reports shared, cancelled, blocked, failed and unsupported', async () => {
-    expect(await shareViaSheet({ share: vi.fn().mockResolvedValue(undefined) }, data)).toBe('shared');
-    expect(await shareViaSheet({ share: vi.fn().mockRejectedValue(domError('AbortError')) }, data)).toBe('cancelled');
-    expect(await shareViaSheet({ share: vi.fn().mockRejectedValue(domError('NotAllowedError')) }, data)).toBe('blocked');
-    expect(await shareViaSheet({ share: vi.fn().mockRejectedValue(domError('DataError')) }, data)).toBe('failed');
-    expect(await shareViaSheet({}, data)).toBe('unsupported');
   });
 });
 
@@ -164,13 +124,6 @@ describe('formatSnapshotDate', () => {
   });
 });
 
-describe('shareDataFor', () => {
-  it('names the sheet and falls back when the character has no name', () => {
-    expect(shareDataFor('Aric', 'u').title).toContain('Aric');
-    expect(shareDataFor('  ', 'u').title).toContain('My character');
-    expect(shareDataFor('Aric', 'u').url).toBe('u');
-  });
-});
 describe('player notes in the link (UX report P27)', () => {
   const where = { origin: 'https://x.test', pathname: '/app/' };
   async function validated(c: ReturnType<typeof createCharacter>, includeNotes?: boolean) {

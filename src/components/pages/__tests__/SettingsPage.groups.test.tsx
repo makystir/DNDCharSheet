@@ -25,27 +25,28 @@ describe('SettingsPage groups (O11)', () => {
     expect(screen.getByRole('region', { name: 'This device' })).toBeInTheDocument();
   });
 
-  it('puts house rules, ability-score rolling, share, print and export under "This character"', () => {
+  it('puts house rules, ability-score rolling and print under "This character"', () => {
     renderSettings();
     const group = within(screen.getByRole('region', { name: 'This character' }));
     expect(group.getByLabelText('Enable variant encumbrance (house rule)')).toBeInTheDocument();
     expect(group.getByLabelText('Sidekicks (house rule)')).toBeInTheDocument();
     expect(group.getByText('Ability Score Rolling (House Rules)')).toBeInTheDocument();
-    expect(group.getByText('Share (read-only link)')).toBeInTheDocument();
     expect(group.getByRole('button', { name: 'Print character sheet' })).toBeInTheDocument();
-    expect(group.getByRole('button', { name: /Export current character/ })).toBeInTheDocument();
-    expect(group.queryByRole('button', { name: /Download full backup/ })).toBeNull();
+    expect(group.queryByRole('button', { name: 'Save to file' })).toBeNull();
+    expect(group.queryByText('Move to another device')).toBeNull();
   });
 
-  it('puts theme, dice default, DM mode and backups under "This device"', () => {
+  it('puts theme, dice default, DM mode, sharing and backups under "This device"', () => {
     renderSettings();
     const group = within(screen.getByRole('region', { name: 'This device' }));
     expect(group.getByRole('button', { name: /Switch to light theme/ })).toBeInTheDocument();
     expect(group.getByLabelText('Enter dice results manually')).toBeInTheDocument();
     expect(group.getByLabelText('Dungeon Master mode')).toBeInTheDocument();
-    expect(group.getByRole('button', { name: /Download full backup/ })).toBeInTheDocument();
-    expect(group.getByLabelText('Enable automatic backups')).toBeInTheDocument();
+    expect(group.getByRole('button', { name: 'Copy link for my DM' })).toBeInTheDocument();
+    expect(group.getByRole('button', { name: 'Save to file' })).toBeInTheDocument();
+    expect(group.getByRole('button', { name: 'Restore from file' })).toBeInTheDocument();
+    expect(group.getByLabelText(/Automatic backups in this browser/)).toBeInTheDocument();
     expect(group.queryByLabelText('Enable variant encumbrance (house rule)')).toBeNull();
-    expect(group.queryByRole('button', { name: /Export current character/ })).toBeNull();
+    expect(group.queryByRole('button', { name: /Export/ })).toBeNull();
   });
 });
