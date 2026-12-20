@@ -5,9 +5,7 @@ import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { RestoreConfirmDialog } from '../shared/RestoreConfirmDialog';
 import { exportToFile, importFromJSON } from '../../storage/export-import';
-import { base64ToBlob } from '../../storage/portrait-codec';
-import { getPortraitStore } from '../../storage/portrait-store';
-import { restoreCompanionPortraits } from '../../storage/companion-portraits';
+import type { ImportPayload } from '../../storage/import-service';
 import { assembleBackup, downloadBackup } from '../../storage/backup-service';
 import { getLastBackupAt, getBackupReminder } from '../../storage/backup-reminder';
 import { isAutoBackupEnabled, setAutoBackupEnabled } from '../../storage/snapshot-settings';
@@ -22,11 +20,12 @@ export interface DataBackupCardProps {
   /** The active character to export. */
   character: Character;
   /**
-   * Adopt an imported character as a NEW character (manager mints a fresh id and
-   * makes it active). Returns the saved record so its real id is known for the
-   * portrait association. Import ADDS — it never overwrites the active one.
+   * Add imported characters as NEW records (fresh id, snapshot taken first, portrait
+   * attached to the new id). Import ADDS: it never overwrites or switches the selected one.
    */
-  onAdopt: (next: Character) => Promise<Character>;
+  onImport: (payloads: ImportPayload[]) => Promise<Character[]>;
+  /** Switch to an imported character (the toast's "Open" button). Import never switches by itself. */
+  onOpenCharacter?: (id: string) => void;
   /** Called after a successful bulk restore so the shell can refresh its roster. */
   onRestored: () => void;
   /**
@@ -38,7 +37,7 @@ export interface DataBackupCardProps {
 }
 
 /** Transient status shown under the controls. */
-type Status = { kind: 'idle' } | { kind: 'ok'; text: string } | { kind: 'error'; text: string };
+type Status = { kind: 'idle' } | { kind: 'ok'; text: string; openId?: string; openName?: string } | { kind: 'error'; text: string };
 
 /** Reject absurdly large picks before reading them into memory. */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -78,7 +77,7 @@ function summarize(summary: RestoreSummary): string {
  *
  * B2/B3 durability infra, no game mechanics — no rulebook citation applies.
  */
-export function DataBackupCard({ character, onAdopt, onRestored, scope }: DataBackupCardProps) {
+export function DataBackupCard({ character, onImport, onOpenCharacter, onRestored, scope }: DataBackupCardProps) {
   const showCharacter = scope !== 'device';
   const showDevice = scope !== 'character';
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -201,20 +200,22 @@ export function DataBackupCard({ character, onAdopt, onRestored, scope }: DataBa
         return;
       }
 
-      // Adopt as a NEW character (manager mints a fresh id + makes it active).
-      const saved = await onAdopt(result.character);
+      // Add as a NEW character (fresh id, snapshot first, portraits on the new id).
+      // The selected character is not switched.
+      const [saved] = await onImport([
+        {
+          character: result.character,
+          portraitDataUrl: result.portraitDataUrl,
+          companionPortraits: result.companionPortraits,
+        },
+      ]);
 
-      // Restore the embedded portrait into the Portrait Store under the new id.
-      if (result.portraitDataUrl) {
-        const blob = base64ToBlob(result.portraitDataUrl);
-        if (blob) {
-          await getPortraitStore().savePortrait(saved.id, blob);
-        }
-      }
-      // Companion portraits follow the character to its new id.
-      await restoreCompanionPortraits(saved, result.companionPortraits);
-
-      setStatus({ kind: 'ok', text: `Imported “${saved.name || 'character'}” as a new character.` });
+      setStatus({
+        kind: 'ok',
+        text: `Added 1 character: “${saved.name || 'character'}”. Your current character is unchanged.`,
+        openId: saved.id,
+        openName: saved.name || 'character',
+      });
     } catch {
       setStatus({ kind: 'error', text: 'Could not read that file.' });
     } finally {
@@ -427,6 +428,18 @@ export function DataBackupCard({ character, onAdopt, onRestored, scope }: DataBa
           role={status.kind === 'error' ? 'alert' : 'status'}
         >
           {status.text}
+          {status.kind === 'ok' && status.openId && onOpenCharacter && (
+            <>
+              {' '}
+              <button
+                type="button"
+                className={styles.button}
+                onClick={() => onOpenCharacter(status.openId as string)}
+              >
+                Open {status.openName}
+              </button>
+            </>
+          )}
         </p>
       )}
 

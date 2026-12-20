@@ -69,7 +69,7 @@ describe('DiceModeChip', () => {
           onThemeToggle={vi.fn()}
           character={character}
           onChange={vi.fn()}
-          onAdopt={vi.fn()}
+          onImport={vi.fn()}
           onRestored={vi.fn()}
         />
       </>,

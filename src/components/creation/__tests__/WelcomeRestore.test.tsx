@@ -21,7 +21,7 @@ afterEach(cleanup);
 describe('WelcomeScreen restore (UX report P3)', () => {
   it('offers restore from a backup file and automatic backups when the restore props are supplied', async () => {
     render(
-      <WelcomeScreen onCharacterReady={vi.fn()} onAdopt={vi.fn()} onRestored={vi.fn()} />,
+      <WelcomeScreen onCharacterReady={vi.fn()} onAdopt={vi.fn()} onImport={vi.fn(async () => [])} onRestored={vi.fn()} />,
     );
     expect(screen.getByRole('button', { name: 'Restore from backup file' })).toBeInTheDocument();
     // The in-browser automatic backups appear once the snapshot list loads.
@@ -35,7 +35,7 @@ describe('WelcomeScreen restore (UX report P3)', () => {
 
   it('shows a clear error for a file that is not a character or backup', async () => {
     const { container } = render(
-      <WelcomeScreen onCharacterReady={vi.fn()} onAdopt={vi.fn()} onRestored={vi.fn()} />,
+      <WelcomeScreen onCharacterReady={vi.fn()} onAdopt={vi.fn()} onImport={vi.fn(async () => [])} onRestored={vi.fn()} />,
     );
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(['{"hello":"world"}'], 'x.json', { type: 'application/json' });
@@ -44,10 +44,26 @@ describe('WelcomeScreen restore (UX report P3)', () => {
   });
 });
 
+describe('WelcomeScreen file import', () => {
+  it('hands a character file to onImport as a new record (never onAdopt)', async () => {
+    const onAdopt = vi.fn(async (c: Character) => c);
+    const onImport = vi.fn(async () => []);
+    const { container } = render(
+      <WelcomeScreen onCharacterReady={vi.fn()} onAdopt={onAdopt} onImport={onImport} onRestored={vi.fn()} />,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const json = JSON.stringify({ ...createCharacter('Filed'), level: 2 });
+    fireEvent.change(input, { target: { files: [new File([json], 'c.json', { type: 'application/json' })] } });
+    await waitFor(() => expect(onImport).toHaveBeenCalledTimes(1));
+    expect((onImport.mock.calls[0] as unknown as [{ character: Character }[]])[0][0].character.name).toBe('Filed');
+    expect(onAdopt).not.toHaveBeenCalled();
+  });
+});
+
 describe('WelcomeScreen transfer link (O25)', () => {
   const where = { origin: 'https://x.test', pathname: '/app/' };
   async function pasteAndAdd(link: string, onAdopt: (next: Character) => Promise<Character>) {
-    render(<WelcomeScreen onCharacterReady={vi.fn()} onAdopt={onAdopt} onRestored={vi.fn()} />);
+    render(<WelcomeScreen onCharacterReady={vi.fn()} onAdopt={onAdopt} onImport={vi.fn(async () => [])} onRestored={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add a character from a transfer link' }));
     fireEvent.change(screen.getByLabelText('Transfer link'), { target: { value: link } });
     await act(async () => {

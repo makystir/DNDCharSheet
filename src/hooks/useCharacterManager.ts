@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Character } from '../types/character';
 import type { CharacterSummary } from '../storage/character-manager';
+import { addImportedCharacters, type ImportPayload } from '../storage/import-service';
 import {
   listSummaries,
   resolveActiveCharacter,
   adoptCharacter as cmAdopt,
+  getActiveCharacterId,
   switchCharacter as cmSwitch,
   duplicateCharacter as cmDuplicate,
   renameCharacter as cmRename,
@@ -32,6 +34,8 @@ export interface UseCharacterManagerResult {
   updateActiveCharacter: (next: Character) => void;
   /** Persist an already-built character (wizard/random/skip) and make it active. */
   adoptCharacter: (next: Character) => Promise<Character>;
+  /** Add imported characters as NEW records (snapshot first). Never changes the selected character unless none exists yet. */
+  importCharacters: (payloads: ImportPayload[]) => Promise<Character[]>;
   switchCharacter: (id: string) => Promise<void>;
   duplicateCharacter: (id: string) => Promise<void>;
   renameCharacter: (id: string, name: string) => Promise<void>;
@@ -134,6 +138,20 @@ export function useCharacterManager(): UseCharacterManagerResult {
     return saved;
   }, []);
 
+  const importCharacters = useCallback(async (payloads: ImportPayload[]): Promise<Character[]> => {
+    const saved = await addImportedCharacters(payloads);
+    // Only a device with no selected character (first run) opens the import.
+    if (!getActiveCharacterId() && saved.length > 0) {
+      const loaded = await cmSwitch(saved[0].id);
+      if (loaded) {
+        setActiveCharacter(loaded);
+        setActiveId(loaded.id);
+        setStatus('ready');
+      }
+    }
+    setCharacters(await listSummaries());
+    return saved;
+  }, []);
   const switchCharacter = useCallback(async (id: string) => {
     const loaded = await cmSwitch(id);
     if (!loaded) return;
@@ -216,6 +234,7 @@ export function useCharacterManager(): UseCharacterManagerResult {
     activeCharacter,
     updateActiveCharacter,
     adoptCharacter,
+    importCharacters,
     switchCharacter,
     duplicateCharacter,
     renameCharacter,

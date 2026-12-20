@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Character } from '../../types/character';
 import { RestoreConfirmDialog } from '../shared/RestoreConfirmDialog';
 import { importFromJSON } from '../../storage/export-import';
-import { base64ToBlob } from '../../storage/portrait-codec';
-import { getPortraitStore } from '../../storage/portrait-store';
-import { restoreCompanionPortraits } from '../../storage/companion-portraits';
+import type { ImportPayload } from '../../storage/import-service';
 import { detectImportKind, buildRestorePlan, type RestorePlan } from '../../storage/restore-plan';
 import { parseTransferLink } from '../../logic/share-link';
 import { getSnapshotStore } from '../../storage/snapshot-store';
@@ -15,6 +13,8 @@ import styles from './WelcomeScreen.module.css';
 export interface WelcomeRestoreProps {
   /** Adopt an imported single character as a new character (shell manager). */
   onAdopt: (next: Character) => Promise<Character>;
+  /** Add an imported character file as a new record (first run: it becomes the selected one). */
+  onImport: (payloads: ImportPayload[]) => Promise<Character[]>;
   /** Called after a bulk restore so the shell reloads its roster. */
   onRestored: () => void;
 }
@@ -35,7 +35,7 @@ function formatTime(exportedAt: string): string {
  * validation and the add-never-overwrite behaviour are identical. Also lists
  * automatic in-browser backups when any exist. No game mechanics.
  */
-export function WelcomeRestore({ onAdopt, onRestored }: WelcomeRestoreProps) {
+export function WelcomeRestore({ onAdopt, onImport, onRestored }: WelcomeRestoreProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,12 +88,13 @@ export function WelcomeRestore({ onAdopt, onRestored }: WelcomeRestoreProps) {
         setError(result.error ?? 'Import failed.');
         return;
       }
-      const saved = await onAdopt(result.character);
-      if (result.portraitDataUrl) {
-        const blob = base64ToBlob(result.portraitDataUrl);
-        if (blob) await getPortraitStore().savePortrait(saved.id, blob);
-      }
-      await restoreCompanionPortraits(saved, result.companionPortraits);
+      await onImport([
+        {
+          character: result.character,
+          portraitDataUrl: result.portraitDataUrl,
+          companionPortraits: result.companionPortraits,
+        },
+      ]);
     } catch {
       setError('Could not read that file.');
     } finally {

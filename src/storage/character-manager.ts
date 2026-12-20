@@ -27,6 +27,7 @@
 import type { Character } from '../types/character';
 import {
   createCharacter as storeCreateCharacter,
+  newCharacterId,
   listCharacters as storeListCharacters,
   getCharacter as storeGetCharacter,
   saveCharacter as storeSaveCharacter,
@@ -175,7 +176,10 @@ export async function createCharacter(name = ''): Promise<Character> {
  * generator / skip flow) and makes it active. Returns the saved record.
  */
 export async function adoptCharacter(character: Character): Promise<Character> {
-  const saved = await storeSaveCharacter(character);
+  // The store put()s under the given key, so a blank id (an imported or transferred
+  // record) would collapse every adopt onto key '' and overwrite the previous one.
+  const toSave = character.id ? character : { ...character, id: newCharacterId() };
+  const saved = await storeSaveCharacter(toSave);
   setActiveCharacterId(saved.id);
   return saved;
 }

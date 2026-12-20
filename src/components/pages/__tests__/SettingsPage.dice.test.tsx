@@ -17,7 +17,7 @@ function renderSettings() {
       onThemeToggle={vi.fn()}
       character={character}
       onChange={onChange}
-      onAdopt={vi.fn(async (c) => c)}
+      onImport={vi.fn(async () => [])}
       onRestored={vi.fn()}
     />,
   );

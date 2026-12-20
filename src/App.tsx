@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Character } from './types/character';
 import { newCharacterId, saveCharacter } from './storage/character-store';
@@ -141,6 +141,7 @@ function App() {
     activeCharacter,
     updateActiveCharacter,
     adoptCharacter,
+    importCharacters,
     switchCharacter,
     duplicateCharacter,
     renameCharacter,
@@ -741,6 +742,7 @@ function App() {
                 onDungeonMaster={creating ? undefined : () => changeDmMode(true)}
                 // UX report P3: restore from a backup on first launch only.
                 onAdopt={creating ? undefined : adoptCharacter}
+                onImport={creating ? undefined : importCharacters}
                 onRestored={creating ? undefined : () => void reload()}
               />
             )}
@@ -808,7 +810,11 @@ function App() {
                       onThemeToggle={toggleTheme}
                       character={character}
                       onChange={handleChange}
-                      onAdopt={adoptCharacter}
+                      onImport={importCharacters}
+                      onOpenCharacter={(id) => {
+                        void switchCharacter(id);
+                        navigate('character');
+                      }}
                       onRestored={() => void reload()}
                       dmMode={dmMode}
                       onDmModeChange={changeDmMode}

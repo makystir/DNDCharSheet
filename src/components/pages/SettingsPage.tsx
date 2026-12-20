@@ -17,6 +17,7 @@ import { TransferLinkCard } from '../settings/TransferLinkCard';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
 import { resolveCompanionHouseRuleTooltip } from '../../logic/tooltip-content';
 import { loyaltyEnabled, setCompanionHouseRule, sidekicksEnabled } from '../../logic/companions-actions';
+import type { ImportPayload } from '../../storage/import-service';
 import styles from './SettingsPage.module.css';
 
 export interface SettingsPageProps {
@@ -30,7 +31,9 @@ export interface SettingsPageProps {
    * the Export/Import card can add an imported character without the page
    * reaching into the manager directly (matches App's prop-drilling style).
    */
-  onAdopt: (next: Character) => Promise<Character>;
+  onImport: (payloads: ImportPayload[]) => Promise<Character[]>;
+  /** Switch to a character the user just imported (import itself never switches). */
+  onOpenCharacter?: (id: string) => void;
   /**
    * Refresh the manager's roster + active character after a restore (B3). The
    * auto-backup card restores characters as NEW records (adopt-as-new, never
@@ -55,7 +58,8 @@ export function SettingsPage({
   onThemeToggle,
   character,
   onChange,
-  onAdopt,
+  onImport,
+  onOpenCharacter,
   onRestored,
   dmMode = false,
   onDmModeChange,
@@ -345,7 +349,7 @@ export function SettingsPage({
         </div>
       </Card>
 
-      <DataBackupCard character={character} onAdopt={onAdopt} onRestored={onRestored} scope="character" />
+      <DataBackupCard character={character} onImport={onImport} onOpenCharacter={onOpenCharacter} onRestored={onRestored} scope="character" />
       </SettingsGroup>
 
       <SettingsGroup id="settings-this-device" icon={Smartphone} title="This device" hint="Preferences and backups that apply to this browser, whichever character is open.">
@@ -453,7 +457,7 @@ export function SettingsPage({
         </Card>
       )}
 
-      <DataBackupCard character={character} onAdopt={onAdopt} onRestored={onRestored} scope="device" />
+      <DataBackupCard character={character} onImport={onImport} onOpenCharacter={onOpenCharacter} onRestored={onRestored} scope="device" />
       </SettingsGroup>
     </div>
   );

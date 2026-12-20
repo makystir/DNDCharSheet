@@ -528,7 +528,7 @@ Temporary summoned creatures from spells are not tracked here. Companion hit poi
 
 ## 11. Settings, backups and sharing
 
-Settings has two groups. **This character** holds what belongs to the open character: house rules (new optional rules will be added here), ability score rolling, sharing, printing, and exporting or importing a character file. **This device** holds what applies to this browser whichever character is open: theme, Dungeon Master mode, the dice default, installing the app, and full backups.
+Settings has two groups. **This character** holds what belongs to the open character: house rules (new optional rules will be added here), ability score rolling, sharing, printing, and exporting or importing a character file. **Importing a character file always adds a new character** (with its own portrait, if the file has one). It never replaces a character you already have and never switches the one you are playing; the message says how many characters were added and offers an **Open** button for the new one. If the name is already taken, the new one is called "Name (imported)". Before it writes anything, the app saves an automatic backup of your current characters, so a mistake can be undone from **This device**, Automatic backups. **This device** holds what applies to this browser whichever character is open: theme, Dungeon Master mode, the dice default, installing the app, and full backups.
 
 ### Appearance
 

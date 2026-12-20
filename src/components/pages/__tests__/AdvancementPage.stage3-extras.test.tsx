@@ -117,7 +117,7 @@ describe('Settings: bonus feats house rule', () => {
             latest = next;
             setCharacter(next);
           }}
-          onAdopt={vi.fn(async (c: Character) => c)}
+          onImport={vi.fn(async () => [])}
           onRestored={vi.fn()}
         />
       );

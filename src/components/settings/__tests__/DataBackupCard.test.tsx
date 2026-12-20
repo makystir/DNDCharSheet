@@ -13,6 +13,7 @@ import { isAutoBackupEnabled, AUTO_BACKUP_ENABLED_KEY } from '../../../storage/s
 import { createCharacter, _resetDbForTests, deleteCharacter } from '../../../storage/character-store';
 import { _resetPortraitDbForTests } from '../../../storage/portrait-store';
 import type { Character } from '../../../types/character';
+import type { ImportPayload } from '../../../storage/import-service';
 
 /**
  * DataBackupCard tests (B3 auto-backup §5). Uses fake-indexeddb under jsdom and
@@ -33,7 +34,7 @@ function makeCharacter(name: string): Character {
 function baseProps(over: { onRestored?: Mock<() => void> } = {}) {
   return {
     character: makeCharacter('Current'),
-    onAdopt: vi.fn(async (c: Character) => ({ ...c, id: 'adopted-id' })),
+    onImport: vi.fn(async (ps: ImportPayload[]) => ps.map((p) => ({ ...p.character, id: 'adopted-id' }))),
     onRestored: vi.fn<() => void>(),
     ...over,
   };
@@ -183,11 +184,32 @@ describe('DataBackupCard', () => {
     render(<DataBackupCard {...props} />);
     const single = JSON.stringify({ ...makeCharacter('Solo'), id: 'old' });
     await user.upload(screen.getByLabelText(FILE_INPUT), jsonFile(single));
-    await waitFor(() => expect(props.onAdopt).toHaveBeenCalledTimes(1));
-    expect(props.onAdopt.mock.calls[0][0].name).toBe('Solo');
-    expect(props.onAdopt.mock.calls[0][0].id).toBe('');
-    expect(await screen.findByText(/Imported .Solo. as a new character/)).toBeInTheDocument();
+    await waitFor(() => expect(props.onImport).toHaveBeenCalledTimes(1));
+    expect(props.onImport.mock.calls[0][0][0].character.name).toBe('Solo');
+    expect(props.onImport.mock.calls[0][0][0].character.id).toBe('');
+    expect(await screen.findByText(/Added 1 character.*Solo.*current character is unchanged/)).toBeInTheDocument();
     expect(props.onRestored).not.toHaveBeenCalled();
+  });
+
+  it('offers an Open button for the imported character and does not switch by itself', async () => {
+    const onOpenCharacter = vi.fn();
+    const props = { ...baseProps(), onOpenCharacter };
+    const user = userEvent.setup();
+    render(<DataBackupCard {...props} />);
+    await user.upload(screen.getByLabelText(FILE_INPUT), jsonFile(JSON.stringify(makeCharacter('Solo'))));
+    const open = await screen.findByRole('button', { name: 'Open Solo' });
+    expect(onOpenCharacter).not.toHaveBeenCalled();
+    await user.click(open);
+    expect(onOpenCharacter).toHaveBeenCalledWith('adopted-id');
+  });
+
+  it('a corrupt file shows an error and imports nothing', async () => {
+    const props = baseProps();
+    const user = userEvent.setup();
+    render(<DataBackupCard {...props} />);
+    await user.upload(screen.getByLabelText(FILE_INPUT), jsonFile('{broken'));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(props.onImport).not.toHaveBeenCalled();
   });
 
   it('a full-backup file shows the confirm dialog, then restores and calls onRestored', async () => {
@@ -207,7 +229,7 @@ describe('DataBackupCard', () => {
     expect(screen.getByText(/Beta/)).toBeInTheDocument();
     // Existing names are called out as duplicates.
     expect(screen.getByRole('dialog').textContent).toMatch(/already exist/i);
-    expect(props.onAdopt).not.toHaveBeenCalled();
+    expect(props.onImport).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(props.onRestored).toHaveBeenCalledTimes(1));
@@ -215,7 +237,7 @@ describe('DataBackupCard', () => {
 
     const summaries = await listSummaries();
     expect(summaries).toHaveLength(4);
-    expect(props.onAdopt).not.toHaveBeenCalled();
+    expect(props.onImport).not.toHaveBeenCalled();
   });
 
   it('cancelling the backup confirm changes nothing', async () => {
@@ -248,7 +270,7 @@ describe('DataBackupCard', () => {
     await user.upload(screen.getByLabelText(FILE_INPUT), jsonFile(content));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(props.onAdopt).not.toHaveBeenCalled();
+    expect(props.onImport).not.toHaveBeenCalled();
     expect(props.onRestored).not.toHaveBeenCalled();
     expect(await listSummaries()).toHaveLength(0);
   });
@@ -267,7 +289,7 @@ describe('DataBackupCard', () => {
     await user.upload(screen.getByLabelText(FILE_INPUT), jsonFile(content));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(props.onAdopt).not.toHaveBeenCalled();
+    expect(props.onImport).not.toHaveBeenCalled();
     expect(props.onRestored).not.toHaveBeenCalled();
     const after = await listSummaries();
     expect(after).toHaveLength(1);

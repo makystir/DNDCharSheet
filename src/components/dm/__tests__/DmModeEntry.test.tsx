@@ -39,7 +39,7 @@ describe('entry points', () => {
         onThemeToggle={() => {}}
         character={createCharacter('Test')}
         onChange={() => {}}
-        onAdopt={async (c) => c}
+        onImport={async () => []}
         onRestored={() => {}}
         dmMode={false}
         onDmModeChange={onDmModeChange}

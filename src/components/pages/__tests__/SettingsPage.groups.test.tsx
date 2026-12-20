@@ -10,7 +10,7 @@ function renderSettings() {
       onThemeToggle={vi.fn()}
       character={createCharacter('Tester')}
       onChange={vi.fn()}
-      onAdopt={vi.fn(async (c) => c)}
+      onImport={vi.fn(async () => [])}
       onRestored={vi.fn()}
       dmMode={false}
       onDmModeChange={vi.fn()}

@@ -1,4 +1,4 @@
-﻿import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { SettingsPage } from '../SettingsPage';
 import { createCharacter } from '../../../storage/character-store';
@@ -15,7 +15,7 @@ function renderSettings() {
       onThemeToggle={vi.fn()}
       character={createCharacter('Tester')}
       onChange={onChange}
-      onAdopt={vi.fn(async (c) => c)}
+      onImport={vi.fn(async () => [])}
       onRestored={vi.fn()}
     />,
   );

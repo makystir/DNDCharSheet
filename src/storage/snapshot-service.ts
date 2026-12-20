@@ -194,6 +194,10 @@ export async function commitSnapshotRestore(
   plan: RestorePlan,
   onProgress?: (current: number, total: number) => void,
 ): Promise<RestoreSummary> {
+  // A backup FILE restore adds records, so snapshot the current roster first as a safety
+  // net. A snapshot restore (plan.seq) skips this: the ring holds 3 and a new snapshot
+  // could evict the one being restored; it takes its fresh snapshot after, as before.
+  if (!('seq' in plan)) await takeSnapshot(store);
   const summary = await restoreCharacters(plan.characters, onProgress);
   // Realign the newest snapshot with the new live id set (no re-prompt loop).
   await takeSnapshot(store);

@@ -5,6 +5,7 @@ import { generateRandomCharacter } from '../../logic/personal-details-generation
 import { createDefaultRng } from '../../logic/random';
 import { CreationWizard } from './CreationWizard';
 import { WelcomeRestore } from './WelcomeRestore';
+import type { ImportPayload } from '../../storage/import-service';
 import styles from './WelcomeScreen.module.css';
 
 export interface WelcomeScreenProps {
@@ -26,6 +27,7 @@ export interface WelcomeScreenProps {
    * offers "Restore from backup file" (and any automatic backups).
    */
   onAdopt?: (next: Character) => Promise<Character>;
+  onImport?: (payloads: ImportPayload[]) => Promise<Character[]>;
   onRestored?: () => void;
 }
 
@@ -47,6 +49,7 @@ export function WelcomeScreen({
   onCancel,
   onDungeonMaster,
   onAdopt,
+  onImport,
   onRestored,
 }: WelcomeScreenProps) {
   const [mode, setMode] = useState<Mode>('initial');
@@ -150,7 +153,7 @@ export function WelcomeScreen({
         <p id="welcome-skip-desc" className={styles.modeDesc}>
           For experienced players: start from a blank sheet and fill it in yourself.
         </p>
-        {onAdopt && onRestored && <WelcomeRestore onAdopt={onAdopt} onRestored={onRestored} />}
+        {onAdopt && onImport && onRestored && <WelcomeRestore onAdopt={onAdopt} onImport={onImport} onRestored={onRestored} />}
         {onDungeonMaster && (
           <>
             <button
