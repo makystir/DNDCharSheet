@@ -25,8 +25,9 @@ import { primaryClass, resolveClass } from '../../logic/classes';
 import { resolveSpecies } from '../../logic/species';
 import { formatSnapshotDate } from '../../logic/share-link';
 import { playerNotesOf, visiblePlayerNotes } from '../../logic/player-notes';
-import { parseTableCardPayload, type TableCard } from '../../logic/table-card';
+import { buildTableCard, parseTableCardPayload, type TableCard } from '../../logic/table-card';
 import { CalculatedValue } from './CalculatedValue';
+import { TableCardView } from './TableCardView';
 import styles from './SharedCharacterViewer.module.css';
 
 /**
@@ -53,15 +54,13 @@ import styles from './SharedCharacterViewer.module.css';
 interface SharedCharacterViewerProps {
   /** The opaque encoded payload after `#view/` (empty string for the bare route). */
   encoded: string;
-  /** Adds a character to this device as a new one (App's manager). Used only for a transfer link. */
-  onAdopt?: (next: Character) => Promise<Character>;
 }
 
 type LoadState =
   | { phase: 'loading' }
   | { phase: 'error'; message: string }
   | { phase: 'card'; card: TableCard; sharedAt?: string }
-  | { phase: 'sheet'; character: Character; sharedAt?: string; transfer?: boolean };
+  | { phase: 'sheet'; character: Character; sharedAt?: string };
 
 /** Map a decode error code to a friendly, non-technical message. */
 function decodeErrorMessage(code: string): string {
@@ -87,7 +86,7 @@ function loadFromJson(json: string): LoadState {
   if (!validated.ok) {
     return { phase: 'error', message: validated.error };
   }
-  return { phase: 'sheet', character: validated.character, sharedAt: validated.sharedAt, transfer: validated.transfer };
+  return { phase: 'sheet', character: validated.character, sharedAt: validated.sharedAt };
 }
 
 /** Navigate back to the user's own characters: clear the view hash + notify listeners. */
@@ -96,9 +95,8 @@ function goBackToMyCharacters(): void {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
-export function SharedCharacterViewer({ encoded, onAdopt }: SharedCharacterViewerProps) {
+export function SharedCharacterViewer({ encoded }: SharedCharacterViewerProps) {
   const [state, setState] = useState<LoadState>({ phase: 'loading' });
-  const [adoptError, setAdoptError] = useState<string | null>(null);
 
   // Decode + validate the UNTRUSTED link payload asynchronously (gunzip is
   // async). Guarded against a race if `encoded` changes mid-flight. This is the
@@ -115,7 +113,7 @@ export function SharedCharacterViewer({ encoded, onAdopt }: SharedCharacterViewe
         setState({ phase: 'error', message: decodeErrorMessage(decoded.code) });
         return;
       }
-      // A short card link (FEAT-010) carries only the table card; every other link is a whole character.
+      // An old short card link (FEAT-010; no longer made) carries only the table card; every other link is a whole character.
       const asCard = parseTableCardPayload(decoded.json);
       const next: LoadState = asCard ? { phase: 'card', ...asCard } : loadFromJson(decoded.json);
       if (cancelled) return;
@@ -161,42 +159,14 @@ export function SharedCharacterViewer({ encoded, onAdopt }: SharedCharacterViewe
             Back to my characters
           </button>
         </div>
-        <div className={styles.card} data-testid="table-card">
-          <div className={styles.characterName}>{state.card.name}</div>
-          <div className={styles.identitySub}>{state.card.subtitle}</div>
-          <div className={styles.statGrid}>
-            {state.card.fields.map((f) => (
-              <div key={f.id} className={styles.statItem}>
-                <span className={styles.statLabel}>{f.label}</span>
-                {f.breakdown ? (
-                  <CalculatedValue label={f.label} breakdown={f.breakdown}>
-                    {f.value}
-                  </CalculatedValue>
-                ) : (
-                  <span>{f.value}</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+        <TableCardView card={state.card} showHeading />
       </div>
     );
   }
 
   const { character } = state;
-  // A transfer link (FEAT-009, O25) offers one write: add the character to this device as a NEW one.
-  // Ordinary share links stay strictly read-only.
-  const addToDevice = async () => {
-    if (!onAdopt) return;
-    setAdoptError(null);
-    try {
-      await onAdopt(character);
-      goBackToMyCharacters();
-    } catch {
-      setAdoptError('Could not add this character to the device.');
-    }
-  };
   const snapshotDate = formatSnapshotDate(state.sharedAt);
+  const tableCard = buildTableCard(character);
   const effScores = effectiveAbilityScores(character);
   const cls = resolveClass(character);
   const species = resolveSpecies(character);
@@ -226,14 +196,6 @@ export function SharedCharacterViewer({ encoded, onAdopt }: SharedCharacterViewe
             ? `Snapshot of ${snapshotDate}. It does not update if the player keeps playing; ask for a new link.`
             : 'Snapshot from when the link was made (this older link did not record the date). It does not update; ask for a new link.'}
         </div>
-        {state.transfer && onAdopt && (
-          <>
-            <button type="button" className={styles.backButton} onClick={() => void addToDevice()}>
-              Add this character to this device
-            </button>
-            {adoptError && <div role="alert">{adoptError}</div>}
-          </>
-        )}
         <button type="button" className={styles.backButton} onClick={goBackToMyCharacters}>
           Back to my characters
         </button>
@@ -249,6 +211,9 @@ export function SharedCharacterViewer({ encoded, onAdopt }: SharedCharacterViewe
           {character.alignment && <div className={styles.identitySub}>{character.alignment}</div>}
         </div>
       </div>
+
+      {/* The compact table card: the same numbers the DM Party card shows, with Copy as text. */}
+      <TableCardView card={tableCard} />
 
       {/* Core derived stats */}
       <div className={styles.card}>

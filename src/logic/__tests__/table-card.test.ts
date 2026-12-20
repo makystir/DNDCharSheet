@@ -8,8 +8,8 @@ import {
   sanitizeTableCard,
   tableCardText,
 } from '../table-card';
-import { buildShareLink, buildTableCardLink } from '../share-link';
-import { decodeSharePayload } from '../share-codec';
+import { buildShareLink } from '../share-link';
+import { decodeSharePayload, encodeSharePayload } from '../share-codec';
 import { parseViewRoute } from '../view-route';
 import { validateSharedPayload } from '../share-validate';
 import { passivePerceptionBreakdown } from '../passive-checks';
@@ -79,14 +79,14 @@ describe('tableCardText', () => {
   });
 });
 
-describe('short card link', () => {
+describe('old short card link (no longer made, still opens)', () => {
   const where = { origin: 'https://x.test', pathname: '/app/' };
   const now = () => new Date('2026-03-04T05:06:07.000Z');
 
   it('encodes only the table card (not the whole character) and decodes back to the card', async () => {
     const c = fixture();
-    const card = await buildTableCardLink(c, where, now);
-    const encoded = parseViewRoute(card.href.slice(card.href.indexOf('#')))!;
+    // The payload an old short card link carried: the card and a date.
+    const encoded = await encodeSharePayload(JSON.stringify({ tableCard: buildTableCard(c), sharedAt: now().toISOString() }));
     const decoded = await decodeSharePayload(encoded);
     expect(decoded.ok).toBe(true);
     if (!decoded.ok) return;

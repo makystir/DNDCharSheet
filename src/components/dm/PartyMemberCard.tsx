@@ -3,6 +3,8 @@ import type { Breakdown } from '../../logic/breakdown';
 import type { DmPartyMember } from '../../types/dm';
 import { Card } from '../shared/Card';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { TableCardView } from '../shared/TableCardView';
+import { buildTableCard, type TableCard } from '../../logic/table-card';
 import { formatDate } from '../../logic/dm-format';
 import styles from './dm.module.css';
 
@@ -30,6 +32,17 @@ function Stat({ label, breakdown, suffix = '' }: { label: string; breakdown: Bre
   );
 }
 
+/** The table card of an imported member, built from the stored snapshot. Never throws on stored data. */
+function tableCardOf(member: DmPartyMember): TableCard | undefined {
+  if (member.source !== 'imported' || !member.character) return undefined;
+  try {
+    return buildTableCard(member.character);
+  } catch (err) {
+    console.warn('Could not build the table card:', err);
+    return undefined;
+  }
+}
+
 function formatWhen(ms: number): string {
   return ms > 0 ? formatDate(ms) : 'unknown';
 }
@@ -39,6 +52,7 @@ export function PartyMemberCard({ member, stats, onUpdate, onEdit, onRemove, now
   const hp = stats.hp;
   const stale = isMemberStale(member, now);
   const ageDays = memberAgeDays(member, now);
+  const tableCard = tableCardOf(member);
   return (
     <Card>
       <div className={styles.memberCard} data-testid="party-member-card">
@@ -103,6 +117,13 @@ export function PartyMemberCard({ member, stats, onUpdate, onEdit, onRemove, now
             </span>
           </div>
         </div>
+
+        {tableCard && (
+          <details className={styles.tableCardDetails}>
+            <summary className={styles.tableCardSummary}>Table card</summary>
+            <TableCardView card={tableCard} testId="party-table-card" />
+          </details>
+        )}
 
         <div>
           <div className={styles.statLabel}>Conditions</div>

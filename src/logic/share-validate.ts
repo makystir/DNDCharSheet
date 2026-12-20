@@ -42,7 +42,7 @@ import { sanitizePlayerBastion } from './bastion-sanitize';
 const ARRAY_FIELDS = ['inventory', 'conditions'] as const;
 
 export type ValidateResult =
-  | { ok: true; character: Character; sharedAt?: string; transfer?: boolean }
+  | { ok: true; character: Character; sharedAt?: string }
   | { ok: false; error: string };
 
 function isFiniteNumber(v: unknown): v is number {
@@ -81,8 +81,8 @@ export function validateSharedPayload(json: string): ValidateResult {
   // and keep it out of the import. Older links do not have it. A value that is not a real date is dropped.
   const sharedAt = typeof rawObj.sharedAt === 'string' && rawObj.sharedAt.length <= 40 && !Number.isNaN(Date.parse(rawObj.sharedAt)) ? rawObj.sharedAt : undefined;
   delete rawObj.sharedAt;
-  // transfer marks a link made by Move to another device (FEAT-009). Also not part of the character.
-  const transfer = rawObj.transfer === true;
+  // Old "Move to another device" links (FEAT-009, since removed) carry a `transfer` flag. It is not part of the
+  // character; it is dropped so those links still open, now as an ordinary read-only sheet.
   delete rawObj.transfer;
 
   // Coerce the array fields so a present-but-wrong-typed value is an empty array
@@ -159,5 +159,5 @@ export function validateSharedPayload(json: string): ValidateResult {
   if (bastion) c.bastion = bastion;
   else delete c.bastion;
 
-  return { ok: true, character: c as unknown as Character, ...(sharedAt ? { sharedAt } : {}), ...(transfer ? { transfer } : {}) };
+  return { ok: true, character: c as unknown as Character, ...(sharedAt ? { sharedAt } : {}) };
 }

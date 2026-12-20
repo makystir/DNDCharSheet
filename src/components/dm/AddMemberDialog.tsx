@@ -194,8 +194,8 @@ export function AddMemberDialog({
           <div className={styles.stack} {...panelProps}>
             <p className={styles.muted}>
               {lockedTo === 'import' && memberName
-                ? `This replaces ${memberName}'s party card with a fresh snapshot. Ask the player to open Settings, then Share (read-only link), and send you the new link. Paste it here.`
-                : 'Ask the player to open Settings, then Share (read-only link), and send you the link. Paste it here. The party card is a snapshot: to refresh it later, paste a new link. A character with the same name as an existing member updates that member.'}
+                ? `This replaces ${memberName}'s party card with a fresh snapshot. Ask the player to open Settings, then Data & Backup, press Copy link for my DM, and send you the new link. Paste it here.`
+                : 'Ask the player to open Settings, then Data & Backup, press Copy link for my DM, and send you the link. Paste it here. The party card is a snapshot: to refresh it later, paste a new link. A character with the same name as an existing member updates that member.'}
             </p>
             <label className={styles.field}>
               <span className={styles.fieldLabel}>Share link, code, or exported character file text</span>

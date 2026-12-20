@@ -9,6 +9,7 @@ import type { Character } from '../types/character';
 import { hasPrefix as hasAwardPrefix } from './dm-awards';
 import { decodeSharePayload } from './share-codec';
 import { validateSharedPayload } from './share-validate';
+import { parseTableCardPayload } from './table-card';
 import { VIEW_ROUTE_PREFIX } from './view-route';
 
 export type ImportResult = { ok: true; character: Character } | { ok: false; error: string };
@@ -36,10 +37,14 @@ export async function importCharacterFromText(input: string): Promise<ImportResu
 
   const code = extractShareCode(text);
   if (code === null) {
-    return { ok: false, error: 'That does not look like a share link. Ask the player to copy it from Settings > Share.' };
+    return { ok: false, error: 'That does not look like a share link. Ask the player to press Copy link for my DM in Settings, Data & Backup.' };
   }
   const decoded = await decodeSharePayload(code);
   if (!decoded.ok) return { ok: false, error: decoded.error };
+  // An old short card link (no longer made) holds a few numbers, not a character, so it cannot become a party member.
+  if (parseTableCardPayload(decoded.json)) {
+    return { ok: false, error: 'That is an old short card link: it has only a few numbers, not the whole sheet. Ask the player to press Copy link for my DM in Settings, Data & Backup.' };
+  }
   const validated = validateSharedPayload(decoded.json);
   return validated.ok ? validated : { ok: false, error: validated.error };
 }

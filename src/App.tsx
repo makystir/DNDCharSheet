@@ -640,7 +640,7 @@ function App() {
   // read-only viewer, independent of the manager status — it works with an
   // empty DB and shows no Navigation/WelcomeScreen/management sheet.
   if (viewPayload !== null) {
-    return <SharedCharacterViewer encoded={viewPayload} onAdopt={adoptCharacter} />;
+    return <SharedCharacterViewer encoded={viewPayload} />;
   }
 
   // Dungeon Master workspace: replaces the whole player shell (it needs no
@@ -741,7 +741,6 @@ function App() {
                 onCancel={creating ? () => setCreating(false) : undefined}
                 onDungeonMaster={creating ? undefined : () => changeDmMode(true)}
                 // UX report P3: restore from a backup on first launch only.
-                onAdopt={creating ? undefined : adoptCharacter}
                 onImport={creating ? undefined : importCharacters}
                 onRestored={creating ? undefined : () => void reload()}
               />

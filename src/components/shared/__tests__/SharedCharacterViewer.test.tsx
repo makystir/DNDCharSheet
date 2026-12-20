@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import type { Character } from '../../../types/character';
 import { BLANK_CHARACTER, CURRENT_VERSION } from '../../../types/character';
@@ -61,12 +61,13 @@ describe('SharedCharacterViewer — valid character', () => {
   });
 });
 
-describe('SharedCharacterViewer — short card link', () => {
+describe('SharedCharacterViewer — old short card link (no longer made, still opens)', () => {
   it('renders the compact card with a breakdown tooltip on its numbers', async () => {
     const encoded = await encodeSharePayload(JSON.stringify({ tableCard: buildTableCard(makeCharacter()), sharedAt: '2026-03-04T05:06:07.000Z' }));
     render(<SharedCharacterViewer encoded={encoded} />);
     expect(await screen.findByTestId('table-card')).toBeInTheDocument();
     expect(screen.getByText('Aric the Bold')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy as text' })).toBeInTheDocument();
     expect(screen.getByText('Passive Insight')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^AC:/ })).toBeInTheDocument();
     expect(screen.queryByText('Ability Scores')).not.toBeInTheDocument();
@@ -137,21 +138,38 @@ describe('SharedCharacterViewer player notes (UX report P27)', () => {
   });
 });
 
-describe('SharedCharacterViewer: transfer link (O25)', () => {
-  it('offers Add to this device only for a transfer link, and adopts the shown character', async () => {
-    const onAdopt = vi.fn(async (c: Character) => c);
-    const encoded = await encodeSharePayload(JSON.stringify({ ...makeCharacter(), transfer: true }));
-    render(<SharedCharacterViewer encoded={encoded} onAdopt={onAdopt} />);
-    const button = await screen.findByRole('button', { name: 'Add this character to this device' });
-    button.click();
-    await vi.waitFor(() => expect(onAdopt).toHaveBeenCalledTimes(1));
-    expect(onAdopt.mock.calls[0][0].name).toBe('Aric the Bold');
-    expect('transfer' in onAdopt.mock.calls[0][0]).toBe(false);
+describe('SharedCharacterViewer: removed Move to another device (old transfer links)', () => {
+  it('opens an old transfer link as an ordinary read-only sheet with nothing to add to the device', async () => {
+    const encoded = await encodeSharePayload(JSON.stringify({ ...makeCharacter(), transfer: true, sharedAt: '2026-03-04T05:06:07.000Z' }));
+    render(<SharedCharacterViewer encoded={encoded} />);
+    expect(await screen.findByText('Aric the Bold')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add this character to this device/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to my characters' })).toBeInTheDocument();
   });
-  it('stays strictly read-only for an ordinary share link', async () => {
-    const onAdopt = vi.fn(async (c: Character) => c);
-    render(<SharedCharacterViewer encoded={await encode(makeCharacter())} onAdopt={onAdopt} />);
-    await screen.findByText('Aric the Bold');
-    expect(screen.queryByRole('button', { name: 'Add this character to this device' })).toBeNull();
+});
+
+describe('SharedCharacterViewer: table card at the top of a full sheet', () => {
+  it('shows the compact card with every table field and a breakdown tooltip on the numbers', async () => {
+    render(<SharedCharacterViewer encoded={await encode(makeCharacter())} />);
+    const card = await screen.findByTestId('table-card');
+    for (const label of ['AC', 'HP max', 'Speed', 'Passive Perception', 'Passive Insight', 'Passive Investigation', 'Languages', 'Darkvision', 'Proficiency bonus', 'Size']) {
+      expect(within(card).getByText(label)).toBeInTheDocument();
+    }
+    expect(within(card).getByRole('button', { name: /^AC:/ })).toBeInTheDocument();
+    expect(screen.getByText('Ability Scores')).toBeInTheDocument();
+  });
+
+  it('Copy as text copies the name, subtitle and one line per field', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true, writable: true });
+    vi.stubGlobal('ClipboardItem', undefined);
+    render(<SharedCharacterViewer encoded={await encode(makeCharacter())} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy as text' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const lines = String(writeText.mock.calls[0][0]).split('\n');
+    expect(lines[0]).toBe('Aric the Bold');
+    expect(lines).toContain('Proficiency bonus: +3');
+    expect(await screen.findByText('Table card copied as text.')).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });
