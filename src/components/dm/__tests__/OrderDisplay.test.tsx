@@ -19,6 +19,7 @@ function Routed({ initial }: { initial: DmPage }) {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('dnd-collapse-dm-campaign-setup', 'true');
   let d = createCampaign(emptyDmData(), { id: 'c', name: 'Test', now: 1 });
   d = addManualMember(d, 'c', { id: 'm1', name: 'Borin', stats: { ...DEFAULT_MANUAL_STATS, ac: 18, hpMax: 30, hpCurrent: 30 }, now: 1 });
   localStorage.setItem(DM_DATA_KEY, JSON.stringify(d));

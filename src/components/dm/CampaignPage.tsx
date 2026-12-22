@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ScrollText, FolderOpen, SlidersHorizontal, CalendarClock, ClipboardList, Download, Upload, Copy } from 'lucide-react';
+import { ScrollText, FolderOpen, ClipboardList, Download, Upload, Copy } from 'lucide-react';
 import type { DmCampaign } from '../../types/dm';
 import type { DmApi } from './dmApi';
 import {
@@ -43,6 +43,7 @@ import { dmCommandById, type DmCommandId, type DmCommandRequest } from '../../lo
 import { useDmCommand } from '../../hooks/useDmCommand';
 import { useUndoToast } from '../../hooks/useUndoToast';
 import { Card } from '../shared/Card';
+import { CollapsibleSection } from '../shared/CollapsibleSection';
 import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { Toast } from '../shared/Toast';
@@ -95,9 +96,8 @@ function CalendarEditor({
   const [month, setMonth] = useState(String(saved?.startMonth ?? 0));
   const [day, setDay] = useState(String(saved?.startDay ?? 1));
   return (
-    <details>
-      <summary>Calendar (optional)</summary>
-      <div className={styles.stack}>
+    <div className={styles.stack} data-testid="calendar-editor">
+      <h3 className={styles.subHeading}>Calendar (optional)</h3>
         <p className={styles.muted}>
           No calendar is built in. Type your own months, one per line as "Name, days", to show dates. Leave it empty to show
           day numbers only.
@@ -138,11 +138,10 @@ function CalendarEditor({
             Save calendar
           </button>
         </div>
-      </div>
-    </details>
+    </div>
   );
 }
-/** Campaign name and notes, prep dashboard, clock, optional rules, and the list of campaigns on this device. */
+/** Campaign name and notes, prep dashboard, clock, a Campaign setup fold (optional rules, calendar, Session Zero, handouts), and the list of campaigns on this device. */
 export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHandled }: CampaignPageProps) {
   const campaign = activeCampaign(dm.data);
   const [newName, setNewName] = useState('');
@@ -356,142 +355,141 @@ export function CampaignPage({ dm, onNotify, onOpenParty, command, onCommandHand
                 Open party
               </button>
             </div>
-          </div>
-        </Card>
-      )}
-      {campaign && (
-        <Card>
-          <SectionHeader icon={CalendarClock} title="Campaign clock" />
-          <div className={styles.stack} data-testid="campaign-clock">
-            <div className={styles.clockReadout}>
-              <CalculatedValue label="Day" breakdown={dayBreakdown(clock)}>
-                {formatDayLabel(clock.day)}
-              </CalculatedValue>
-              <CalculatedValue label="Time of day" breakdown={timeBreakdown(clock)}>
-                {formatTimeOfDay(clock.minutes)}
-              </CalculatedValue>
-              {date && <span className={styles.muted}>{date}</span>}
-            </div>
-            {rules.bastions && (
+            <h3 className={styles.subHeading}>Campaign clock</h3>
+            <div className={styles.stack} data-testid="campaign-clock">
+              <div className={styles.clockReadout}>
+                <CalculatedValue label="Day" breakdown={dayBreakdown(clock)}>
+                  {formatDayLabel(clock.day)}
+                </CalculatedValue>
+                <CalculatedValue label="Time of day" breakdown={timeBreakdown(clock)}>
+                  {formatTimeOfDay(clock.minutes)}
+                </CalculatedValue>
+                {date && <span className={styles.muted}>{date}</span>}
+              </div>
+              {rules.bastions && (
+                <div className={styles.row}>
+                  {countdown ? (
+                    <span>
+                      Next Bastion turn in{' '}
+                      <CalculatedValue label="Days until the next Bastion turn" breakdown={countdown}>
+                        {countdown.total <= 0 ? 'now (due)' : `${countdown.total} ${countdown.total === 1 ? 'day' : 'days'}`}
+                      </CalculatedValue>
+                    </span>
+                  ) : (
+                    <span className={styles.muted}>No Bastion turn recorded yet.</span>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.btn}
+                    onClick={() => dm.update((d) => markBastionTurn(d, campaign.id, Date.now()))}
+                  >
+                    Bastion turn taken today
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.btn}
+                    onClick={() => dm.update((d) => advanceBastionTurn(d, campaign.id, Date.now()))}
+                  >
+                    Advance 7 days for a Bastion turn
+                  </button>
+                </div>
+              )}
               <div className={styles.row}>
-                {countdown ? (
-                  <span>
-                    Next Bastion turn in{' '}
-                    <CalculatedValue label="Days until the next Bastion turn" breakdown={countdown}>
-                      {countdown.total <= 0 ? 'now (due)' : `${countdown.total} ${countdown.total === 1 ? 'day' : 'days'}`}
-                    </CalculatedValue>
-                  </span>
-                ) : (
-                  <span className={styles.muted}>No Bastion turn recorded yet.</span>
-                )}
+                <button type="button" className={styles.btn} onClick={() => advance(60, '+1 hour')}>
+                  +1 hour
+                </button>
+                <button type="button" className={styles.btn} onClick={() => advance(8 * 60, '+8 hours')}>
+                  +8 hours
+                </button>
+                <button type="button" className={styles.btn} onClick={() => advance(MINUTES_PER_DAY, '+1 day')}>
+                  +1 day
+                </button>
+                <button type="button" className={styles.btn} onClick={() => advance(7 * MINUTES_PER_DAY, '+7 days')}>
+                  +7 days
+                </button>
+                <label className={`${styles.field} ${styles.fieldXs}`}>
+                  <span className={styles.fieldLabel}>Days</span>
+                  <input
+                    className={styles.input}
+                    type="number"
+                    min={1}
+                    value={customDays}
+                    onChange={(e) => setCustomDays(e.target.value)}
+                    aria-label="Custom number of days"
+                  />
+                </label>
                 <button
                   type="button"
                   className={styles.btn}
-                  onClick={() => dm.update((d) => markBastionTurn(d, campaign.id, Date.now()))}
+                  disabled={!(customDaysValue >= 1)}
+                  onClick={() => {
+                    advance(customDaysValue * MINUTES_PER_DAY, `+${customDaysValue} days`);
+                    setCustomDays('');
+                  }}
                 >
-                  Bastion turn taken today
+                  Advance days
                 </button>
                 <button
                   type="button"
                   className={styles.btn}
-                  onClick={() => dm.update((d) => advanceBastionTurn(d, campaign.id, Date.now()))}
+                  disabled={!lastEntry || lastEntry.prevDay === undefined}
+                  onClick={() => dm.update((d) => undoLastAdvance(d, campaign.id, Date.now()))}
                 >
-                  Advance 7 days for a Bastion turn
+                  Undo last advance
                 </button>
               </div>
-            )}
-            <div className={styles.row}>
-              <button type="button" className={styles.btn} onClick={() => advance(60, '+1 hour')}>
-                +1 hour
-              </button>
-              <button type="button" className={styles.btn} onClick={() => advance(8 * 60, '+8 hours')}>
-                +8 hours
-              </button>
-              <button type="button" className={styles.btn} onClick={() => advance(MINUTES_PER_DAY, '+1 day')}>
-                +1 day
-              </button>
-              <button type="button" className={styles.btn} onClick={() => advance(7 * MINUTES_PER_DAY, '+7 days')}>
-                +7 days
-              </button>
-              <label className={`${styles.field} ${styles.fieldXs}`}>
-                <span className={styles.fieldLabel}>Days</span>
-                <input
-                  className={styles.input}
-                  type="number"
-                  min={1}
-                  value={customDays}
-                  onChange={(e) => setCustomDays(e.target.value)}
-                  aria-label="Custom number of days"
-                />
-              </label>
-              <button
-                type="button"
-                className={styles.btn}
-                disabled={!(customDaysValue >= 1)}
-                onClick={() => {
-                  advance(customDaysValue * MINUTES_PER_DAY, `+${customDaysValue} days`);
-                  setCustomDays('');
-                }}
-              >
-                Advance days
-              </button>
-              <button
-                type="button"
-                className={styles.btn}
-                disabled={!lastEntry || lastEntry.prevDay === undefined}
-                onClick={() => dm.update((d) => undoLastAdvance(d, campaign.id, Date.now()))}
-              >
-                Undo last advance
-              </button>
+              {clock.log.length > 0 && (
+                <ul className={styles.logList} aria-label="Recent clock advances">
+                  {clock.log
+                    .slice(-5)
+                    .reverse()
+                    .map((e, i) => (
+                      <li key={`${e.at}-${i}`}>
+                        {e.label}: {formatDayLabel(e.day)}, {formatTimeOfDay(e.minutes)} ({formatAgo(e.at, now)})
+                      </li>
+                    ))}
+                </ul>
+              )}
             </div>
-            {clock.log.length > 0 && (
-              <ul className={styles.logList} aria-label="Recent clock advances">
-                {clock.log
-                  .slice(-5)
-                  .reverse()
-                  .map((e, i) => (
-                    <li key={`${e.at}-${i}`}>
-                      {e.label}: {formatDayLabel(e.day)}, {formatTimeOfDay(e.minutes)} ({formatAgo(e.at, now)})
-                    </li>
-                  ))}
-              </ul>
-            )}
-            <CalendarEditor key={campaign.id} campaign={campaign} onSave={saveCalendar} />
           </div>
         </Card>
       )}
       {campaign && (
-        <Card>
-          <SectionHeader icon={SlidersHorizontal} title="Optional rules" />
-          <div className={styles.stack}>
-            <p className={styles.muted}>
-              These rules are optional and off by default for each campaign. Turning one off hides its tools and keeps what you
-              entered.
-            </p>
-            {RULE_INFO.map((r) => (
-              <div key={r.id} className={`${styles.settingRow} ${styles.settingRowTop}`}>
-                <span className={styles.settingLabel}>
-                  <span className={styles.settingName}>{r.label}</span>
-                  <span className={styles.settingHint}>
-                    {r.description} Source: {r.citation}.
+        <CollapsibleSection title="Campaign setup" storageKey="dnd-collapse-dm-campaign-setup" defaultExpanded={false}>
+          <div className={styles.stack} data-testid="campaign-setup">
+            <p className={styles.muted}>Optional rules, the calendar, Session Zero and handouts for this campaign.</p>
+            <div className={styles.stack}>
+              <h3 className={styles.subHeading}>Optional rules</h3>
+              <p className={styles.muted}>
+                These rules are optional and off by default for each campaign. Turning one off hides its tools and keeps what you
+                entered.
+              </p>
+              {RULE_INFO.map((r) => (
+                <div key={r.id} className={`${styles.settingRow} ${styles.settingRowTop}`}>
+                  <span className={styles.settingLabel}>
+                    <span className={styles.settingName}>{r.label}</span>
+                    <span className={styles.settingHint}>
+                      {r.description} Source: {r.citation}.
+                    </span>
                   </span>
-                </span>
-                <label className={styles.toggleControl}>
-                  <input
-                    type="checkbox"
-                    checked={rules[r.id]}
-                    aria-label={`${r.label} (optional rule)`}
-                    onChange={(e) => dm.update((d) => setRule(d, campaign.id, r.id, e.target.checked, Date.now()))}
-                  />
-                  <span>{rules[r.id] ? 'On' : 'Off'}</span>
-                </label>
-              </div>
-            ))}
+                  <label className={styles.toggleControl}>
+                    <input
+                      type="checkbox"
+                      checked={rules[r.id]}
+                      aria-label={`${r.label} (optional rule)`}
+                      onChange={(e) => dm.update((d) => setRule(d, campaign.id, r.id, e.target.checked, Date.now()))}
+                    />
+                    <span>{rules[r.id] ? 'On' : 'Off'}</span>
+                  </label>
+                </div>
+              ))}
+            </div>
+            <CalendarEditor key={campaign.id} campaign={campaign} onSave={saveCalendar} />
+            <SessionZeroCard dm={dm} campaign={campaign} />
+            <HandoutsCard dm={dm} campaign={campaign} onNotify={onNotify} />
           </div>
-        </Card>
+        </CollapsibleSection>
       )}
-      {campaign && <SessionZeroCard dm={dm} campaign={campaign} />}
-      {campaign && <HandoutsCard dm={dm} campaign={campaign} onNotify={onNotify} />}
       <Card>
         <SectionHeader icon={FolderOpen} title="Campaigns" />
         <div className={styles.stack}>

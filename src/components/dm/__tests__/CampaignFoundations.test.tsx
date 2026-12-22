@@ -38,6 +38,7 @@ const stored = (): DmData => JSON.parse(localStorage.getItem(DM_DATA_KEY) ?? '{}
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('dnd-collapse-dm-campaign-setup', 'true');
   vi.useRealTimers();
 });
 

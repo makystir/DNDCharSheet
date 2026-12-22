@@ -40,8 +40,8 @@ export function BastionPage({ dm, onNotify, onOpenCampaign }: BastionPageProps) 
       <div className={styles.page}>
         <h1 className={styles.pageTitle}>Bastions</h1>
         <p className={styles.muted}>
-          Bastions are an optional rule (DMG 2024, chapter 8) and are off for this campaign. Turn them on in the Optional rules
-          card on the Campaign page.
+          Bastions are an optional rule (DMG 2024, chapter 8) and are off for this campaign. Turn them on under Campaign setup,
+          Optional rules, on the Campaign page.
         </p>
         <button type="button" className={styles.btn} onClick={onOpenCampaign}>
           Open campaign
