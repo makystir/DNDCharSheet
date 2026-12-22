@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The single completeness model: everything a character still owes, in one list.
  *
  * The Level Up badge, the creation wizard (Finish gating, step notices, Review

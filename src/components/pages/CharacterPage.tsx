@@ -1,4 +1,4 @@
-﻿import type { Character, SkillId } from '../../types/character';
+import type { Character, SkillId } from '../../types/character';
 import { SKILLS } from '../../types/character';
 import {
   primaryClass,

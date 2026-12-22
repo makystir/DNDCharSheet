@@ -1,4 +1,4 @@
-﻿.page {
+.page {
   /* One section gap for every top-level section and every Overview column. */
   --section-gap: 16px;
   display: flex;

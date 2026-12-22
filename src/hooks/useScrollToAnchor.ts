@@ -1,4 +1,4 @@
-﻿import { useEffect } from 'react';
+import { useEffect } from 'react';
 /** How long to wait for the target to render: lazy page chunks and tabs can mount well after the navigation. */
 const MAX_WAIT_MS = 2500;
 /**
