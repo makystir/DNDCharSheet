@@ -325,13 +325,14 @@ describe('combat rule (PHB Death Saving Throws / Concentration)', () => {
 });
 
 describe('file-backup rule', () => {
-  it('fires out of combat when the backup is stale/never, action backup-file', () => {
+  it('fires out of combat when the backup is stale/never, navigates to Data & Backup', () => {
     const now = 100 * 24 * 60 * 60 * 1000;
     const reminder = getBackupReminder(null, now);
     expect(reminder.show).toBe(true);
     const out = fileBackupSuggestions(fighter(), { inCombat: false, lastBackupAt: null, now });
     expect(out).toHaveLength(1);
-    expect(out[0].action).toEqual({ kind: 'backup-file' });
+    expect(out[0].action).toEqual({ kind: 'navigate', page: 'settings', anchor: 'data-backup', label: 'Open Data & Backup' });
+    expect(out[0].rationale).toContain('Settings, Data & Backup');
     expect(out[0].category).toBe('resource');
   });
 

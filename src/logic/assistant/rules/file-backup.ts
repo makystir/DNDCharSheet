@@ -1,6 +1,7 @@
 import type { Character } from '../../../types/character';
 import type { Suggestion, SuggestionContext } from '../types';
 import { getBackupReminder } from '../../../storage/backup-reminder';
+import { DATA_BACKUP_ANCHOR, DATA_BACKUP_LINK_TEXT, DATA_BACKUP_WHERE } from '../../data-backup';
 
 /**
  * File-backup nudge (B3 data-safety UX).
@@ -39,11 +40,12 @@ export function fileBackupSuggestions(_character: Character, ctx: SuggestionCont
       id: 'backup:file-stale',
       title: 'Back up your characters',
       rationale: reminder.never
-        ? 'You have no backup file yet. Characters live in this browser only. Save a backup file to keep a copy off this device.'
-        : `It has been ${reminder.daysSince} days since your last backup file. Save a new one to keep a copy off this device.`,
+        ? `You have no backup file yet. Characters live in this browser only. Open ${DATA_BACKUP_WHERE} to save a file and keep a copy off this device.`
+        : `It has been ${reminder.daysSince} days since your last backup file. Open ${DATA_BACKUP_WHERE} to save a new one and keep a copy off this device.`,
       category: 'resource',
       urgency: 'info',
-      action: { kind: 'backup-file' },
+      // One place for backups: the note points at the Data & Backup card instead of saving in the background.
+      action: { kind: 'navigate', page: 'settings', anchor: DATA_BACKUP_ANCHOR, label: DATA_BACKUP_LINK_TEXT },
     },
   ];
 }

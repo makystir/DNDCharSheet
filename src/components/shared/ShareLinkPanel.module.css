@@ -17,35 +17,9 @@
   gap: 8px;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 16px;
-  font: inherit;
-  color: var(--text-primary);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
 
-.button:hover:not(:disabled) {
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
-}
 
-.button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 
-.button:focus-visible,
-.link:focus-visible {
-  outline: 2px solid var(--accent-gold);
-  outline-offset: 1px;
-}
 
 .ok,
 .warn {
@@ -87,4 +61,8 @@
 .notesToggle input {
   width: 20px;
   height: 20px;
+}
+.link:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
 }

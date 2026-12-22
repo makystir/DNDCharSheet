@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import '@testing-library/jest-dom';
 import { BLANK_CHARACTER } from '../../../types/character';
 import { SaveStatusBanner } from '../SaveStatusBanner';
+import { DATA_BACKUP_HASH, DATA_BACKUP_LINK_TEXT } from '../../../logic/data-backup';
 
 const exportToFile = vi.fn().mockResolvedValue(undefined);
 vi.mock('../../../storage/export-import', () => ({
@@ -25,6 +26,12 @@ describe('SaveStatusBanner (UX report P2)', () => {
     expect(exportToFile).toHaveBeenCalledWith(character, 'c1');
   });
 
+  it('also points to Data & Backup, the one place, with the same words and link as everywhere else', () => {
+    render(<SaveStatusBanner state="failed" character={character} savedTick={0} />);
+    const link = screen.getByRole('link', { name: DATA_BACKUP_LINK_TEXT });
+    expect(link).toHaveAttribute('href', DATA_BACKUP_HASH);
+    expect(DATA_BACKUP_HASH).toBe('#settings//data-backup');
+  });
   it('shows a quiet Saved tick after a save, then hides it', () => {
     vi.useFakeTimers();
     const { rerender } = render(<SaveStatusBanner state="idle" character={character} savedTick={0} />);

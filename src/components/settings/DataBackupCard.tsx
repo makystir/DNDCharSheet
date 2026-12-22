@@ -15,6 +15,8 @@ import type { SnapshotMeta } from '../../storage/snapshot-store';
 import { restoreFromSnapshot, commitSnapshotRestore } from '../../storage/snapshot-service';
 import { detectImportKind, buildRestorePlan, type RestorePlan } from '../../storage/restore-plan';
 import type { RestoreSummary } from '../../storage/backup-types';
+import { Button } from '../shared/Button';
+import { DATA_BACKUP_ANCHOR, DATA_BACKUP_TITLE } from '../../logic/data-backup';
 import styles from './DataBackupCard.module.css';
 
 export interface DataBackupCardProps {
@@ -260,8 +262,8 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
     : `Last backed up ${backupReminder.daysSince} day${backupReminder.daysSince === 1 ? '' : 's'} ago`;
 
   return (
-    <Card>
-      <SectionHeader icon={Database} title="Data & Backup" />
+    <Card anchor={DATA_BACKUP_ANCHOR}>
+      <SectionHeader icon={Database} title={DATA_BACKUP_TITLE} />
       <p className={styles.hint}>
         Your characters live in this browser. Save them to a file to keep a copy off this device, and
         restore that file whenever you need it. Restoring always <strong>adds</strong> characters as new
@@ -302,14 +304,14 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
               <option value="one">Just this character</option>
             </select>
           </label>
-          <button type="button" className={styles.button} onClick={() => void handleSave()} disabled={busy}>
+          <Button variant="primary" onClick={() => void handleSave()} disabled={busy}>
             <Download size={16} aria-hidden="true" />
             {busy ? 'Working…' : 'Save to file'}
-          </button>
-          <button type="button" className={styles.button} onClick={openFilePicker} disabled={busy}>
+          </Button>
+          <Button onClick={openFilePicker} disabled={busy}>
             <Upload size={16} aria-hidden="true" />
             Restore from file
-          </button>
+          </Button>
         </div>
         <p className={styles.hint}>
           To use your characters on another device: Save to file here, then Restore from file there.
@@ -324,16 +326,14 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
             />
             <span>Automatic backups in this browser: {autoBackupEnabled ? 'On' : 'Off'}</span>
           </label>
-          <button
-            type="button"
-            className={styles.button}
+          <Button
             onClick={() => setShowSnapshots((v) => !v)}
             disabled={busy}
             aria-expanded={showSnapshots}
           >
             <History size={16} aria-hidden="true" />
             Restore from an automatic backup
-          </button>
+          </Button>
         </div>
         <p className={styles.hint}>
           Automatic backups keep the last few copies of all your characters in this browser only.
@@ -379,13 +379,9 @@ export function DataBackupCard({ character, onImport, onOpenCharacter, onRestore
           {status.kind === 'ok' && status.openId && onOpenCharacter && (
             <>
               {' '}
-              <button
-                type="button"
-                className={styles.button}
-                onClick={() => onOpenCharacter(status.openId as string)}
-              >
+              <Button onClick={() => onOpenCharacter(status.openId as string)}>
                 Open {status.openName}
-              </button>
+              </Button>
             </>
           )}
         </p>

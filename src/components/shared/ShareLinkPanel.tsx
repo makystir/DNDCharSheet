@@ -12,6 +12,7 @@ import {
   notesLinkAdvice,
   type BuiltShareLink,
 } from '../../logic/share-link';
+import { Button } from './Button';
 import styles from './ShareLinkPanel.module.css';
 
 export interface ShareLinkPanelProps {
@@ -107,10 +108,10 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
       )}
       {noteCount > 0 && !includeNotes && <p className={styles.hint}>Your notes are left out of this link. They stay on your sheet and in your saved files.</p>}
       <div className={styles.actions}>
-        <button type="button" className={styles.button} onClick={() => void doCopy()} disabled={busy || !gzipOk}>
+        <Button variant="primary" onClick={() => void doCopy()} disabled={busy || !gzipOk}>
           <LinkIcon size={16} aria-hidden="true" />
           {busy ? 'Building link…' : 'Copy link for my DM'}
-        </button>
+        </Button>
       </div>
       {!gzipOk && (
         <p className={styles.ok} role="status">

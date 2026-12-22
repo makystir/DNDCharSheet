@@ -22,30 +22,14 @@
   color: var(--text-primary);
 }
 
-.exportBtn {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px 16px;
-  background: var(--accent-gold);
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--bg-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
+.link {
+  color: var(--accent-gold);
+  text-decoration: underline;
 }
-
-.exportBtn:focus-visible {
-  outline: 2px solid var(--text-primary);
+.link:focus-visible {
+  outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
 }
-
-.exportBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .savedWrap {
   position: fixed;
   top: max(4px, env(safe-area-inset-top));

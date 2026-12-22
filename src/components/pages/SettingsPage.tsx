@@ -12,6 +12,7 @@ import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { InstallPromptControl } from '../shared/InstallPromptControl';
 import { DataBackupCard } from '../settings/DataBackupCard';
+import { DATA_BACKUP_TITLE } from '../../logic/data-backup';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
 import { resolveCompanionHouseRuleTooltip } from '../../logic/tooltip-content';
 import { loyaltyEnabled, setCompanionHouseRule, sidekicksEnabled } from '../../logic/companions-actions';
@@ -346,7 +347,7 @@ export function SettingsPage({
 
       </SettingsGroup>
 
-      <SettingsGroup id="settings-this-device" icon={Smartphone} title="This device" hint="Preferences, sharing and backups for this browser.">
+      <SettingsGroup id="settings-this-device" icon={Smartphone} title="This device" hint={`Preferences for this browser, and ${DATA_BACKUP_TITLE}: share a link with your DM, save and restore files.`}>
       <Card>
         <SectionHeader icon={SettingsIcon} title="Appearance" />
         <div className={styles.settingRow}>

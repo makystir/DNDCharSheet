@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Character } from '../../types/character';
 import { exportToFile } from '../../storage/export-import';
+import { DATA_BACKUP_HASH, DATA_BACKUP_LINK_TEXT } from '../../logic/data-backup';
+import { Button } from './Button';
 import styles from './SaveStatusBanner.module.css';
 
 export type SaveState = 'idle' | 'saved' | 'failed';
@@ -53,15 +55,15 @@ export function SaveStatusBanner({ state, character, savedTick }: SaveStatusBann
           Changes are not being saved on this device. Save your character to a file now so you do not
           lose this session.
           {exportError && ' Saving to a file failed; try again.'}
+          {' '}
+          <a className={styles.link} href={DATA_BACKUP_HASH}>
+            {DATA_BACKUP_LINK_TEXT}
+          </a>{' '}
+          for every way to save and restore.
         </span>
-        <button
-          type="button"
-          className={styles.exportBtn}
-          onClick={() => void handleExport()}
-          disabled={!character}
-        >
+        <Button variant="primary" onClick={() => void handleExport()} disabled={!character}>
           Save to file
-        </button>
+        </Button>
       </div>
     );
   }
