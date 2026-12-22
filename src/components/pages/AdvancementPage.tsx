@@ -47,7 +47,6 @@ import { FightingStyleSection } from './advancement/FightingStyleSection';
 import { ProgressionAdvisor } from './advancement/ProgressionAdvisor';
 import { BringToLevel } from './advancement/BringToLevel';
 import { RetrainingCard } from './advancement/RetrainingCard';
-import { RedeemCodeBox } from '../shared/RedeemCodeBox';
 import { DuplicateFlagsNote } from './advancement/DuplicateFlagsNote';
 import { ExpertisePending, ExpertiseOverNote } from './advancement/ExpertisePending';
 import { FeatureLanguagesSection, LanguagePicksPending, LanguagePicksOverNote } from './advancement/LanguagePicksPending';
@@ -95,8 +94,6 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
   const leveledUpRef = useRef(false);
   const prevPendingRef = useRef<number | null>(null);
   const [showLog, setShowLog] = useState(false);
-  // The DM code card starts collapsed (player UX report O10); Menu and the Loot card still reach it.
-  const [codeCollapsed, setCodeCollapsed] = useState(true);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   // The HP-roll dialog is opened by two distinct buttons with different intent;
   // we track which one so the resolver never has to re-derive it from mayLevelUp
@@ -425,21 +422,12 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
         <ScrollLink targetId="adv-section-feats" fallbackHref="#advancement" className={styles.jumpLink}>
           Feats
         </ScrollLink>
-        <ScrollLink targetId="adv-section-multiclass" fallbackHref="#advancement" className={styles.jumpLink}>
-          Multiclass
-        </ScrollLink>
         {showClassChoices && (
           <ScrollLink targetId="adv-section-class-choices" fallbackHref="#advancement" className={styles.jumpLink}>
             Choices
           </ScrollLink>
         )}
-        <ScrollLink targetId="adv-section-log" fallbackHref="#advancement" className={styles.jumpLink}>
-          Log
-        </ScrollLink>
       </nav>
-
-      {/* Owed choices come first so they cannot be missed. */}
-      {owed && pendingCard}
 
       {/* ── Level + leveling mode ───────────────────────────────────────────── */}
       <Card id="adv-section-level">
@@ -728,22 +716,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
         </div>
       </Card>
 
-      <RetrainingCard character={character} onChange={onChange} now={now} onNotify={onNotify} />
-
-      {/* ── DM award code (Stage 8): paste, preview, apply ─────────────────── */}
-      <Card>
-        <SectionHeader
-          icon={Trophy}
-          title="DM code"
-          collapsible
-          collapsed={codeCollapsed}
-          onToggleCollapse={() => setCodeCollapsed((prev) => !prev)}
-        />
-        {!codeCollapsed && <RedeemCodeBox character={character} onChange={onChange} now={now} />}
-      </Card>
-
-      {/* ── Progression (XP/milestone progress, what to do now, what is coming up) ─ */}
-      <ProgressionAdvisor character={character} />
+      {pendingCard}
 
       {/* ── Hit Points ──────────────────────────────────────────────────────── */}
       <Card id="adv-section-hp">
@@ -811,6 +784,28 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
           </>
         )}
       </Card>
+
+      {/* ── Fighting Style (Fighter 1, Paladin 2, Ranger 2) ─────────────────── */}
+      <FightingStyleSection character={character} onChange={onChange} now={now} />
+
+      {/* ── Feats & Ability Score Improvements ──────────────────────────────── */}
+      <FeatSlotsSection character={character} onChange={onChange} now={now} />
+
+      {/* ── Class choices (Metamagic, Invocations, Maneuvers, orders, ...) ──── */}
+      {showClassChoices && (
+        <Card id="adv-section-class-choices" anchor="class-choices">
+          <SectionHeader icon={ScrollText} title={`Class Choices (${classChoices.length})`} />
+          <ClassChoicesSection character={character} onChange={onChange} statuses={classChoices} />
+          <FeatureLanguagesSection character={character} onChange={onChange} />
+        </Card>
+      )}
+
+      {/* ── More: the rarely used parts, folded so the page leads with Level, To do, Hit Points and Feats ── */}
+      <div id="adv-section-more" className={styles.more}>
+        <CollapsibleSection title="More" storageKey="dnd-collapse-adv-more" defaultExpanded={false}>
+          <div className={styles.moreStack}>
+      {/* ── Progression (XP/milestone progress, what to do now, what is coming up) ─ */}
+      <ProgressionAdvisor character={character} />
 
       {/* ── Multiclass: add a level in a new (or existing) class ────────────── */}
       <Card id="adv-section-multiclass">
@@ -913,24 +908,16 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
         )}
       </Card>
 
-      {/* ── Fighting Style (Fighter 1, Paladin 2, Ranger 2) ─────────────────── */}
-      <FightingStyleSection character={character} onChange={onChange} now={now} />
+      <RetrainingCard character={character} onChange={onChange} now={now} onNotify={onNotify} />
 
-      {/* ── Feats & Ability Score Improvements ──────────────────────────────── */}
-      <FeatSlotsSection character={character} onChange={onChange} now={now} />
-
-      {/* ── Class choices (Metamagic, Invocations, Maneuvers, orders, ...) ──── */}
-      {showClassChoices && (
-        <Card id="adv-section-class-choices" anchor="class-choices">
-          <SectionHeader icon={ScrollText} title={`Class Choices (${classChoices.length})`} />
-          <ClassChoicesSection character={character} onChange={onChange} statuses={classChoices} />
-          <FeatureLanguagesSection character={character} onChange={onChange} />
-        </Card>
-      )}
-
-      {/* Choices pending: the quiet version, when nothing is owed. */}
-      {!owed && pendingCard}
-
+            {/* One Redeem: DM codes (items, handouts and XP awards) are redeemed from Quick tools or the Loot card on Inventory. */}
+            <Card id="adv-section-dm-code">
+              <SectionHeader icon={Trophy} title="DM code" />
+              <p className={styles.hint}>
+                Redeem a code from your DM (including XP awards) from <strong>Quick tools</strong> or the Loot card on{' '}
+                <a className={styles.inlineLink} href="#inventory">Inventory</a>.
+              </p>
+            </Card>
       {/* ── Audit log ───────────────────────────────────────────────────────── */}
       <Card id="adv-section-log">
         <CollapsibleSection title={`Advancement Log (${log.length})`} storageKey="dnd-collapse-adv-log">
@@ -968,6 +955,10 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
             ))}
         </CollapsibleSection>
       </Card>
+
+          </div>
+        </CollapsibleSection>
+      </div>
 
       {hpRoll !== null && cls !== undefined && (
         <HpRollDialog

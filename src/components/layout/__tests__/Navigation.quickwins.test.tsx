@@ -49,13 +49,13 @@ describe('Keyboard shortcuts button (P-B3)', () => {
 });
 
 describe('Advancement jump links (P-B4)', () => {
-  it('offers a jump to each section named in the nav hint', () => {
+  it('offers a jump to the four leading Level Up sections (the rest sit under More)', () => {
     mockViewport(false);
     render(<AdvancementPage character={createCharacter('Tester')} onChange={vi.fn()} now={() => 1000} />);
     const bar = screen.getByRole('navigation', { name: 'Advancement sections' });
     const links = Array.from(bar.querySelectorAll('a')).map((a) => a.textContent);
-    expect(links).toEqual(['Level', 'Hit Points', 'Next level', 'Feats', 'Multiclass', 'Log']);
-    for (const id of ['adv-section-level', 'adv-section-hp', 'adv-section-next-level', 'adv-section-feats', 'adv-section-multiclass', 'adv-section-log']) {
+    expect(links).toEqual(['Level', 'Hit Points', 'Next level', 'Feats']);
+    for (const id of ['adv-section-level', 'adv-section-hp', 'adv-section-next-level', 'adv-section-feats', 'adv-section-more']) {
       expect(document.getElementById(id)).not.toBeNull();
     }
   });

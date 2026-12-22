@@ -1,11 +1,16 @@
 import { useState } from 'react';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { AdvancementPage } from '../AdvancementPage';
 import type { Character } from '../../../types/character';
 import { createCharacter } from '../../../storage/character-store';
 
-afterEach(cleanup);
+// Retraining sits in the folded "More" area of Level Up; read it open.
+beforeEach(() => localStorage.setItem('dnd-collapse-adv-more', 'true'));
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 /** Retraining card (player improvements O21): hidden unless the house rule is on. */
 function renderPage(overrides: Partial<Character>) {

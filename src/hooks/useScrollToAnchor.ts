@@ -1,11 +1,11 @@
-﻿import { useEffect } from 'react';
+import { useEffect } from 'react';
 /** How long to wait for the target to render: lazy page chunks and tabs can mount well after the navigation. */
 const MAX_WAIT_MS = 2500;
 /**
  * Opens every collapsed CollapsibleSection that contains el (nested ones too) by pressing its header.
  * Returns whether anything was opened.
  */
-function openCollapsedSections(el: HTMLElement): boolean {
+export function openCollapsedSections(el: HTMLElement): boolean {
   let opened = false;
   let collapsed = el.closest('[data-expanded="false"]');
   while (collapsed) {

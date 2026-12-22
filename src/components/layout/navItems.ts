@@ -105,7 +105,6 @@ export const NAV_ITEMS: NavItem[] = [
     searchAliases: 'advancement level up leveling xp experience hit points max feats ability score improvement',
     icon: TrendingUp,
     shortcut: '6',
-    subTabHint: 'Level · Hit Points · Next level · Log',
     badge: pendingChoiceCount,
   },
   // Companions: an UNCONDITIONAL top-level tab (permanent creature companions,

@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { AdvancementPage } from '../AdvancementPage';
 import type { Character } from '../../../types/character';
 import { createCharacter } from '../../../storage/character-store';
 import { COMPLETE_ORIGIN } from '../../../test-utils/complete-origin';
-import { encodeAward } from '../../../logic/dm-awards';
+
+// The rarely used cards sit in the folded "More" area; most tests here read them, so start it open.
+beforeEach(() => localStorage.setItem('dnd-collapse-adv-more', 'true'));
+afterEach(() => localStorage.clear());
 
 /**
  * Component tests for the Advancement tab (Stage A6a). They assert the UI wires
@@ -432,15 +435,13 @@ describe('AdvancementPage - Progression Advisor subclass link', () => {
 describe('AdvancementPage - jump bar', () => {
   const jump = () => within(screen.getByRole('navigation', { name: 'Advancement sections' }));
 
-  it('links Level, Hit Points, Next level, Feats, Multiclass and Log, each to an existing section', () => {
+  it('links Level, Hit Points, Next level and Feats, each to an existing section', () => {
     renderStateful(fighter4());
     const expected: Array<[string, string]> = [
       ['Level', 'adv-section-level'],
       ['Hit Points', 'adv-section-hp'],
       ['Next level', 'adv-section-next-level'],
       ['Feats', 'adv-section-feats'],
-      ['Multiclass', 'adv-section-multiclass'],
-      ['Log', 'adv-section-log'],
     ];
     for (const [name, id] of expected) {
       expect(jump().getByRole('link', { name })).toBeInTheDocument();
@@ -518,17 +519,17 @@ describe('AdvancementPage - layout', () => {
     expect(within(card as HTMLElement).getByRole('button', { name: /Level up \(fixed HP\)/ })).toBeInTheDocument();
   });
 
-  it('puts owed choices first, with an action-needed heading and intro', () => {
+  it('leads with Level & Experience, then the To do checklist with its action-needed heading and intro', () => {
     renderStateful({ level: 4, classes: [{ id: 'fighter', level: 4 }] });
     const pending = screen.getByRole('region', { name: /Action needed: To do/ });
     expect(pending).toBeInTheDocument();
     expect(within(pending).getByText(/Your character has choices to make/)).toBeInTheDocument();
-    // It comes before the Level & Experience card in the page.
     const level = screen.getByRole('heading', { name: /Level & Experience/ });
-    expect(pending.compareDocumentPosition(level) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const hp = screen.getByRole('heading', { name: 'Hit Points' });
+    expect(level.compareDocumentPosition(pending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pending.compareDocumentPosition(hp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-
-  it('keeps a quiet To do note at the bottom when nothing is owed', () => {
+  it('keeps a quiet To do note after Level & Experience when nothing is owed', () => {
     renderStateful({
       ...COMPLETE_ORIGIN,
       level: 1,
@@ -600,36 +601,37 @@ describe('AdvancementPage — every pending item says where to act', () => {
 
 
 describe('AdvancementPage - multi-level award log', () => {
-  it('renders every log row of a multi-level award without duplicate-key errors', async () => {
+  it('renders every log row of a multi-level award (one timestamp) without duplicate-key errors', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { get } = renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }], advancement: { leveling: { mode: 'xp', xp: 0 } } } as Partial<Character>);
-    const enc = await encodeAward({ kind: 'level', amount: 4, id: 'abcdef123456', label: '' });
-    if (!enc.ok) throw new Error(enc.error);
-    fireEvent.click(screen.getByRole('button', { name: 'DM code' }));
-    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
-    expect(get().level).toBe(4);
+    const entries = [2, 3, 4].map((level) => ({ timestamp: 1000, kind: 'level-up' as const, level, detail: `Level {level}: HP +6 (fixed)` }));
+    renderStateful({ level: 4, classes: [{ id: 'fighter', level: 4 }], advancement: { log: entries } } as Partial<Character>);
     fireEvent.click(screen.getByRole('button', { name: 'Show entries' }));
     const rows = within(screen.getByLabelText('Advancement log entries')).getAllByRole('listitem');
-    expect(rows.length).toBeGreaterThanOrEqual(3);
+    expect(rows).toHaveLength(3);
     expect(errors.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
     errors.mockRestore();
   });
 });
-
-describe('AdvancementPage - DM code card (O10)', () => {
-  it('is collapsed by default and opens on tap', () => {
+describe('AdvancementPage - More fold and the single Redeem', () => {
+  it('is folded by default and holds Progression, Multiclass, Retraining (when on), DM code and the log', () => {
+    localStorage.clear();
     renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
-    const toggle = screen.getByRole('button', { name: 'DM code' });
+    const toggle = screen.getByRole('button', { name: 'More' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByLabelText('Paste a code from your DM')).toBeNull();
+    for (const id of ['adv-section-multiclass', 'adv-section-dm-code', 'adv-section-log']) {
+      expect(document.getElementById(id)!.closest('[data-expanded="false"]')).not.toBeNull();
+    }
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByLabelText('Paste a code from your DM')).toBeInTheDocument();
+    expect(document.getElementById('adv-section-multiclass')!.closest('[data-expanded="false"]')).toBeNull();
+  });
+  it('has no second Redeem box: the DM code card points to Quick tools and Inventory', () => {
+    renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
+    expect(screen.queryByLabelText('Paste a code from your DM')).toBeNull();
+    const card = document.getElementById('adv-section-dm-code')!;
+    expect(within(card).getByRole('link', { name: 'Inventory' })).toHaveAttribute('href', '#inventory');
   });
 });
-
 describe('AdvancementPage To do lists every badge item (FEAT-002)', () => {
   it('lists class skills and Weapon Mastery as link rows and counts them in the heading', () => {
     renderStateful({ ...COMPLETE_ORIGIN, level: 1, classes: [{ id: 'barbarian', level: 1 }] });

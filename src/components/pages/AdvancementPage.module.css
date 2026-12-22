@@ -473,3 +473,14 @@
   padding: 0 8px;
   font-size: 0.8rem;
 }
+
+/* The folded "More" area: Progression, Multiclass, Retraining, DM code and the log. */
+.more {
+  min-width: 0;
+}
+.moreStack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 16px;
+}

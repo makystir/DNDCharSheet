@@ -237,7 +237,7 @@ export function SettingsPage({
           <span className={styles.settingLabel}>
             <span className={styles.settingName}>Retraining (Tasha's 2020, 5e / 2014 rules)</span>
             <span className={styles.settingHint}>
-              Adds a Retraining card to the Level Up tab: swap a class skill, or swap a subclass with its training
+              Adds a Retraining card under More on the Level Up tab: swap a class skill, or swap a subclass with its training
               days and gold cost. Optional rules from Tasha's Cauldron of Everything ("Changing a Skill" and
               "Changing Your Subclass"), a 2014-edition book, not part of the 2024 rules; both changes need your
               DM's approval. Off by default.
