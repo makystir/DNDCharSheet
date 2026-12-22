@@ -1,5 +1,5 @@
 import { NAV_ITEMS } from '../components/layout/navItems';
-import { DM_PAGE_INFO, DM_RULE_GATED_PAGES } from '../logic/dm-mode';
+import { DM_MOVED_KEYS, DM_NAV_GROUPS, DM_PAGE_INFO, DM_RULE_GATED_PAGES, dmPageLabel } from '../logic/dm-mode';
 import { DM_COMMANDS } from '../logic/dm-actions';
 
 /**
@@ -40,7 +40,7 @@ export interface ShortcutGroup {
 /** Page-switch shortcuts, derived from the navigation items themselves. */
 const PAGE_SHORTCUTS: KeyboardShortcut[] = NAV_ITEMS.map((item) => ({
   keys: item.shortcut,
-  description: `Go to ${item.label}`,
+  description: `Go to ${item.label}${item.predicate || item.showInNav ? ' (only while it shows in the navigation)' : ''}`,
 }));
 
 /** Global action shortcuts handled outside the navigation. */
@@ -49,13 +49,24 @@ const GLOBAL_SHORTCUTS: KeyboardShortcut[] = [
   { keys: 'Ctrl / ⌘ + K', description: 'Open search / command palette' },
 ];
 
-/** Dungeon Master page shortcuts, derived from DM_PAGE_INFO (the list DmShell's key handler matches against). */
-const DM_PAGE_SHORTCUTS: KeyboardShortcut[] = DM_PAGE_INFO.map((info) => ({
-  keys: info.shortcut,
-  description: `Go to ${info.label}${DM_RULE_GATED_PAGES[info.id] ? ' (while its optional rule is on)' : ''}`,
-}));
-
-/** Per-page keys, derived from DM_COMMANDS (the list DmShell's key handler matches against). Palette-only commands are left out. */
+/** Dungeon Master page shortcuts, derived from DM_PAGE_INFO and listed under the navigation headings (the list DmShell's key handler matches against). */
+const DM_PAGE_SHORTCUTS: KeyboardShortcut[] = DM_NAV_GROUPS.flatMap((group) =>
+  group.pages.flatMap((id) => {
+    const info = DM_PAGE_INFO.find((p) => p.id === id);
+    if (!info) return [];
+    return [
+      {
+        keys: info.shortcut,
+        description: `Go to ${info.label}${DM_RULE_GATED_PAGES[info.id] ? ' (while its optional rule is on)' : ''}`,
+      },
+    ];
+  }),
+);
+/** Number keys that moved when the DM pages were grouped, said once so an old habit does not open the wrong page unnoticed. */
+const DM_MOVED_KEY_SHORTCUTS: KeyboardShortcut[] = DM_MOVED_KEYS.map((m) => ({
+  keys: m.key,
+  description: `Now ${dmPageLabel(m.now)} (it used to open ${dmPageLabel(m.was)})`,
+}));/** Per-page keys, derived from DM_COMMANDS (the list DmShell's key handler matches against). Palette-only commands are left out. */
 const DM_COMMAND_SHORTCUTS: KeyboardShortcut[] = DM_COMMANDS.flatMap((cmd) => {
   if (!cmd.key) return [];
   const page = DM_PAGE_INFO.find((p) => p.id === cmd.page)?.label ?? cmd.page;
@@ -74,6 +85,7 @@ const PLAY_SHORTCUTS: KeyboardShortcut[] = [
 /** Shortcut groups shown by the overlay while in the Dungeon Master workspace. */
 export const DM_SHORTCUT_GROUPS: ShortcutGroup[] = [
   { title: 'Dungeon Master pages', shortcuts: DM_PAGE_SHORTCUTS },
+  { title: 'Number keys that moved', shortcuts: DM_MOVED_KEY_SHORTCUTS },
   { title: 'On a page (not while typing in a field)', shortcuts: DM_COMMAND_SHORTCUTS },
   { title: 'On the Play page', shortcuts: PLAY_SHORTCUTS },
   {

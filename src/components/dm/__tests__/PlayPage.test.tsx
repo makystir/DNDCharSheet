@@ -78,15 +78,29 @@ beforeEach(() => {
 });
 
 describe('Play page', () => {
-  it('opens from the navigation as the second item, with the p key, and focuses the search', () => {
+  it('opens from the navigation as the first item under Run, with the p key, and focuses the search', () => {
     render(<Routed initial="party" />);
     const nav = screen.getByRole('navigation', { name: 'Dungeon Master navigation' });
-    expect(within(nav).getAllByRole('button')[1].textContent).toContain('Play');
+    expect(within(within(nav).getByRole('group', { name: 'Run' })).getAllByRole('button')[0].textContent).toContain('Play');
     fireEvent.keyDown(window, { key: 'p' });
     expect(screen.getByTestId('play-page')).toBeTruthy();
     expect(document.activeElement).toBe(search());
   });
 
+  it('links from the scene to the Encounter page, and Back to Play returns', () => {
+    render(<Routed initial="play" />);
+    makeScene('The Gilded Goose');
+    fireEvent.click(within(screen.getByTestId('play-scene')).getByTestId('open-encounter'));
+    expect(screen.getByRole('heading', { name: 'Cellar ambush' })).toBeTruthy();
+    expect(stored().campaigns[0].activeEncounterId).toBe('e1');
+    fireEvent.click(screen.getByTestId('back-to-play'));
+    expect(screen.getByTestId('play-page')).toBeTruthy();
+  });
+  it('offers no Open Encounter link on a scene without an encounter', () => {
+    render(<Routed initial="play" />);
+    makeScene('The Smithy');
+    expect(screen.queryByTestId('open-encounter')).toBeNull();
+  });
   it('shows empty states with no campaign and with no places', () => {
     localStorage.clear();
     render(<Routed initial="play" />);

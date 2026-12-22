@@ -3,6 +3,8 @@ import { render, screen, fireEvent, within, waitFor } from '@testing-library/rea
 import { SWUpdateProvider } from '../../../hooks/useSWUpdate';
 import { DmShell } from '../DmShell';
 import { DM_DATA_KEY } from '../../../storage/dm-store';
+import { createCampaign as seedCampaign, emptyDmData } from '../../../logic/dm-campaign';
+import { setRule } from '../../../logic/dm-rules';
 import type { DmPage } from '../../../logic/dm-mode';
 import { generateRandomCharacter } from '../../../logic/personal-details-generation';
 import { createSeededRng } from '../../../logic/random';
@@ -150,10 +152,12 @@ describe('DmShell', () => {
     expect(screen.getByDisplayValue('Saved one')).toBeInTheDocument();
   });
 
-  it('opens Party XP with key 8, Prices with key 9 and Settings with key 0', () => {
+  it('opens Party XP with key 7, Library with 8, Prices with key 9 and Settings with key 0', () => {
     render(<Harness />);
-    fireEvent.keyDown(window, { key: '8' });
+    fireEvent.keyDown(window, { key: '7' });
     expect(screen.getByRole('heading', { name: 'Party XP' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: '8' });
+    expect(screen.getByRole('heading', { name: 'Library' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: '9' });
     expect(screen.getByRole('heading', { name: 'Prices' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: '0' });
@@ -161,11 +165,41 @@ describe('DmShell', () => {
     const labels = within(screen.getByRole('navigation', { name: 'Dungeon Master navigation' }))
       .getAllByRole('button')
       .map((b) => b.textContent);
-    expect(labels.indexOf('Prices')).toBe(labels.indexOf('Party XP') + 1);
+    expect(labels.indexOf('Prices')).toBe(labels.indexOf('Library') + 1);
     expect(labels.indexOf('Reference')).toBe(labels.indexOf('Prices') + 1);
     expect(labels.indexOf('Settings')).toBe(labels.indexOf('Reference') + 1);
   });
-  it('turns DM mode off from its settings page', () => {
+  it('groups the pages under Prep, Run, Look up and Manage in the same routes', () => {
+    render(<Harness />);
+    const nav = screen.getByRole('navigation', { name: 'Dungeon Master navigation' });
+    const names = (group: string) =>
+      within(within(nav).getByRole('group', { name: group })).getAllByRole('button').map((b) => b.textContent);
+    expect(names('Prep')).toEqual(['Campaign', 'Journal', 'Generators', 'Treasure']);
+    expect(names('Run')).toEqual(['Play', 'Encounter', 'Party', 'Party XP']);
+    expect(names('Look up')).toEqual(['Library', 'Prices', 'Reference']);
+    expect(names('Manage')).toEqual(['Settings', 'My characters']);
+    expect(document.querySelector('[data-section="xp"]')).not.toBeNull();
+  });
+  it('lists Bastions under Run only while its rule is on', () => {
+    const d = seedCampaign(emptyDmData(), { id: 'c', name: 'Rules', now: 1 });
+    localStorage.setItem(DM_DATA_KEY, JSON.stringify(setRule(d, 'c', 'bastions', true, 2)));
+    render(<Harness />);
+    const run = within(screen.getByRole('navigation', { name: 'Dungeon Master navigation' })).getByRole('group', { name: 'Run' });
+    expect(within(run).getByRole('button', { name: 'Bastions' })).toBeInTheDocument();
+  });
+  it('shows the open campaign name in the chrome and opens the Campaign page from it', () => {
+    const d = seedCampaign(emptyDmData(), { id: 'c', name: 'Curse of the Ember Throne', now: 1 });
+    localStorage.setItem(DM_DATA_KEY, JSON.stringify(d));
+    render(<Harness initial="journal" />);
+    const chip = screen.getByTestId('dm-campaign-name');
+    expect(chip).toHaveTextContent('Curse of the Ember Throne');
+    fireEvent.click(chip);
+    expect(screen.getByRole('heading', { name: 'Campaign' })).toBeInTheDocument();
+  });
+  it('says None open in the chrome when there is no campaign', () => {
+    render(<Harness />);
+    expect(screen.getByTestId('dm-campaign-name')).toHaveTextContent('None open');
+  });  it('turns DM mode off from its settings page', () => {
     const onTurnOff = vi.fn();
     render(<Harness initial="settings" onTurnOff={onTurnOff} />);
     fireEvent.click(screen.getByRole('button', { name: 'Turn off DM mode' }));
@@ -224,7 +258,7 @@ describe('DM navigation shortcuts', () => {
   it('shows the number key of each page on its nav button', () => {
     render(<Harness />);
     const encounter = document.querySelector('[data-section="encounter"]')!;
-    expect(encounter).toHaveAttribute('aria-keyshortcuts', '3');
-    expect(encounter).toHaveAttribute('title', 'Encounter (press 3)');
+    expect(encounter).toHaveAttribute('aria-keyshortcuts', '5');
+    expect(encounter).toHaveAttribute('title', 'Encounter (press 5)');
   });
 });

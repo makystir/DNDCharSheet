@@ -42,27 +42,47 @@ export function isDmPageVisible(page: DmPage, rules: Partial<Record<OptionalRule
 }
 
 /**
- * Label and number-key shortcut for each DM page. The single source for the DM
- * navigation (listed in this order, with keys 1-9, then P for Play, F for Reference, B for Bastions, then 0), its shortcut handler, the command palette entries and the
- * shortcuts overlay, so they cannot drift apart.
+ * Label and key shortcut for each DM page, in navigation order (the order of the groups in DM_NAV_GROUPS). The single
+ * source for the DM navigation, its shortcut handler, the command palette entries and the shortcuts overlay, so they
+ * cannot drift apart. The number keys 1-9 and 0 follow that order and skip the pages that keep a letter (P for Play,
+ * B for Bastions, F for Reference); DM_MOVED_KEYS lists the keys that changed when the navigation was grouped.
  */
 export const DM_PAGE_INFO: ReadonlyArray<{ id: DmPage; label: string; shortcut: string }> = [
   { id: 'campaign', label: 'Campaign', shortcut: '1' },
+  { id: 'journal', label: 'Journal', shortcut: '2' },
+  { id: 'generators', label: 'Generators', shortcut: '3' },
+  { id: 'treasure', label: 'Treasure', shortcut: '4' },
   { id: 'play', label: 'Play', shortcut: 'p' },
-  { id: 'party', label: 'Party', shortcut: '2' },
-  { id: 'encounter', label: 'Encounter', shortcut: '3' },
-  { id: 'library', label: 'Library', shortcut: '4' },
-  { id: 'journal', label: 'Journal', shortcut: '5' },
-  { id: 'generators', label: 'Generators', shortcut: '6' },
-  { id: 'treasure', label: 'Treasure', shortcut: '7' },
-  { id: 'xp', label: 'Party XP', shortcut: '8' },
+  { id: 'encounter', label: 'Encounter', shortcut: '5' },
+  { id: 'party', label: 'Party', shortcut: '6' },
+  { id: 'xp', label: 'Party XP', shortcut: '7' },
+  { id: 'bastion', label: 'Bastions', shortcut: 'b' },
+  { id: 'library', label: 'Library', shortcut: '8' },
   { id: 'prices', label: 'Prices', shortcut: '9' },
   { id: 'reference', label: 'Reference', shortcut: 'f' },
-  { id: 'bastion', label: 'Bastions', shortcut: 'b' },
   { id: 'settings', label: 'Settings', shortcut: '0' },
 ];
-
-/**
+/** The DM navigation headings over the same routes (no URL changes). Bastions shows only while its rule is on. */
+export const DM_NAV_GROUPS: ReadonlyArray<{ id: string; label: string; pages: readonly DmPage[] }> = [
+  { id: 'prep', label: 'Prep', pages: ['campaign', 'journal', 'generators', 'treasure'] },
+  { id: 'run', label: 'Run', pages: ['play', 'encounter', 'party', 'xp', 'bastion'] },
+  { id: 'lookup', label: 'Look up', pages: ['library', 'prices', 'reference'] },
+  { id: 'manage', label: 'Manage', pages: ['settings'] },
+];
+/** Number keys that open a different page than before the navigation was grouped. The shortcuts overlay says so once. */
+export const DM_MOVED_KEYS: ReadonlyArray<{ key: string; was: DmPage; now: DmPage }> = [
+  { key: '2', was: 'party', now: 'journal' },
+  { key: '3', was: 'encounter', now: 'generators' },
+  { key: '4', was: 'library', now: 'treasure' },
+  { key: '5', was: 'journal', now: 'encounter' },
+  { key: '6', was: 'generators', now: 'party' },
+  { key: '7', was: 'treasure', now: 'xp' },
+  { key: '8', was: 'xp', now: 'library' },
+];
+/** The label of a DM page. */
+export function dmPageLabel(page: DmPage): string {
+  return DM_PAGE_INFO.find((p) => p.id === page)?.label ?? page;
+}/**
  * Where the current hash points while DM mode is on. `#dm/<page>` is a DM page,
  * an empty hash is the DM home, and any player page hash (`#character`,
  * `#combat`, ...) is the player area. A `#view/...` link is handled before this.

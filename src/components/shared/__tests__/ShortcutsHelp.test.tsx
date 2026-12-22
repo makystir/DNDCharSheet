@@ -14,10 +14,16 @@ describe('ShortcutsHelp overlay', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
   });
 
+  it('says that the Spells and Companions keys work only while the item shows in the navigation', () => {
+    render(<ShortcutsHelp onClose={vi.fn()} />);
+    expect(screen.getByText('Go to Spells (only while it shows in the navigation)')).toBeInTheDocument();
+    expect(screen.getByText('Go to Companions (only while it shows in the navigation)')).toBeInTheDocument();
+  });
+
   it('lists a "Go to <label>" row for every nav item (from the registry)', () => {
     render(<ShortcutsHelp onClose={vi.fn()} />);
     for (const item of NAV_ITEMS) {
-      expect(screen.getByText(`Go to ${item.label}`)).toBeInTheDocument();
+      expect(screen.getByText((text) => text === `Go to ${item.label}` || text.startsWith(`Go to ${item.label} (`))).toBeInTheDocument();
       // The number key is shown in a <kbd>.
       expect(screen.getAllByText(item.shortcut).length).toBeGreaterThan(0);
     }

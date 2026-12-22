@@ -85,7 +85,7 @@ describe('per-page keys (S1)', () => {
     render(<Routed initial="journal" />);
     pressKey('a');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    pressKey('3');
+    pressKey('5');
     pressKey('a');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });

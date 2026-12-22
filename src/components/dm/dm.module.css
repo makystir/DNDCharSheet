@@ -514,3 +514,75 @@
   outline: 2px solid var(--accent-gold);
   outline-offset: 1px;
 }
+/* DM navigation: group headings over the same routes, and the open campaign's name in the chrome. */
+.dmNavGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dmNavHeading {
+  padding: 10px 12px 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.dmCampaignChip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 12px;
+  margin: 0 0 4px;
+  font: inherit;
+  text-align: start;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.dmCampaignChip:hover {
+  background: var(--bg-tertiary);
+}
+.dmCampaignChipLabel {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.dmCampaignChipName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subHeading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  /* The phone bar is one scrolling row: groups sit inline with no headings. */
+  .dmNavGroup {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 0;
+  }
+  .dmNavHeading {
+    display: none;
+  }
+  .dmCampaignChip {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+}

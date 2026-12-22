@@ -51,14 +51,14 @@ describe('DM palette index and shortcut groups', () => {
     const pages = index.filter((e) => e.type === 'page');
     expect(pages.map((e) => e.name)).toEqual([
       'Go to Campaign',
-      'Go to Play',
-      'Go to Party',
-      'Go to Encounter',
-      'Go to Library',
       'Go to Journal',
       'Go to Generators',
       'Go to Treasure',
+      'Go to Play',
+      'Go to Encounter',
+      'Go to Party',
       'Go to Party XP',
+      'Go to Library',
       'Go to Prices',
       'Go to Reference',
       'Go to Settings',
@@ -83,7 +83,20 @@ describe('DM palette index and shortcut groups', () => {
 
   it('documents DM keys 1-9, F, B (Bastions, shown while its rule is on), then 0, in the same order as the navigation, and leaves the player groups untouched', () => {
     const keys = DM_SHORTCUT_GROUPS[0].shortcuts.map((s) => s.keys);
-    expect(keys).toEqual(['1', 'p', '2', '3', '4', '5', '6', '7', '8', '9', 'f', 'b', '0']);
+    expect(keys).toEqual(['1', '2', '3', '4', 'p', '5', '6', '7', 'b', '8', '9', 'f', '0']);
+    expect(SHORTCUT_GROUPS[0].title).toBe('Navigation');
+  });
+  it('says once in the overlay which number keys moved when the pages were grouped', () => {
+    const moved = DM_SHORTCUT_GROUPS.find((g) => g.title === 'Number keys that moved');
+    expect(moved?.shortcuts).toEqual([
+      { keys: '2', description: 'Now Journal (it used to open Party)' },
+      { keys: '3', description: 'Now Generators (it used to open Encounter)' },
+      { keys: '4', description: 'Now Treasure (it used to open Library)' },
+      { keys: '5', description: 'Now Encounter (it used to open Journal)' },
+      { keys: '6', description: 'Now Party (it used to open Generators)' },
+      { keys: '7', description: 'Now Party XP (it used to open Treasure)' },
+      { keys: '8', description: 'Now Library (it used to open Party XP)' },
+    ]);
     expect(SHORTCUT_GROUPS[0].title).toBe('Navigation');
   });
 });

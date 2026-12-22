@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollText, Users, Settings, User, Swords, BookOpen, NotebookPen, Dices, Gem, Trophy, Coins, Library, Castle, Compass } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { DM_PAGE_INFO, clockNow, isDmPageVisible } from '../../logic/dm-mode';
+import { DM_NAV_GROUPS, DM_PAGE_INFO, clockNow, isDmPageVisible } from '../../logic/dm-mode';
 import { rulesOf } from '../../logic/dm-rules';
 import { DM_COMMAND_EVENT, dmCommandById, dmCommandForKey } from '../../logic/dm-actions';
 import type { DmCommandRequest } from '../../logic/dm-actions';
@@ -291,6 +291,35 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
     </button>
   );
 
+  const campaignName = activeCampaign(dm.data)?.name;
+  // The open campaign's name, so every DM page shows which campaign it is working on. It opens the Campaign page.
+  const campaignChip = (
+    <button
+      type="button"
+      className={styles.dmCampaignChip}
+      onClick={() => go('campaign')}
+      data-testid="dm-campaign-name"
+      title={campaignName ? `Open campaign: ${campaignName}. Press to open the Campaign page and switch campaigns.` : 'No campaign is open. Press to open the Campaign page.'}
+    >
+      <span className={styles.dmCampaignChipLabel}>Campaign</span>
+      <span className={styles.dmCampaignChipName}>{campaignName ?? 'None open'}</span>
+    </button>
+  );
+
+  // The pages under the Prep, Run, Look up and Manage headings (Bastions only while its rule is on).
+  const navGroups = DM_NAV_GROUPS.map((group) => {
+    const items = group.pages.flatMap((id) => visibleNav.filter((n) => n.id === id));
+    if (items.length === 0) return null;
+    return (
+      <div key={group.id} className={styles.dmNavGroup} role="group" aria-label={group.label} data-nav-group={group.id}>
+        <div className={styles.dmNavHeading} aria-hidden="true">
+          {group.label}
+        </div>
+        {items.map(navButton)}
+        {group.id === 'manage' && playerButton}
+      </div>
+    );
+  });
   return (
     <div className={`${appStyles.app} screen-only`} data-testid="dm-shell">
       <a className="skip-link" href="#main-content">
@@ -305,20 +334,19 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
             </span>
           </div>
         )}
+        {!isMobile && campaignChip}
         {isMobile ? (
           <div className={navStyles.mobileScrollRow}>
-            {visibleNav.map(navButton)}
-            {playerButton}
+            {navGroups}
           </div>
         ) : (
           <>
-            {visibleNav.map(navButton)}
-            {playerButton}
+            {navGroups}
           </>
-        )}
-      </nav>
+        )}      </nav>
 
       <div className={styles.mainColumn}>
+      {isMobile && campaignChip}
       {dm.saveFailed && (
         <p className={styles.saveBanner} role="alert">
           This browser would not save your latest changes (storage may be full or blocked). Export your data now.
@@ -336,7 +364,7 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
         {page === 'party' && (
           <PartyPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} />
         )}
-        {page === 'encounter' && <EncounterPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenPartyXp={openPartyXp} onOpenTreasure={openTreasure} onOpenJournal={openJournal} command={command} onCommandHandled={clearCommand} />}
+        {page === 'encounter' && <EncounterPage dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} onOpenPlay={() => onNavigate('play')} onOpenPartyXp={openPartyXp} onOpenTreasure={openTreasure} onOpenJournal={openJournal} command={command} onCommandHandled={clearCommand} />}
         {page === 'library' && <LibraryPage key={openSeq} dm={dm} onNotify={notify} onOpenEncounter={() => onNavigate('encounter')} initialKey={libraryKey} onOpenJournal={openJournal} />}
         {page === 'journal' && <JournalPage key={openSeq} dm={dm} onNotify={notify} onOpenCampaign={() => onNavigate('campaign')} initialNoteId={journalNoteId} initialThreadId={journalThreadId} command={command} onCommandHandled={clearCommand} />}
         {page === 'generators' && (
