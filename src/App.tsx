@@ -47,6 +47,8 @@ import {
 } from './components/skeletons';
 import { PrintLayout } from './components/layout/PrintLayout';
 import { WelcomeScreen } from './components/creation/WelcomeScreen';
+import { SheetReadyCard } from './components/shared/SheetReadyCard';
+import { dismissSheetReady, isSheetReadyDismissed } from './logic/orientation';
 import { RollDialog } from './components/shared/RollDialog';
 import { RollLogContext } from './components/shared/rollLogContext';
 import { useRollLogSink } from './hooks/useRollLogSink';
@@ -503,8 +505,11 @@ function App() {
   // it drove this creation, and route to the Character tab so the new sheet is
   // shown from the top. Creating from the sheet never blows away existing
   // characters — the store is keyed by id and adopt only adds.
+  const [sheetReadyOpen, setSheetReadyOpen] = useState(false);
   const handleCharacterReady = useCallback(
     (next: Character) => {
+      // The one-time orientation card shows after the first creation on this device until it is dismissed.
+      if (!isSheetReadyDismissed()) setSheetReadyOpen(true);
       void adoptCharacter(next).catch((err) => {
         console.error('Failed to save character:', err);
       });
@@ -750,6 +755,14 @@ function App() {
             )}
             {status === 'ready' && !showWelcome && character && (
               <>
+                {page === 'character' && sheetReadyOpen && (
+                  <SheetReadyCard
+                    onDismiss={() => {
+                      dismissSheetReady();
+                      setSheetReadyOpen(false);
+                    }}
+                  />
+                )}
                 {page === 'character' && (
                   <CharacterPage
                     character={character}

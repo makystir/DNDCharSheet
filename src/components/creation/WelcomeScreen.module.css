@@ -101,3 +101,22 @@
   color: var(--danger);
   font-size: 0.9rem;
 }
+
+/* The Dungeon Master entry is a text link under the player choices, not a fourth button. */
+.dmLinkRow {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.textLink {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent-gold);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -7,6 +7,8 @@ import { DM_COMMAND_EVENT, dmCommandById, dmCommandForKey } from '../../logic/dm
 import type { DmCommandRequest } from '../../logic/dm-actions';
 import { DM_LOOKUP_EVENT, DM_OPEN_EVENT, publishDmSearchSource, type DmOpenDetail } from '../../logic/dm-search-source';
 import type { DmPage } from '../../logic/dm-mode';
+import { dismissDmWelcome, isDmWelcomeDismissed } from '../../logic/orientation';
+import { DmWelcomeCard } from './DmWelcomeCard';
 import type { EncounterCrGroup } from '../../logic/dm-treasure';
 import { activeCampaign } from '../../logic/dm-campaign';
 import { useDmData } from '../../hooks/useDmData';
@@ -113,6 +115,8 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
   const [command, setCommand] = useState<DmCommandRequest | null>(null);
   // The DM lookup overlay (Ctrl+Shift+K or the palette command), available on every DM page.
   const [lookupOpen, setLookupOpen] = useState(false);
+  // The one-time welcome card; its dismissal is stored on this device.
+  const [welcomeOpen, setWelcomeOpen] = useState(() => !isDmWelcomeDismissed());
   // A card the lookup overlay's Open in Play asks the Play page to show; a new object each time.
   const [playRequest, setPlayRequest] = useState<{ ref: DmPlayRef; seq: number } | undefined>(undefined);
   const go = useCallback(
@@ -355,6 +359,16 @@ export function DmShell({ page, onNavigate, onOpenPlayer, onTurnOff, theme, onTh
 
       {!dm.saveFailed && (
         <DmBackupNudge hasCampaigns={dm.data.campaigns.length > 0} lastExportAt={lastExportAt} onOpenSettings={() => go('settings')} />
+      )}
+      {welcomeOpen && (
+        <DmWelcomeCard
+          onOpenCampaign={() => go('campaign')}
+          onOpenSettings={() => go('settings')}
+          onDismiss={() => {
+            dismissDmWelcome();
+            setWelcomeOpen(false);
+          }}
+        />
       )}
       <PageContainer pageKey={`dm-${page}`}>
         {page === 'campaign' && (

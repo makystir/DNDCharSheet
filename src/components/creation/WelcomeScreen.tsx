@@ -153,19 +153,13 @@ export function WelcomeScreen({
         </p>
         {onImport && onRestored && <WelcomeRestore onImport={onImport} onRestored={onRestored} />}
         {onDungeonMaster && (
-          <>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              aria-describedby="welcome-dm-desc"
-              onClick={onDungeonMaster}
-            >
+          <p className={styles.dmLinkRow}>
+            Running a game instead?{' '}
+            <button type="button" className={styles.textLink} onClick={onDungeonMaster}>
               I&apos;m a Dungeon Master
             </button>
-            <p id="welcome-dm-desc" className={styles.modeDesc}>
-              Run a campaign instead: track your party, and open the DM tools. You can switch back any time in Settings.
-            </p>
-          </>
+            . Track your party and open the DM tools. You can switch back any time in Settings.
+          </p>
         )}
         {/* Abort the whole flow back to the active character. Only rendered when
             creation was launched over existing characters (onCancel supplied). */}

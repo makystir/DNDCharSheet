@@ -1,0 +1,68 @@
+/* OrientationCard: a one-time card with a heading, three pointers and a dismiss button. */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--accent-gold);
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.pointers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pointer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-sm);
+}
+
+.pointerTitle {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pointerText {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.pointerLink {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent-gold);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
