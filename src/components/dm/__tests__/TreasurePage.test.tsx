@@ -126,6 +126,7 @@ describe('Treasure page', () => {
   it('rolls gems and art by name', () => {
     seed();
     render(<Routed initial="treasure" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'More' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Gems and art' }));
     fireEvent.change(screen.getByLabelText('How many'), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
@@ -140,6 +141,7 @@ describe('Treasure page', () => {
   it('shows the reference tables', () => {
     seed();
     render(<Routed initial="treasure" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'More' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Reference' }));
     expect(screen.getByText('8d10 × 100 (4,400) GP')).toBeInTheDocument();
     expect(screen.getByText('5-pound gold bar')).toBeInTheDocument();

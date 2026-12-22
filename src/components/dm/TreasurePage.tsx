@@ -62,16 +62,22 @@ interface TreasurePageProps {
 
 type Tab = 'individual' | 'hoard' | 'quest' | 'magic' | 'items' | 'custom' | 'tracker' | 'reference';
 
-const TABS: { id: Tab; label: string }[] = [
+/** Three everyday tabs, then a More tab that opens the other five (the tab ids are unchanged). */
+const MAIN_TABS = [
   { id: 'individual', label: 'Individual' },
   { id: 'hoard', label: 'Hoard' },
   { id: 'quest', label: 'Quest reward' },
-  { id: 'magic', label: 'Magic items' },
+] as const;
+const MORE_TABS = [
+  { id: 'magic', label: 'Roll magic items' },
   { id: 'items', label: 'Gems and art' },
   { id: 'custom', label: 'Custom items' },
   { id: 'tracker', label: 'Item tracker' },
   { id: 'reference', label: 'Reference' },
-];
+] as const;
+type MainTab = (typeof MAIN_TABS)[number]['id'];
+type MoreTab = (typeof MORE_TABS)[number]['id'];
+const isMoreTab = (t: Tab): t is MoreTab => MORE_TABS.some((m) => m.id === t);
 
 const CR_CHOICES = Object.keys(XP_BY_CR);
 
@@ -130,6 +136,9 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
   const defaultLevel = partyLevels.length > 0 ? Math.floor(partyLevels.reduce((a, b) => a + b, 0) / partyLevels.length) : 1;
 
   const [tab, setTab] = useState<Tab>('individual');
+  // The More tab reopens the last of its five tools that was used.
+  const [lastMore, setLastMore] = useState<MoreTab>('magic');
+  const inMore = isMoreTab(tab);
   const [cr, setCr] = useState(encounterCrs?.[0]?.cr ?? '1');
   const [creatures, setCreatures] = useState(String(encounterCrs?.[0]?.count ?? 1));
   const [average, setAverage] = useState(false);
@@ -363,10 +372,10 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
         <AccessibleTabs
           ariaLabel="Kind of treasure"
           idBase="dm-treasure"
-          groups={[{ tabs: TABS }]}
-          value={tab}
+          groups={[{ tabs: [...MAIN_TABS, { id: 'more', label: 'More' }] }]}
+          value={inMore ? 'more' : (tab as MainTab)}
           onChange={(id) => {
-            setTab(id);
+            setTab(id === 'more' ? lastMore : id);
             setOutcome(null);
             setRolledMagic([]);
           }}
@@ -374,8 +383,26 @@ export function TreasurePage({ dm, onNotify, onOpenJournal, encounterCrs, onRoll
           tabClassName={styles.tab}
           activeTabClassName={styles.tabActive}
         />
-
-        <div className={styles.stack} style={{ marginTop: 16 }} role="tabpanel" id={panelIdFor('dm-treasure', tab)} aria-labelledby={tabIdFor('dm-treasure', tab)}>
+        {inMore && (
+          <div role="tabpanel" id={panelIdFor('dm-treasure', 'more')} aria-labelledby={tabIdFor('dm-treasure', 'more')}>
+            <AccessibleTabs
+              ariaLabel="More treasure tools"
+              idBase="dm-treasure-more"
+              groups={[{ tabs: [...MORE_TABS] }]}
+              value={tab as MoreTab}
+              onChange={(id) => {
+                setTab(id);
+                setLastMore(id);
+                setOutcome(null);
+                setRolledMagic([]);
+              }}
+              className={styles.tabs}
+              tabClassName={styles.tab}
+              activeTabClassName={styles.tabActive}
+            />
+          </div>
+        )}
+        <div className={styles.stack} style={{ marginTop: 16 }} role="tabpanel" id={panelIdFor(inMore ? 'dm-treasure-more' : 'dm-treasure', tab)} aria-labelledby={tabIdFor(inMore ? 'dm-treasure-more' : 'dm-treasure', tab)}>
           {(tab === 'individual' || tab === 'hoard') && (
             <div className={styles.row}>
               <label className={styles.field} style={{ flex: '0 1 160px' }}>

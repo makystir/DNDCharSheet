@@ -201,13 +201,14 @@ describe('Generators page layout', () => {
     expect(screen.getByLabelText('Name source').closest('label')).not.toHaveAttribute('style');
     expect(screen.getByLabelText('Kind of shop').closest('label')).not.toHaveAttribute('style');
   });
-  it('groups the tabs as people and places, and DMG tables', () => {
+  it('groups the tabs by task: who they meet, where they go, what happens', () => {
     seed();
     render(<Routed initial="generators" />);
     const tabs = within(screen.getByRole('tablist', { name: 'Generator' })).getAllByRole('tab').map((t) => t.textContent);
-    expect(tabs).toEqual(['Quick NPC', 'Tavern', 'Shop', 'Settlement', 'Adventure seed', 'Dungeon', 'NPC details', 'Weather', 'Monster behavior']);
-    expect(screen.getByText('People and places')).toBeInTheDocument();
-    expect(screen.getByText('DMG tables')).toBeInTheDocument();
+    expect(tabs).toEqual(['Quick NPC', 'NPC details', 'Tavern', 'Shop', 'Settlement', 'Dungeon', 'Adventure seed', 'Weather', 'Monster behavior']);
+    expect(screen.getByText('Who they meet')).toBeInTheDocument();
+    expect(screen.getByText('Where they go')).toBeInTheDocument();
+    expect(screen.getByText('What happens')).toBeInTheDocument();
   });
   it('uses a grouped select instead of tabs on a narrow screen', () => {
     seed();
@@ -217,7 +218,7 @@ describe('Generators page layout', () => {
     render(<Routed initial="generators" />);
     expect(screen.queryByRole('tab')).toBeNull();
     const pick = screen.getByLabelText('Generator');
-    expect(within(pick).getAllByRole('group').map((g) => g.getAttribute('label'))).toEqual(['People and places', 'DMG tables']);
+    expect(within(pick).getAllByRole('group').map((g) => g.getAttribute('label'))).toEqual(['Who they meet', 'Where they go', 'What happens']);
     fireEvent.change(pick, { target: { value: 'shop' } });
     expect(screen.getByLabelText('Kind of shop')).toBeInTheDocument();
   });

@@ -115,7 +115,8 @@ describe('Treasure page: direct Magic items tab (D-E1)', () => {
     seed();
     vi.spyOn(Math, 'random').mockReturnValue(0.01);
     render(<Routed initial="treasure" />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Magic items' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'More' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Roll magic items' }));
     expect(screen.queryByTestId('magic-roller')).toBeNull();
     fireEvent.change(screen.getByLabelText('Magic item rarity'), { target: { value: 'common' } });
     fireEvent.change(screen.getByLabelText('Treasure theme (optional)'), { target: { value: 'relics' } });

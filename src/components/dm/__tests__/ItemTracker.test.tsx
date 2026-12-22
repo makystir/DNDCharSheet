@@ -25,6 +25,7 @@ beforeEach(() => {
 describe('Treasure item tracker', () => {
   it('records an item, counts it on the tracker, and undoes a removal', () => {
     render(<Routed initial="treasure" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'More' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Item tracker' }));
     fireEvent.change(screen.getByLabelText('Item'), { target: { value: 'Cloak of Protection' } });
     fireEvent.change(screen.getAllByLabelText('Rarity')[0], { target: { value: 'uncommon' } });
@@ -39,6 +40,7 @@ describe('Treasure item tracker', () => {
   });
   it('adds a wish and marks it found', () => {
     render(<Routed initial="treasure" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'More' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Item tracker' }));
     fireEvent.change(screen.getByLabelText('Wished-for item'), { target: { value: 'Bag of Holding' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add wish' }));
@@ -52,7 +54,7 @@ describe('Treasure item tracker', () => {
 describe('Reference magic items and crafting', () => {
   it('searches items and shows the value with a breakdown', () => {
     render(<Routed initial="reference" />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Magic items' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Magic item lookup' }));
     fireEvent.change(screen.getByLabelText('Search magic items'), { target: { value: 'Bag of Holding' } });
     expect(screen.getByRole('heading', { name: 'Bag of Holding' })).toBeInTheDocument();
     expect(screen.getAllByText('400 GP').length).toBeGreaterThan(0);

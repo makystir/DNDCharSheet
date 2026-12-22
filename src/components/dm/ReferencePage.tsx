@@ -15,7 +15,8 @@ import { CraftingPanel, MagicItemsPanel } from './MagicItemsPanel';
 import { PatronsPanel } from './PatronsPanel';
 import { ContagionsPanel, EnvironmentPanel, FearPanel, PoisonsPanel } from './LookupPanels';
 import styles from './dm.module.css';
-const TABS = [
+type RefTab = 'hazards' | 'traps' | 'poisons' | 'contagions' | 'environment' | 'fear' | 'travel' | 'magic' | 'crafting' | 'patrons';
+const TABS: { id: RefTab; label: string }[] = [
   { id: 'hazards', label: 'Hazards' },
   { id: 'traps', label: 'Traps' },
   { id: 'poisons', label: 'Poisons' },
@@ -23,11 +24,16 @@ const TABS = [
   { id: 'environment', label: 'Environment' },
   { id: 'fear', label: 'Fear and stress' },
   { id: 'travel', label: 'Travel' },
-  { id: 'magic', label: 'Magic items' },
+  { id: 'magic', label: 'Magic item lookup' },
   { id: 'crafting', label: 'Item values and crafting' },
   { id: 'patrons', label: 'Group patrons' },
-] as const;
-type RefTab = (typeof TABS)[number]['id'];
+];
+/** The categories the shelf is split into (the tab ids are unchanged). Group patrons joins Items while its rule is on. */
+const CATEGORIES: { label: string; ids: RefTab[] }[] = [
+  { label: 'Dangers', ids: ['hazards', 'traps', 'poisons', 'contagions'] },
+  { label: 'Journeys and the mind', ids: ['environment', 'fear', 'travel'] },
+  { label: 'Items and patrons', ids: ['magic', 'crafting', 'patrons'] },
+];
 interface ReferencePageProps {
   dm: DmApi;
   onNotify: (text: string) => void;
@@ -35,7 +41,8 @@ interface ReferencePageProps {
 export function ReferencePage({ dm, onNotify }: ReferencePageProps) {
   const [chosen, setTab] = useState<RefTab>('hazards');
   const patronsOn = rulesOf(activeCampaign(dm.data)).patrons;
-  const tabs = TABS.filter((t) => t.id !== 'patrons' || patronsOn);
+  const shown = (id: RefTab) => id !== 'patrons' || patronsOn;
+  const groups = CATEGORIES.map((c) => ({ label: c.label, tabs: c.ids.filter(shown).map((id) => ({ id, label: TABS.find((t) => t.id === id)?.label ?? id })) }));
   // Turning the rule off while its tab is open falls back to the first tab.
   const tab: RefTab = chosen === 'patrons' && !patronsOn ? 'hazards' : chosen;
   return (
@@ -43,7 +50,7 @@ export function ReferencePage({ dm, onNotify }: ReferencePageProps) {
       <div className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Reference</h1>
       </div>
-      <AccessibleTabs ariaLabel="Reference shelf" idBase="dm-ref" groups={[{ tabs: tabs.map((t) => ({ id: t.id, label: t.label })) }]} value={tab} onChange={setTab} />
+      <AccessibleTabs ariaLabel="Reference shelf" idBase="dm-ref" groups={groups} value={tab} onChange={setTab} />
       <div role="tabpanel" id={panelIdFor('dm-ref', tab)} aria-labelledby={tabIdFor('dm-ref', tab)}>
         {tab === 'hazards' && <HazardsPanel dm={dm} onNotify={onNotify} />}
         {tab === 'traps' && <TrapsPanel dm={dm} onNotify={onNotify} />}

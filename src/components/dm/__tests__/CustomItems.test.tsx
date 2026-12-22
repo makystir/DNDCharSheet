@@ -27,6 +27,7 @@ beforeEach(() => {
 describe('Treasure custom items', () => {
   it('designs an item, makes a CITEM- code that decodes to it, records it, and undoes a delete', async () => {
     render(<Routed initial="treasure" />);
+    fireEvent.click(screen.getByRole('tab', { name: 'More' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Custom items' }));
     fireEvent.click(screen.getByRole('button', { name: 'New custom item' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save item' }));

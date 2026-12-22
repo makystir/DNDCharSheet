@@ -130,8 +130,9 @@ const TABS: { id: Tab; label: string }[] = [
 
 /** The tabs in two groups, so the rows keep their layout as the width changes. */
 const TAB_GROUPS: { label: string; tabs: Tab[] }[] = [
-  { label: 'People and places', tabs: ['npc', 'tavern', 'shop'] },
-  { label: 'DMG tables', tabs: ['settlement', 'adventure', 'dungeon', 'npcDetails', 'weather', 'monster'] },
+  { label: 'Who they meet', tabs: ['npc', 'npcDetails'] },
+  { label: 'Where they go', tabs: ['tavern', 'shop', 'settlement', 'dungeon'] },
+  { label: 'What happens', tabs: ['adventure', 'weather', 'monster'] },
 ];
 type AnyResult = NpcResult | PlaceResult | DmgResult;
 /** A short name for a replaced result, shown on its Previous results button. */
