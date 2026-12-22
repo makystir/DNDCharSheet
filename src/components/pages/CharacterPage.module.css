@@ -1,4 +1,4 @@
-.page {
+﻿.page {
   /* One section gap for every top-level section and every Overview column. */
   --section-gap: 16px;
   display: flex;
@@ -144,7 +144,37 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 16px;
+  margin: 16px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.classSkillsTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+.classSkillsNote {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.classSkillDuplicate {
+  color: var(--danger, var(--accent-gold));
+  font-size: 0.75rem;
+}
+.classSkillReason {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+.classSkillReplace {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 0.75rem;
+}
+@media (pointer: coarse) {
+  .classSkillReplace {
+    min-height: 44px;
+  }
 }
 
 .classSkillList {
@@ -158,6 +188,9 @@
 
 .classSkillRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 /* Class features: grouped by level, each a rich two-line row. */

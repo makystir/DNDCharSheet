@@ -74,7 +74,7 @@ describe('pickOptions: skills', () => {
     const c = rangerCharacter({ houseRules: { replacementProficiency: false } });
     const item = characterCompleteness(c).find((i) => i.id.startsWith('class-skills'));
     expect(item?.need).toBe(2);
-    expect(item?.reason).toMatch(/^pick 2 more class skills\. Only 2 of 3 skill picks can be made .*requirement is lowered$/);
+    expect(item?.reason).toMatch(/^choose 2 more class skills in Class & Features\. Only 2 of 3 skill picks can be made .*requirement is lowered$/);
   });
 
   it('lowers the requirement when every skill is held', () => {

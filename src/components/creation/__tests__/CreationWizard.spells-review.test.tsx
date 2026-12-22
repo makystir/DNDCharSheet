@@ -39,10 +39,10 @@ describe('CreationWizard Review step', () => {
     expect(open).toHaveTextContent(/cantrips: pick 3 more \w+ cantrips/);
     expect(open).toHaveTextContent(/spellbook spells: pick 6 more \w+ spellbook spells/);
     expect(open).toHaveTextContent(/prepared spells: pick 4 more \w+ prepared spells/);
-    expect(open).toHaveTextContent(/Class skills: pick 1 more class skill/);
+    expect(open).toHaveTextContent(/Class skills: choose 1 more class skill/);
     // A missing class skill blocks Finish; the spell gaps are warnings only.
     expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled();
-    expect(screen.getByTestId('wizard-missing')).toHaveTextContent('pick 1 more class skill');
+    expect(screen.getByTestId('wizard-missing')).toHaveTextContent('choose 1 more class skill');
     expect(within(screen.getByTestId('review-warnings')).getByText(/cantrips: pick 3 more \w+ cantrips/)).toBeInTheDocument();
     // Q4 of the nudge audit: the Review says the warnings are reminders.
     expect(open).toHaveTextContent(/These are reminders\. They do not block finishing/);

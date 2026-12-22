@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 /** How long to wait for the target to render: lazy page chunks and tabs can mount well after the navigation. */
 const MAX_WAIT_MS = 2500;
 /**
@@ -55,7 +55,9 @@ export function useScrollToAnchor(anchor: string | null, navSeq: number, page: s
       const reveal = () => {
         if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
         el.scrollIntoView?.({ block: 'start' });
-        el.focus({ preventScroll: true });
+        // A block may name its own focus target (the first open checkbox of a picker).
+        const target = el.querySelector<HTMLElement>('[data-anchor-focus]') ?? el;
+        target.focus({ preventScroll: true });
       };
       if (openCollapsedSections(el)) revealHandle = requestAnimationFrame(reveal);
       else reveal();

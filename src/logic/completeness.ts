@@ -1,4 +1,4 @@
-/**
+﻿/**
  * The single completeness model: everything a character still owes, in one list.
  *
  * The Level Up badge, the creation wizard (Finish gating, step notices, Review
@@ -24,6 +24,7 @@
 
 import type { PageSection } from '../components/layout/navItems';
 import type { Character } from '../types/character';
+import { SKILLS } from '../types/character';
 import { ABILITY_NAMES } from '../types/character';
 import type { CreationDraftExtras } from './creation-open-items';
 import { getBackground } from '../data/backgrounds';
@@ -57,7 +58,7 @@ import { overAllocations } from './over-allocation';
 import { pendingSlotFeatPicks } from './slot-feat-picks';
 import { discoveriesProgress } from './lore-core';
 import { pendingSpellPicks, spellPickLabel } from './spell-picks-pending';
-import { pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
+import { classSkillPickState, pendingFeaturePicks, pendingSetupChoices } from './starting-choices';
 import { classEquipmentOptions, resolveOptionItems } from './starting-equipment';
 import { illegalSpellSelections } from './spellcasting';
 import { masteryChoices } from './weapon-mastery';
@@ -180,6 +181,13 @@ const ORIGIN_CITATIONS: Record<string, string> = {
   'background-feat-picks': 'PHB 2024 chapter 5 "Origin Feats" (Crafter, Musician, Skilled, Magic Initiate)',
 };
 
+/** "Arcana is already granted by your Sage background: choose a different skill", empty when no stored pick duplicates. */
+function classSkillDuplicateText(character: Character): string {
+  const dups = classSkillPickState(character)?.duplicates ?? [];
+  if (dups.length === 0) return '';
+  const list = dups.map((d) => `${SKILLS.find((s) => s.id === d.skillId)?.name ?? d.skillId} is already granted by ${d.source}`).join('; ');
+  return `. ${list}: choose a different skill`;
+}
 function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many;
 }
@@ -335,7 +343,7 @@ export function characterCompleteness(character: Character, opts: CompletenessOp
       severity: 'required',
       label: 'Class skills',
       // G-17: say why the list is shorter than the class table (the exhausted-list note).
-      reason: `pick ${left} more class ${plural(left, 'skill', 'skills')}${item.note && item.need < (getClass(item.classId ?? initialId)?.skillChoices.count ?? item.need) ? `. ${item.note.replace(/\.$/, '')}` : ''}`,
+      reason: `choose ${left} more class ${plural(left, 'skill', 'skills')} in Class & Features${classSkillDuplicateText(character)}${item.note && item.need < (getClass(item.classId ?? initialId)?.skillChoices.count ?? item.need) ? `. ${item.note.replace(/\.$/, '')}` : ''}`,
       citation: `PHB 2024 "Core ${className} Traits": Skill Proficiencies`,
       have: item.have,
       need: item.need,

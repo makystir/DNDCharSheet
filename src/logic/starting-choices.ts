@@ -24,7 +24,7 @@ import { primaryClass, allClasses } from './classes';
 import { EXPERTISE_GRANTS, expertiseStatus } from './expertise';
 import { languagePicksStatus } from './language-picks';
 import { levelOneLanguageClassIds } from './languages';
-import { pickOptions, validPickCount } from './proficiency-granted';
+import { acceptPick, pickOptions, validPickCount } from './proficiency-granted';
 import {
   classAlwaysPreparedSpells,
   classCantripListClassIds,
@@ -112,6 +112,92 @@ export function pendingSetupChoices(character: Character): PendingItem[] {
   return setupChoices(character, false);
 }
 
+/** One stored class-skill pick that another source already grants (kept in the save, flagged, never deleted). */
+export interface ClassSkillDuplicate {
+  skillId: SkillId;
+  /** Where the character already has it, e.g. "Sage background". */
+  source: string;
+}
+
+/** The initial class's skill picker as the page shows it; the same numbers feed the completeness item. */
+export interface ClassSkillPickState {
+  classId: ClassId;
+  /** Class table count (PHB 2024 "Core <Class> Traits": Skill Proficiencies). */
+  count: number;
+  /** Picks the character can still make: the class count lowered when no unused skill is left. */
+  need: number;
+  /** Stored picks that count (valid, distinct, not already granted elsewhere). */
+  have: number;
+  /** Skills of the class list that are free. */
+  options: SkillId[];
+  /** Skills outside the class list that are free; empty unless the list is exhausted and the house rule is on. */
+  replacementOptions: SkillId[];
+  /** Skills the character has from other sources, with the source (own picks excluded). */
+  granted: Partial<Record<SkillId, string>>;
+  /** Stored picks that duplicate another source. */
+  duplicates: ClassSkillDuplicate[];
+  note?: string;
+}
+
+/** Single source of truth for the Class & Features skill picker, `setupChoices` and the Assistant item. */
+export function classSkillPickState(character: Character): ClassSkillPickState | undefined {
+  const initial = primaryClass(character);
+  const data = getClass(initial?.id);
+  if (!initial || !data) return undefined;
+  const { count, from } = data.skillChoices;
+  const allowed: readonly SkillId[] = from === 'any' ? SKILLS.map((s) => s.id) : from;
+  const sourceId = `class-skills:${initial.id}`;
+  const stored = initial.skillChoices ?? [];
+  const pool = pickOptions(character, 'skill', allowed, count, [sourceId]);
+  const granted = pool.granted as Partial<Record<SkillId, string>>;
+  const duplicates: ClassSkillDuplicate[] = [];
+  for (const skillId of new Set(stored)) {
+    const source = granted[skillId];
+    if (source !== undefined) duplicates.push({ skillId, source });
+  }
+  return {
+    classId: data.id as ClassId,
+    count,
+    need: pool.effectiveNeed,
+    have: validPickCount(character, 'skill', stored, allowed, count, [sourceId]),
+    options: pool.options as SkillId[],
+    replacementOptions: pool.replacementOptions as SkillId[],
+    granted,
+    duplicates,
+    ...(pool.note ? { note: pool.note } : {}),
+  };
+}
+
+/**
+ * Adds or removes one class-skill pick of the initial class. A stored duplicate never blocks a new pick (it does not
+ * count) and is never deleted except by the user; a refused add (duplicate of another source, list full, replacement
+ * not yet allowed) returns the character unchanged.
+ */
+export function toggleClassSkill(character: Character, skillId: SkillId, checked: boolean): Character {
+  const entry = primaryClass(character);
+  const state = classSkillPickState(character);
+  if (!entry || !state) return character;
+  const current = entry.skillChoices ?? [];
+  let next: SkillId[];
+  if (checked) {
+    if (current.includes(skillId) || state.have >= state.need) return character;
+    const validNow = current.filter((s) => state.granted[s] === undefined);
+    const allowed = [...state.options, ...state.replacementOptions];
+    if (!allowed.includes(skillId)) return character;
+    const data = getClass(entry.id);
+    const from = data?.skillChoices.from ?? [];
+    const own: readonly SkillId[] = from === 'any' ? SKILLS.map((s) => s.id) : from;
+    if (!own.includes(skillId) && acceptPick(character, 'skill', validNow, skillId, own, state.count, [`class-skills:${entry.id}`]) !== 'replacement') {
+      return character;
+    }
+    next = [...current, skillId];
+  } else {
+    next = current.filter((s) => s !== skillId);
+  }
+  const entries = allClasses(character);
+  return { ...character, classes: [{ ...entry, skillChoices: next }, ...entries.slice(1)] };
+}
+
 /**
  * Every spell group of every caster class with its picks made and owed, including groups that are complete or over-picked
  * (have above 
@@ -129,18 +215,15 @@ function setupChoices(character: Character, includeSatisfied: boolean): PendingI
   const initial = primaryClass(character);
   const initialData = getClass(initial?.id);
   if (initial && initialData) {
-    const { count, from } = initialData.skillChoices;
-    const allowed: readonly SkillId[] = from === 'any' ? SKILLS.map((s) => s.id) : from;
     // Skills the character already has from other sources are not offered; when the class list runs short the
     // remaining picks open to any skill (house rule) or the requirement is lowered (proficiency-granted.ts).
-    const sourceId = `class-skills:${initial.id}`;
-    const pool = pickOptions(character, 'skill', allowed, count, [sourceId]);
-    const have = validPickCount(character, 'skill', initial.skillChoices ?? [], allowed, count, [sourceId]);
-    if (have < pool.effectiveNeed) {
+    // The page's picker reads the same state (classSkillPickState).
+    const pool = classSkillPickState(character);
+    if (pool && pool.have < pool.need) {
       items.push({
         kind: 'class-skills',
-        have,
-        need: pool.effectiveNeed,
+        have: pool.have,
+        need: pool.need,
         ...(pool.note ? { note: pool.note } : {}),
         ...(multi ? { classId: initialData.id as ClassId, className: initialData.name } : {}),
       });

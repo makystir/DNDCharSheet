@@ -1,4 +1,4 @@
-import type { Character, SkillId } from '../../types/character';
+﻿import type { Character, SkillId } from '../../types/character';
 import { SKILLS } from '../../types/character';
 import {
   primaryClass,
@@ -41,6 +41,7 @@ import { OverviewTraits } from './character/OverviewTraits';
 import { SubTabBar } from '../shared/SubTabBar';
 import { useTabOrder } from '../../hooks/useTabOrder';
 import { loadLastSubTab, saveLastSubTab } from '../../logic/sub-tab-store';
+import { classSkillPickState, toggleClassSkill } from '../../logic/starting-choices';
 import styles from './CharacterPage.module.css';
 
 export interface CharacterPageProps {
@@ -200,27 +201,12 @@ export function CharacterPage({
     if (next !== character) onChange(next);
   };  const setSubclass = (raw: string) => setSubclassAt(0, raw);
 
-  // Toggles a single class skill-choice proficiency, deduped and capped at the
-  // class's allowed count (PHB 2024 Core <Class> Traits: Skill Proficiencies).
-  const setClassSkill = (skillId: SkillId, checked: boolean, count: number) => {
-    const prevEntry = primaryClass(character);
-    if (prevEntry === undefined) return;
-    const current = prevEntry.skillChoices ?? [];
-    let next: SkillId[];
-    if (checked) {
-      if (current.includes(skillId)) return;
-      next = [...current, skillId].slice(0, count);
-    } else {
-      next = current.filter((s) => s !== skillId);
-    }
-    // Only the initial class grants skill choices; keep any other classes.
-    const entries = allClasses(character);
-    onChange({
-      ...character,
-      classes: [{ ...prevEntry, skillChoices: next }, ...entries.slice(1)],
-    });
+  // Toggles one class skill-choice proficiency (PHB 2024 Core <Class> Traits: Skill Proficiencies). The same rules
+  // as the Assistant item (classSkillPickState): another source's skill is refused, a stored duplicate is kept.
+  const setClassSkill = (skillId: SkillId, checked: boolean) => {
+    const next = toggleClassSkill(character, skillId, checked);
+    if (next !== character) onChange(next);
   };
-
   // Selecting a species starts a fresh selection (dropping stale sub-choices
   // from a previous species); the empty value clears the species entirely.
   const setSpecies = (raw: string) => {
@@ -258,12 +244,16 @@ export function CharacterPage({
   );
   // The class's starting skill-choice list ('any' means every skill is
   // eligible — PHB 2024 Core <Class> Traits: Skill Proficiencies).
-  const classSkillOptions =
+  const classSkillPick = classSkillPickState(character);
+  const classSkillOptions: SkillId[] =
     selectedClass === undefined
       ? []
-      : selectedClass.skillChoices.from === 'any'
-        ? SKILLS.map((s) => s.id as SkillId)
-        : selectedClass.skillChoices.from;
+      : [
+          ...(selectedClass.skillChoices.from === 'any'
+            ? SKILLS.map((s) => s.id as SkillId)
+            : selectedClass.skillChoices.from),
+          ...(classSkillPick?.replacementOptions ?? []),
+        ];
   const chosenClassSkills = primaryClass(character)?.skillChoices ?? [];
 
   // Multiclass display (Stage M5): the character's class entries. When 2+
@@ -430,45 +420,76 @@ export function CharacterPage({
             />
           )}
 
-          {selectedClass && classSkillOptions.length > 0 && (
+          {selectedClass && classSkillPick !== undefined && classSkillOptions.length > 0 && (
             <div className={styles.classSkills} id="fix-class-skills" tabIndex={-1}>
-              <span className={styles.fieldLabel}>
-                Skill Proficiencies — choose {selectedClass.skillChoices.count} (
-                {chosenClassSkills.length} chosen)
-              </span>
+              <h4 className={styles.classSkillsTitle}>
+                Skill proficiencies: choose {classSkillPick.need} ({classSkillPick.have} of {classSkillPick.need} chosen)
+              </h4>
+              {classSkillPick.duplicates.length > 0 && (
+                <p className={styles.classSkillsNote} role="note">
+                  {classSkillPick.duplicates
+                    .map((d) => `${SKILLS.find((s) => s.id === d.skillId)?.name ?? d.skillId} is already granted by ${d.source}`)
+                    .join('; ')}
+                  . It does not count: replace it with a different skill.
+                </p>
+              )}
+              {classSkillPick.note && (
+                <p className={styles.classSkillsNote} role="note">
+                  {classSkillPick.note}
+                </p>
+              )}
               <ul className={styles.classSkillList} aria-label="Class skill choices">
-                {classSkillOptions.map((skillId) => {
-                  const skill = SKILLS.find((s) => s.id === skillId);
-                  if (!skill) return null;
-                  const checked = chosenClassSkills.includes(skillId);
-                  const atCap =
-                    chosenClassSkills.length >= selectedClass.skillChoices.count;
-                  return (
-                    <li key={skillId} className={styles.classSkillRow}>
-                      <label className={styles.checkboxCell}>
-                        <input
-                          type="checkbox"
-                          className={styles.checkbox}
-                          checked={checked}
-                          disabled={!checked && atCap}
-                          aria-label={`${skill.name} class proficiency`}
-                          onChange={(e) =>
-                            setClassSkill(
-                              skillId,
-                              e.target.checked,
-                              selectedClass.skillChoices.count,
-                            )
-                          }
-                        />
-                        <span className={styles.checkboxText}>{skill.name}</span>
-                      </label>
-                    </li>
-                  );
-                })}
+                {(() => {
+                  let focusAssigned = false;
+                  return classSkillOptions.map((skillId) => {
+                    const skill = SKILLS.find((s) => s.id === skillId);
+                    if (!skill) return null;
+                    const checked = chosenClassSkills.includes(skillId);
+                    const source = classSkillPick.granted[skillId];
+                    const duplicate = checked && source !== undefined;
+                    const replacement = !classSkillPick.options.includes(skillId);
+                    const disabled =
+                      !checked &&
+                      (source !== undefined ||
+                        classSkillPick.have >= classSkillPick.need ||
+                        (replacement && !classSkillPick.replacementOptions.includes(skillId)));
+                    const focusHere = !checked && !disabled && !focusAssigned;
+                    if (focusHere) focusAssigned = true;
+                    return (
+                      <li key={skillId} className={styles.classSkillRow}>
+                        <label className={styles.checkboxCell}>
+                          <input
+                            type="checkbox"
+                            className={styles.checkbox}
+                            checked={checked}
+                            disabled={disabled}
+                            {...(focusHere ? { 'data-anchor-focus': '' } : {})}
+                            aria-label={`${skill.name} class proficiency`}
+                            onChange={(e) => setClassSkill(skillId, e.target.checked)}
+                          />
+                          <span className={styles.checkboxText}>{skill.name}</span>
+                        </label>
+                        {source !== undefined && (
+                          <span className={duplicate ? styles.classSkillDuplicate : styles.classSkillReason}>
+                            {duplicate ? `Duplicate: already granted by ${source}` : `already granted by ${source}`}
+                          </span>
+                        )}
+                        {duplicate && (
+                          <button
+                            type="button"
+                            className={styles.classSkillReplace}
+                            onClick={() => setClassSkill(skillId, false)}
+                          >
+                            Replace {skill.name}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  });
+                })()}
               </ul>
             </div>
           )}
-
           {!isMulticlass && featuresByLevel.size > 0 && (
             <div className={styles.featureList} aria-label="Class Features">
               {[...featuresByLevel.entries()].map(([level, features]) => (
