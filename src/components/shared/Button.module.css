@@ -1,0 +1,81 @@
+/* Shared Button (app declutter, Group 1): one hierarchy for the pages touched in the program.
+ * Variants: primary (the one main action), secondary (default), danger (destructive), quiet (low emphasis).
+ * Sizes: md (default) and sm. Touch targets are 44px on coarse pointers; fine pointers (mouse, trackpad)
+ * get a denser height. Labels never overflow: min-width 0 and wrapping text (ui-layout steering). */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s, color 0.1s;
+}
+.button:hover:not(:disabled) {
+  border-color: var(--accent-gold);
+}
+.button:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.primary {
+  color: var(--bg-primary);
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
+.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.secondary {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+.danger {
+  color: var(--danger);
+  background: transparent;
+  border-color: var(--danger);
+}
+.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--bg-tertiary);
+}
+.quiet {
+  color: var(--text-secondary);
+  background: transparent;
+  border-color: transparent;
+}
+.quiet:hover:not(:disabled) {
+  color: var(--accent-gold);
+  background: var(--bg-tertiary);
+  border-color: transparent;
+}
+/* Dense size for fine pointers only. */
+.sm {
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: 0.8125rem;
+}
+.fullWidth {
+  width: 100%;
+}
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

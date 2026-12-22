@@ -125,7 +125,9 @@ const dmGroupHeadings = count(dmShell, /role="group"|<h[2-6][^>]*>(Prep|Run|Look
 // ---- 3. Quick actions menu (the dice-icon Menu / Quick tools) ----
 const sheetText = read(join(src, 'components/shell/ActionSheet.tsx'));
 const sheetTitle = (sheetText.match(/<SheetDialog title="([^"]+)"/) ?? [])[1] ?? '?';
-const menuRows = count(sheetText, /className=\{styles\.action\}/g);
+// Top-level rows are the ones before the nested More list. The first row has a with-character and a no-character variant (one row), so subtract 1. The ActionSheet test asserts the same five.
+const sheetTop = sheetText.includes('id="action-sheet-more"') ? sheetText.slice(0, sheetText.indexOf('id="action-sheet-more"')) : sheetText;
+const menuRows = sheetTop === sheetText ? count(sheetText, /className=\{styles\.action\}/g) : count(sheetTop, /className=\{styles\.action\}/g) - 1;
 const menuTop = [...sheetText.matchAll(/<span className=\{styles\.actionText\}>\s*\n?\s*([A-Za-z][^<\n{(]*?)\s*(?:\n|<|\(|\{)/g)].map((m) => m[1].trim()).filter(Boolean);
 
 // ---- 4. Settings controls ----
