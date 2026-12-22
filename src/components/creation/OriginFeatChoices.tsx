@@ -209,7 +209,7 @@ export function OriginFeatChoices({
       {needs.skillsOrTools > 0 && (
         <>
           <p className={styles.hint}>
-            Choose {count} skills or tools, in any combination. {entries.length} of {count} chosen.
+            Choose {count} skills or tools, in any combination. {originFeatProgress(featId, { skills: picks.skills, tools: picks.tools }).have} of {count} chosen.
           </p>
           {Array.from({ length: count }).map((_, i) => (
             <select

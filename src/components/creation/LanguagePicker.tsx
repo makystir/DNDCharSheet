@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react';
-import { CREATION_LANGUAGE_CHOICES, LANGUAGES, rollStandardLanguage } from '../../logic/languages';
+import { CREATION_LANGUAGE_CHOICES, LANGUAGES, creationLanguagesPicked, rollStandardLanguage } from '../../logic/languages';
 import { createDefaultRng } from '../../logic/random';
 import { resolveLanguageTooltip } from '../../logic/tooltip-content';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
@@ -50,7 +50,7 @@ export function LanguagePicker({ chosen, onChange, known, suggestions, speciesNa
       <p className={styles.hint}>
         Known: {known.map(formatLanguage).join(', ')}
         {' — '}
-        {chosen.length} of {CREATION_LANGUAGE_CHOICES} chosen
+        {creationLanguagesPicked(chosen)} of {CREATION_LANGUAGE_CHOICES} chosen
       </p>
       {suggestions.length > 0 && (
         <p className={styles.hint} role="note" data-testid="wiz-language-suggestion">

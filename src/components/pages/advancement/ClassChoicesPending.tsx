@@ -195,6 +195,11 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
                 ({[...eligibility.reasons, ...(taken !== undefined ? [`already granted by ${taken}`] : [])].join('; ')})
               </span>
             )}
+            {checked && taken !== undefined && (
+              <span className={styles.warning} role="note">
+                Duplicate: already granted by {taken}. It does not count; uncheck it and choose another.
+              </span>
+            )}
             {isInvocation && isCantripInvocation(option.id) && !disabled && (
               <CantripInvocationPick character={character} onChange={onChange} id={option.id} name={option.name} />
             )}
@@ -245,6 +250,8 @@ function ChosenList({ character, onChange, status }: PickerProps) {
       {status.entries.map((entry) => {
         const name = entryName(options, status.key, entry);
         const bad = status.invalid.includes(entry);
+        // A pick another source grants is kept but does not count (DuplicateFlagsNote pattern): say so, not "prerequisite".
+        const grantedBy = bad ? choiceOptionUnavailable(character, status.key)[entry] : undefined;
         return (
           <li key={entry} className={styles.chip}>
             <span>{name}</span>
@@ -254,7 +261,8 @@ function ChosenList({ character, onChange, status }: PickerProps) {
             {lessonsOwing.includes(entry) && (
               <LessonsFeatPick character={character} onChange={onChange} name={name} entry={entry} />
             )}
-            {bad && <span className={styles.reason}>(prerequisite not met)</span>}
+            {bad && grantedBy === undefined && <span className={styles.reason}>(prerequisite not met)</span>}
+            {grantedBy !== undefined && <span className={styles.reason}>(Duplicate: already granted by {grantedBy}; it does not count)</span>}
             <button
               type="button"
               className={styles.removeBtn}
@@ -392,17 +400,19 @@ function MulticlassSkillPicker({ character, onChange, pick }: { character: Chara
       <legend className={styles.legend}>{className} multiclass skill</legend>
       {SKILLS.filter((s) => pick.from?.includes(s.id)).map((skill) => {
         const checked = current.includes(skill.id);
-        const source = checked ? undefined : taken[skill.id];
+        const source = taken[skill.id];
+        const duplicate = checked && source !== undefined;
         return (
           <label key={skill.id} className={styles.option}>
             <input
               type="checkbox"
               checked={checked}
-              disabled={source !== undefined}
+              disabled={!checked && source !== undefined}
               onChange={() => onChange(setMulticlassSkill(character, pick.classId, skill.id, !checked))}
             />
             {skill.name}
-            {source !== undefined && <span className={styles.reason}> ({alreadyGrantedText(source)})</span>}
+            {source !== undefined && !duplicate && <span className={styles.reason}> ({alreadyGrantedText(source)})</span>}
+            {duplicate && <span className={styles.warning} role="note"> Duplicate: already granted by {source}. It does not count; uncheck it and choose another.</span>}
           </label>
         );
       })}

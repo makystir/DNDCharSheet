@@ -12,7 +12,7 @@ import { getBackground } from '../data/backgrounds';
 import { getFeat } from '../data/feats';
 import { getSpecies } from '../data/species';
 import type { SpeciesChoiceSpec } from '../data/species';
-import { CREATION_LANGUAGE_CHOICES } from './languages';
+import { CREATION_LANGUAGE_CHOICES, creationLanguagesPicked } from './languages';
 import { originFeatNeeds, originFeatProgress, versatileFeatAllowed } from './origin-feats';
 /** The wizard steps an open item can send the player back to. */
 export type ReviewEditTarget =
@@ -132,7 +132,7 @@ export function speciesOpenItems(
     });
   }
   // PHB 2024 "Choose Languages": Common plus exactly two more.
-  const picked = new Set(creationLanguages).size;
+  const picked = creationLanguagesPicked(creationLanguages);
   if (picked < CREATION_LANGUAGE_CHOICES) {
     const left = CREATION_LANGUAGE_CHOICES - picked;
     items.push({

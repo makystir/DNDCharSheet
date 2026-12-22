@@ -339,6 +339,9 @@ function classify(
       } else invalid.push(entry);
     } else if (options === undefined && entry.length === 0) invalid.push(entry);
     else if (seen.has(entry)) duplicates.push(entry);
+    // A skill or tool another source already grants is kept but does not count, like the class skills and every other
+    // pick that reads pickOptions / validPickCount (PHB 2024 "Proficiency": the bonus is never added twice).
+    else if (pool !== undefined && options !== undefined && !pool.ownFree.includes(entry)) invalid.push(entry);
     else {
       seen.add(entry);
       valid.push(entry);

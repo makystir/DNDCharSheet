@@ -27,6 +27,8 @@ export const COMMON_LANGUAGE = 'common';
  * number.)
  */
 export const CREATION_LANGUAGE_CHOICES = 2;
+/** How many creation languages count: distinct entries. The picker and the completeness item both use it. */
+export const creationLanguagesPicked = (chosen: readonly string[]): number => new Set(chosen).size;
 
 /**
  * Whether a set of chosen (non-Common) creation languages is valid: no more than

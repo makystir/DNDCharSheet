@@ -2,7 +2,7 @@ import type { Character, ClassChoiceKey, ClassChoices, SkillId } from '../types/
 import { SKILLS } from '../types/character';
 import { createCharacter } from '../storage/character-store';
 import { CREATION_CHOICE_KEYS, choiceOwed, invocationEligibility, parseInvocationEntry } from './class-choices';
-import { choiceOptionViews } from './class-choice-options';
+import { choiceOptionUnavailable, choiceOptionViews } from './class-choice-options';
 import { applyFightingStyle, characterFeats, fightingStyleSlots } from './feats';
 import { expertiseStatus, setSkillExpertise } from './expertise';
 import { masteryChoices, masteryEligibleForCharacter } from './weapon-mastery';
@@ -118,9 +118,12 @@ export function autoPickFeatures(character: Character, classId: string, pickInde
       const picked: string[] = [];
       for (let i = 0; i < owed; i++) {
         const held = picked.map((e) => parseInvocationEntry(e).id);
+        const taken = choiceOptionUnavailable(working, key);
         const options = choiceOptionViews(working, key)
           .map((o) => o.id)
           .filter((id) => !picked.includes(id))
+          // Never pick a skill or tool another source already grants: it would not count (choiceStatus / pickOptions).
+          .filter((id) => taken[id] === undefined)
           .filter((id) => key !== 'warlock.invocations' || invocationEligibility(working, id, held).ok);
         const [id] = take(options, 1);
         if (id === undefined) break;
