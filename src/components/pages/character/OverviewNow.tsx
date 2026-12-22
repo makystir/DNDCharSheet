@@ -26,6 +26,11 @@ import styles from './OverviewNow.module.css';
 
 export interface OverviewNowProps {
   character: Character;
+  /**
+   * Render inside another card (the Vitals card): a small "Right now" sub-heading instead of its own Card, and nothing at all
+   * when there is nothing to show.
+   */
+  embedded?: boolean;
 }
 
 const badgeStyle = (id: ConditionId): CSSProperties => {
@@ -56,7 +61,7 @@ function Row({ label, children, testId }: { label: string; children: ReactNode; 
  *  - limited-use feature counts and spell slots.
  * Every number comes from the logic layer with its breakdown tooltip.
  */
-export function OverviewNow({ character }: OverviewNowProps) {
+export function OverviewNow({ character, embedded = false }: OverviewNowProps) {
   // Conditions: stored + 0-HP derived + implied, in catalog order; Exhaustion apart.
   const implied = new Map(impliedConditions(character).map((i) => [i.id, i.impliedBy]));
   const shown = new Set<ConditionId>([...effectiveConditionIds(character), ...implied.keys()]);
@@ -96,9 +101,10 @@ export function OverviewNow({ character }: OverviewNowProps) {
   const isEmpty =
     !hasConditions && !character.concentration && !showDeathSaves && !reactionNote && resources.length === 0 && slotRows.length === 0;
 
+  if (embedded && isEmpty) return null;
+  const Wrapper = embedded ? EmbeddedWrapper : CardWrapper;
   return (
-    <Card>
-      <SectionHeader icon={Gauge} title="Right now" />
+    <Wrapper>
       {isEmpty ? (
         <OverviewEmpty text="Nothing affecting you and nothing to track" />
       ) : (
@@ -225,6 +231,24 @@ export function OverviewNow({ character }: OverviewNowProps) {
         </div>
       )}
       <OverviewFooter links={[{ href: '#combat', text: 'Manage on Combat' }]} />
+    </Wrapper>
+  );
+}
+/** The standalone "Right now" card. */
+function CardWrapper({ children }: { children: ReactNode }) {
+  return (
+    <Card>
+      <SectionHeader icon={Gauge} title="Right now" />
+      {children}
     </Card>
+  );
+}
+/** "Right now" as a sub-section of the Vitals card. */
+function EmbeddedWrapper({ children }: { children: ReactNode }) {
+  return (
+    <section className={styles.embedded} aria-label="Right now" data-testid="overview-now-embedded">
+      <h4 className={styles.embeddedTitle}>Right now</h4>
+      {children}
+    </section>
   );
 }

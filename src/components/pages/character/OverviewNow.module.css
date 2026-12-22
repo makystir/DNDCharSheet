@@ -127,3 +127,16 @@
     min-height: 44px;
   }
 }
+
+/* Embedded in the Vitals card. */
+.embedded {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.embeddedTitle {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}

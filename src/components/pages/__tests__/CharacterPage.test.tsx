@@ -17,7 +17,8 @@ type SubTab = 'identity' | 'abilities' | 'build' | 'overview' | 'skills' | 'spec
  * exercise the score / proficiency editors find them.
  */
 function renderPage(overrides = {}, subTab: SubTab = 'identity') {
-  const character = { ...createCharacter('Tester'), ...overrides };
+  // The Overview folds Personal Details by default; these tests exercise its fields, so start them open.
+  const character = { ...createCharacter('Tester'), personalDetailsCollapsed: false, ...overrides };
   const onChange = vi.fn();
   render(<CharacterPage character={character} onChange={onChange} subTab={subTab} />);
   if (subTab === 'abilities' || subTab === 'skills') openAbilitiesEditor();
@@ -39,6 +40,7 @@ function renderStatefulPage(overrides = {}, subTab: SubTab = 'identity') {
   function Harness() {
     const [character, setCharacter] = useState<Character>({
       ...createCharacter('Tester'),
+      personalDetailsCollapsed: false,
       ...overrides,
     });
     return (

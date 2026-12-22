@@ -69,10 +69,10 @@ function choiceLine(selection: FeatSelection): string | null {
  * Advancement, class on Class & Features.
  *
  * The card's own "Traits & Feats" header is the collapse toggle (one header,
- * default expanded, same localStorage key as before).
+ * folded by default, same localStorage key as before).
  */
 export function OverviewTraits({ character }: OverviewTraitsProps) {
-  const [expanded, toggle] = usePersistedExpanded('dnd-collapse-overview-traits');
+  const [expanded, toggle] = usePersistedExpanded('dnd-collapse-overview-traits', false);
   const titleId = useId();
   const traits = speciesTraits(character);
   // Species Resistances plus the damage types chosen for Boon of Energy Resistance and Fiendish Resilience (read-only).

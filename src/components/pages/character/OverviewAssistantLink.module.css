@@ -1,0 +1,34 @@
+/* The one-line "N to do, Open the Assistant" link on the Overview. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 0.9375rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.sep {
+  color: var(--text-secondary);
+}
+.open {
+  min-height: 32px;
+  padding: 0;
+  font: inherit;
+  color: var(--accent-gold);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.open:hover,
+.open:focus-visible {
+  text-decoration: underline;
+}
+@media (pointer: coarse) {
+  .open {
+    min-height: 44px;
+  }
+}

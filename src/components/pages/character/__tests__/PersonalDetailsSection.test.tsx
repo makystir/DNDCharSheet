@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup, within } from '@testing-library/rea
 import { PersonalDetailsSection } from '../PersonalDetailsSection';
 import { createCharacter } from '../../../../storage/character-store';
 
-function renderSection(overrides = {}) {
+function renderSection(overrides = {}, extra: { defaultCollapsed?: boolean } = {}) {
   const character = { ...createCharacter('Tester'), ...overrides };
   const onChange = vi.fn();
   const onSpeciesChange = vi.fn();
@@ -17,6 +17,7 @@ function renderSection(overrides = {}) {
       onPortraitRemove={vi.fn()}
       onSpeciesChange={onSpeciesChange}
       onSpeciesChoiceChange={onSpeciesChoiceChange}
+      {...extra}
     />,
   );
   return { character, onChange, onSpeciesChange, onSpeciesChoiceChange };
@@ -269,6 +270,23 @@ describe('PersonalDetailsSection collapse', () => {
   });
 });
 
+describe('PersonalDetailsSection folded to one line', () => {
+  it('defaultCollapsed folds a character with no saved choice to a summary line with Edit', () => {
+    const { onChange } = renderSection({ name: 'Tess', species: { id: 'dwarf' }, alignment: 'Lawful Good' }, { defaultCollapsed: true });
+    expect(screen.getByTestId('pd-summary')).toHaveTextContent('Tess \u00B7 Dwarf \u00B7 Lawful Good');
+    expect(screen.getByTestId('personal-details-grid')).not.toBeVisible();
+    const edit = screen.getByRole('button', { name: 'Edit personal details' });
+    expect(edit).toHaveAttribute('aria-expanded', 'false');
+    expect(edit).toHaveAttribute('aria-controls', screen.getByTestId('personal-details-grid').parentElement!.id);
+    fireEvent.click(edit);
+    expect(onChange.mock.calls.at(-1)?.[0].personalDetailsCollapsed).toBe(false);
+  });
+  it('a saved choice wins over the default', () => {
+    renderSection({ personalDetailsCollapsed: false }, { defaultCollapsed: true });
+    expect(screen.queryByTestId('pd-summary')).toBeNull();
+    expect(screen.getByTestId('personal-details-grid')).toBeVisible();
+  });
+});
 describe('PersonalDetailsSection dice on filled fields', () => {
   it('hides the 🎲 once a field has a value, keeping an empty slot so inputs stay aligned', () => {
     renderSection({

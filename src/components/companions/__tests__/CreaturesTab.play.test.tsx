@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { CreaturesTab } from '../CreaturesTab';
 import { CombatPage } from '../../pages/CombatPage';
-import { OverviewSetup } from '../../pages/character/OverviewSetup';
+import { characterCompleteness } from '../../../logic/completeness';
+import { fixLink } from '../../pages/fix-link';
 import type { Character } from '../../../types/character';
 import { slotLevels } from '../../../logic/spell-slot-spend';
 import { plainCharacter, rangerCharacter, track, undoStub } from './helpers';
@@ -36,10 +37,12 @@ describe('Creatures tab: suggestions from class features and spells', () => {
     expect(screen.queryByTestId('creature-suggestions')).toBeNull();
   });
 
-  it('lists the Primal Companion in To do until it is added', () => {
-    render(<OverviewSetup character={{ ...rangerCharacter(3), classes: [{ id: 'ranger', level: 3, subclassId: 'beastMaster', skillChoices: ['animalHandling', 'athletics', 'insight'] }] }} />);
-    expect(screen.getByTestId('overview-setup-primal-companion')).toHaveTextContent('Primal Companion');
-    expect(screen.getByRole('link', { name: 'Add on Companions' })).toHaveAttribute('href', '#companions/creatures');
+  it('lists the Primal Companion as a to do item until it is added, linking to Companions', () => {
+    const character = { ...rangerCharacter(3), classes: [{ id: 'ranger', level: 3, subclassId: 'beastMaster', skillChoices: ['animalHandling', 'athletics', 'insight'] }] } as Character;
+    const item = characterCompleteness(character).find((i) => i.id === 'primal-companion');
+    expect(item).toBeDefined();
+    expect(item?.label).toMatch(/Primal Companion/i);
+    expect(fixLink(item!.fix)).toEqual({ href: '#companions/creatures', text: 'Add on Companions' });
   });
 });
 

@@ -19,7 +19,8 @@ import { useEffect, useState } from 'react';
 import { Card } from '../shared/Card';
 import { CollapsibleSection } from '../shared/CollapsibleSection';
 import { PersonalDetailsSection } from './character/PersonalDetailsSection';
-import { OverviewSetup } from './character/OverviewSetup';
+import type { Breakdown } from '../../logic/breakdown';
+import { OverviewAssistantLink } from './character/OverviewAssistantLink';
 import { OverviewVitals } from './character/OverviewVitals';
 import { OverviewRest } from './character/OverviewRest';
 import { SubclassDetails } from './character/SubclassDetails';
@@ -33,7 +34,6 @@ import { boonSelection, hasFiendishResilience } from '../../logic/resistance-pic
 import { masteryChoices } from '../../logic/weapon-mastery';
 import { OverviewInspiration } from './character/OverviewInspiration';
 import { OverviewSpellcasting } from './character/OverviewSpellcasting';
-import { OverviewNow } from './character/OverviewNow';
 import { OverviewAbilities } from './character/OverviewAbilities';
 import { PlayerNotesCard } from './character/PlayerNotesCard';
 import { OverviewTraits } from './character/OverviewTraits';
@@ -57,6 +57,8 @@ export interface CharacterPageProps {
   onPortraitRemove?: () => void;
   /** Optional app-level Toast sink (rest results on the Overview Rest card). */
   onNotify?: (message: string) => void;
+  /** The Assistant's "to do" figure with its breakdown, for the one-line link at the top of the Overview. */
+  assistantOwed?: Breakdown;
 }
 
 // The Character page has TWO sub-tabs: Overview (id 'identity') and Class &
@@ -124,6 +126,7 @@ export function CharacterPage({
   onPortraitUpload,
   onPortraitRemove,
   onNotify,
+  assistantOwed,
 }: CharacterPageProps) {
   const {
     orderedTabs,
@@ -311,7 +314,9 @@ export function CharacterPage({
 
       {activeSubTab === 'identity' && (
         <>
-          {/* Personal Details leads the Overview (user decision, reverses P-E2); session cards follow. */}
+          {/* The Assistant is the one place that lists what is still to do; this is a one-line link to it. */}
+          <OverviewAssistantLink owed={assistantOwed} />
+          {/* Personal Details leads the Overview (user decision, reverses P-E2), folded to one line; session cards follow. */}
           <PersonalDetailsSection
             character={character}
             onChange={onChange}
@@ -320,22 +325,21 @@ export function CharacterPage({
             onPortraitRemove={onPortraitRemove ?? (() => {})}
             onSpeciesChange={setSpecies}
             onSpeciesChoiceChange={setSpeciesChoice}
+            defaultCollapsed
           />
-          <OverviewSetup character={character} />
           <OverviewVitals character={character} onChange={onChange} />
           <OverviewRest character={character} onChange={onChange} onNotify={onNotify} />
           <OverviewInspiration character={character} onChange={onChange} />
           {/* Two independent column stacks on a wide page (no shared grid rows,
               so a short card never leaves a hole beside a tall one). Left: the
-              "Right now" summary, Spellcasting, and Traits & Feats (here to
+              Spellcasting and Traits & Feats (Right now lives in the Vitals card) (here to
               balance the tall Abilities card). Right: Abilities, Saves & Skills.
               Fights are run on Combat, so nothing here repeats its cards. On a
-              narrow page it is one stack: Right now, Spellcasting, Abilities,
+              narrow page it is one stack: Spellcasting, Abilities,
               then Traits & Feats. */}
           <div className={styles.overviewGrid} data-testid="overview-grid">
             <div className={styles.overviewColumns}>
               <div className={styles.overviewColumn} data-testid="overview-column-now">
-                <OverviewNow character={character} />
                 <OverviewSpellcasting character={character} />
                 <div className={styles.overviewLast}>
                   <OverviewTraits character={character} />

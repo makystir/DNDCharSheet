@@ -9,7 +9,15 @@ function openCollapsedSections(el: HTMLElement): boolean {
   let opened = false;
   let collapsed = el.closest('[data-expanded="false"]');
   while (collapsed) {
-    const header = collapsed.previousElementSibling;
+    // The header is the button just before the section, or any button that names it with aria-controls
+    // (a fold whose Edit or More button sits elsewhere, such as Personal Details or Level Up "More").
+    const previous = collapsed.previousElementSibling;
+    const controller = collapsed.id
+      ? Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-controls]')).find(
+          (b) => b.getAttribute('aria-controls') === collapsed!.id,
+        )
+      : undefined;
+    const header = previous instanceof HTMLButtonElement ? previous : controller;
     if (!(header instanceof HTMLButtonElement) || header.getAttribute('aria-expanded') !== 'false') break;
     header.click();
     opened = true;

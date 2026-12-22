@@ -756,6 +756,7 @@ function App() {
                     onPortraitUpload={uploadPortrait}
                     onPortraitRemove={removePortrait}
                     onNotify={notify}
+                    assistantOwed={assistantOwed}
                   />
                 )}
                 {page === 'combat' && (

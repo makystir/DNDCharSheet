@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
 import { OverviewTraits } from '../OverviewTraits';
 import { createCharacter } from '../../../../storage/character-store';
@@ -8,6 +8,8 @@ import { proficiencyBonus } from '../../../../logic/abilities';
 import { speciesTraits } from '../../../../logic/species';
 
 afterEach(cleanup);
+// The card is folded by default; the tests below read it open unless they say otherwise.
+beforeEach(() => localStorage.setItem('dnd-collapse-overview-traits', 'true'));
 
 function make(overrides: Partial<Character>): Character {
   return {
@@ -93,6 +95,14 @@ describe('OverviewTraits', () => {
       'aria-expanded',
       'true',
     );
+  });
+  it('is folded by default until the player opens it', () => {
+    localStorage.clear();
+    render(<OverviewTraits character={withFeats} />);
+    const toggle = screen.getByRole('button', { name: 'Traits & Feats' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('lists class features gained so far with a link to Class & Features', () => {

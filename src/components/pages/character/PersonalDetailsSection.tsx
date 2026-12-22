@@ -45,6 +45,8 @@ interface PersonalDetailsSectionProps {
   onSpeciesChange: (raw: string) => void;
   /** Write one species sub-choice field (empty string unsets it); owned by the page. */
   onSpeciesChoiceChange: (field: SpeciesChoiceSpec['field'], raw: string) => void;
+  /** Fold the card to one line until the player edits it, when the character has no saved choice yet. */
+  defaultCollapsed?: boolean;
 }
 
 interface RollButtonProps {
@@ -143,8 +145,10 @@ export function PersonalDetailsSection({
   onPortraitRemove,
   onSpeciesChange,
   onSpeciesChoiceChange,
+  defaultCollapsed = false,
 }: PersonalDetailsSectionProps) {
   const headerId = useId();
+  const bodyId = useId();
   const alignmentId = useId();
   const genderId = useId();
   const faithId = useId();
@@ -154,7 +158,7 @@ export function PersonalDetailsSection({
   const [showPromptDialog, setShowPromptDialog] = useState(false);
   // Saved on the character (not localStorage) so it travels with exports. The
   // portrait sits outside the Card, so it stays visible when collapsed.
-  const collapsed = character.personalDetailsCollapsed === true;
+  const collapsed = character.personalDetailsCollapsed ?? defaultCollapsed;
 
   const setField = (field: keyof Character, value: string) =>
     onChange({ ...character, [field]: value });
@@ -268,6 +272,9 @@ export function PersonalDetailsSection({
       ? ''
       : character.gender.charAt(0).toUpperCase() + character.gender.slice(1);
 
+  // The one-line summary shown while the card is folded (name, species, alignment).
+  const summary = [character.name, selectedSpecies?.name, character.alignment].filter((v) => (v ?? '').trim() !== '').join(' \u00B7 ');
+
   return (
     <section aria-labelledby={headerId} className={styles.section}>
       <div className={styles.identityRow}>
@@ -290,7 +297,22 @@ export function PersonalDetailsSection({
                 onChange({ ...character, personalDetailsCollapsed: !collapsed })
               }
             />
-            <div className={styles.fieldsContainer} hidden={collapsed}>
+            {collapsed && (
+              <div className={styles.summaryRow} data-testid="pd-summary">
+                <span className={styles.summaryText}>{summary || 'No details yet'}</span>
+                <button
+                  type="button"
+                  className={styles.editButton}
+                  aria-expanded={false}
+                  aria-controls={bodyId}
+                  aria-label="Edit personal details"
+                  onClick={() => onChange({ ...character, personalDetailsCollapsed: false })}
+                >
+                  Edit
+                </button>
+              </div>
+            )}
+            <div className={styles.fieldsContainer} id={bodyId} data-expanded={String(!collapsed)} hidden={collapsed}>
               <div className={styles.fieldGrid} data-testid="personal-details-grid">
                 {/* Row 1: Name, Gender, Alignment, Faith / Deity, Age.
                     Keep the accessible name "Character name" — it is the single

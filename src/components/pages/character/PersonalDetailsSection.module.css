@@ -268,3 +268,37 @@
     font-size: 1rem;
   }
 }
+
+/* The folded card: one line (name, species, alignment) with an Edit button. */
+.summaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.summaryText {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+}
+.editButton {
+  min-height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--accent-gold);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.editButton:hover,
+.editButton:focus-visible {
+  border-color: var(--accent-gold);
+}
+@media (pointer: coarse) {
+  .editButton {
+    min-height: 44px;
+  }
+}

@@ -1,4 +1,5 @@
-﻿import { describe, it, expect, vi, afterEach } from 'vitest';
+import { useState } from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, renderHook, screen, cleanup } from '@testing-library/react';
 import { CollapsibleSection } from '../../components/shared/CollapsibleSection';
 import { useScrollToAnchor } from '../useScrollToAnchor';
@@ -64,5 +65,28 @@ describe('useScrollToAnchor with a collapsed section (G-12)', () => {
     renderHook(() => useScrollToAnchor('open-inside', 1, 'character', 'identity'));
     await vi.waitFor(() => expect(el.scrollIntoView).toHaveBeenCalled());
     expect(screen.getByRole('button', { name: /Open one/ })).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+describe('useScrollToAnchor with a fold opened by a button elsewhere (aria-controls)', () => {
+  it('presses the button that controls the collapsed region, then scrolls to the target', async () => {
+    function Fold() {
+      const [open, setOpen] = useState(false);
+      return (
+        <div>
+          <button type="button" aria-expanded={open} aria-controls="fold-body" onClick={() => setOpen(true)}>
+            Edit
+          </button>
+          <div id="fold-body" data-expanded={String(open)} hidden={!open}>
+            <div id="fix-in-fold" />
+          </div>
+        </div>
+      );
+    }
+    render(<Fold />);
+    const el = document.getElementById('fix-in-fold')!;
+    el.scrollIntoView = vi.fn();
+    renderHook(() => useScrollToAnchor('in-fold', 1, 'character', 'identity'));
+    await vi.waitFor(() => expect(el.scrollIntoView).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Edit' })).toHaveAttribute('aria-expanded', 'true');
   });
 });

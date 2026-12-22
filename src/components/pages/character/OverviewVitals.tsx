@@ -26,6 +26,7 @@ import { CollapsibleSection } from '../../shared/CollapsibleSection';
 import { resolveVitalTooltip } from '../../../logic/tooltip-content';
 import type { VitalId } from '../../../data/rules-text';
 import { parseNumberInput } from '../sheet-helpers';
+import { OverviewNow } from './OverviewNow';
 import styles from './OverviewVitals.module.css';
 
 export interface OverviewVitalsProps {
@@ -223,6 +224,8 @@ export function OverviewVitals({ character, onChange }: OverviewVitalsProps) {
         </Tile>
       </div>
 
+      {/* What is affecting the character right now (conditions, slots, uses); nothing renders when there is none. */}
+      <OverviewNow character={character} embedded />
       {/* Single-source setup editors, collapsed so the glance stays read-only.
           Moved here from the Combat page (set once, not changed mid-fight). */}
       {onChange && (
