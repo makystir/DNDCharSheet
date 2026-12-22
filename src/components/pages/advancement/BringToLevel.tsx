@@ -23,7 +23,7 @@ type HpMode = 'fixed' | 'rolled';
 /**
  * "Bring me to level N" (player-improvements O16). Uses the same level-up engine as the single "Level up" buttons
  * (logic/level-to.ts -> logic/advancement.ts); the choices each level owes are answered afterwards in the page's
- * Choices Pending card. Rolled HP is offered for single-class characters only, like the single-level buttons.
+ * To do card. Rolled HP is offered for single-class characters only, like the single-level buttons.
  */
 export function BringToLevel({ character, onChange, now, classId = '', onApplied }: BringToLevelProps) {
   const level = clampLevel(character.level);
@@ -98,7 +98,7 @@ export function BringToLevel({ character, onChange, now, classId = '', onApplied
         ))}
       </ul>
       <p className={styles.hint}>
-        Gains every level in one step. You then answer the choices it lists in Choices Pending. Undo reverses the
+        Gains every level in one step. You then answer the choices it lists in To do. Undo reverses the
         whole batch.
       </p>
       <button type="button" className={`${styles.primaryBtn} ${styles.bringAction}`} disabled={plan.steps.length === 0} onClick={apply}>

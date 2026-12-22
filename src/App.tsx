@@ -375,7 +375,7 @@ function App() {
     [readyCharacter, undoStack, handleChange, notify, performUndo],
   );
 
-  // FEAT-007 (O27): quick note capture from the Menu. Same caps and storage as the Notes card (logic/player-notes.ts).
+  // FEAT-007 (O27): quick note capture from Quick tools. Same caps and storage as the Notes card (logic/player-notes.ts).
   const addQuickNote = useCallback(
     (text: string): boolean => {
       if (!readyCharacter) return false;
