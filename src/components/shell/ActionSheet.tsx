@@ -14,6 +14,7 @@ import {
 import type { Character } from '../../types/character';
 import { MAX_PLAYER_NOTE_CHARS } from '../../logic/player-notes';
 import { DATA_BACKUP_TITLE } from '../../logic/data-backup';
+import { ADD_COMPANION_TEXT } from '../../logic/companion-presence';
 import { Button } from '../shared/Button';
 import { DiceModeChip } from '../shared/DiceModeChip';
 import { RollHistoryPanel } from '../shared/RollHistoryPanel';
@@ -50,7 +51,7 @@ export interface ActionSheetProps {
 /**
  * The Quick tools sheet behind the vitals bar's dice button (UX report P14, P25, P26). Five rows: Roll a
  * check, Short rest, Long rest, Undo and More. More holds the rarer actions: Roll history, Add a note,
- * Redeem a code, Share and Add a companion or hireling. Share opens Data & Backup, the single place to
+ * Redeem a code, Share and Add a companion, mount or hireling. Share opens Data & Backup, the single place to
  * copy a link for the DM or save a backup. It replaces the floating Roll button and the floating Roll
  * History dock, so the screen keeps only the navigation and the slim vitals bar.
  */
@@ -251,7 +252,7 @@ export function ActionSheet({
                   <button type="button" className={styles.action} onClick={run(onAddCompanion)}>
                     <PawPrint size={20} aria-hidden="true" className={styles.actionIcon} />
                     <span className={styles.actionText}>
-                      Add a companion or hireling
+                      {ADD_COMPANION_TEXT}
                       <span className={styles.actionHint}>Opens the Companions page</span>
                     </span>
                   </button>

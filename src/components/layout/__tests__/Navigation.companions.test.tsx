@@ -1,15 +1,15 @@
 import { describe, it, expect, afterEach, beforeEach, beforeAll } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import App from '../../../App';
 import { _resetDbForTests, createCharacter, saveCharacter } from '../../../storage/character-store';
 import { indexedDB } from 'fake-indexeddb';
 
 /**
- * The Companions tab is an UNCONDITIONAL top-level tab keyed '7'. These check
- * that it appears for every character, routes on click, responds to its number
+ * The Companions tab is keyed '7' and shows in the nav only once the character has a companion, mount,
+ * hireling, sidekick or NPC party member (its route always works). These check that it appears then, routes on click, responds to its number
  * key and deep-links, including a sub-tab.
  */
-async function seedCharacter() {
+async function seedCharacter(withCompanion = true) {
   _resetDbForTests();
   await new Promise<void>((resolve) => {
     const req = indexedDB.deleteDatabase('dnd-char-sheet');
@@ -17,7 +17,10 @@ async function seedCharacter() {
     req.onerror = () => resolve();
     req.onblocked = () => resolve();
   });
-  await saveCharacter(createCharacter('Router'));
+  const character = createCharacter('Router');
+  await saveCharacter(
+    withCompanion ? { ...character, hirelings: [{ id: 'h1', name: 'Smith', kind: 'skilled', units: 1 }] } : character,
+  );
 }
 
 beforeEach(() => {
@@ -39,14 +42,14 @@ beforeAll(async () => {
   await import('../../pages/CompanionsPage');
 }, 60_000);
 
-async function renderApp() {
-  await seedCharacter();
+async function renderApp(withCompanion = true) {
+  await seedCharacter(withCompanion);
   render(<App />);
   await screen.findByRole('heading', { name: 'Personal Details' });
 }
 
 describe('Companions tab routing', () => {
-  it('shows the Companions nav item unconditionally (even class-less)', async () => {
+  it('shows the Companions nav item once the character has a hireling', async () => {
     await renderApp();
     expect(screen.getByRole('button', { name: /^Companions/ })).toBeInTheDocument();
   });
@@ -80,5 +83,57 @@ describe('Companions tab routing', () => {
     render(<App />);
     await screen.findByRole('tab', { name: 'People', selected: true });
     expect(screen.getByRole('button', { name: /^Hirelings \(/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('Companions nav item is hidden until there is someone to track', () => {
+  it('leaves the nav item out for a character with no companion, mount, hireling, sidekick or NPC', async () => {
+    await renderApp(false);
+    expect(screen.queryByRole('button', { name: /^Companions/ })).toBeNull();
+    // Its number key is inert while the item is hidden.
+    fireEvent.keyDown(document.body, { key: '7' });
+    expect(window.location.hash).not.toMatch(/^#companions/);
+  });
+  it('keeps the hash route working when typed or linked, and shows the item while the page is open', async () => {
+    await seedCharacter(false);
+    history.replaceState(null, '', '#companions');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'No creatures yet' });
+    expect(window.location.hash).toMatch(/^#companions/);
+    expect(screen.getByRole('button', { name: /^Companions/ })).toHaveAttribute('aria-current', 'page');
+  });
+  it('the Overview link "Add a companion, mount or hireling" opens the Companions page', async () => {
+    await renderApp(false);
+    const link = await screen.findByRole('link', { name: 'Add a companion, mount or hireling' });
+    expect(link).toHaveAttribute('href', '#companions/creatures');
+    expect(screen.getByTestId('overview-companions-link')).toHaveTextContent('Allies and companions');
+    history.replaceState(null, '', '#companions/creatures');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await screen.findByRole('heading', { name: 'No creatures yet' });
+  });
+  it('lists who is tracked on the Overview once a companion exists', async () => {
+    await renderApp(true);
+    expect(screen.getByTestId('overview-companions-link')).toHaveTextContent('Smith');
+    expect(screen.getByRole('link', { name: 'Open Companions' })).toHaveAttribute('href', '#companions');
+  });
+});
+
+describe('Command palette reaches the hidden Companions page', () => {
+  it('"Add a companion, mount or hireling" in the palette opens Companions', async () => {
+    await renderApp(false);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open command palette' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Command palette' });
+    fireEvent.change(screen.getByTestId('command-palette-input'), { target: { value: 'add a companion' } });
+    fireEvent.click(within(dialog).getByText('Add a companion, mount or hireling'));
+    await screen.findByRole('heading', { name: 'No creatures yet' });
+    expect(window.location.hash).toMatch(/^#companions/);
+  });
+  it('"Go to Companions" is found by the palette even while the nav item is hidden', async () => {
+    await renderApp(false);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open command palette' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Command palette' });
+    fireEvent.change(screen.getByTestId('command-palette-input'), { target: { value: 'companions' } });
+    fireEvent.click(within(dialog).getByText('Go to Companions'));
+    await screen.findByRole('heading', { name: 'No creatures yet' });
   });
 });

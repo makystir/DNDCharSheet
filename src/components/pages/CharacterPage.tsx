@@ -21,6 +21,7 @@ import { CollapsibleSection } from '../shared/CollapsibleSection';
 import { PersonalDetailsSection } from './character/PersonalDetailsSection';
 import type { Breakdown } from '../../logic/breakdown';
 import { OverviewAssistantLink } from './character/OverviewAssistantLink';
+import { OverviewCompanionsLink } from './character/OverviewCompanionsLink';
 import { OverviewVitals } from './character/OverviewVitals';
 import { OverviewRest } from './character/OverviewRest';
 import { SubclassDetails } from './character/SubclassDetails';
@@ -350,6 +351,8 @@ export function CharacterPage({
               </div>
             </div>
           </div>
+          {/* Allies and companions: who is tracked, or where to add one (the Companions nav item hides until then). */}
+          <OverviewCompanionsLink character={character} />
           {/* Player notes (UX report P27): collapsed until the player opens it. */}
           <PlayerNotesCard character={character} onChange={onChange} />
         </>

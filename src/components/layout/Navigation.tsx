@@ -16,7 +16,7 @@ import { useCommandPaletteContext } from '../command-palette/commandPaletteConte
 import { useAssistantContext } from '../assistant/assistantContextValue';
 import { AssistantTrigger } from '../assistant/AssistantTrigger';
 import { isTap } from '../../logic/tap';
-import { visibleNavItems } from './navItems';
+import { navBarItems } from './navItems';
 import type { PageSection } from './navItems';
 import type { Character } from '../../types/character';
 import type { Breakdown } from '../../logic/breakdown';
@@ -128,7 +128,7 @@ export function Navigation({
 
   // Items visible for the active character: the conditional Spells tab is
   // filtered out for a non-caster (or a sub-caster below its casting level).
-  const navItems = visibleNavItems(character);
+  const navItems = navBarItems(character, activePage);
   // Badge counts (for example the choices a character owes), keyed by nav item.
   const badgeCounts: Partial<Record<PageSection, number>> = {};
   for (const item of navItems) {

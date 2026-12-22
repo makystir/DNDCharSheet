@@ -6,6 +6,7 @@ import { fuzzyMatch } from './fuzzyMatch';
 import { DM_PAGE_INFO, DM_RULE_GATED_PAGES } from '../../logic/dm-mode';
 import type { DmPage } from '../../logic/dm-mode';
 import { DM_ACTION_PREFIX, DM_COMMANDS } from '../../logic/dm-actions';
+import { ADD_COMPANION_TEXT } from '../../logic/companion-presence';
 
 // ─── Search Index (D&D 5.5e / 2024) ───────────────────────────────────────────
 //
@@ -211,6 +212,11 @@ const CHARACTER_ACTION_DEFS: ActionDef[] = [
     action: 'add-note',
     name: 'Add a note',
     description: 'Jot down an NPC name, clue or loot. It is saved with this character.',
+  },
+  {
+    action: 'add-companion',
+    name: ADD_COMPANION_TEXT,
+    description: 'Open the Companions page to add a pet, familiar, steed, hireling, NPC party member or sidekick.',
   },
   {
     action: 'roll-history',

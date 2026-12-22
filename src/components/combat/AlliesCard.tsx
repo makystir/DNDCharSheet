@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Minus, PawPrint, Plus } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { combatAllies } from '../../logic/companion-play';
+import { ADD_COMPANION_TEXT, COMPANIONS_HASH, hasCompanionRecords } from '../../logic/companion-presence';
 import { damagePatch, healPatch, patchTrackedRecord, recordsOf } from '../../logic/companions-actions';
 import type { AllyEntry } from '../../logic/companion-play';
 import type { StatValue } from '../../logic/stat-block-model';
@@ -108,13 +109,28 @@ function AllyRow({ ally, character, onChange }: { ally: AllyEntry; character: Ch
  * member and sidekick with HP, AC, its first attack and any conditions.
  * HP can be adjusted here (-1 / +1, or an amount with Damage / Heal) through the
  * same record patch builders the Companions page uses; conditions and the rest
- * are edited on the Companions page, and each name links to its own card. Hidden when nobody is tracked. A Primal
+ * are edited on the Companions page, and each name links to its own card. With nobody tracked it shows one
+ * line, "No companions. Add one", linking to the Companions page; hidden when all are inactive. A Primal
  * Companion acts on your turn (PHB 2024 Beast Master, L5587), so its numbers
  * belong next to yours.
  */
 export function AlliesCard({ character, onChange }: AlliesCardProps) {
   const allies = combatAllies(character);
-  if (allies.length === 0) return null;
+  if (allies.length === 0) {
+    // Nobody is tracked at all: say where to add one (the Companions nav item is hidden until then).
+    if (hasCompanionRecords(character)) return null;
+    return (
+      <Card>
+        <SectionHeader icon={PawPrint} title="Allies" />
+        <p className={styles.links} data-testid="allies-empty">
+          No companions.{' '}
+          <a href={COMPANIONS_HASH} title={ADD_COMPANION_TEXT}>
+            Add one
+          </a>
+        </p>
+      </Card>
+    );
+  }
   const creatures = allies.filter((a) => a.tab === 'creatures');
   const people = allies.filter((a) => a.tab === 'people');
   return (

@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { hasSpellsPage } from '../../logic/granted-spells';
 import { pendingChoiceCount } from '../../logic/pending-choices';
+import { hasCompanionRecords } from '../../logic/companion-presence';
 
 /**
  * The routing key for a top-level page. This is the single source of truth for
@@ -40,6 +41,13 @@ export interface NavItem {
    * tab (shown only to a spellcaster at/above its casting level).
    */
   predicate?: (character: Character) => boolean;
+  /**
+   * Optional rule for SHOWING the item in the nav bar only. Unlike `predicate`, the route stays reachable
+   * (hash link, command palette, Quick tools): an item the character does not need yet is left out of the
+   * bar, and shown anyway while its own page is open. Used for Companions, which is hidden until the
+   * character has a companion, mount, hireling, sidekick or NPC party member.
+   */
+  showInNav?: (character: Character) => boolean;
   /**
    * Optional count shown as a badge on the nav item (for example the choices a
    * character still owes). 0 shows nothing. Derived from the character, so the
@@ -118,6 +126,10 @@ export const NAV_ITEMS: NavItem[] = [
     icon: PawPrint,
     shortcut: '7',
     subTabHint: 'Creatures · People',
+    // Hidden from the nav bar until the character has someone to track (decision 3 of the declutter program).
+    // The route, the palette entry, Quick tools > More and the Overview/Combat links all still open it.
+    showInNav: hasCompanionRecords,
+    searchAliases: 'companion mount hireling pet familiar steed sidekick follower animal add',
   },
   { id: 'settings', label: 'Settings', icon: Settings, shortcut: '3' },
 ];
@@ -131,5 +143,17 @@ export const NAV_ITEMS: NavItem[] = [
 export function visibleNavItems(character: Character | undefined): NavItem[] {
   return NAV_ITEMS.filter(
     (item) => !item.predicate || (character !== undefined && item.predicate(character)),
+  );
+}
+
+/**
+ * The items drawn in the nav bar: the visible (reachable) items minus those whose `showInNav` rule says the
+ * character does not need them yet, except the page that is open right now (a typed #companions link still
+ * shows where you are). The route guard and the command palette use `visibleNavItems`, so a hidden item's
+ * page stays reachable by link and by search.
+ */
+export function navBarItems(character: Character | undefined, activePage?: PageSection): NavItem[] {
+  return visibleNavItems(character).filter(
+    (item) => !item.showInNav || item.id === activePage || (character !== undefined && item.showInNav(character)),
   );
 }

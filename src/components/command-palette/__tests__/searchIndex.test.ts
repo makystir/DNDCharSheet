@@ -78,7 +78,7 @@ describe('buildSearchIndex — actions and conditions', () => {
       .filter((e) => e.displayData.type === 'action')
       .map((e) => (e.displayData.type === 'action' ? e.displayData.action : ''));
     expect(actions).toEqual(
-      expect.arrayContaining(['short-rest', 'long-rest', 'undo', 'redeem-code', 'roll-check', 'roll-history']),
+      expect.arrayContaining(['short-rest', 'long-rest', 'undo', 'redeem-code', 'roll-check', 'roll-history', 'add-companion']),
     );
   });
 
@@ -183,5 +183,24 @@ describe('character-bound entries (FEAT-007)', () => {
 
   it('offers an Add a note action for a character', () => {
     expect(buildSearchIndex(sheet()).some((e) => e.id === 'action-add-note')).toBe(true);
+  });
+});
+
+describe('buildSearchIndex: the hidden Companions page stays discoverable', () => {
+  it('offers the Add a companion, mount or hireling action and the Companions page to a character with none', () => {
+    const index = buildSearchIndex(nonCaster());
+    expect(index.find((e) => e.id === 'action-add-companion')?.name).toBe('Add a companion, mount or hireling');
+    expect(index.find((e) => e.id === 'page-companions')?.name).toBe('Go to Companions');
+  });
+  it('finds both by searching for companion, mount or hireling', () => {
+    const index = buildSearchIndex(nonCaster());
+    for (const query of ['companion', 'mount', 'hireling']) {
+      const ids = searchEntities(index, query).groups.flatMap((g) => g.entries.map((e) => e.entity.id));
+      expect(ids, query).toContain('action-add-companion');
+      expect(ids, query).toContain('page-companions');
+    }
+  });
+  it('leaves the action out in Dungeon Master mode', () => {
+    expect(buildSearchIndex(nonCaster(), true).map((e) => e.id)).not.toContain('action-add-companion');
   });
 });

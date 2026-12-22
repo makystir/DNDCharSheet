@@ -50,15 +50,15 @@ describe('ActionSheet (Quick tools)', () => {
     expect(rows[4]).toMatch(/^More/);
   });
 
-  it('keeps the rarer actions behind More: Roll history, Add a note, Redeem a code, Share and Add a companion or hireling', () => {
+  it('keeps the rarer actions behind More: Roll history, Add a note, Redeem a code, Share and Add a companion, mount or hireling', () => {
     renderSheet({ onAddNote: () => true });
     const sheet = within(screen.getByRole('dialog', { name: 'Quick tools' }));
-    for (const name of [/^Roll history/, /^Add a note/, /^Redeem a code/, /^Share/, /^Add a companion or hireling/]) {
+    for (const name of [/^Roll history/, /^Add a note/, /^Redeem a code/, /^Share/, /^Add a companion, mount or hireling/]) {
       expect(sheet.queryByRole('button', { name })).toBeNull();
     }
     fireEvent.click(sheet.getByRole('button', { name: /^More/ }));
     expect(sheet.getByRole('button', { name: /^More/ })).toHaveAttribute('aria-expanded', 'true');
-    for (const name of [/^Roll history \(1\)/, /^Add a note/, /^Redeem a code/, /^Share/, /^Add a companion or hireling/]) {
+    for (const name of [/^Roll history \(1\)/, /^Add a note/, /^Redeem a code/, /^Share/, /^Add a companion, mount or hireling/]) {
       expect(sheet.getByRole('button', { name })).toBeInTheDocument();
     }
   });
@@ -145,10 +145,10 @@ describe('ActionSheet (Quick tools)', () => {
     expect(h.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('Add a companion or hireling opens the Companions page and closes the sheet', () => {
+  it('Add a companion, mount or hireling opens the Companions page and closes the sheet', () => {
     const h = renderSheet();
     fireEvent.click(screen.getByRole('button', { name: /^More/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Add a companion or hireling/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Add a companion, mount or hireling/ }));
     expect(h.onAddCompanion).toHaveBeenCalledTimes(1);
     expect(h.onClose).toHaveBeenCalledTimes(1);
   });
@@ -157,7 +157,7 @@ describe('ActionSheet (Quick tools)', () => {
     renderSheet({ character: undefined });
     fireEvent.click(screen.getByRole('button', { name: /^More/ }));
     expect(screen.queryByRole('button', { name: /^Share/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Add a companion or hireling/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Add a companion, mount or hireling/ })).toBeNull();
   });
 });
 

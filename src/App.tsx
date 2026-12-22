@@ -618,6 +618,10 @@ function App() {
         case 'roll-history':
           if (readyCharacter) setActionSheet({ startOnHistory: true });
           break;
+        // The Companions nav item is hidden until the character has one; this is the palette's way in.
+        case 'add-companion':
+          if (readyCharacter) navigate('companions', 'creatures');
+          break;
         default:
           // A Dungeon Master command from the palette: the DM shell listens for this event and runs it.
           if (action.startsWith(DM_ACTION_PREFIX)) {

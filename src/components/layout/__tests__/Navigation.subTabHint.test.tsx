@@ -42,8 +42,8 @@ describe('Navigation subTabHint affordance (desktop expanded)', () => {
     expect(container.querySelector('nav')).toBeInTheDocument();
   });
 
-  it('renders the Companions sub-tab hint', () => {
-    renderNav(<Navigation activePage="character" onPageChange={vi.fn()} />);
+  it('renders the Companions sub-tab hint (the item shows while its page is open)', () => {
+    renderNav(<Navigation activePage="companions" onPageChange={vi.fn()} />);
     const companions = screen.getByRole('button', { name: /Companions/ });
     expect(within(companions).getByText(/Creatures\s.\sPeople/)).toBeInTheDocument();
   });
