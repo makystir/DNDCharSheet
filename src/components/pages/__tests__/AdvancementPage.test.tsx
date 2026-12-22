@@ -202,7 +202,7 @@ describe('AdvancementPage — choices pending', () => {
     expect(screen.getByText(/Feat not chosen for level 4/)).toBeInTheDocument();
   });
 
-  it('drops the feat from Choices Pending once a feat fills the slot (A6b)', () => {
+  it('drops the feat from To do once a feat fills the slot (A6b)', () => {
     renderStateful({
       ...fighter4(),
       advancement: {
@@ -343,7 +343,7 @@ describe('AdvancementPage — multiclass add-a-class (M4)', () => {
 });
 
 describe('AdvancementPage Expertise', () => {
-  it('lists owed Expertise in Choices Pending and records picks on the skill', () => {
+  it('lists owed Expertise in To do and records picks on the skill', () => {
     const { get } = renderStateful({
       level: 1,
       classes: [{ id: 'rogue', level: 1 }],
@@ -373,15 +373,15 @@ describe('AdvancementPage Expertise', () => {
   });
 });
 describe('AdvancementPage class-feature choices', () => {
-  it('counts owed class choices in Choices Pending and shows the Class Choices card', () => {
+  it('counts owed class choices in To do and shows the Class Choices card', () => {
     renderStateful({ ...COMPLETE_ORIGIN, level: 2, classes: [{ id: 'sorcerer', level: 2, skillChoices: ['arcana', 'deception'] }] });
-    expect(screen.getByRole('heading', { name: /Choices Pending \(3\)/ })).toBeInTheDocument(); // Metamagic + Sorcerer cantrips + prepared spells (Spells page); unrecorded HP uses the fixed value (AS-11)
+    expect(screen.getByRole('heading', { name: /To do \(3\)/ })).toBeInTheDocument(); // Metamagic + Sorcerer cantrips + prepared spells (Spells page); unrecorded HP uses the fixed value (AS-11)
     expect(screen.getByRole('heading', { name: /Class Choices \(1\)/ })).toBeInTheDocument();
     const item = screen.getByTestId('pending-choice-sorcerer.metamagic');
     fireEvent.click(within(item).getByRole('checkbox', { name: 'Careful Spell' }));
     fireEvent.click(within(screen.getByTestId('pending-choice-sorcerer.metamagic')).getByRole('checkbox', { name: 'Quickened Spell' }));
     expect(screen.queryByTestId('pending-choice-sorcerer.metamagic')).toBeNull();
-    expect(screen.getByRole('heading', { name: /Choices Pending \(2\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /To do \(2\)/ })).toBeInTheDocument();
   });
 });
 
@@ -520,7 +520,7 @@ describe('AdvancementPage - layout', () => {
 
   it('puts owed choices first, with an action-needed heading and intro', () => {
     renderStateful({ level: 4, classes: [{ id: 'fighter', level: 4 }] });
-    const pending = screen.getByRole('region', { name: /Action needed: Choices Pending/ });
+    const pending = screen.getByRole('region', { name: /Action needed: To do/ });
     expect(pending).toBeInTheDocument();
     expect(within(pending).getByText(/Your character has choices to make/)).toBeInTheDocument();
     // It comes before the Level & Experience card in the page.
@@ -528,14 +528,14 @@ describe('AdvancementPage - layout', () => {
     expect(pending.compareDocumentPosition(level) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('keeps a quiet Choices Pending note at the bottom when nothing is owed', () => {
+  it('keeps a quiet To do note at the bottom when nothing is owed', () => {
     renderStateful({
       ...COMPLETE_ORIGIN,
       level: 1,
       classes: [{ id: 'barbarian', level: 1, skillChoices: ['athletics', 'perception'] }],
       weaponMasteries: ['greataxe', 'handaxe'],
     });
-    const quiet = screen.getByRole('region', { name: /^Choices Pending \(0\)/ });
+    const quiet = screen.getByRole('region', { name: /^To do \(0\)/ });
     expect(within(quiet).getByText('No outstanding choices.')).toBeInTheDocument();
     expect(screen.queryByText(/Action needed/)).toBeNull();
     const level = screen.getByRole('heading', { name: /Level & Experience/ });
@@ -630,13 +630,13 @@ describe('AdvancementPage - DM code card (O10)', () => {
   });
 });
 
-describe('AdvancementPage Choices Pending lists every badge item (FEAT-002)', () => {
+describe('AdvancementPage To do lists every badge item (FEAT-002)', () => {
   it('lists class skills and Weapon Mastery as link rows and counts them in the heading', () => {
     renderStateful({ ...COMPLETE_ORIGIN, level: 1, classes: [{ id: 'barbarian', level: 1 }] });
     // Class skills (0 of 2) and Weapon Mastery (0 of 2) have no picker on this page: each is a link row.
     const skills = screen.getByTestId('pending-other-class-skills:barbarian');
     expect(within(skills).getByRole('link', { name: 'Choose on Class & Features' })).toHaveAttribute('href', '#character/build');
     expect(screen.getByTestId('pending-other-mastery')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Choices Pending \(2\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /To do \(2\)/ })).toBeInTheDocument();
   });
 });

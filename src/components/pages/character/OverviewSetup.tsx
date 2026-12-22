@@ -67,7 +67,7 @@ function rowLabel(item: CompletenessItem, multi: boolean): string {
 }
 
 /**
- * "Finish setting up" checklist for the Overview. Renders nothing at all when
+ * "To do" checklist for the Overview. Renders nothing at all when
  * every starting choice is made. Read-only: it never changes the character; each
  * row links to the page where the choice is made.
  *
@@ -85,12 +85,12 @@ export function OverviewSetup({ character }: OverviewSetupProps) {
   if (rows.length === 0) return null;
   return (
     <Card>
-      <SectionHeader icon={ClipboardList} title="Finish setting up" />
+      <SectionHeader icon={ClipboardList} title="To do" />
       <p className={styles.intro}>
-        A few choices are still open. These are reminders, not blockers: finish them any time — this card disappears when you&apos;re
+        A few things are still to do. These are reminders, not blockers: finish them any time — this card disappears when you&apos;re
         done.
       </p>
-      <ul className={styles.list} aria-label="Open choices">
+      <ul className={styles.list} aria-label="To do">
         {rows.map((item) => {
           const link = fixLink(item.fix);
           return (

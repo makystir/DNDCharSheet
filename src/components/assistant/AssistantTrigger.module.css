@@ -27,7 +27,7 @@
   text-align: center;
   pointer-events: none;
 }
-/* "N owed" text beside the label: what the character still owes (required plus recommended, not snoozed). */
+/* "N to do" text beside the label: what the character still owes (required plus recommended, not snoozed). */
 .owedLabel {
   margin-left: auto;
   padding: 0 6px;
@@ -39,6 +39,13 @@
   white-space: nowrap;
 }
 
+/* On the phone bar the label sits under the word Assistant, so it is centred and a little tighter. */
+@media (max-width: 767px) {
+  .owedLabel {
+    margin-left: 0;
+    padding: 0 4px;
+  }
+}
 /* Collapsed sidebar: a dot (the owed count is in the accessible name and the tooltip). */
 .owedDot {
   position: absolute;

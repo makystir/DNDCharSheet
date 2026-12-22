@@ -20,7 +20,7 @@ function headingOrder(): string[] {
 }
 
 describe('CharacterPage Overview order', () => {
-  it('places Personal Details first, then Finish setting up directly above Vitals, only when choices are pending', () => {
+  it('places Personal Details first, then To do directly above Vitals, only when choices are pending', () => {
     const pending: Character = {
       ...createCharacter('Pending'),
       classes: [{ id: 'wizard', level: 1 }],
@@ -28,7 +28,7 @@ describe('CharacterPage Overview order', () => {
     renderOverview(pending);
     const order = headingOrder();
     const details = order.findIndex((h) => h.includes('Personal Details'));
-    const setup = order.findIndex((h) => h.includes('Finish setting up'));
+    const setup = order.findIndex((h) => h.includes('To do'));
     const vitals = order.findIndex((h) => h.includes('Vitals'));
     expect(vitals).toBe(setup + 1);
     expect(details).toBeLessThan(setup);
@@ -44,7 +44,7 @@ describe('CharacterPage Overview order', () => {
     weaponMasteries: ['greatsword', 'flail', 'javelin'],
     };
     renderOverview(done);
-    expect(headingOrder().some((h) => h.includes('Finish setting up'))).toBe(false);
+    expect(headingOrder().some((h) => h.includes('To do'))).toBe(false);
     expect(screen.queryByTestId('overview-setup-class-skills')).toBeNull();
   });
 

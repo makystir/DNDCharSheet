@@ -13,7 +13,7 @@ export interface AssistantTriggerProps {
   count: number;
   /**
    * How many of the suggestions the character still owes (required plus recommended, not snoozed), with the
-   * parts it is made of. Shown as "N owed" (a dot when collapsed) and explained in a tooltip on hover or focus.
+   * parts it is made of. Shown as "N to do" (a dot when collapsed) and explained in a tooltip on hover or focus.
    */
   owedBreakdown?: Breakdown;
   /** Opens the Character Assistant panel. Never navigates. */
@@ -40,7 +40,7 @@ export interface AssistantTriggerProps {
  * the finger after the panel opens.
  *
  * Owed figure (nudge audit Q5): the badge counts suggestions except info notes and backup advice, and a separate
- * "N owed" label counts what the character still owes. The label has text, not just colour. Its breakdown tooltip opens on
+ * "N to do" label counts what the character still has to do. The label has text, not just colour. Its breakdown tooltip opens on
  * hover only; a tap always opens the panel, which shows the same figure with its own tooltip.
  *
  * Badge accessibility: when count > 0 the button's accessible name announces
@@ -51,9 +51,9 @@ export function AssistantTrigger({ count, owedBreakdown, open, variant, buttonCl
   const hasCount = count > 0;
   const owed = owedBreakdown?.total ?? 0;
   const ariaLabel = hasCount
-    ? `Assistant, ${count} suggestions${owed > 0 ? `, ${owed} owed` : ''}`
+    ? `Assistant, ${count} suggestions${owed > 0 ? `, ${owed} to do` : ''}`
     : owed > 0
-      ? `Assistant, ${owed} owed`
+      ? `Assistant, ${owed} to do`
       : 'Assistant';
   const isMobile = variant === 'mobile';
   const collapsed = variant === 'collapsed';
@@ -99,12 +99,12 @@ export function AssistantTrigger({ count, owedBreakdown, open, variant, buttonCl
         {!collapsed && <span>Assistant</span>}
         {!collapsed && owed > 0 && (
           <span className={styles.owedLabel} aria-hidden="true">
-            {owed} owed
+            {owed} to do
           </span>
         )}
       </button>
       {tipOpen && anchorEl && owedBreakdown && (
-        <Tooltip id={tooltipId} anchorEl={anchorEl} title="Owed" onClose={closeTip} {...tooltipProps}>
+        <Tooltip id={tooltipId} anchorEl={anchorEl} title="To do" onClose={closeTip} {...tooltipProps}>
           <div className={styles.owedRows}>
             {owedBreakdown.components.map((c) => (
               <div key={c.label} className={styles.owedRow}>

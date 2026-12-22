@@ -9,7 +9,7 @@ export interface AssistantCountAnnouncerProps {
 /** The text announced for a suggestion count, with the owed figure when there is one. */
 function suggestionCountMessage(count: number, owed: number): string {
   const base = `${count} suggestion${count === 1 ? '' : 's'}`;
-  return owed > 0 ? `${base}, ${owed} owed` : base;
+  return owed > 0 ? `${base}, ${owed} to do` : base;
 }
 /**
  * A visually hidden aria-live="polite" region that announces the Assistant

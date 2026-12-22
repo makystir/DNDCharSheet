@@ -461,7 +461,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
         </>,
       )}
 
-      <h3 className={styles.guidanceTitle}>Still open</h3>
+      <h3 className={styles.guidanceTitle}>To do</h3>
       {requiredOpen.length === 0 && warningOpen.length === 0 ? (
         <p className={styles.hint} data-testid="review-open">
           Everything is set.
@@ -471,7 +471,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
           {requiredOpen.length > 0 && (
             <>
               <p className={styles.hint}>These are needed before you can finish:</p>
-              <ul className={styles.grantedList} aria-label="Still open">
+              <ul className={styles.grantedList} aria-label="To do">
                 {requiredOpen.map((item) => openRow(item))}
               </ul>
             </>

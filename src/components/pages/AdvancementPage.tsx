@@ -283,7 +283,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
     // flag cannot fire a toast on a later, unrelated rise.
     leveledUpRef.current = false;
     if (prev === null || pendingCount <= prev) return;
-    onNotify?.(`Level ${level}. ${pendingCount} choice${pendingCount === 1 ? '' : 's'} pending.`);
+    onNotify?.(`Level ${level}. ${pendingCount} to do.`);
     const el = document.getElementById('adv-section-pending');
     if (!el) return;
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -298,9 +298,9 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
         <SectionHeader
           icon={owed ? TriangleAlert : ListChecks}
           titleId="adv-pending-title"
-          title={owed ? `Action needed: Choices Pending (${pendingCount})` : `Choices Pending (${pendingCount})`}
+          title={owed ? `Action needed: To do (${pendingCount})` : `To do (${pendingCount})`}
           action={
-            <CalculatedValue label="Choices pending" breakdown={choiceCountBreakdown(character)} className={styles.countBreakdown}>
+            <CalculatedValue label="To do" breakdown={choiceCountBreakdown(character)} className={styles.countBreakdown}>
               How counted
             </CalculatedValue>
           }

@@ -45,7 +45,7 @@ describe('OverviewSetup', () => {
 
   it('lists the class, species and background of a blank sheet as the things to finish first (G-01)', () => {
     render(<OverviewSetup character={createCharacter('None')} />);
-    expect(screen.getByRole('heading', { name: 'Finish setting up' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'To do' })).toBeInTheDocument();
     expect(screen.getByTestId('overview-setup-foundation:class')).toBeInTheDocument();
     expect(screen.getByTestId('overview-setup-foundation:species')).toBeInTheDocument();
     expect(screen.getByTestId('overview-setup-foundation:background')).toBeInTheDocument();
@@ -57,9 +57,9 @@ describe('OverviewSetup', () => {
       classes: [{ id: 'wizard', level: 1, skillChoices: ['arcana'] }],
     };
     render(<OverviewSetup character={wizard} />);
-    expect(screen.getByRole('heading', { name: 'Finish setting up' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'To do' })).toBeInTheDocument();
     expect(
-      screen.getByText(/A few choices are still open\. These are reminders, not blockers: finish them any time/),
+      screen.getByText(/A few things are still to do\. These are reminders, not blockers: finish them any time/),
     ).toBeInTheDocument();
     const skills = screen.getByTestId('overview-setup-class-skills');
     expect(skills).toHaveTextContent('Class skills');

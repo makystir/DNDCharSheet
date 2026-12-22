@@ -31,7 +31,7 @@ const CATEGORY_LABELS: Record<SuggestionCategory, string> = {
   combat: 'Combat',
   health: 'Health & Rest',
   encumbrance: 'Encumbrance',
-  setup: 'Finish your character',
+  setup: 'To do',
   advancement: 'Level Up',
   resource: 'Data & Backup',
 };
@@ -143,7 +143,7 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
 
         {owed.total > 0 && (
           <p className={styles.owedLine}>
-            <CalculatedValue label="Owed" breakdown={owed}>{owed.total} owed</CalculatedValue>
+            <CalculatedValue label="To do" breakdown={owed}>{owed.total} to do</CalculatedValue>
             <span> (required and recommended items not snoozed)</span>
           </p>
         )}

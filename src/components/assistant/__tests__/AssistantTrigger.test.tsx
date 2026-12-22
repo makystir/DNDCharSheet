@@ -38,19 +38,19 @@ describe('AssistantTrigger owed figure (Q5)', () => {
   const owed = { total: 3, components: [{ label: 'Required', value: 1 }, { label: 'Recommended', value: 2 }] };
   it('shows "N owed" as text and names it in the accessible label', () => {
     render(<AssistantTrigger count={4} owedBreakdown={owed} open={vi.fn()} variant="desktop" buttonClassName="btn" />);
-    const btn = screen.getByRole('button', { name: 'Assistant, 4 suggestions, 3 owed' });
-    expect(btn.textContent).toContain('3 owed');
+    const btn = screen.getByRole('button', { name: 'Assistant, 4 suggestions, 3 to do' });
+    expect(btn.textContent).toContain('3 to do');
   });
   it('explains the figure with a breakdown tooltip on hover', () => {
     render(<AssistantTrigger count={4} owedBreakdown={owed} open={vi.fn()} variant="desktop" buttonClassName="btn" />);
-    fireEvent.mouseEnter(screen.getByRole('button', { name: /3 owed/ }));
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /3 to do/ }));
     expect(screen.getByText('Required')).toBeInTheDocument();
     expect(screen.getByText('Recommended')).toBeInTheDocument();
     expect(screen.getByText(/= 3/)).toBeInTheDocument();
   });
   it('collapsed shows a dot, not text, and still names the figure', () => {
     render(<AssistantTrigger count={0} owedBreakdown={owed} open={vi.fn()} variant="collapsed" buttonClassName="btn" />);
-    const btn = screen.getByRole('button', { name: 'Assistant, 3 owed' });
+    const btn = screen.getByRole('button', { name: 'Assistant, 3 to do' });
     expect(btn.textContent).toBe('');
   });
   it('shows nothing extra when nothing is owed', () => {

@@ -25,7 +25,7 @@ import type { Suggestion, SuggestionCategory } from '../types';
  */
 const PRIORITY: Record<CompletenessItem['severity'], number> = { required: 0, recommended: 1, info: 2 };
 
-/** Item ids that belong under "Level Up" rather than "Finish your character". */
+/** Item ids that belong under "Level Up" rather than "To do". */
 function categoryOf(item: CompletenessItem): SuggestionCategory {
   return item.id.startsWith('level-up:') || item.id.startsWith('hp-unrecorded') || item.id === 'pb-next'
     ? 'advancement'

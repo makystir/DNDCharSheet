@@ -24,7 +24,7 @@ export type SuggestionCategory =
   | 'combat' // at-risk combat state: 0-HP death saves, broken Concentration
   | 'health' // HP / rest review: low HP with Hit Dice, Exhaustion present
   | 'encumbrance' // carried weight over carrying capacity
-  | 'setup' // missing choices the character still owes (Finish your character)
+  | 'setup' // missing choices the character still owes (To do)
   | 'advancement' // ready-to-level, open feat slot, unchosen subclass
   | 'resource'; // spendable / reliability nudges (file backup)
 

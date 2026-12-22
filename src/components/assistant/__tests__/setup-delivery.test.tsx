@@ -88,7 +88,7 @@ function renderPanel(suggestions: Suggestion[]) {
   });
 }
 
-describe('Finish your character group', () => {
+describe('To do group', () => {
   const twelve: Suggestion[] = Array.from({ length: 12 }, (_, i) => ({
     ...base,
     id: `missing:item-${String(i).padStart(2, '0')}`,
@@ -99,7 +99,7 @@ describe('Finish your character group', () => {
 
   it('shows 5 of 12 items with a 44px-class Show 7 more button that reveals the rest', () => {
     renderPanel(twelve);
-    expect(screen.getByRole('heading', { name: 'Finish your character (12)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'To do (12)' })).toBeTruthy();
     expect(screen.getAllByTestId(/^suggestion-missing:/)).toHaveLength(5);
     fireEvent.click(screen.getByRole('button', { name: 'Show 7 more' }));
     expect(screen.getAllByTestId(/^suggestion-missing:/)).toHaveLength(12);

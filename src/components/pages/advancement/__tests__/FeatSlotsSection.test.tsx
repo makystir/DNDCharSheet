@@ -172,7 +172,7 @@ describe('FeatSlotsSection: finish the picks of a feat already in a slot (G-02)'
       ...fighter4(),
       advancement: { feats: [{ featId: 'ability-score-improvement', level: 4 }] },
     });
-    expect(screen.getByRole('note')).toHaveTextContent('Picks still open');
+    expect(screen.getByRole('note')).toHaveTextContent('Picks to do');
     fireEvent.click(screen.getByRole('button', { name: /Finish the picks for Ability Score Improvement at level 4/ }));
     const alloc = screen.getByRole('dialog', { name: /Allocate Ability Score Improvement/ });
     fireEvent.click(within(within(alloc).getByRole('group', { name: 'Strength increase' })).getByRole('button', { name: '+2' }));

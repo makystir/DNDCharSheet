@@ -33,7 +33,7 @@ function renderAdvancement(overrides: Partial<Character>) {
   return { get: () => latest };
 }
 
-describe('Choices Pending: owed spell picks', () => {
+describe('To do: owed spell picks', () => {
   it('a Wizard 2 with nothing chosen lists cantrips, spellbook and prepared with Spells links', () => {
     renderAdvancement({ level: 2, classes: [{ id: 'wizard', level: 2 }] });
     for (const kind of ['cantrips', 'spellbook', 'prepared']) {
@@ -50,7 +50,7 @@ describe('Choices Pending: owed spell picks', () => {
       advancement: { levels: [] },
     });
     // 3 spell items (cantrips, spellbook, prepared); class skills are not a spell pick.
-    const heading = screen.getByRole('heading', { name: /Choices Pending/ });
+    const heading = screen.getByRole('heading', { name: /To do/ });
     const listed = screen.getAllByTestId(/^pending-spell-/).length;
     expect(listed).toBe(3);
     expect(heading.textContent).toContain(`(${listed})`);
@@ -67,7 +67,7 @@ describe('Choices Pending: owed spell picks', () => {
   });
 });
 
-describe('Choices Pending: multiclass skill picks', () => {
+describe('To do: multiclass skill picks', () => {
   it('Fighter 1 / Rogue 1 lists the Rogue multiclass skill and a pick clears it', () => {
     const { get } = renderAdvancement({
       level: 2,

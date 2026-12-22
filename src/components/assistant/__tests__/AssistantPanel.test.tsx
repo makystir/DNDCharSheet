@@ -168,11 +168,11 @@ describe('AssistantPanel owed rows (Q5)', () => {
   });
   it('shows the owed figure with a breakdown, counting required and recommended only', () => {
     renderPanel({ suggestions: [owedItem('missing:a', 'required'), owedItem('missing:b', 'recommended'), owedItem('missing:c', 'info')] });
-    const figure = screen.getByRole('button', { name: /Owed: .*2/ });
-    expect(figure.textContent).toBe('2 owed');
+    const figure = screen.getByRole('button', { name: /To do: .*2/ });
+    expect(figure.textContent).toBe('2 to do');
   });
   it('omits the owed figure when only notes remain', () => {
     renderPanel({ suggestions: [owedItem('missing:c', 'info')] });
-    expect(screen.queryByRole('button', { name: /Owed/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /To do/ })).toBeNull();
   });
 });

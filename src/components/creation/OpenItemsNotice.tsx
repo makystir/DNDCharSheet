@@ -15,9 +15,9 @@ export interface OpenItemsNoticeProps {
 export function OpenItemsNotice({ items }: OpenItemsNoticeProps) {
   if (items.length === 0) return null;
   return (
-    <div className={styles.warnPanel} role="status" aria-label="Still open on this step" data-testid="step-open-items">
+    <div className={styles.warnPanel} role="status" aria-label="To do on this step" data-testid="step-open-items">
       <strong>
-        <TriangleAlert size={16} aria-hidden="true" /> Still open on this step
+        <TriangleAlert size={16} aria-hidden="true" /> To do on this step
       </strong>
       <ul>
         {items.map((item) => (

@@ -48,7 +48,7 @@ describe('CreationWizard Review step', () => {
     expect(open).toHaveTextContent(/These are reminders\. They do not block finishing/);
   });
 
-  it('gives each "Still open" row an Edit button that returns to the step owning it (editStep)', () => {
+  it('gives each "To do" row an Edit button that returns to the step owning it (editStep)', () => {
     toReview('wizard', 1, false);
     const open = screen.getByTestId('review-open');
     // class-skills -> Skills step
@@ -95,13 +95,13 @@ describe('CreationWizard Review step', () => {
     expect(within(list).getByText(/Intelligence/).closest('li')).toHaveTextContent('14');
   });
 
-  it('end to end: completing every pick leaves nothing pending and no Finish setting up card', () => {
+  it('end to end: completing every pick leaves nothing pending and no To do card', () => {
     const onComplete = toReview('wizard', 2, true, true);
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     const finished = onComplete.mock.calls[0][0] as Character;
     expect(pendingSetupChoices(finished)).toEqual([]);
     cleanup();
     render(<CharacterPage character={finished} onChange={vi.fn()} subTab="identity" />);
-    expect(screen.queryByText('Finish setting up')).toBeNull();
+    expect(screen.queryByText('To do')).toBeNull();
   });
 });

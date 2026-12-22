@@ -36,7 +36,7 @@ describe('Creatures tab: suggestions from class features and spells', () => {
     expect(screen.queryByTestId('creature-suggestions')).toBeNull();
   });
 
-  it('lists the Primal Companion in Finish setting up until it is added', () => {
+  it('lists the Primal Companion in To do until it is added', () => {
     render(<OverviewSetup character={{ ...rangerCharacter(3), classes: [{ id: 'ranger', level: 3, subclassId: 'beastMaster', skillChoices: ['animalHandling', 'athletics', 'insight'] }] }} />);
     expect(screen.getByTestId('overview-setup-primal-companion')).toHaveTextContent('Primal Companion');
     expect(screen.getByRole('link', { name: 'Add on Companions' })).toHaveAttribute('href', '#companions/creatures');

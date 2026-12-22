@@ -181,7 +181,7 @@ export function FeatSlotsSection({ character, onChange, now = Date.now }: FeatSl
                   )}
                   {owedPicks.some((o) => o.level === level && o.featId === feat.id) && (
                     <>
-                      <span className={styles.summary} role="note">Picks still open</span>
+                      <span className={styles.summary} role="note">Picks to do</span>
                       <button
                         type="button"
                         className={styles.chooseBtn}

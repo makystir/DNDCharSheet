@@ -28,7 +28,7 @@ describe('AssistantCountAnnouncer owed figure', () => {
     const { rerender } = render(<AssistantCountAnnouncer count={3} owed={2} />);
     expect(screen.getByRole('status')).toHaveTextContent('');
     rerender(<AssistantCountAnnouncer count={3} owed={1} />);
-    expect(screen.getByRole('status')).toHaveTextContent('3 suggestions, 1 owed');
+    expect(screen.getByRole('status')).toHaveTextContent('3 suggestions, 1 to do');
     rerender(<AssistantCountAnnouncer count={2} owed={0} />);
     expect(screen.getByRole('status')).toHaveTextContent('2 suggestions');
     expect(screen.getByRole('status')).not.toHaveTextContent('owed');

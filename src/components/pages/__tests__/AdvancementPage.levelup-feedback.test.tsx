@@ -7,7 +7,7 @@ import { createCharacter } from '../../../storage/character-store';
 
 afterEach(cleanup);
 
-/** Level-up feedback: a toast plus scroll/focus to the Choices Pending card when the count rises. */
+/** Level-up feedback: a toast plus scroll/focus to the To do card when the count rises. */
 function renderWithNotify(overrides: Partial<Character>) {
   const onNotify = vi.fn();
   function Harness() {
@@ -19,7 +19,7 @@ function renderWithNotify(overrides: Partial<Character>) {
 }
 
 describe('AdvancementPage - level-up feedback', () => {
-  it('toasts and scrolls to Choices Pending when a level-up raises the pending count', () => {
+  it('toasts and scrolls to To do when a level-up raises the pending count', () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
     // Level 3 -> 4 opens a feat/ASI slot, so pending rises.
@@ -27,7 +27,7 @@ describe('AdvancementPage - level-up feedback', () => {
     expect(onNotify).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Level up (fixed HP)' }));
     expect(onNotify).toHaveBeenCalledTimes(1);
-    expect(onNotify.mock.calls[0][0]).toMatch(/^Level 4\. \d+ choices? pending\.$/);
+    expect(onNotify.mock.calls[0][0]).toMatch(/^Level 4\. \d+ to do\.$/);
     expect(scroll).toHaveBeenCalled();
     expect(document.activeElement).toBe(document.getElementById('adv-section-pending'));
   });
