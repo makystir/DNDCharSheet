@@ -88,3 +88,23 @@
   font-size: 0.82rem;
   color: var(--text-secondary);
 }
+
+.summaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.summaryText {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.subheading {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}

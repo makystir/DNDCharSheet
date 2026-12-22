@@ -53,11 +53,11 @@ describe('SettingsPage: Companions house-rule toggles', () => {
     renderStateful();
     expect(screen.getByLabelText('Sidekicks (house rule)')).not.toBeChecked();
     expect(screen.getByLabelText('Loyalty (house rule)')).not.toBeChecked();
-    expect(screen.getByText(/Tasha's Cauldron of Everything\s+\(Sidekicks, in the Dungeon Master's Tools chapter\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Tasha's Cauldron of Everything \(2020, 5e \/ 2014 rules\), Sidekicks, in the Dungeon Master's Tools chapter/)).toBeInTheDocument();
     expect(screen.getByText(/Dungeon Master's Guide 2024,\s+"Loyalty"/)).toBeInTheDocument();
     expect(screen.queryByText(/Docs\//)).toBeNull();
-    expect(screen.getByRole('button', { name: /Sidekicks \(Tasha's 2020, 5e \/ 2014 rules\)/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Loyalty \(DMG 2024\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sidekicks' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Loyalty' })).toBeInTheDocument();
   });
 
   it('each toggle persists its own houseRules flag without touching the other', () => {
