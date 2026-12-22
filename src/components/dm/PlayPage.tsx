@@ -234,6 +234,7 @@ export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenL
             onMakeScene={makeScene}
             onRoll={logRoll}
             onOpenRef={showCard}
+            onOpenEncounterPage={openEncounterPage}
             onThreadState={(threadId, state) => mutate((d, cid, now) => setThreadState(d, cid, threadId, state, now))}
           />
         </div>

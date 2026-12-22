@@ -42,6 +42,8 @@ interface SceneProps {
   onTogglePin: (placeId: string, pinned: boolean) => void;
   onMakeScene: (placeId: string) => void;
   onOpenRef: (ref: DmPlayRef) => void;
+  /** Open the Encounter page on this encounter (the Play to Encounter link). */
+  onOpenEncounterPage?: (encounterId: string) => void;
   onThreadState: (threadId: string, state: string) => void;
   onRoll?: (line: string) => void;
 }
@@ -101,7 +103,7 @@ interface SceneSection {
   node: ReactNode;
 }
 
-export function PlayScene({ ctx, hasScene, hideDmOnly, canBack, journal, pinned, onBack, onClear, onTogglePin, onMakeScene, onOpenRef, onThreadState, onRoll }: SceneProps) {
+export function PlayScene({ ctx, hasScene, hideDmOnly, canBack, journal, pinned, onBack, onClear, onTogglePin, onMakeScene, onOpenRef, onOpenEncounterPage, onThreadState, onRoll }: SceneProps) {
   const baseId = useId();
   const noteRef = (id: string): DmPlayRef => ({ type: 'note', id });
   if (!ctx) {
@@ -321,6 +323,17 @@ export function PlayScene({ ctx, hasScene, hideDmOnly, canBack, journal, pinned,
           {tags.length > 0 && <PlaceTagList tags={tags} className={styles.tagList} />}
           <DmOnlyMark visibility={visibilityOf(place)} />
           <div className={styles.titleActions}>
+            {onOpenEncounterPage && ctx.encounters.length > 0 && (
+              <button
+                type="button"
+                className={styles.smallBtn}
+                data-testid="open-encounter"
+                title={ctx.encounters.length === 1 ? `Run ${ctx.encounters[0].name} on the Encounter page` : 'Run an encounter from this place on the Encounter page'}
+                onClick={() => onOpenEncounterPage(ctx.encounters[0].id)}
+              >
+                Open Encounter
+              </button>
+            )}
             <CopyPlayerVersion note={place} journal={journal} />
             <button
               type="button"

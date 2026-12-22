@@ -19,6 +19,9 @@ Source: opportunity O04 in `.agents/tasks/dm-gap-analysis/report.md`. The user d
 
 The player-side Bastion is built (the **Bastions** house rule in Settings adds a Properties card to Inventory). Still open: handing a Bastion between the DM's record and the player's sheet. The player's Bastion already travels inside the character's share code and backup, but the DM's Bastion record (id, owner, campaign clock day) is a different shape, so a DM-to-player or player-to-DM transfer needs its own small code and import step, and the facility catalog ids are the part to reuse. Stay opt-in and follow the same book sections as the DM side.
 
+## Merge Play and Encounter
+The DM Play and Encounter pages are separate pages that both run a live session. The DM navigation now groups them under **Run**, the Play scene has an **Open Encounter** button when an encounter exists for the place, and the Encounter page has **Back to Play**. A real merge (one page with the scene and the fight side by side, or the Encounter as a Play card) would remove the split. It needs a decision on how the initiative tracker fits beside the scene on a laptop, and a route alias so #dm/encounter and #dm/play still resolve. Source: the app organisation audit (.agents/tasks/app-organization/), owner decision 4.
+
 ## Smaller items the program defers
 
 - **Per-campaign storage keys.** DM data is one stored document. Splitting it so that a clock tick does not rewrite the whole journal would reduce write size. The storage meter and the snapshots cover the quota risk for now.

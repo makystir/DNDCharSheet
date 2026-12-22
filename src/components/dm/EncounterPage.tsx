@@ -65,6 +65,8 @@ interface EncounterPageProps {
   dm: DmApi;
   onNotify: (text: string) => void;
   onOpenCampaign: () => void;
+  /** Back to the Play page (the Encounter to Play link). */
+  onOpenPlay?: () => void;
   /** Open the Party XP page's Fight tab with this encounter already chosen. */
   onOpenPartyXp: (encounterId: string, sharers?: number) => void;
   /** Open the Treasure page with the CRs of the creatures overcome in this fight. */
@@ -82,7 +84,7 @@ const SUMMARY_LOG_LINES = 10;
 const STATUS_LABEL = { setup: 'Setting up', running: 'In progress', ended: 'Finished' } as const;
 
 /** Run an encounter: build the order, roll Initiative, step through turns, track Hit Points. */
-export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onOpenTreasure, onOpenJournal, command, onCommandHandled }: EncounterPageProps) {
+export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPlay, onOpenPartyXp, onOpenTreasure, onOpenJournal, command, onCommandHandled }: EncounterPageProps) {
   const campaign = activeCampaign(dm.data);
   const [adding, setAdding] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -152,6 +154,11 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
             <h1 className={styles.pageTitle}>Encounter</h1>
             <div className={styles.muted}>{campaign.name}</div>
           </div>
+          {onOpenPlay && (
+            <button type="button" className={styles.btn} onClick={onOpenPlay} data-testid="back-to-play">
+              Back to Play
+            </button>
+          )}
         </div>
         <Card>
           <SectionHeader icon={Swords} title="Encounters" />
@@ -392,9 +399,16 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPartyXp, onO
             {campaign.name} · {STATUS_LABEL[open.status]}
           </div>
         </div>
-        <button type="button" className={styles.btn} onClick={() => dm.update((d) => openEncounter(d, campaign.id, null))}>
-          All encounters
-        </button>
+        <div className={styles.row}>
+          {onOpenPlay && (
+            <button type="button" className={styles.btn} onClick={onOpenPlay} data-testid="back-to-play">
+              Back to Play
+            </button>
+          )}
+          <button type="button" className={styles.btn} onClick={() => dm.update((d) => openEncounter(d, campaign.id, null))}>
+            All encounters
+          </button>
+        </div>
       </div>
       <EncounterContext campaign={campaign} encounter={open} />
 
