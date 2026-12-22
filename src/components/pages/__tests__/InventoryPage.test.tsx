@@ -13,6 +13,11 @@ import { priceInCoins } from '../../../logic/gear-purchase';
  * strip. These helpers scope the AC trigger to the strip so the integration
  * assertions stay unambiguous.
  */
+/** Opens the one Add item button and picks one of its entries (Add Weapon, Add Custom Gear, ...). */
+function chooseAdd(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+  fireEvent.click(screen.getByRole('button', { name }));
+}
 function coreStatsCard(): HTMLElement {
   return screen.getByRole('group', { name: 'Combat summary' });
 }
@@ -58,7 +63,7 @@ describe('InventoryPage', () => {
 
   it('removes an item with an undo toast, and Undo restores it and its equipped state', () => {
     const { get } = renderStateful();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Armor' }));
+    chooseAdd('Add Armor');
     fireEvent.click(screen.getByRole('button', { name: 'Chain Mail' }));
     const id = (get().inventory ?? []).find((i) => i.kind === 'armor')!.id;
     fireEvent.click(screen.getByLabelText('Equip Chain Mail'));
@@ -77,7 +82,7 @@ describe('InventoryPage', () => {
   it('adds a weapon from the catalog via the picker', () => {
     const { get } = renderStateful();
     // Open the Weapons catalog picker.
-    fireEvent.click(screen.getByRole('button', { name: 'Add Weapon' }));
+    chooseAdd('Add Weapon');
     // Pick the Longsword.
     fireEvent.click(screen.getByRole('button', { name: 'Longsword' }));
     const inv = get().inventory ?? [];
@@ -92,19 +97,19 @@ describe('InventoryPage', () => {
     expect(get().coins?.gp).toBe(15);
   });
 
-  it('shows a single Coins row in the encumbrance breakdown (no duplicate — finding #1)', () => {
+  it('has no Weight by Category card; the carried-weight tooltip lists each category once, Coins included', () => {
     renderStateful({ coins: { pp: 0, gp: 120, ep: 0, sp: 0, cp: 0 } });
-    // Exactly one "Coins" label in the encumbrance breakdown, not two.
-    const coinLabels = screen.getAllByText('Coins');
-    expect(coinLabels).toHaveLength(1);
-    // The old duplicate "Coin weight" row must be gone.
-    expect(screen.queryByText('Coin weight')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Weight by Category' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Carried weight/ }));
+    const rows = within(screen.getByTestId('weight-by-category'));
+    for (const label of ['Weapons', 'Armor', 'Other gear', 'Coins']) {
+      expect(rows.getAllByText(label)).toHaveLength(1);
+    }
   });
-
   it('coin-weight value opens a tooltip with every denomination + the ÷50 formula (finding #1)', () => {
     renderStateful({ coins: { pp: 0, gp: 120, ep: 0, sp: 0, cp: 0 } });
-    // 120 coins ÷ 50 = 2 lb; the Coins row value is the clickable trigger.
-    const trigger = screen.getByRole('button', { name: /2 lb/ });
+    // 120 coins ÷ 50 = 2 lb; the carried-weight value is the trigger and its tooltip holds the coin weight.
+    const trigger = screen.getByRole('button', { name: /Carried weight/ });
     fireEvent.click(trigger);
     const tip = screen.getByRole('tooltip');
     // All five denominations appear (including zeros), the sum, and the ÷50 rule.
@@ -139,7 +144,7 @@ describe('InventoryPage', () => {
 
   it('Add Custom Gear opens an editable form that persists name/weight/notes (finding #2)', () => {
     const { get } = renderStateful();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Custom Gear' }));
+    chooseAdd('Add Custom Gear');
     // The edit form is open: set name, weight, notes.
     fireEvent.change(screen.getByLabelText('Custom item name'), {
       target: { value: 'Grappling Hook' },
@@ -259,7 +264,7 @@ describe('InventoryPage: Armor Class, custom armor and pickers', () => {
 
   it('explains that a worn custom armor does not set AC', () => {
     const { get } = renderStateful();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Custom Armor' }));
+    chooseAdd('Add Custom Armor');
     const id = (get().inventory ?? []).find((i) => i.kind === 'armor')!.id;
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Moon Plate' } });
     fireEvent.click(screen.getByRole('button', { name: /save|done/i }));
@@ -271,7 +276,7 @@ describe('InventoryPage: Armor Class, custom armor and pickers', () => {
 
   it('keeps the picker open after an add and confirms it', () => {
     const { get } = renderStateful();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Weapon' }));
+    chooseAdd('Add Weapon');
     fireEvent.click(screen.getByRole('button', { name: 'Dagger' }));
     expect(screen.getByRole('dialog', { name: 'Add Weapon' })).toBeInTheDocument();
     const dialog = screen.getByRole('dialog', { name: 'Add Weapon' });
@@ -285,7 +290,7 @@ describe('InventoryPage: Armor Class, custom armor and pickers', () => {
 
   it('re-adding the same gear raises its quantity instead of adding a row', () => {
     const { get } = renderStateful();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Gear' }));
+    chooseAdd('Add Gear');
     const first = EQUIPMENT_LIST.find((e) => EQUIPMENT_LIST.filter((o) => o.name === e.name).length === 1)!;
     const dialog = screen.getByRole('dialog', { name: 'Add Gear' });
     fireEvent.click(within(dialog).getByRole('button', { name: first.name }));
@@ -304,7 +309,7 @@ describe('InventoryPage: Buy gear with coins (O15)', () => {
     const item = silverItem();
     const price = priceInCoins(item.costGp)!;
     const { get } = renderStateful({ coins: { pp: 0, gp: 5, ep: 0, sp: 0, cp: 0 } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Gear' }));
+    chooseAdd('Add Gear');
     fireEvent.click(screen.getByRole('button', { name: `Buy ${item.name}` }));
     const dialog = screen.getByRole('dialog', { name: `Buy ${item.name}` });
     expect(within(dialog).getByLabelText('Pay with Silver (SP)')).toHaveValue(price.amount);
@@ -328,8 +333,39 @@ describe('InventoryPage: Buy gear with coins (O15)', () => {
 
   it('offers no Buy on an entry the book lists without a price', () => {
     renderStateful();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Gear' }));
+    chooseAdd('Add Gear');
     const unpriced = EQUIPMENT_LIST.find((e) => e.unpriced);
     if (unpriced) expect(screen.queryByRole('button', { name: `Buy ${unpriced.name}` })).toBeNull();
+  });
+});
+describe('InventoryPage: one Add item button, gear first', () => {
+  it('has a single Add item button; the six add choices appear only after it is opened', () => {
+    render(<InventoryPage character={createCharacter('Tester')} onChange={vi.fn()} />);
+    expect(screen.getAllByRole('button', { name: /^Add (item|Weapon|Armor|Gear|Custom)/ })).toHaveLength(1);
+    const toggle = screen.getByRole('button', { name: 'Add item' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    for (const name of ['Add Weapon', 'Add Armor', 'Add Gear', 'Add Custom Weapon', 'Add Custom Armor', 'Add Custom Gear']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+  it('closes the list after a choice and on Escape', () => {
+    render(<InventoryPage character={createCharacter('Tester')} onChange={vi.fn()} />);
+    chooseAdd('Add Weapon');
+    expect(screen.getByRole('button', { name: 'Add item' })).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Add item' }), { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: 'Add item' })).toBeNull();
+  });
+  it('lists Weapons, Armor & Shields and Other Gear before Consumables, Loot and Properties', () => {
+    render(<InventoryPage character={createCharacter('Tester')} onChange={vi.fn()} />);
+    const order = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent ?? '');
+    const at = (title: string) => order.findIndex((h) => h.includes(title));
+    expect(at('Weapons')).toBeGreaterThan(-1);
+    expect(at('Weapons')).toBeLessThan(at('Armor & Shields'));
+    expect(at('Armor & Shields')).toBeLessThan(at('Other Gear'));
+    expect(at('Other Gear')).toBeLessThan(at('Loot'));
   });
 });

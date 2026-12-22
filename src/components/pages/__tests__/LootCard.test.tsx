@@ -116,12 +116,13 @@ describe('LootCard: the one Redeem code entry (UX report P10)', () => {
   });
 });
 
-describe('Inventory places the Loot card at the top', () => {
-  it('shows Loot, with the coin purse, before Weapons', () => {
+describe('Inventory places the Loot card below the gear', () => {
+  it('shows Loot, with the coin purse, after Weapons, Armor and Other Gear (gear first)', () => {
     render(<InventoryPage character={createCharacter('Tester')} onChange={() => {}} />);
     const loot = screen.getByRole('heading', { name: 'Loot' });
     const weapons = screen.getByRole('heading', { name: 'Weapons' });
-    expect(loot.compareDocumentPosition(weapons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(weapons.compareDocumentPosition(loot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Other Gear' }).compareDocumentPosition(loot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Coin Purse')).toBeInTheDocument();
   });
 });

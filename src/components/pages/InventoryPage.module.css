@@ -296,11 +296,6 @@
 }
 
 /* ── Coin Purse + Encumbrance two-column ── */
-.wealthGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 20px;
-}
 
 .coinGroup {
   display: flex;
@@ -316,22 +311,8 @@
   color: var(--text-secondary);
 }
 
-.encBreakdown {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-}
 
-.encRow {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
 
-.encLabel {
-  color: var(--text-secondary);
-}
 
 .encSeparator {
   border: none;
@@ -402,4 +383,11 @@
     min-width: 44px;
     min-height: 44px;
   }
+}
+/* Loot and Attunement side by side (compact); each card stacks when the page is narrow. */
+.lootRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 16px;
 }

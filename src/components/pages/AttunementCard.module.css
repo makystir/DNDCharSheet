@@ -60,3 +60,11 @@
   font-size: 0.82rem;
   color: var(--text-secondary);
 }
+.ruleFold {
+  margin-top: 8px;
+}
+.ruleSummary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--accent-gold);
+}

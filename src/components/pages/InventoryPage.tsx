@@ -26,7 +26,6 @@ import { newCharacterId } from '../../storage/character-store';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
 import { EmptyState } from '../shared/EmptyState';
-import { AddButton } from '../shared/AddButton';
 import { ProgressBar } from '../shared/ProgressBar';
 import { ViewModeToggle } from '../shared/ViewModeToggle';
 import { useViewMode } from '../../hooks/useViewMode';
@@ -40,7 +39,8 @@ import type { CurrencyAmount } from '../../logic/currency';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { ConsumablesPanel } from '../shared/ConsumablesPanel';
-import { CoinWeightValue } from '../shared/CoinWeightValue';
+import { AddItemMenu } from './AddItemMenu';
+import { CarriedWeightValue } from './CarriedWeightValue';
 import { HouseRuleIndicator } from '../combat/HouseRuleIndicator';
 import { Stepper } from '../shared/Stepper';
 import { LootCard } from './LootCard';
@@ -360,9 +360,9 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
         />
         <div className={styles.encTotalLine}>
           <span className={styles.fieldLabel}>Carried</span>
-          <CalculatedValue label="Carried weight" breakdown={carriedBd}>
+          <CarriedWeightValue breakdown={carriedBd} coins={coins}>
             {carriedBd.total} lb
-          </CalculatedValue>
+          </CarriedWeightValue>
           <span className={styles.fieldLabel}>Capacity</span>
           <CalculatedValue label="Carrying capacity" breakdown={capacityBd}>
             {capacityBd.total} lb
@@ -371,26 +371,18 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
       </div>
 
       <HouseRuleIndicator houseRules={character.houseRules} only={['variantEncumbrance', 'mergeStartingDuplicates', 'sellBackStartingEquipment']} />
-      <AttunementCard character={character} nameOf={itemName} onToggle={toggleAttuned} message={attuneMessage} />
-      {/* Loot (UX report P16, P10): coins, recent changes and the one "Redeem code" entry sit at the top, where loot is found. */}
-      <LootCard
-        character={character}
-        onChange={onChange}
-        onSearchGear={() => setShowGearPicker(true)}
-        redeemRequest={redeemRequest}
-        onRedeemHandled={onRedeemHandled}
+      {/* One Add item button for weapons, armor and gear, catalog or custom. */}
+      <AddItemMenu
+        onAddWeapon={() => setShowWeaponPicker(true)}
+        onAddArmor={() => setShowArmorPicker(true)}
+        onAddGear={() => setShowGearPicker(true)}
+        onAddCustom={addCustom}
       />
       {/* ── Weapons (two-line cards, static stats) ── */}
       <Card>
         <SectionHeader
           icon={Sword}
           title="Weapons"
-          action={
-            <div className={styles.actionRow}>
-              <AddButton label="Add Weapon" onClick={() => setShowWeaponPicker(true)} />
-              <AddButton label="Add Custom Weapon" onClick={() => addCustom('weapon')} />
-            </div>
-          }
         />
         {weapons.length === 0 ? (
           <EmptyState
@@ -491,8 +483,6 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                   {acBd.total}
                 </CalculatedValue>
               </span>
-              <AddButton label="Add Armor" onClick={() => setShowArmorPicker(true)} />
-              <AddButton label="Add Custom Armor" onClick={() => addCustom('armor')} />
             </div>
           }
         />
@@ -588,8 +578,6 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
               {gear.length > 0 && (
                 <ViewModeToggle mode={gearView} onChange={setGearView} label="Gear view" />
               )}
-              <AddButton label="Add Gear" onClick={() => setShowGearPicker(true)} />
-              <AddButton label="Add Custom Gear" onClick={() => addCustom('equipment')} />
             </div>
           }
         />
@@ -672,35 +660,17 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
           NOT nested inside a second Card (finding #5: no card-in-card). */}
       <ConsumablesPanel character={character} onChange={onChange} />
 
-      {/* Weight by Category (the coins moved up into the Loot card). */}
-      <Card>
-        <div className={styles.wealthGrid}>
-          <div>
-            <SectionHeader icon={Scale} title="Weight by Category" />
-            <div className={styles.encBreakdown}>
-              {/* P7: a per-category DRILLDOWN of carried weight (Weapons / Armor
-                  / Other gear / Coins). The encumbrance TOTAL and capacity live
-                  once in the top progress bar, so this section is purely the
-                  category breakdown and no longer repeats the Total / Capacity
-                  summary. The Coins row's weight opens the per-denomination
-                  coin-weight tooltip (finding #1). */}
-              {carriedBd.components.map((c) =>
-                c.label === 'Coins' ? (
-                  <div key={c.label} className={styles.encRow}>
-                    <span className={styles.encLabel}>Coins</span>
-                    <CoinWeightValue coins={coins}>{c.value} lb</CoinWeightValue>
-                  </div>
-                ) : (
-                  <div key={c.label} className={styles.encRow}>
-                    <span className={styles.encLabel}>{c.label}</span>
-                    <span>{c.value} lb</span>
-                  </div>
-                ),
-              )}
-            </div>
-          </div>
-        </div>
-      </Card>
+      {/* Loot and Attunement sit together, compact, below the gear (UX report P16, P10): coins, recent changes and the one Redeem entry. */}
+      <div className={styles.lootRow}>
+        <LootCard
+          character={character}
+          onChange={onChange}
+          onSearchGear={() => setShowGearPicker(true)}
+          redeemRequest={redeemRequest}
+          onRedeemHandled={onRedeemHandled}
+        />
+        <AttunementCard character={character} nameOf={itemName} onToggle={toggleAttuned} message={attuneMessage} />
+      </div>
 
       {/* Properties (O29): the character's own Bastion; renders nothing unless the optional Bastions rule is on. */}
       <PropertiesCard character={character} onChange={onChange} />

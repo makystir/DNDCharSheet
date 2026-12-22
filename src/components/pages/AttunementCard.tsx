@@ -85,11 +85,14 @@ export function AttunementCard({ character, nameOf, onToggle, message }: Attunem
           );
         })}
       </ul>
-      <p className={styles.rule}>
+      <details className={styles.ruleFold}>
+        <summary className={styles.ruleSummary}>How attunement works</summary>
+        <p className={styles.rule}>
         Attuning takes a Short Rest spent focused on only that item, touching it (an interrupted rest fails). Tick Attuned when you have done that. It
         ends if you no longer meet its prerequisites, the item is more than 100 feet away for 24 hours, you die, or another creature attunes to it. You
         can also end it with another Short Rest focused on the item, unless the item is cursed (PHB 2024 p.217).
-      </p>
+        </p>
+      </details>
     </Card>
   );
 }
