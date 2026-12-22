@@ -8,7 +8,6 @@ import {
   Search,
   Keyboard,
   Crown,
-  Undo2,
 } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { HelpPopover } from '../shared/HelpPopover';
@@ -54,18 +53,12 @@ interface NavigationProps {
    * Omitted when DM mode is off.
    */
   onOpenDungeonMaster?: () => void;
-  /**
-   * UX report P9: a visible Undo control (phones have no Ctrl+Z). Shown only
-   * while the undo stack has an entry; reverts the last recorded edit.
-   */
-  canUndo?: boolean;
-  onUndo?: () => void;
 }
 
 /** Accessible name for a nav item, announcing its badge count when it has one. */
 function badgeLabel(label: string, count: number | undefined, forceLabel = false): string | undefined {
   if (count !== undefined && count > 0) {
-    return `${label}, ${count} ${count === 1 ? 'choice' : 'choices'} to make`;
+    return `${label}, ${count} to do`;
   }
   return forceLabel ? label : undefined;
 }
@@ -121,8 +114,6 @@ export function Navigation({
   assistantCount = 0,
   assistantOwedBreakdown,
   onOpenDungeonMaster,
-  canUndo = false,
-  onUndo,
 }: NavigationProps) {
   const [collapsed, setCollapsed] = useState(getInitialCollapsed);
   const isMobile = useMediaQuery('(max-width: 767px)');
@@ -203,6 +194,7 @@ export function Navigation({
   );
 
   const renderMobileNav = () => (
+    <>
     <div className={styles.mobileScrollRow}>
       {onOpenDungeonMaster && (
         <button
@@ -247,22 +239,9 @@ export function Navigation({
           </button>
         );
       })}
-
-      {canUndo && onUndo && (
-        <button
-          type="button"
-          className={styles.navItem}
-          onClick={onUndo}
-          aria-label="Undo last change"
-          data-section="undo"
-        >
-          <span className={styles.iconWrapper}>
-            <Undo2 size={18} />
-          </span>
-          <span className={styles.mobileLabelRow}>Undo</span>
-        </button>
-      )}
-      {/* Stage B6: command-palette open affordance (mobile scroll row). */}
+    </div>
+    {/* Search and the Assistant (with its to-do count) sit outside the scrolling row, so they are on screen at every width. */}
+    <div className={styles.mobilePinned} data-testid="nav-pinned">
       <button
         type="button"
         className={styles.navItem}
@@ -283,8 +262,7 @@ export function Navigation({
       </button>
 
       {/* The keyboard-shortcuts affordance is desktop-only (see renderDesktopNav): no keyboard on a touch device. */}
-
-      {/* Stage B8: Character Assistant trigger (mobile scroll row). */}
+      {/* Stage B8: Character Assistant trigger (pinned beside Search). */}
       <AssistantTrigger
         count={assistantCount}
         owedBreakdown={assistantOwedBreakdown}
@@ -293,6 +271,7 @@ export function Navigation({
         buttonClassName={styles.navItem}
       />
     </div>
+    </>
   );
 
   const renderDesktopNav = () =>
@@ -425,21 +404,6 @@ export function Navigation({
 
       {isMobile ? renderMobileNav() : renderDesktopNav()}
 
-      {!isMobile && canUndo && onUndo && (
-        <button
-          type="button"
-          className={`${styles.navItem} ${collapsed ? styles.navItemCollapsed : ''}`}
-          onClick={onUndo}
-          aria-label="Undo last change"
-          title={collapsed ? 'Undo last change' : undefined}
-          data-section="undo"
-        >
-          <span className={styles.iconWrapper}>
-            <Undo2 size={18} />
-          </span>
-          {!collapsed && <span>Undo last change</span>}
-        </button>
-      )}
       {/* Stage B6: keyboard-shortcuts overlay affordance (desktop sidebar). */}
       {!isMobile && (
         <button

@@ -70,11 +70,11 @@ describe('VitalsBar', () => {
     expect(screen.queryByTestId('vitals-slots')).toBeNull();
   });
 
-  it('opens the HP sheet and the Menu sheet from 44px buttons', () => {
+  it('opens the HP sheet and the Quick tools sheet from 44px buttons', () => {
     const { onOpenHp, onOpenActions } = renderBar(wizard());
     fireEvent.click(screen.getByRole('button', { name: 'Open Hit Points controls' }));
     expect(onOpenHp).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quick tools' }));
     expect(onOpenActions).toHaveBeenCalledTimes(1);
   });
 

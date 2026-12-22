@@ -54,6 +54,7 @@ import { useTextSize } from './hooks/useTextSize';
 import { VitalsBar } from './components/shell/VitalsBar';
 import { HpSheet } from './components/shell/HpSheet';
 import { ActionSheet } from './components/shell/ActionSheet';
+import { DATA_BACKUP_ANCHOR } from './logic/data-backup';
 import { ShellRestHost } from './components/shell/ShellRestHost';
 import type { RestRequest } from './components/shell/ShellRestHost';
 import { useUndoStack } from './hooks/useUndoStack';
@@ -696,8 +697,6 @@ function App() {
             characterManagerTriggerRef={desktopTriggerRef}
             assistantCount={assistantCount}
             assistantOwedBreakdown={assistantOwed}
-            canUndo={undoStack.canUndo}
-            onUndo={performUndo}
             onOpenDungeonMaster={dmMode ? () => { window.location.hash = formatDmHash(DEFAULT_DM_PAGE); } : undefined}
           />
 
@@ -888,6 +887,8 @@ function App() {
                   onRest={(kind) => setRestRequest({ kind, id: Date.now() })}
                   onRedeem={openRedeemCode}
                   onAddNote={addQuickNote}
+                  onOpenDataBackup={() => navigate('settings', undefined, DATA_BACKUP_ANCHOR)}
+                  onAddCompanion={() => navigate('companions', 'creatures')}
                   startOnHistory={actionSheet.startOnHistory}
                   startOnChecks={actionSheet.startOnChecks}
                   startOnNote={actionSheet.startOnNote}

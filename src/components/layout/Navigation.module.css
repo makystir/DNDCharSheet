@@ -142,7 +142,7 @@
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   cursor: pointer;
   width: 100%;
   text-align: left;
@@ -163,7 +163,7 @@
   border: none;
   background: var(--bg-tertiary);
   color: var(--accent-gold);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   cursor: pointer;
   width: 100%;
   text-align: left;
@@ -280,6 +280,13 @@
   flex-direction: row;
 }
 
+/* Search and the Assistant: pinned at the trailing edge of the phone bar, outside the scrolling row. */
+.mobilePinned {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  border-left: 1px solid var(--border);
+}
 .mobileLabelRow {
   display: inline-flex;
   align-items: center;
@@ -321,13 +328,17 @@
   .mobileScrollRow {
     display: flex;
     flex-direction: row;
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
     height: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none; /* Firefox */
   }
 
+  .mobilePinned {
+    height: 100%;
+  }
   .mobileScrollRow::-webkit-scrollbar {
     display: none; /* Chrome/Safari */
   }
@@ -337,8 +348,8 @@
     flex: 0 0 auto;
     flex-direction: column;
     gap: 1px;
-    padding: 4px 12px;
-    font-size: 0.625rem;
+    padding: 4px 10px;
+    font-size: 0.75rem;
     min-height: 44px;
     min-width: 44px;
     justify-content: center;

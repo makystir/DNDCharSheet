@@ -76,10 +76,10 @@ beforeAll(async () => {
 const PAGE_SWITCH_WAIT = { timeout: 10_000 };
 
 function navButton(label: string) {
-  // A nav item may carry a count badge in its name ("Advancement, 3 choices to make"),
+  // A nav item may carry a count badge in its name ("Advancement, 3 to do"),
   // so match the label followed by the end or that suffix.
   return screen.getByRole('button', {
-    name: new RegExp(`^${label}(, \\d+ choices? to make)?$`),
+    name: new RegExp(`^${label}(, \\d+ to do)?$`),
   });
 }
 

@@ -10,7 +10,7 @@ import { COMPLETE_ORIGIN } from '../../../test-utils/complete-origin';
 
 /**
  * The Advancement tab shows a count badge of the choices the character owes, from
- * the same source as the Advancement page's "Choices Pending (N)" heading.
+ * the same source as the Advancement page's "To do (N)" heading.
  */
 async function seed(overrides: Partial<Character>) {
   _resetDbForTests();
@@ -44,7 +44,7 @@ describe('Advancement tab choices badge', () => {
     render(<App />);
     await screen.findByRole('heading', { name: 'Personal Details' });
     const tab = await screen.findByRole('button', {
-      name: `Level Up, ${expected} ${expected === 1 ? 'choice' : 'choices'} to make`,
+      name: `Level Up, ${expected} to do`,
     });
     expect(within(tab).getByTestId('nav-badge')).toHaveTextContent(String(expected));
   });

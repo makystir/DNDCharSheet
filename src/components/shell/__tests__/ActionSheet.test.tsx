@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ActionSheet } from '../ActionSheet';
 import { createCharacter } from '../../../storage/character-store';
 import type { RollHistoryEntry } from '../../shared/rollHistoryAdapter';
@@ -23,23 +23,49 @@ function renderSheet(props: Partial<Parameters<typeof ActionSheet>[0]> = {}) {
     onRollCheck: vi.fn(),
     onRest: vi.fn(),
     onRedeem: vi.fn(),
+    onOpenDataBackup: vi.fn(),
+    onAddCompanion: vi.fn(),
     onClose: vi.fn(),
   };
   render(<ActionSheet character={createCharacter('Tester')} history={[entry]} canUndo {...handlers} {...props} />);
   return handlers;
 }
 
-describe('ActionSheet', () => {
-  it('lists Roll a check, Roll history, both rests, Undo and Redeem', () => {
+/** The top-level rows of the Quick tools list (not the rows inside the More list). */
+function topRows(): string[] {
+  const dialog = screen.getByRole('dialog', { name: 'Quick tools' });
+  const list = dialog.querySelector('ul') as HTMLElement;
+  return Array.from(list.children).map((li) => (li.querySelector('button')?.textContent ?? '').replace(/\s+/g, ' ').trim());
+}
+
+describe('ActionSheet (Quick tools)', () => {
+  it('is named Quick tools and has five rows: Roll a check, Short rest, Long rest, Undo and More', () => {
     renderSheet();
-    const sheet = within(screen.getByRole('dialog', { name: 'Menu' }));
-    for (const name of [/^Roll a check/, /^Custom d20 roll/, /^Roll history \(1\)/, /^Short rest/, /^Long rest/, /^Undo last change/, /^Redeem a code/]) {
+    const rows = topRows();
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toMatch(/^Roll a check/);
+    expect(rows[1]).toMatch(/^Short rest/);
+    expect(rows[2]).toMatch(/^Long rest/);
+    expect(rows[3]).toMatch(/^Undo last change/);
+    expect(rows[4]).toMatch(/^More/);
+  });
+
+  it('keeps the rarer actions behind More: Roll history, Add a note, Redeem a code, Share and Add a companion or hireling', () => {
+    renderSheet({ onAddNote: () => true });
+    const sheet = within(screen.getByRole('dialog', { name: 'Quick tools' }));
+    for (const name of [/^Roll history/, /^Add a note/, /^Redeem a code/, /^Share/, /^Add a companion or hireling/]) {
+      expect(sheet.queryByRole('button', { name })).toBeNull();
+    }
+    fireEvent.click(sheet.getByRole('button', { name: /^More/ }));
+    expect(sheet.getByRole('button', { name: /^More/ })).toHaveAttribute('aria-expanded', 'true');
+    for (const name of [/^Roll history \(1\)/, /^Add a note/, /^Redeem a code/, /^Share/, /^Add a companion or hireling/]) {
       expect(sheet.getByRole('button', { name })).toBeInTheDocument();
     }
   });
 
-  it('runs the custom d20 roll and closes the sheet', () => {
+  it('runs the custom d20 roll from inside Roll a check and closes the sheet', () => {
     const h = renderSheet();
+    fireEvent.click(screen.getByRole('button', { name: /^Roll a check/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Custom d20 roll/ }));
     expect(h.onClose).toHaveBeenCalledTimes(1);
     expect(h.onRollCheck).toHaveBeenCalledTimes(1);
@@ -71,8 +97,9 @@ describe('ActionSheet', () => {
     expect(h.onRest.mock.calls).toEqual([['short'], ['long']]);
   });
 
-  it('redeems and undoes', () => {
+  it('undoes, and redeems from More', () => {
     const h = renderSheet();
+    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Redeem a code/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Undo last change/ }));
     expect(h.onRedeem).toHaveBeenCalledTimes(1);
@@ -86,6 +113,7 @@ describe('ActionSheet', () => {
 
   it('keeps the roll history behind its button, then shows it inside the sheet and can clear it', () => {
     const h = renderSheet();
+    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
     expect(screen.queryByText('Stealth')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Roll history/ }));
     expect(screen.getByText('Stealth')).toBeInTheDocument();
@@ -93,8 +121,9 @@ describe('ActionSheet', () => {
     expect(h.onClearHistory).toHaveBeenCalledTimes(1);
   });
 
-  it('can open on the roll history', () => {
+  it('can open on the roll history, with More already open', () => {
     renderSheet({ startOnHistory: true });
+    expect(screen.getByRole('button', { name: /^More/ })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Stealth')).toBeInTheDocument();
   });
 
@@ -104,33 +133,39 @@ describe('ActionSheet', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(h.onClose).toHaveBeenCalledTimes(2);
   });
-  it('has a Share with your DM row that opens the one Copy link for my DM button', () => {
-    renderSheet();
+
+  it('Share opens Data & Backup (the one place) and closes the sheet', () => {
+    const h = renderSheet();
+    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
+    const share = screen.getByRole('button', { name: /^Share/ });
+    expect(share).toHaveTextContent('Data & Backup');
     expect(screen.queryByRole('button', { name: 'Copy link for my DM' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^Share with your DM/ }));
-    expect(screen.getByRole('button', { name: 'Copy link for my DM' })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: /Short card/i })).toBeNull();
+    fireEvent.click(share);
+    expect(h.onOpenDataBackup).toHaveBeenCalledTimes(1);
+    expect(h.onClose).toHaveBeenCalledTimes(1);
   });
-  it('Copy link for my DM copies a full sheet link from the sheet', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true, writable: true });
-    vi.stubGlobal('ClipboardItem', undefined);
-    renderSheet();
-    fireEvent.click(screen.getByRole('button', { name: /^Share with your DM/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    expect(String(writeText.mock.calls[0][0])).toContain('#view/');
-    vi.unstubAllGlobals();
+
+  it('Add a companion or hireling opens the Companions page and closes the sheet', () => {
+    const h = renderSheet();
+    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Add a companion or hireling/ }));
+    expect(h.onAddCompanion).toHaveBeenCalledTimes(1);
+    expect(h.onClose).toHaveBeenCalledTimes(1);
   });
-  it('has no Share row without a character', () => {
+
+  it('has no Share or companion row without a character', () => {
     renderSheet({ character: undefined });
-    expect(screen.queryByRole('button', { name: /^Share with your DM/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
+    expect(screen.queryByRole('button', { name: /^Share/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Add a companion or hireling/ })).toBeNull();
   });
 });
+
 describe('ActionSheet quick note (FEAT-007)', () => {
-  it('saves a note in two taps from the Menu and closes the sheet', () => {
+  it('saves a note in three taps from Quick tools and closes the sheet', () => {
     const onAddNote = vi.fn(() => true);
     const h = renderSheet({ onAddNote });
+    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Add a note/ }));
     const field = screen.getByRole('textbox', { name: 'Note text' });
     expect(field).toHaveFocus();
@@ -150,6 +185,7 @@ describe('ActionSheet quick note (FEAT-007)', () => {
 
   it('hides the row when no note handler is given', () => {
     renderSheet();
+    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
     expect(screen.queryByRole('button', { name: /^Add a note/ })).toBeNull();
   });
 });

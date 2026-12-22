@@ -49,7 +49,7 @@ describe('DiceModeChip', () => {
     expect(screen.queryByRole('group', { name: 'Dice mode' })).toBeNull();
   });
 
-  it('is in the Menu sheet, and the Settings checkbox shows the same state', () => {
+  it('is in the Quick tools sheet, and the Settings checkbox shows the same state', () => {
     const character = createCharacter('Tester');
     render(
       <>
@@ -74,6 +74,7 @@ describe('DiceModeChip', () => {
         />
       </>,
     );
+    fireEvent.click(screen.getByRole('button', { name: /^Roll a check/ }));
     expect(screen.getByLabelText('Enter dice results manually')).not.toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'I roll dice' }));
     expect(screen.getByLabelText('Enter dice results manually')).toBeChecked();
