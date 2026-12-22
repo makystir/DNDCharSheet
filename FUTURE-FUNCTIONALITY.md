@@ -22,6 +22,15 @@ The player-side Bastion is built (the **Bastions** house rule in Settings adds a
 ## Merge Play and Encounter
 The DM Play and Encounter pages are separate pages that both run a live session. The DM navigation now groups them under **Run**, the Play scene has an **Open Encounter** button when an encounter exists for the place, and the Encounter page has **Back to Play**. A real merge (one page with the scene and the fight side by side, or the Encounter as a Play card) would remove the split. It needs a decision on how the initiative tracker fits beside the scene on a laptop, and a route alias so #dm/encounter and #dm/play still resolve. Source: the app organisation audit (.agents/tasks/app-organization/), owner decision 4.
 
+## Level Up under Character
+Level Up is still its own top-level player page (key 6). The app organisation program kept it there because laptop and tablet sidebars have room, and restructured the page instead (Level & Experience first, the To do list, Hit Points and Feats, and a folded **More**). If the hand-check shows the player navigation is still crowded, Level Up could become a section or sub-tab of the Character page. That move needs the key 6, the #advancement route and every Assistant and palette anchor (choices-pending, class-choices, feats and the rest) to keep resolving, and the nav badge would have to move to the Character item. Source: the app organisation audit, owner decision 2.
+
+## Simple and Full experience level
+A per-device setting (Simple or Full) was weighed as Option C in the audit (options.md section 9.3). Simple would hide less-used pages and folds by default, Full would leave everything open. It was not built: the program used progressive disclosure (folds, Quick tools, the Companions item that appears once there is a companion) for everyone, so no capability sits behind a switch. If new players still report that the sheet is overwhelming, a stored experience value (simple or full, Full for existing users) could set the default folds and the nav items shown. Hidden pages would stay routable and in the command palette, and a Show everything link would stay visible.
+
+## Guide split
+USER-GUIDE.md is one long file; its Dungeon Master section is as long as several player sections together. A split into a Player guide and a DM guide (and a short Getting started page) would let each reader find their part faster and make it simpler to link from the in-app Help. It needs the in-app Help links, the section numbers other documents cite (for example 'section 10') and the guide-related tests to follow the new files. Not done in the organisation program, which updated the single guide in place.
+
 ## Smaller items the program defers
 
 - **Per-campaign storage keys.** DM data is one stored document. Splitting it so that a clock tick does not rewrite the whole journal would reduce write size. The storage meter and the snapshots cover the quota risk for now.
@@ -113,7 +122,7 @@ Full status for every id is in .agents/tasks/wizard-audit/resolution.md.
 - **Concentration on a spell that is no longer prepared (AS-16).** Not implemented: the Concentration rules (PHB 2024 L20767-20775) list only another Concentration effect, damage and Incapacitated or Dead as ways to lose it, and say nothing about preparing spells, so no book sentence supports a warning. Revisit if a Sage Advice entry covers it.
 - **Background tool picked on the sheet adds no package item.** The wizard adds the Artisan's Tools, Musical Instrument or Gaming Set item to inventory when it records the pick. The Personal Details editor records the proficiency only, so a player adds the item by hand. Closing the gap needs a decision on whether a later pick should add gear the starting equipment package may already have given.
 - **Matrix rows with no pick count in the book.** Faithful Steed, Invocation cantrip prerequisites and per-Rage choices are not reported as owed items, because the book gives no fixed number of picks to count. Druid Wild Shape known forms are likewise not a stored list. Revisit if a rule or errata fixes a count.
-- **Breakdown on the Level Up nav badge.** The count breakdown (Choices Pending, How counted) is on the Level Up page. The nav pill itself has no tooltip, because the pill sits inside a tab button whose tap navigates.
+- **Breakdown on the Level Up nav badge.** The count breakdown (To do, How counted) is on the Level Up page. The nav pill itself has no tooltip, because the pill sits inside a tab button whose tap navigates.
 ## Missing pickers: deferred and flagged items
 All inventory rows are built (.agents/tasks/missing-pickers/inventory.md). What remains is rule ambiguity or out of scope:
 - **Fiendish Resilience change lock.** The book lets the pick change after a Short or Long Rest (PHB L7299-7301). The app records no Short Rest time, so the pick is never locked. Needs a Short Rest timestamp.
