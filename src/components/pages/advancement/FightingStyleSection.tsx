@@ -128,6 +128,12 @@ export function FightingStyleSection({ character, onChange, now = Date.now }: Fi
                       recommendedIds={slot.alternative.def.recommended}
                       recommendedSource={`PHB 2024 p.${slot.alternative.def.page}`}
                       unavailableIds={proficienciesAlreadyGranted(character, 'spell', [`fighting-style-alt:${slot.classId}`])}
+                      collapseUnselected={{
+                        label: 'cantrips you can learn',
+                        sessionKey: `${character.id}:fighting-style:${slot.key}`,
+                        chosen: slot.alternative.cantrips.length,
+                        cap: FIGHTING_STYLE_ALTERNATIVE_CANTRIPS,
+                      }}
                       onToggle={(id: SpellId, checked: boolean) => {
                         const current = slot.alternative?.cantrips ?? [];
                         const next = checked ? [...current, id] : current.filter((c) => c !== id);

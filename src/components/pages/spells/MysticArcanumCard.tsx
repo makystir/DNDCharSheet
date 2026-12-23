@@ -46,6 +46,12 @@ export function MysticArcanumCard({ character, onChange }: MysticArcanumCardProp
               atCap={false}
               showDetails
               unavailableIds={proficienciesAlreadyGranted(character, 'spell', [arcanumPickSource(lvl)])}
+              collapseUnselected={{
+                label: `level ${lvl} spells you can choose`,
+                sessionKey: `${character.id}:arcanum:${lvl}`,
+                chosen: chosen ? 1 : 0,
+                cap: 1,
+              }}
               onToggle={(id, checked) => onChange(applyMysticArcanum(character, lvl, checked ? id : undefined))}
             />
             <label className={styles.check}>

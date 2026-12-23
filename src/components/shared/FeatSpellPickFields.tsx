@@ -22,6 +22,8 @@ export interface FeatSpellPickFieldsProps {
   unavailable: Readonly<Record<string, string>>;
   /** Picks that cannot be changed (a complete set without the retraining house rule). They stay ticked. */
   lockedIds?: readonly SpellId[];
+  /** Show only the chosen spells and fold the rest (the sheet's card). The key identifies the folds in sessionStorage. */
+  collapseKey?: string;
 }
 
 /**
@@ -30,7 +32,7 @@ export interface FeatSpellPickFieldsProps {
  * feat dialog on Level Up and by the Spells page. The counts, lists and ability rule come from logic/feat-spell-rules
  * (PHB 2024 chapter 5 "Feat List"); nothing is computed here. Renders nothing for a feat with no pick.
  */
-export function FeatSpellPickFields({ featId, featName, picks, onChange, characterLevel, unavailable, lockedIds = [] }: FeatSpellPickFieldsProps) {
+export function FeatSpellPickFields({ featId, featName, picks, onChange, characterLevel, unavailable, lockedIds = [], collapseKey }: FeatSpellPickFieldsProps) {
   const rule = featSpellRule(featId);
   if (!rule) return null;
   const level1Cap = featLevel1Count(rule, characterLevel);
@@ -84,6 +86,16 @@ export function FeatSpellPickFields({ featId, featName, picks, onChange, charact
             filterable
             filterLabel={`${featName} cantrips`}
             unavailableIds={unavailable}
+            collapseUnselected={
+              collapseKey === undefined
+                ? undefined
+                : {
+                    label: 'cantrips you can learn',
+                    sessionKey: `${collapseKey}:cantrips`,
+                    chosen: picks.cantrips.length,
+                    cap: rule.cantrips,
+                  }
+            }
             onToggle={(id, on) => onChange({ ...picks, cantrips: toggle(picks.cantrips, id, on) })}
           />
         </>
@@ -103,6 +115,16 @@ export function FeatSpellPickFields({ featId, featName, picks, onChange, charact
             filterable
             filterLabel={`${featName} level 1 spells`}
             unavailableIds={unavailable}
+            collapseUnselected={
+              collapseKey === undefined
+                ? undefined
+                : {
+                    label: 'level 1 spells you can learn',
+                    sessionKey: `${collapseKey}:level1`,
+                    chosen: picks.level1.length,
+                    cap: level1Cap,
+                  }
+            }
             onToggle={(id, on) => onChange({ ...picks, level1: toggle(picks.level1, id, on) })}
           />
         </>

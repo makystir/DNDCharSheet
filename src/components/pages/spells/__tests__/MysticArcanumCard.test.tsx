@@ -34,6 +34,18 @@ const warlock = (extra: Partial<Character> = {}): Character => ({
 const owed = (c: Character) => characterCompleteness(c).filter((i) => i.id.startsWith('mystic-arcanum:'));
 
 describe('MysticArcanumCard', () => {
+  it('folds the other spells once the level 6 pick is made, and opens the fold with a To do badge while it is owed', () => {
+    const owedRender = render(<Harness initial={warlock()} />);
+    const open = screen.getByRole('button', { name: /^More level 6 spells you can choose/ });
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(open).toHaveTextContent('To do');
+    owedRender.unmount();
+    const pick = six[0];
+    render(<Harness initial={warlock({ spellcasting: { mysticArcana: { 6: pick.id } } as never })} />);
+    expect(screen.getByRole('button', { name: /^More level 6 spells you can choose/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByRole('checkbox', { name: new RegExp(`^${pick.name}`) })).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: 'Level 6 arcanum expended' })).toBeEnabled();
+  });
   it('renders nothing below Warlock 11 and carries the fix anchor otherwise', () => {
     const none = render(<Harness initial={{ ...warlock(), level: 10, classes: [{ id: 'warlock', level: 10 }] }} />);
     expect(none.container).toBeEmptyDOMElement();

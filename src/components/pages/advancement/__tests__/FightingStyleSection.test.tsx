@@ -111,6 +111,22 @@ describe('FightingStyleSection alternatives (Blessed Warrior and Druidic Warrior
     expect(screen.queryByRole('checkbox', { name: /Starry Wisp/ })).not.toBeInTheDocument();
   });
 
+  it('shows only the chosen cantrips once both are picked and keeps the rest in a fold', () => {
+    const { get } = renderSection({
+      level: 2,
+      classes: [{ id: 'paladin', level: 2 }],
+      fightingStyleAlternatives: { paladin: { kind: 'blessed-warrior', cantrips: ['guidance', 'sacred-flame'] } },
+    });
+    const header = screen.getByRole('button', { name: /^More cantrips you can learn/ });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    // Opening the fold and swapping one cantrip: untick a chosen one first, then the fold opens with a To do badge.
+    fireEvent.click(screen.getByRole('checkbox', { name: /Guidance/ }));
+    expect(get().fightingStyleAlternatives?.paladin.cantrips).toEqual(['sacred-flame']);
+    const owedHeader = screen.getByRole('button', { name: /^More cantrips you can learn/ });
+    expect(owedHeader).toHaveAttribute('aria-expanded', 'true');
+    expect(owedHeader).toHaveTextContent('To do');
+  });
   it('lets a Ranger take Druidic Warrior and a feat replaces it', () => {
     const { get } = renderSection({ level: 2, classes: [{ id: 'ranger', level: 2 }] });
     fireEvent.click(screen.getByRole('button', { name: /Take Druidic Warrior for Ranger/ }));

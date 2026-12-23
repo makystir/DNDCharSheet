@@ -5,6 +5,7 @@ import { PactTomeCard } from '../PactTomeCard';
 import { SpellsPage } from '../../SpellsPage';
 import { createCharacter } from '../../../../storage/character-store';
 import type { Character } from '../../../../types/character';
+import { openMoreChoices } from '../../../../test-utils/render-helpers';
 import { characterCompleteness } from '../../../../logic/completeness';
 import { pactTomeCantripPool, pactTomeRitualPool } from '../../../../logic/pact-tome';
 
@@ -46,9 +47,12 @@ describe('PactTomeCard', () => {
     const cantrips = pactTomeCantripPool().slice(0, 4);
     const rituals = pactTomeRitualPool().slice(0, 3);
     for (const s of cantrips.slice(0, 3)) fireEvent.click(screen.getByRole('checkbox', { name: s.name }));
+    // The fold closes once all three are chosen.
+    openMoreChoices(/cantrips/);
     // The fourth cantrip is not selectable at the cap.
     expect(screen.getByRole('checkbox', { name: cantrips[3].name })).toBeDisabled();
     for (const s of rituals.slice(0, 2)) fireEvent.click(screen.getByRole('checkbox', { name: s.name }));
+    openMoreChoices(/rituals/);
     expect(screen.getByRole('checkbox', { name: rituals[2].name })).toBeDisabled();
     expect(latest.spellcasting?.pactTome).toEqual({
       cantrips: cantrips.slice(0, 3).map((s) => s.id),
@@ -57,6 +61,20 @@ describe('PactTomeCard', () => {
     expect(itemIds(latest)).not.toContain('pact-of-the-tome');
   });
 
+  it('shows only the chosen picks when complete and opens each fold with a To do badge when a pick is owed', () => {
+    const cantrips = pactTomeCantripPool().slice(0, 3);
+    const rituals = pactTomeRitualPool().slice(0, 1);
+    const start = warlock(['pact-of-the-tome']);
+    render(<Harness initial={{ ...start, spellcasting: { pactTome: { cantrips: cantrips.map((s) => s.id), rituals: rituals.map((s) => s.id) } } }} />);
+    // Cantrips are complete: only the three chosen rows show and the fold is closed.
+    expect(screen.getByRole('button', { name: /^More cantrips you can add/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByRole('checkbox', { name: cantrips[0].name })).toHaveLength(1);
+    expect(screen.queryByRole('checkbox', { name: pactTomeCantripPool()[3].name })).toBeNull();
+    // One ritual is still owed: that fold is open and shows the badge.
+    const rituals2 = screen.getByRole('button', { name: /^More rituals you can add/ });
+    expect(rituals2).toHaveAttribute('aria-expanded', 'true');
+    expect(rituals2).toHaveTextContent('To do');
+  });
   it('unchecking a pick reopens the model item', () => {
     const start = warlock(['pact-of-the-tome']);
     const cantrips = pactTomeCantripPool().slice(0, 3);

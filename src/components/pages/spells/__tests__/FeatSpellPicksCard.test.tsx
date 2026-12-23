@@ -40,6 +40,17 @@ const owed = (c: Character) => characterCompleteness(c).filter((i) => i.id.start
 const level1 = () => featSpellOptions(featSpellRule('fey-touched')!, 'level1');
 
 describe('FeatSpellPicksCard', () => {
+  it('opens the fold with a To do badge while the level 1 pick is owed', () => {
+    render(<Harness initial={highElfWithFey()} />);
+    const header = screen.getByRole('button', { name: /^More level 1 spells you can learn/ });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(header).toHaveTextContent('To do');
+    const pick = level1().find((s) => s.id !== 'detect-magic')!;
+    fireEvent.click(screen.getByRole('checkbox', { name: pick.name }));
+    // Picked: the fold closes and only the chosen spell stays in the list.
+    expect(screen.getByRole('button', { name: /^More level 1 spells you can learn/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByRole('checkbox', { name: new RegExp(`^${pick.name}`) })).toHaveLength(1);
+  });
   it('renders nothing without a slot feat that takes spells and carries the fix anchor otherwise', () => {
     const none = render(<Harness initial={{ ...createCharacter('Bare'), level: 4 }} />);
     expect(none.container).toBeEmptyDOMElement();

@@ -69,6 +69,12 @@ export function PactTomeCard({ character, onChange }: PactTomeCardProps) {
         selectedIds={picks.cantrips}
         atCap={picks.cantrips.length >= PACT_TOME_CANTRIPS}
         unavailableIds={unavailable}
+        collapseUnselected={{
+          label: 'cantrips you can add',
+          sessionKey: `${character.id}:pact-tome:cantrips`,
+          chosen: picks.cantrips.length,
+          cap: PACT_TOME_CANTRIPS,
+        }}
         onToggle={toggle('cantrips', PACT_TOME_CANTRIPS)}
       />
       <p className={styles.cap}>
@@ -85,6 +91,12 @@ export function PactTomeCard({ character, onChange }: PactTomeCardProps) {
         selectedIds={picks.rituals}
         atCap={picks.rituals.length >= PACT_TOME_RITUALS}
         unavailableIds={unavailable}
+        collapseUnselected={{
+          label: 'rituals you can add',
+          sessionKey: `${character.id}:pact-tome:rituals`,
+          chosen: picks.rituals.length,
+          cap: PACT_TOME_RITUALS,
+        }}
         onToggle={toggle('rituals', PACT_TOME_RITUALS)}
       />
       <p className={styles.cite}>

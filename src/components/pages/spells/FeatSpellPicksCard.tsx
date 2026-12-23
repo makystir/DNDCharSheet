@@ -44,6 +44,7 @@ export function FeatSpellPicksCard({ character, onChange }: FeatSpellPicksCardPr
               characterLevel={character.level}
               unavailable={proficienciesAlreadyGranted(character, 'spell', [f.key])}
               lockedIds={locked ? [...picks.cantrips, ...picks.level1] : []}
+              collapseKey={`${character.id}:feat-picks:${f.key}`}
               onChange={(next) => onChange(applyFeatSpellPicks(character, f.selection, next))}
             />
             {locked && (
