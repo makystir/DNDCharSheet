@@ -25,7 +25,7 @@ export interface LanguagePickerProps {
 
 /**
  * The creation-language picker shared by the wizard's Species step and the sheet's
- * Personal Details. PHB 2024 "Choose Languages" (L1627): Common plus exactly two
+ * Personal details. PHB 2024 "Choose Languages" (L1627): Common plus exactly two
  * languages rolled or chosen from the Standard Languages table. The cap is enforced
  * here (unchecked boxes are disabled at the cap and a toggle never adds beyond it).
  */

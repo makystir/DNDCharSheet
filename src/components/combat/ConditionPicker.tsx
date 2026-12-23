@@ -67,7 +67,7 @@ export function ConditionPicker({
         className={styles.modal}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Condition Picker"
+        aria-label="Condition picker"
         aria-modal="true"
         tabIndex={-1}
       >

@@ -71,3 +71,32 @@ describe('SettingsPage: Companions house-rule toggles', () => {
     expect(get().houseRules).toMatchObject({ sidekicks: false, loyalty: true });
   });
 });
+
+describe('SettingsPage: optional rule wording', () => {
+  it('labels the rules by what they do, without the old house rule suffix', () => {
+    renderStateful();
+    for (const label of [
+      'Use encumbrance penalties',
+      'Ignore multiclass ability minimums',
+      'Extra feats past level 20',
+      'Swap a skill or subclass later',
+      'Pick any skill when your list runs out',
+      'Sidekicks',
+      'Track hireling loyalty',
+      'Bastion',
+    ]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+    expect(screen.getByRole('region', { name: 'Optional rules' })).toHaveTextContent('Off unless you turn them on. Core rules apply by default.');
+    expect(document.body.textContent).not.toMatch(/\(house rule\)/);
+  });
+
+  it('keeps the rule source one click away instead of in the main hint', () => {
+    renderStateful();
+    const row = screen.getByLabelText('Pick any skill when your list runs out').closest('div')!.parentElement!;
+    expect(row).toHaveTextContent('If your class list has too few skills left, pick any other skill instead.');
+    const source = row.querySelector('details');
+    expect(source).not.toBeNull();
+    expect(source).toHaveTextContent('The 2014 PHB had this rule; the 2024 PHB is silent.');
+  });
+});

@@ -63,7 +63,7 @@ export function ProgressionAdvisor({ character }: ProgressionAdvisorProps) {
           track (PHB 2024 &ldquo;Character Advancement&rdquo;).
         </p>
         {canLevelUp(character) ? (
-          <p className={styles.milestonePrompt}>You can level up: use the Next Level controls below.{' '}<ScrollLink className={styles.suggestionLink} targetId="adv-section-next-level" fallbackHref="#advancement">Go to Next Level</ScrollLink></p>
+          <p className={styles.milestonePrompt}>You can level up: use the Next level controls below.{' '}<ScrollLink className={styles.suggestionLink} targetId="adv-section-next-level" fallbackHref="#advancement">Go to Next level</ScrollLink></p>
         ) : (
           <p className={styles.modeNote}>You are at the level cap (20).</p>
         )}
@@ -209,9 +209,9 @@ const SUGGESTION_LINKS: Partial<Record<AdvisorSuggestionId, SuggestionLink>> = {
   'choose-subclass': { href: '#character/build', text: 'Choose on Class & Features' },
   // Feats are picked in the Feats & Ability Score Improvements section below.
   'pending-feat-slot': { targetId: 'adv-section-feats', text: 'Choose in Feats & ASIs' },
-  // Levels are applied from the Next Level section below.
-  'can-level-up': { targetId: 'adv-section-next-level', text: 'Go to Next Level' },
-  'level-earned-unapplied': { targetId: 'adv-section-next-level', text: 'Go to Next Level' },
+  // Levels are applied from the Next level section below.
+  'can-level-up': { targetId: 'adv-section-next-level', text: 'Go to Next level' },
+  'level-earned-unapplied': { targetId: 'adv-section-next-level', text: 'Go to Next level' },
 };
 
 function SuggestionAction({ id }: { id: AdvisorSuggestionId }) {

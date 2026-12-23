@@ -381,7 +381,7 @@ export function CharacterManagementSheet({
       >
         <div className={styles.header}>
           <h2 id="char-management-title" className={styles.title}>
-            Manage Characters
+            Manage characters
           </h2>
           <p className={styles.subtitle}>Create, rename, duplicate, retire, or delete characters</p>
         </div>
@@ -452,7 +452,7 @@ export function CharacterManagementSheet({
             </details>
           )}
           <button type="button" className={styles.newCharacterButton} onClick={onCreateCharacter}>
-            New Character
+            New character
           </button>
         </div>
 

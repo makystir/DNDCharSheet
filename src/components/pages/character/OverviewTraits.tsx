@@ -68,7 +68,7 @@ function choiceLine(selection: FeatSelection): string | null {
  * effect texts come from the existing data catalogs; feats are edited only on
  * Advancement, class on Class & Features.
  *
- * The card's own "Traits & Feats" header is the collapse toggle (one header,
+ * The card's own "Traits and feats" header is the collapse toggle (one header,
  * folded by default, same localStorage key as before).
  */
 export function OverviewTraits({ character }: OverviewTraitsProps) {
@@ -91,7 +91,7 @@ export function OverviewTraits({ character }: OverviewTraitsProps) {
     <Card>
       <SectionHeader
         icon={Sparkles}
-        title="Traits & Feats"
+        title="Traits and feats"
         titleId={titleId}
         collapsible
         collapsed={!expanded}

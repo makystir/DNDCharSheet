@@ -20,7 +20,7 @@ function headingOrder(): string[] {
 }
 
 describe('CharacterPage Overview order', () => {
-  it('places Personal Details first, then Vitals, with the Assistant link above them only when choices are to do', () => {
+  it('places Personal details first, then Vitals, with the Assistant link above them only when choices are to do', () => {
     const pending: Character = {
       ...createCharacter('Pending'),
       classes: [{ id: 'wizard', level: 1 }],
@@ -33,12 +33,12 @@ describe('CharacterPage Overview order', () => {
     );
     const order = headingOrder();
     expect(order.some((h) => h.includes('To do'))).toBe(false);
-    expect(order.findIndex((h) => h.includes('Personal Details'))).toBeLessThan(order.findIndex((h) => h.includes('Vitals')));
+    expect(order.findIndex((h) => h.includes('Personal details'))).toBeLessThan(order.findIndex((h) => h.includes('Vitals')));
     const link = screen.getByTestId('overview-assistant-link');
     expect(link).toHaveTextContent('3 to do');
     expect(screen.getByRole('button', { name: 'Open To do' })).toBeInTheDocument();
-    // The link comes before the Personal Details section.
-    expect(link.compareDocumentPosition(screen.getByRole('heading', { name: 'Personal Details' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The link comes before the Personal details section.
+    expect(link.compareDocumentPosition(screen.getByRole('heading', { name: 'Personal details' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();
     render(
       <AssistantProvider>
@@ -52,13 +52,13 @@ describe('CharacterPage Overview order', () => {
     );
     expect(screen.queryByTestId('overview-assistant-link')).toBeNull();
   });
-  it('folds Personal Details to one line with Edit, and Traits & Feats, until opened', () => {
+  it('folds Personal details to one line with Edit, and Traits and feats, until opened', () => {
     renderOverview({ ...createCharacter('Tess'), species: { id: 'dwarf' }, classes: [{ id: 'fighter', level: 1 }] });
     expect(screen.getByTestId('pd-summary')).toHaveTextContent('Tess');
     expect(screen.getByTestId('pd-summary')).toHaveTextContent('Dwarf');
     expect(screen.getByRole('button', { name: 'Edit personal details' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByTestId('personal-details-grid')).not.toBeVisible();
-    expect(screen.getByRole('button', { name: 'Traits & Feats' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Traits and feats' })).toHaveAttribute('aria-expanded', 'false');
   });
   it('shows the Right now rows inside the Vitals card, not as a card of their own', () => {
     renderOverview({ ...createCharacter('Hurt'), conditions: [{ id: 'poisoned' }], classes: [{ id: 'fighter', level: 1 }] });
@@ -66,7 +66,7 @@ describe('CharacterPage Overview order', () => {
     const card = screen.getByTestId('overview-now-embedded').parentElement as HTMLElement;
     expect(within(card).getByRole('group', { name: 'Vitals' })).toBeInTheDocument();
     expect(within(card).getByTestId('now-condition-poisoned')).toBeInTheDocument();
-  });  it('stacks Personal Details, Vitals, Inspiration, then the grid cards (Personal Details leads the Overview)', () => {
+  });  it('stacks Personal details, Vitals, Inspiration, then the grid cards (Personal details leads the Overview)', () => {
     const wizard: Character = {
       ...createCharacter('Caster'),
       level: 5,
@@ -75,12 +75,12 @@ describe('CharacterPage Overview order', () => {
     renderOverview(wizard);
     const order = headingOrder();
     const expected = [
-      'Personal Details',
+      'Personal details',
       'Vitals',
       'Heroic Inspiration',
       'Spellcasting',
-      'Traits & Feats',
-      'Abilities, Saves & Skills',
+      'Traits and feats',
+      'Abilities, saves and skills',
     ];
     const positions = expected.map((title) => order.findIndex((h) => h.includes(title)));
     expect(positions.every((p) => p >= 0)).toBe(true);
@@ -96,9 +96,9 @@ describe('CharacterPage Overview order', () => {
     renderOverview(fighter);
     const order = headingOrder();
     expect(order.some((h) => h.includes('Spellcasting'))).toBe(false);
-    expect(order.some((h) => h.includes('Traits & Feats'))).toBe(true);
+    expect(order.some((h) => h.includes('Traits and feats'))).toBe(true);
     // No empty placeholder is left in the left column either: it holds exactly
-    // Traits & Feats.
+    // Traits and feats.
     const column = screen.getByTestId('overview-column-now');
     expect(column.children).toHaveLength(1);
   });
@@ -111,7 +111,7 @@ describe('CharacterPage Overview order', () => {
     };
     renderOverview(fighter);
     const order = headingOrder();
-    for (const gone of ['Conditions & Effects', 'Reactions', 'Resources', 'Attacks', 'Spell Slots']) {
+    for (const gone of ['Conditions & Effects', 'Reactions', 'Resources', 'Attacks', 'Spell slots']) {
       expect(order.some((h) => h === gone)).toBe(false);
     }
   });
@@ -127,10 +127,10 @@ describe('CharacterPage Overview order', () => {
       within(screen.getByTestId(testId))
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent ?? '');
-    // Left: Spellcasting, then Traits & Feats (balance). Right now sits in the Vitals card.
-    expect(titlesIn('overview-column-now')).toEqual(['Spellcasting', 'Traits & Feats']);
-    // Right: Abilities, Saves & Skills. Each card has exactly ONE header.
-    expect(titlesIn('overview-column-reference')).toEqual(['Abilities, Saves & Skills']);
+    // Left: Spellcasting, then Traits and feats (balance). Right now sits in the Vitals card.
+    expect(titlesIn('overview-column-now')).toEqual(['Spellcasting', 'Traits and feats']);
+    // Right: Abilities, saves and skills. Each card has exactly ONE header.
+    expect(titlesIn('overview-column-reference')).toEqual(['Abilities, saves and skills']);
   });
 
   it('renders no SRD status text anywhere on the Overview', () => {

@@ -18,7 +18,7 @@ export interface BackgroundToolPickerProps {
  * The background's tool proficiency: a select of the tools in the background's category
  * (PHB 2024 "Backgrounds": Artisan, Entertainer, Guard, Noble and Soldier give a tool of
  * the player's choice), or the fixed tool's name for every other background. Shared by the
- * wizard's Background step and the sheet's Personal Details.
+ * wizard's Background step and the sheet's Personal details.
  */
 export function BackgroundToolPicker({ background, value, onChange, id, unavailable = {} }: BackgroundToolPickerProps) {
   return (

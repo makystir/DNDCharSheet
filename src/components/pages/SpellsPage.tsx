@@ -265,7 +265,7 @@ function countBreakdown(label: string, count: number) {
 /**
  * The highest spell level (1-9) with a non-zero MAX slot count in a slot vector
  * (1-indexed, index 0 unused), or 0 when empty. Used to size the combined
- * Spell Slots tracker by max capacity, not by unexpended availability.
+ * Spell slots tracker by max capacity, not by unexpended availability.
  */
 function highestSlotLevel(slots: readonly number[]): number {
   let max = 0;
@@ -388,7 +388,7 @@ export function SpellsPage({
   // The combined caster level (PHB 2024 "Multiclassing: Spellcasting", L2156):
   // names the source in each combined slot-level breakdown.
   const combinedCasterLvl = isMulticlass ? combinedCasterLevel(character) : 0;
-  // The combined Spell Slots tracker is sized by the MAX top level of the
+  // The combined Spell slots tracker is sized by the MAX top level of the
   // combined pool (the highest spell level with a non-zero MAX slot count),
   // NOT by unexpended availability — spending or recovering slots must not add
   // or remove tracker rows (mirrors the single-class maxSpellLevel bound).
@@ -412,7 +412,7 @@ export function SpellsPage({
   // Leveled spells a class/subclass feature makes ALWAYS prepared (Ranger's
   // Hunter's Mark, Paladin's Divine Smite/Find Steed, Druid's Speak with
   // Animals, Warlock's Contact Other Plane, Bard's Words of Creation). PHB 2024
-  // excludes these from the Prepared Spells cap, so they are rendered locked and
+  // excludes these from the Prepared spells cap, so they are rendered locked and
   // never counted against the discretionary cap (reviewer finding).
   const alwaysPrepared = useMemo(() => alwaysPreparedSpells(character), [character]);
   // The player's discretionary prepared spells: stored prepared minus any that
@@ -501,7 +501,7 @@ export function SpellsPage({
     if (checked) {
       if (!primaryEntry || !isSpellLegalForEntry(character, primaryEntry, 'prepared', id)) return; // only the class spell list
       if (chosenPrepared.includes(id)) return;
-      // Cap at the prepared-count (PHB 2024 "Prepared Spells" column).
+      // Cap at the prepared-count (PHB 2024 "Prepared spells" column).
       if (chosenPrepared.length >= preparedCap) return;
       patchSpellcasting({ prepared: [...chosenPrepared, id] });
     } else {
@@ -701,10 +701,10 @@ export function SpellsPage({
             </div>
 
             <div className={styles.summaryStat}>
-              <span className={styles.fieldLabel}>Cantrips Known</span>
+              <span className={styles.fieldLabel}>Cantrips known</span>
               <span className={styles.summaryText}>
                 {cantripCapBreakdown ? (
-                  <CalculatedValue label="Cantrips Known" breakdown={cantripCapBreakdown}>
+                  <CalculatedValue label="Cantrips known" breakdown={cantripCapBreakdown}>
                     {cantripCap}
                   </CalculatedValue>
                 ) : (
@@ -714,10 +714,10 @@ export function SpellsPage({
             </div>
 
             <div className={styles.summaryStat}>
-              <span className={styles.fieldLabel}>Prepared Spells</span>
+              <span className={styles.fieldLabel}>Prepared spells</span>
               <span className={styles.summaryText}>
                 {preparedCapBreakdown ? (
-                  <CalculatedValue label="Prepared Spells" breakdown={preparedCapBreakdown}>
+                  <CalculatedValue label="Prepared spells" breakdown={preparedCapBreakdown}>
                     {preparedCap}
                   </CalculatedValue>
                 ) : (
@@ -740,7 +740,7 @@ export function SpellsPage({
       {activeSubTab === 'summary' && isMulticlass && casterSummaries.length > 0 && (
         <Card>
           <CollapsibleSection
-            title="Spellcasting by Class"
+            title="Spellcasting by class"
             storageKey="dnd-collapse-spellcasting-by-class"
           >
             <p className={styles.capLabel}>
@@ -777,7 +777,7 @@ export function SpellsPage({
 
       {activeSubTab === 'summary' && isMulticlass && (
         <Card>
-          <CollapsibleSection title="Spell Slots" storageKey="dnd-collapse-spell-slots">
+          <CollapsibleSection title="Spell slots" storageKey="dnd-collapse-spell-slots">
             {/* Multiclass (Stage M5): the COMBINED Spellcasting pool (one shared
                 pool across all Spellcasting classes, indexed by the combined
                 caster level — PHB 2024 "Multiclassing: Spellcasting") plus the
@@ -850,7 +850,7 @@ export function SpellsPage({
 
       {activeSubTab === 'summary' && !isMulticlass && (
         <Card>
-          <CollapsibleSection title="Spell Slots" storageKey="dnd-collapse-spell-slots">
+          <CollapsibleSection title="Spell slots" storageKey="dnd-collapse-spell-slots">
             {pact ? (
               <SpellSlotTracker
                 label={`Pact Magic (level ${pact.slotLevel})`}
@@ -942,7 +942,7 @@ export function SpellsPage({
                 <p className={styles.capLabel}>
                   Known cantrips — choose{' '}
                   {cantripCapBreakdown ? (
-                    <CalculatedValue label="Cantrips Known" breakdown={cantripCapBreakdown}>
+                    <CalculatedValue label="Cantrips known" breakdown={cantripCapBreakdown}>
                       {cantripCap}
                     </CalculatedValue>
                   ) : (
@@ -972,7 +972,7 @@ export function SpellsPage({
           )}
 
           <Card anchor={`spell-picks-${primaryId}-prepared`}>
-            <CollapsibleSection title="Prepared Spells" storageKey="dnd-collapse-prepared">
+            <CollapsibleSection title="Prepared spells" storageKey="dnd-collapse-prepared">
               <p className={styles.capLabel}>
                 Prepared:{' '}
                 <CalculatedValue
@@ -983,7 +983,7 @@ export function SpellsPage({
                 </CalculatedValue>{' '}
                 of{' '}
                 {preparedCapBreakdown ? (
-                  <CalculatedValue label="Prepared Spells" breakdown={preparedCapBreakdown}>
+                  <CalculatedValue label="Prepared spells" breakdown={preparedCapBreakdown}>
                     {preparedCap}
                   </CalculatedValue>
                 ) : (
@@ -1323,7 +1323,7 @@ function PreparedClassSection({
             <p className={styles.capLabel}>
               Known cantrips — choose{' '}
               {cantripCapBreakdown ? (
-                <CalculatedValue label={`${className} Cantrips Known`} breakdown={cantripCapBreakdown}>
+                <CalculatedValue label={`${className} Cantrips known`} breakdown={cantripCapBreakdown}>
                   {cantripCap}
                 </CalculatedValue>
               ) : (
@@ -1354,7 +1354,7 @@ function PreparedClassSection({
 
       <Card anchor={`spell-picks-${entry.id}-prepared`}>
         <CollapsibleSection
-          title={`${className} — Prepared Spells`}
+          title={`${className} — Prepared spells`}
           storageKey={`dnd-collapse-prepared-${entry.id}`}
         >
           <p className={styles.capLabel}>
@@ -1367,7 +1367,7 @@ function PreparedClassSection({
             </CalculatedValue>{' '}
             of{' '}
             {preparedCapBreakdown ? (
-              <CalculatedValue label={`${className} Prepared Spells`} breakdown={preparedCapBreakdown}>
+              <CalculatedValue label={`${className} Prepared spells`} breakdown={preparedCapBreakdown}>
                 {preparedCap}
               </CalculatedValue>
             ) : (

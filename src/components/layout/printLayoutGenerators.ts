@@ -102,7 +102,7 @@ export interface IdentitySection {
   xp: string;
 }
 
-/** A labelled line of text (Proficiencies, Hit Dice, Personal Details...). */
+/** A labelled line of text (Proficiencies, Hit Dice, Personal details...). */
 export interface LabelledLine {
   label: string;
   value: string;
@@ -219,7 +219,7 @@ export interface PrintSheetData {
   /** Hit Dice, Temp HP, Darkvision, Weapon Mastery: lines shown under Core Statistics. */
   extras: LabelledLine[];
   proficiencies: ProficienciesSection;
-  /** Filled-in Personal Details fields only (empty array when none). */
+  /** Filled-in Personal details fields only (empty array when none). */
   personalDetails: LabelledLine[];
   skills: SkillRow[];
   saves: SaveRow[];
@@ -348,7 +348,7 @@ export function buildProficiencies(character: Character): ProficienciesSection {
   return { armor: p.armor.join(', '), weapons: p.weapons.join(', '), tools: toolProficiencyList(character).join(', ') };
 }
 
-/** Personal Details that are filled in, in sheet order. Free text, no mechanics. */
+/** Personal details that are filled in, in sheet order. Free text, no mechanics. */
 export function buildPersonalDetails(character: Character): LabelledLine[] {
   const fields: Array<[string, string | undefined]> = [
     ['Faith', character.faith],

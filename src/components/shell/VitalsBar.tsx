@@ -21,7 +21,7 @@ const HEIGHT_VAR = '--vitals-bar-height';
 /**
  * The slim vitals bar shown on every player page (UX report P5, P13): Hit Points with Temp HP, Armor
  * Class, a Concentration marker and one dot per spell slot, plus the Quick tools button. It sticks to the top
- * of the page, above Personal Details on the Character Overview. The heart button opens the HP sheet.
+ * of the page, above Personal details on the Character Overview. The heart button opens the HP sheet.
  * Every figure comes from the logic layer and keeps its breakdown tooltip; the bar measures its own
  * height so anything sticky below it can sit flush against it.
  */

@@ -46,7 +46,7 @@ describe('CastSpellControl timed effects and rituals', () => {
     expect(latest.concentration?.spellId).toBe('bless');
   });
 
-  it('shows Cast as Ritual only for a Ritual spell, spends no slot and offers no slot picker', () => {
+  it('shows Cast as ritual only for a Ritual spell, spends no slot and offers no slot picker', () => {
     const notify = vi.fn();
     const { unmount } = render(<Harness spellId="bless" onNotify={notify} />);
     expect(screen.queryByRole('button', { name: /as a Ritual/ })).toBeNull();

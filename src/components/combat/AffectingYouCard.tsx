@@ -21,7 +21,7 @@ export interface AffectingYouCardProps {
 /**
  * "Affecting you": the character's conditions (including Exhaustion and the ones
  * it has at 0 HP) and the effects it is tracking (Bless, Rage...), in one card.
- * With nothing to show it is a single line plus the Add Condition and Track
+ * With nothing to show it is a single line plus the Add condition and Track
  * effect buttons, so it costs almost no space on the Combat page.
  */
 export function AffectingYouCard({ character, onChange }: AffectingYouCardProps) {
@@ -46,8 +46,8 @@ export function AffectingYouCard({ character, onChange }: AffectingYouCardProps)
         title="Affecting you"
         action={
           <div className={styles.headerActions}>
-            <AddButton label="Add Condition" onClick={() => setPickerOpen(true)} />
-            <AddButton label="Add Effect" onClick={() => setEffectFormOpen(true)} />
+            <AddButton label="Add condition" onClick={() => setPickerOpen(true)} />
+            <AddButton label="Track effect" onClick={() => setEffectFormOpen(true)} />
           </div>
         }
       />

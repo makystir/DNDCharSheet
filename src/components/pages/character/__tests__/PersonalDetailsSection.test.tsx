@@ -24,9 +24,9 @@ function renderSection(overrides = {}, extra: { defaultCollapsed?: boolean } = {
 }
 
 describe('PersonalDetailsSection', () => {
-  it('renders the Personal Details header and identity fields', () => {
+  it('renders the Personal details header and identity fields', () => {
     renderSection();
-    expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Alignment' })).toBeInTheDocument();
     expect(screen.getByLabelText('Character description')).toBeInTheDocument();
     // Faith / Deity is now a combo (text input with a <datalist>, so its
@@ -229,7 +229,7 @@ describe('PersonalDetailsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Roll alignment' }));
     expect(onChange.mock.calls.at(-1)?.[0].alignment).toBeTruthy();
   });
-  it('lists Species and a fixed Size in Personal Details', () => {
+  it('lists Species and a fixed Size in Personal details', () => {
     const { onSpeciesChange } = renderSection({ species: { id: 'dwarf' } });
     expect(screen.getByRole('combobox', { name: 'Species' })).toHaveValue('dwarf');
     expect(screen.getByTestId('pd-size-value')).toHaveTextContent('Medium');
@@ -248,20 +248,20 @@ describe('PersonalDetailsSection', () => {
 describe('PersonalDetailsSection collapse', () => {
   it('is expanded by default for a character without the field', () => {
     renderSection();
-    const toggle = screen.getByRole('button', { name: 'Personal Details' });
+    const toggle = screen.getByRole('button', { name: 'Personal details' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('personal-details-grid')).toBeVisible();
   });
 
   it('toggling emits personalDetailsCollapsed on the character', () => {
     const { onChange } = renderSection();
-    fireEvent.click(screen.getByRole('button', { name: 'Personal Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Personal details' }));
     expect(onChange.mock.calls.at(-1)?.[0].personalDetailsCollapsed).toBe(true);
   });
 
   it('collapsed: hides the fields, keeps the portrait, and expands again', () => {
     const { onChange } = renderSection({ personalDetailsCollapsed: true });
-    const toggle = screen.getByRole('button', { name: 'Personal Details' });
+    const toggle = screen.getByRole('button', { name: 'Personal details' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByTestId('personal-details-grid')).not.toBeVisible();
     expect(screen.getByText('No portrait set')).toBeVisible();

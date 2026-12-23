@@ -33,7 +33,7 @@ describe('CreaturesTab: riding and packing', () => {
   it('adds a pony as a pet from the table animals, with its capacity in the picker', () => {
     const latest = { current: plainCharacter() };
     renderTab(latest.current, latest);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Creature' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add creature' }));
     const dialog = screen.getByRole('dialog', { name: 'Add creature' });
     fireEvent.change(within(dialog).getByLabelText('Source'), { target: { value: 'pet' } });
     expect(within(dialog).getByRole('option', { name: 'Pony (carries 225 lb)' })).toBeInTheDocument();

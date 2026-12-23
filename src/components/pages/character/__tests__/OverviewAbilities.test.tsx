@@ -80,10 +80,10 @@ describe('OverviewAbilities', () => {
     localStorage.removeItem('dnd-collapse-overview-skills');
     render(<OverviewAbilities character={character} onChange={vi.fn()} />);
     const headings = screen.getAllByRole('heading', { level: 3 });
-    expect(headings.map((h) => h.textContent)).toEqual(['Abilities, Saves & Skills']);
-    const toggle = screen.getByRole('button', { name: 'Abilities, Saves & Skills' });
+    expect(headings.map((h) => h.textContent)).toEqual(['Abilities, saves and skills']);
+    const toggle = screen.getByRole('button', { name: 'Abilities, saves and skills' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('region', { name: 'Abilities, Saves & Skills' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Abilities, saves and skills' })).toBeVisible();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(localStorage.getItem('dnd-collapse-overview-skills')).toBe('false');
@@ -113,10 +113,10 @@ describe('OverviewAbilities', () => {
     localStorage.setItem('dnd-collapse-overview-skills', 'false');
     const onChange = vi.fn();
     render(<OverviewAbilities character={character} onChange={onChange} />);
-    expect(screen.getByRole('button', { name: 'Abilities, Saves & Skills' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Abilities, saves and skills' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('checkbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(screen.getByRole('button', { name: 'Abilities, Saves & Skills' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Abilities, saves and skills' })).toHaveAttribute('aria-expanded', 'true');
     // 6 save ticks + 18 skills x (Prof + Exp).
     expect(screen.getAllByRole('checkbox')).toHaveLength(6 + 18 * 2);
     fireEvent.change(screen.getByLabelText('Wisdom score'), { target: { value: '14' } });

@@ -17,7 +17,7 @@ export function fixLink(fix: CompletenessFix): { href: string; text: string } {
     case 'character':
       return fix.subTab === 'build'
         ? { href: formatHash('character', 'build'), text: 'Choose on Class & Features' }
-        : { href: formatHash('character', 'identity'), text: 'Choose in Personal Details' };
+        : { href: formatHash('character', 'identity'), text: 'Choose in Personal details' };
     default:
       return { href: formatHash('advancement'), text: 'Choose on Level Up' };
   }

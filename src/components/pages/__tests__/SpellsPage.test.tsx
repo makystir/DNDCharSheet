@@ -48,8 +48,8 @@ describe('SpellsPage — Summary tooltips', () => {
     // Derived totals are buttons (CalculatedValue triggers) — finding 6.
     expect(screen.getByRole('button', { name: /Spell Save DC/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Spell Attack Bonus/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Cantrips Known/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Prepared Spells/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cantrips known/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Prepared spells/ })).toBeInTheDocument();
   });
 });
 
@@ -259,7 +259,7 @@ describe('SpellsPage — multiclass (Stage M5)', () => {
     // The Wizard section is labelled and its spellbook/cantrip pickers render
     // (a Wizard scribes + prepares), not an empty primary-class picker.
     expect(screen.getByText(/Wizard — Cantrips/)).toBeInTheDocument();
-    expect(screen.getByText(/Wizard — Prepared Spells/)).toBeInTheDocument();
+    expect(screen.getByText(/Wizard — Prepared spells/)).toBeInTheDocument();
     expect(screen.getByText(/Wizard — Spellbook/)).toBeInTheDocument();
     // A Wizard cantrip is offered for selection.
     expect(screen.getByRole('checkbox', { name: /Fire Bolt/ })).toBeInTheDocument();
@@ -272,14 +272,14 @@ describe('SpellsPage — multiclass (Stage M5)', () => {
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Prepared' }));
     // Magic Missile appears in both the prepared picker and the spellbook; scope
-    // to the Wizard Prepared Spells section.
-    const preparedSection = screen.getByText(/Wizard — Prepared Spells/).closest('div')!;
+    // to the Wizard Prepared spells section.
+    const preparedSection = screen.getByText(/Wizard — Prepared spells/).closest('div')!;
     fireEvent.click(within(preparedSection).getByRole('checkbox', { name: /Magic Missile/ }));
     const next = onChange.mock.calls.at(-1)![0] as Character;
     expect(next.spellcasting?.byClass?.wizard?.prepared).toContain('magic-missile');
   });
 
-  // The combined Spell Slots tracker must be sized by MAX capacity, not by
+  // The combined Spell slots tracker must be sized by MAX capacity, not by
   // unexpended availability: spending the top-level slot must NOT remove its
   // tracker nor trigger the "No spell slots yet" empty state (loop-bound bug).
   const wizardSorcerer: Partial<Character> = {

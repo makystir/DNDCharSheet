@@ -1,5 +1,5 @@
 /* Spellcasting summary for the Overview (casters only). The wrapper stacks the
-   Spellcasting card and the Spell Slots card with the page's section gap. */
+   Spellcasting card and the Spell slots card with the page's section gap. */
 .wrap {
   display: flex;
   flex-direction: column;

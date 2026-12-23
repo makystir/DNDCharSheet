@@ -24,7 +24,7 @@ const COIN_FIELDS: { key: keyof CurrencyAmount; label: string; short: string }[]
 export interface LootCardProps {
   character: Character;
   onChange: (next: Character) => void;
-  /** Opens the catalog picker for Other Gear. */
+  /** Opens the catalog picker for Other gear. */
   onSearchGear: () => void;
   /** Changes each time the shell asks to open the redeem box (the command palette or the Actions sheet). */
   redeemRequest?: number | null;

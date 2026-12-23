@@ -38,7 +38,7 @@ describe('CreaturesTab: add and remove', () => {
     renderTab(latest.current, latest);
     expect(screen.getByText('No creatures yet')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Creature' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add creature' }));
     const dialog = screen.getByRole('dialog', { name: 'Add creature' });
     fireEvent.change(within(dialog).getByLabelText('Source'), { target: { value: 'pet' } });
     fireEvent.change(within(dialog).getByLabelText('Creature'), { target: { value: 'cat' } });

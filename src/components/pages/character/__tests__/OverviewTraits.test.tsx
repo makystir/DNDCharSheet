@@ -88,10 +88,10 @@ describe('OverviewTraits', () => {
   it('has a single card header that is also the collapse toggle', () => {
     render(<OverviewTraits character={withFeats} />);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Traits & Feats',
+      'Traits and feats',
     ]);
     expect(screen.queryByText(/Traits, feats and features/i)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Traits & Feats' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Traits and feats' })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
@@ -99,7 +99,7 @@ describe('OverviewTraits', () => {
   it('is folded by default until the player opens it', () => {
     localStorage.clear();
     render(<OverviewTraits character={withFeats} />);
-    const toggle = screen.getByRole('button', { name: 'Traits & Feats' });
+    const toggle = screen.getByRole('button', { name: 'Traits and feats' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');

@@ -13,7 +13,7 @@ import { priceInCoins } from '../../../logic/gear-purchase';
  * strip. These helpers scope the AC trigger to the strip so the integration
  * assertions stay unambiguous.
  */
-/** Opens the one Add item button and picks one of its entries (Add Weapon, Add Custom Gear, ...). */
+/** Opens the one Add item button and picks one of its entries (Add weapon, Add Custom Gear, ...). */
 function chooseAdd(name: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
   fireEvent.click(screen.getByRole('button', { name }));
@@ -50,8 +50,8 @@ describe('InventoryPage', () => {
   it('renders the GearTab-parity sections in order', () => {
     renderStateful();
     expect(screen.getByRole('heading', { name: 'Weapons' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Armor & Shields' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Other Gear' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Armor and shields' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Other gear' })).toBeInTheDocument();
     // ConsumablesPanel owns its own Card and carries no SectionHeader (parity
     // with GearTab's direct <ConsumablesPanel/>, finding #5); assert the panel
     // via its add affordance rather than a heading.
@@ -63,7 +63,7 @@ describe('InventoryPage', () => {
 
   it('removes an item with an undo toast, and Undo restores it and its equipped state', () => {
     const { get } = renderStateful();
-    chooseAdd('Add Armor');
+    chooseAdd('Add armor');
     fireEvent.click(screen.getByRole('button', { name: 'Chain Mail' }));
     const id = (get().inventory ?? []).find((i) => i.kind === 'armor')!.id;
     fireEvent.click(screen.getByLabelText('Equip Chain Mail'));
@@ -82,7 +82,7 @@ describe('InventoryPage', () => {
   it('adds a weapon from the catalog via the picker', () => {
     const { get } = renderStateful();
     // Open the Weapons catalog picker.
-    chooseAdd('Add Weapon');
+    chooseAdd('Add weapon');
     // Pick the Longsword.
     fireEvent.click(screen.getByRole('button', { name: 'Longsword' }));
     const inv = get().inventory ?? [];
@@ -255,7 +255,7 @@ describe('Inventory → Combat armour→AC integration', () => {
 });
 
 describe('InventoryPage: Armor Class, custom armor and pickers', () => {
-  it('shows the resulting Armor Class in the Armor & Shields header with a breakdown tooltip', () => {
+  it('shows the resulting Armor Class in the Armor and shields header with a breakdown tooltip', () => {
     renderStateful();
     const ac = screen.getByRole('button', { name: /^Armor Class:/ });
     fireEvent.click(ac);
@@ -276,23 +276,23 @@ describe('InventoryPage: Armor Class, custom armor and pickers', () => {
 
   it('keeps the picker open after an add and confirms it', () => {
     const { get } = renderStateful();
-    chooseAdd('Add Weapon');
+    chooseAdd('Add weapon');
     fireEvent.click(screen.getByRole('button', { name: 'Dagger' }));
-    expect(screen.getByRole('dialog', { name: 'Add Weapon' })).toBeInTheDocument();
-    const dialog = screen.getByRole('dialog', { name: 'Add Weapon' });
+    expect(screen.getByRole('dialog', { name: 'Add weapon' })).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Add weapon' });
     expect(within(dialog).getByRole('status')).toHaveTextContent('Added: Dagger');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Dagger' }));
     expect(within(dialog).getByRole('status')).toHaveTextContent('Added: Dagger x2');
     expect((get().inventory ?? []).filter((i) => i.catalogId === 'dagger')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: 'Add Weapon' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Add weapon' })).toBeNull();
   });
 
   it('re-adding the same gear raises its quantity instead of adding a row', () => {
     const { get } = renderStateful();
-    chooseAdd('Add Gear');
+    chooseAdd('Add gear');
     const first = EQUIPMENT_LIST.find((e) => EQUIPMENT_LIST.filter((o) => o.name === e.name).length === 1)!;
-    const dialog = screen.getByRole('dialog', { name: 'Add Gear' });
+    const dialog = screen.getByRole('dialog', { name: 'Add gear' });
     fireEvent.click(within(dialog).getByRole('button', { name: first.name }));
     fireEvent.click(within(dialog).getByRole('button', { name: first.name }));
     const rows = (get().inventory ?? []).filter((i) => i.catalogId === first.id);
@@ -309,7 +309,7 @@ describe('InventoryPage: Buy gear with coins (O15)', () => {
     const item = silverItem();
     const price = priceInCoins(item.costGp)!;
     const { get } = renderStateful({ coins: { pp: 0, gp: 5, ep: 0, sp: 0, cp: 0 } });
-    chooseAdd('Add Gear');
+    chooseAdd('Add gear');
     fireEvent.click(screen.getByRole('button', { name: `Buy ${item.name}` }));
     const dialog = screen.getByRole('dialog', { name: `Buy ${item.name}` });
     expect(within(dialog).getByLabelText('Pay with Silver (SP)')).toHaveValue(price.amount);
@@ -333,7 +333,7 @@ describe('InventoryPage: Buy gear with coins (O15)', () => {
 
   it('offers no Buy on an entry the book lists without a price', () => {
     renderStateful();
-    chooseAdd('Add Gear');
+    chooseAdd('Add gear');
     const unpriced = EQUIPMENT_LIST.find((e) => e.unpriced);
     if (unpriced) expect(screen.queryByRole('button', { name: `Buy ${unpriced.name}` })).toBeNull();
   });
@@ -346,26 +346,26 @@ describe('InventoryPage: one Add item button, gear first', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    for (const name of ['Add Weapon', 'Add Armor', 'Add Gear', 'Add Custom Weapon', 'Add Custom Armor', 'Add Custom Gear']) {
+    for (const name of ['Add weapon', 'Add armor', 'Add gear', 'Add Custom Weapon', 'Add Custom Armor', 'Add Custom Gear']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
   });
   it('closes the list after a choice and on Escape', () => {
     render(<InventoryPage character={createCharacter('Tester')} onChange={vi.fn()} />);
-    chooseAdd('Add Weapon');
+    chooseAdd('Add weapon');
     expect(screen.getByRole('button', { name: 'Add item' })).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
     fireEvent.keyDown(screen.getByRole('group', { name: 'Add item' }), { key: 'Escape' });
     expect(screen.queryByRole('group', { name: 'Add item' })).toBeNull();
   });
-  it('lists Weapons, Armor & Shields and Other Gear before Consumables, Loot and Properties', () => {
+  it('lists Weapons, Armor and shields and Other gear before Consumables, Loot and Properties', () => {
     render(<InventoryPage character={createCharacter('Tester')} onChange={vi.fn()} />);
     const order = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent ?? '');
     const at = (title: string) => order.findIndex((h) => h.includes(title));
     expect(at('Weapons')).toBeGreaterThan(-1);
-    expect(at('Weapons')).toBeLessThan(at('Armor & Shields'));
-    expect(at('Armor & Shields')).toBeLessThan(at('Other Gear'));
-    expect(at('Other Gear')).toBeLessThan(at('Loot'));
+    expect(at('Weapons')).toBeLessThan(at('Armor and shields'));
+    expect(at('Armor and shields')).toBeLessThan(at('Other gear'));
+    expect(at('Other gear')).toBeLessThan(at('Loot'));
   });
 });

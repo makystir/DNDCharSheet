@@ -15,7 +15,7 @@ export interface VersatileFeatPickerProps {
  * Human Versatile: an Origin feat of the player's choice (PHB 2024 "Human", L8252). Only a
  * Repeatable feat can be taken twice (PHB 2024 "Parts of a Feat", L8364), so the background's
  * own feat is disabled unless it is Repeatable. Shared by the wizard's Species step and the
- * sheet's Personal Details; the feat's own picks use OriginFeatChoices.
+ * sheet's Personal details; the feat's own picks use OriginFeatChoices.
  */
 export function VersatileFeatPicker({ value, onChange, backgroundFeatId, backgroundName }: VersatileFeatPickerProps) {
   return (

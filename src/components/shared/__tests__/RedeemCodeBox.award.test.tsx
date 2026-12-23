@@ -70,7 +70,7 @@ describe('RedeemCodeBox: award codes', () => {
     await paste(await code({ amount: 100, label: 'Crypt' }));
     const preview = await screen.findByTestId('award-preview');
     expect(within(preview).getByText(/Level you can reach/)).toBeInTheDocument();
-    expect(within(preview).getByText(/Leveling up is still done on the Advancement page/)).toBeInTheDocument();
+    expect(within(preview).getByText(/Leveling up is still done on the Level Up page/)).toBeInTheDocument();
     expect(within(preview).getByRole('button', { name: /^New XP/ })).toHaveTextContent('2,700');
     expect(within(preview).getByRole('button', { name: /^Level you can reach/ })).toHaveTextContent('4');
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));

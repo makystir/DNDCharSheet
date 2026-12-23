@@ -23,10 +23,10 @@ function renderTab(initial: Character, latest?: { current: Character }) {
   );
 }
 
-describe('Add Creature defaults and wording', () => {
+describe('Add creature defaults and wording', () => {
   it('defaults to Pet for a character with no companion features (no Primal Companion warning)', () => {
     renderTab(plainCharacter());
-    fireEvent.click(screen.getByRole('button', { name: 'Add Creature' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add creature' }));
     const dialog = screen.getByRole('dialog', { name: 'Add creature' });
     expect(within(dialog).getByLabelText('Source')).toHaveValue('pet');
     expect(within(dialog).queryByRole('alert')).toBeNull();
@@ -34,13 +34,13 @@ describe('Add Creature defaults and wording', () => {
 
   it('defaults to the first suggestion for a Beast Master', () => {
     renderTab(rangerCharacter(3));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Creature' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add creature' }));
     expect(within(screen.getByRole('dialog', { name: 'Add creature' })).getByLabelText('Source')).toHaveValue('primal-companion');
   });
 
   it('labels the sources in plain language and keeps the stored values', () => {
     renderTab(plainCharacter());
-    fireEvent.click(screen.getByRole('button', { name: 'Add Creature' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add creature' }));
     const source = screen.getByLabelText('Source');
     expect(within(source).getByRole('option', { name: 'Pet / other companion (mount, pack animal)' })).toHaveValue('pet');
     expect(within(source).getByRole('option', { name: 'Pact of the Chain (Warlock familiar)' })).toHaveValue('pact-of-the-chain');
@@ -61,7 +61,7 @@ describe('Adding a creature', () => {
   it('opens and highlights the new card', () => {
     const latest = { current: plainCharacter() };
     renderTab(latest.current, latest);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Creature' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add creature' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Add creature' })).getByRole('button', { name: 'Add creature' }));
     const id = latest.current.companions![0].id;
     const card = screen.getByTestId(`companion-${id}`);
@@ -74,7 +74,7 @@ describe('Adding a creature', () => {
     Element.prototype.scrollIntoView = scroll;
     const latest = { current: plainCharacter() };
     renderTab(latest.current, latest);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Creature' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add creature' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Add creature' })).getByRole('button', { name: 'Add creature' }));
     expect(scroll).toHaveBeenCalled();
   });
@@ -167,7 +167,7 @@ describe('Adding a creature then following a deep link on the same tab', () => {
       );
     }
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Creature' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add creature' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Add creature' })).getByRole('button', { name: 'Add creature' }));
     const added = latest.current.companions!.find((c) => c.id !== 'p1')!;
     expect(screen.getByTestId(`companion-${added.id}`)).toHaveAttribute('data-focused', 'true');

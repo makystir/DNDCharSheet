@@ -470,11 +470,11 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
         )}
       </Card>
 
-      {/* ── Armor & Shields (single-select suit + single shield) ── */}
+      {/* ── Armor and shields (single-select suit + single shield) ── */}
       <Card anchor="armor">
         <SectionHeader
           icon={ShieldIcon}
-          title="Armor & Shields"
+          title="Armor and shields"
           action={
             <div className={styles.actionRow}>
               <span className={styles.acLine}>
@@ -572,7 +572,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
       <Card>
         <SectionHeader
           icon={Package}
-          title="Other Gear"
+          title="Other gear"
           action={
             <div className={styles.actionRow}>
               {gear.length > 0 && (
@@ -678,7 +678,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
       {/* ── Pickers ── */}
       {showWeaponPicker && (
         <Picker
-          title="Add Weapon"
+          title="Add weapon"
           items={WEAPON_LIST}
           getLabel={(w) => w.name}
           getGroup={(w) => `${w.category === 'simple' ? 'Simple' : 'Martial'} ${w.range === 'melee' ? 'Melee' : 'Ranged'}`}
@@ -691,7 +691,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
       )}
       {showArmorPicker && (
         <Picker
-          title="Add Armor"
+          title="Add armor"
           items={ARMOR_LIST}
           getLabel={(a) => a.name}
           getGroup={(a) => a.category.charAt(0).toUpperCase() + a.category.slice(1)}
@@ -704,7 +704,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
       )}
       {showGearPicker && (
         <Picker
-          title="Add Gear"
+          title="Add gear"
           items={EQUIPMENT_LIST}
           getLabel={(e) => e.name}
           getGroup={(e) => e.kind.charAt(0).toUpperCase() + e.kind.slice(1)}

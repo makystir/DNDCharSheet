@@ -97,7 +97,7 @@ export function PortraitPromptDialog({ character, buildPrompt, hint, onClose }: 
     >
       <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
-          <h2 className={styles.title}>Generate Portrait Prompt</h2>
+          <h2 className={styles.title}>Generate portrait prompt</h2>
           <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close dialog">
             <X size={18} />
           </button>

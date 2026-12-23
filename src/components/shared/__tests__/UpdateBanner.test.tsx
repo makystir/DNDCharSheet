@@ -77,7 +77,7 @@ describe('UpdateBanner', () => {
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeDisabled();
   });
 
-  it('displays error message and Try Again button in error state', () => {
+  it('displays error message and Try again button in error state', () => {
     mockUseSWUpdate.mockReturnValue({
       ...defaultState,
       updateAvailable: true,
@@ -87,11 +87,11 @@ describe('UpdateBanner', () => {
     render(<UpdateBanner />);
 
     expect(screen.getByText('Update failed — try reloading manually')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try Again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
   });
 
-  it('calls applyUpdate when Try Again is clicked in error state', async () => {
+  it('calls applyUpdate when Try again is clicked in error state', async () => {
     const applyUpdate = vi.fn();
     mockUseSWUpdate.mockReturnValue({
       ...defaultState,
@@ -102,7 +102,7 @@ describe('UpdateBanner', () => {
     const user = userEvent.setup();
 
     render(<UpdateBanner />);
-    await user.click(screen.getByRole('button', { name: 'Try Again' }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(applyUpdate).toHaveBeenCalledTimes(1);
   });

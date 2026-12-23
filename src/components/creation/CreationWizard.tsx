@@ -1890,13 +1890,13 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             <div className={styles.budgetRow}>
               <span>
                 Spent:{' '}
-                <CalculatedValue label="Point Buy Spent" breakdown={spentBreakdown}>
+                <CalculatedValue label="Point buy spent" breakdown={spentBreakdown}>
                   {spent}
                 </CalculatedValue>
               </span>
               <span>
                 Remaining:{' '}
-                <CalculatedValue label="Point Buy Remaining" breakdown={remainingBreakdown}>
+                <CalculatedValue label="Point buy remaining" breakdown={remainingBreakdown}>
                   {remaining}
                 </CalculatedValue>{' '}
                 / {POINT_BUY_BUDGET}

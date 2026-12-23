@@ -26,7 +26,7 @@ export function UpdateBanner() {
               disabled={applying}
               type="button"
             >
-              Try Again
+              Try again
             </button>
             <button
               className={styles.secondaryBtn}

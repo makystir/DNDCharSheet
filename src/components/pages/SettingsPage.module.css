@@ -108,3 +108,19 @@
   letter-spacing: 0.04em;
   color: var(--text-secondary);
 }
+
+.settingSource {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.settingSource summary {
+  cursor: pointer;
+  min-height: 1.5rem;
+}
+@media (pointer: coarse) {
+  .settingSource summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}

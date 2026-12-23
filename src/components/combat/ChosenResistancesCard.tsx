@@ -143,7 +143,7 @@ export function ChosenResistancesCard({ character, onChange }: ChosenResistances
   if (!boonSelection(character) && !hasFiendishResilience(character)) return null;
   return (
     <Card anchor="chosen-resistances">
-      <SectionHeader icon={ShieldHalf} title="Chosen Resistances" />
+      <SectionHeader icon={ShieldHalf} title="Chosen resistances" />
       <BoonRow character={character} onChange={onChange} />
       <FiendRow character={character} onChange={onChange} />
     </Card>

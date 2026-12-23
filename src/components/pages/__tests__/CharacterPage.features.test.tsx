@@ -45,7 +45,7 @@ describe('Class & Features lists the same reached features as the Overview (D11)
     cleanup();
 
     // The Overview Traits card lists the same names (ASI placeholders are hidden there).
-    // The Traits & Feats card is folded by default.
+    // The Traits and feats card is folded by default.
     localStorage.setItem('dnd-collapse-overview-traits', 'true');
     render(<OverviewTraits character={character} />);
     const overview = within(screen.getByLabelText('Class features'))

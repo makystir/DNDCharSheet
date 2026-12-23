@@ -375,7 +375,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                 {item.label}: {item.reason}.{' '}
                 {item.id.startsWith('level-up:') ? (
                   <ScrollLink targetId="adv-section-level" fallbackHref="#advancement" className={styles.inlineLink}>
-                    Go to Level &amp; Experience
+                    Go to Level and experience
                   </ScrollLink>
                 ) : (
                   <a className={styles.inlineLink} href={fixLink(item.fix).href}>
@@ -430,7 +430,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
 
       {/* ── Level + leveling mode ───────────────────────────────────────────── */}
       <Card id="adv-section-level">
-        <SectionHeader icon={TrendingUp} title="Level &amp; Experience" />
+        <SectionHeader icon={TrendingUp} title="Level and experience" />
 
         <div className={styles.levelRow}>
           <div className={styles.field}>
@@ -575,7 +575,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                 />
                 <input
                   type="text"
-                  placeholder="Reason (e.g. Session 5)"
+                  placeholder="Reason, for example session 5"
                   aria-label="Reason for XP award"
                   value={xpAwardReason}
                   onChange={(e) => setXpAwardReason(e.target.value)}
@@ -599,7 +599,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
 
         {/* Next level: preview + Level Up, part of the same card. */}
         <div id="adv-section-next-level" tabIndex={-1} className={styles.nextLevelSection}>
-          <h4 className={styles.subHeading}>Next Level</h4>
+          <h4 className={styles.subHeading}>Next level</h4>
           {preview === null ? (
             <p className={styles.placeholder}>At the level cap (20). Nothing further to gain.</p>
           ) : (
@@ -937,7 +937,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
             (log.length === 0 ? (
               <p className={styles.placeholder}>No advancement entries yet.</p>
             ) : (
-              <ul className={styles.logList} aria-label="Advancement log entries">
+              <ul className={styles.logList} aria-label="Level history entries">
                 {[...log].reverse().map((entry, index) => (
                   // A multi-level award writes several entries with one timestamp, so the position disambiguates.
                   <li key={`${entry.timestamp}-${index}`} className={styles.logItem}>

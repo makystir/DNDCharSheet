@@ -116,7 +116,7 @@ function FieldCell({ field, roll, testId, anchorId }: { field: ReactNode; roll: 
 }
 
 /**
- * Portrait + Personal Details card for the Character page Overview sub-tab.
+ * Portrait + Personal details card for the Character page Overview sub-tab.
  * Ported in structure/UX from the WFRP PersonalDetailsSection, re-themed to D&D
  * tokens and stripped of every WFRP-specific field (Career / Career Level /
  * Career Path / Status) and the random Generate panel.
@@ -289,7 +289,7 @@ export function PersonalDetailsSection({
           <Card anchor="personal-details">
             <SectionHeader
               icon={User}
-              title="Personal Details"
+              title="Personal details"
               titleId={headerId}
               collapsible
               collapsed={collapsed}

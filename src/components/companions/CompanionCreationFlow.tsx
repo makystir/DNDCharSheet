@@ -138,7 +138,7 @@ export function CompanionCreationFlow({ character, initialOrigin = 'pet', onConf
           if (e.key === 'Escape') onCancel();
         }}
       >
-        <h3 className={styles.title}>Add Creature</h3>
+        <h3 className={styles.title}>Add creature</h3>
 
         <label className={styles.field}>
           Source

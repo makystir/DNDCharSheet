@@ -238,7 +238,8 @@ export function SettingsPage({
           />
           <RuleRow
             name="Replacement proficiency"
-            hint="When a pick's own list (for example your class skill list) has fewer unused entries than you must pick, because other sources already gave you them, the remaining picks may be any skill, tool or language of the same kind you do not have yet, labelled as a replacement. Spell picks stay on their own list. When off, the requirement is lowered instead. The 2014 PHB had this rule; the 2024 PHB is silent. On by default, so Core rules only leaves it as it is."
+            hint="If your class list has too few skills left, pick any other skill instead."
+            source="When a pick's own list (for example your class skill list) has fewer unused entries than you must pick, because other sources already gave you them, the remaining picks may be any skill, tool or language of the same kind you do not have yet. Spell picks stay on their own list. When off, the requirement is lowered instead. The 2014 PHB had this rule; the 2024 PHB is silent. On by default, so Core rules only leaves it as it is."
             label="Pick any skill when your list runs out"
             checked={replacementProficiency}
             onChange={(on) => setHouseRule('replacementProficiency', on)}
@@ -367,6 +368,7 @@ function RuleRow({
   name,
   nameTooltip,
   hint,
+  source,
   label,
   checked,
   onChange,
@@ -374,6 +376,8 @@ function RuleRow({
   name: string;
   nameTooltip?: Parameters<typeof MaybeContentTooltip>[0]['content'];
   hint: string;
+  /** Where the rule comes from (book, edition, default). Shown on request so the main line stays short. */
+  source?: string;
   label: string;
   checked: boolean;
   onChange: (on: boolean) => void;
@@ -385,6 +389,12 @@ function RuleRow({
           {nameTooltip ? <MaybeContentTooltip content={nameTooltip}>{name}</MaybeContentTooltip> : name}
         </span>
         <span className={styles.settingHint}>{hint}</span>
+        {source && (
+          <details className={styles.settingSource}>
+            <summary>Source</summary>
+            <span className={styles.settingHint}>{source}</span>
+          </details>
+        )}
       </span>
       <label className={styles.toggleControl}>
         <input type="checkbox" checked={checked} aria-label={label} onChange={(e) => onChange(e.target.checked)} />

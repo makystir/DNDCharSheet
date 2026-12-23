@@ -29,7 +29,7 @@ export interface OverviewAbilitiesProps {
 }
 
 /**
- * The Overview's "Abilities, Saves & Skills" card: the six ability scores, the
+ * The Overview's "Abilities, saves and skills" card: the six ability scores, the
  * six saving throws and all 18 skills, in one place. It reads as a clean,
  * read-only glance (P / E markers for proficiency and expertise, every number a
  * CalculatedValue with its breakdown). The Edit toggle in its header reveals the
@@ -101,7 +101,7 @@ export function OverviewAbilities({ character, onChange }: OverviewAbilitiesProp
     <Card>
       <SectionHeader
         icon={ListChecks}
-        title="Abilities, Saves & Skills"
+        title="Abilities, saves and skills"
         titleId={titleId}
         collapsible
         collapsed={!expanded}

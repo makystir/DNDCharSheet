@@ -117,7 +117,7 @@ describe('ActionSheet (Quick tools)', () => {
     expect(screen.queryByText('Stealth')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Roll history/ }));
     expect(screen.getByText('Stealth')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear History' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear history' }));
     expect(h.onClearHistory).toHaveBeenCalledTimes(1);
   });
 

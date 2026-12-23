@@ -119,13 +119,13 @@ export const OUTCOME_TEXT: Record<ApplyOutcome, string> = {
   applied: 'Award applied.',
   'already-applied': 'You already applied this award.',
   'no-change': 'Nothing to change: your level is already at or above that level.',
-  'multiclass-unsupported': 'This sheet has more than one class. Use the Advancement page to level each class.',
+  'multiclass-unsupported': 'This sheet has more than one class. Use the Level Up page to level each class.',
   'milestone-blocked':
-    'This sheet levels by milestone. Switch to XP leveling and enter your current XP on the Advancement page first, then apply this code.',
+    'This sheet levels by milestone. Switch to XP leveling and enter your current XP on the Level Up page first, then apply this code.',
   'xp-baseline-missing':
-    'This sheet uses XP leveling but has no XP recorded. Enter your current XP on the Advancement page first, then apply this code.',
+    'This sheet uses XP leveling but has no XP recorded. Enter your current XP on the Level Up page first, then apply this code.',
   'class-required':
     'This sheet has no supported class (none chosen, or a class this app does not recognise). Choose your class on the Character page first, then apply this code.',
   'hp-unsupported':
-    'This sheet has a manual Hit Point maximum or a rolled-HP total, which a level award cannot update. Level up on the Advancement page instead.',
+    'This sheet has a manual Hit Point maximum or a rolled-HP total, which a level award cannot update. Level up on the Level Up page instead.',
 };

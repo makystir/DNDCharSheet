@@ -95,7 +95,7 @@ export function CastSpellControl({ character, spellId, onChange, onNotify }: Cas
           title="Ritual: takes 10 minutes longer, uses no spell slot, and can't be cast at a higher level."
           onClick={castRitual}
         >
-          Cast as Ritual
+          Cast as ritual
         </button>
       )}
       {blocked && (

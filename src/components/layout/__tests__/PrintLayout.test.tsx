@@ -136,7 +136,7 @@ describe('PrintLayout — essential character information', () => {
     expect(section).toHaveTextContent('Ideal: Justice');
     expect(section).not.toHaveTextContent('Height');
   });
-  it('omits Personal Details when nothing is filled in', () => {
+  it('omits Personal details when nothing is filled in', () => {
     const { container } = render(<PrintLayout character={makeFighter()} />);
     expect(container.querySelector('[data-section="personal-details"]')).toBeNull();
   });

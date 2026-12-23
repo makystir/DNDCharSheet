@@ -383,7 +383,7 @@ export function PrintLayout({ character }: PrintLayoutProps) {
             aria-label="Personal details"
             data-section="personal-details"
           >
-            <div className={styles.sectionTitle}>Personal Details</div>
+            <div className={styles.sectionTitle}>Personal details</div>
             {data.personalDetails.map((line) => (
               <div key={line.label} className={styles.textBlock}>
                 <span className={styles.hdrInline}>{line.label}:</span> {line.value}

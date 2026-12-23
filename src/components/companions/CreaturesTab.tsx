@@ -115,7 +115,7 @@ export function CreaturesTab({ character, onChange, undo }: CreaturesTabProps) {
           action={
             <button type="button" className={styles.addBtn} disabled={atMax} onClick={() => setCreating(suggestions[0]?.origin ?? 'pet')}>
               <Plus size={14} aria-hidden="true" />
-              Add Creature
+              Add creature
             </button>
           }
         />

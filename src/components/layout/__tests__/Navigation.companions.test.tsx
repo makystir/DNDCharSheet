@@ -45,7 +45,7 @@ beforeAll(async () => {
 async function renderApp(withCompanion = true) {
   await seedCharacter(withCompanion);
   render(<App />);
-  await screen.findByRole('heading', { name: 'Personal Details' });
+  await screen.findByRole('heading', { name: 'Personal details' });
 }
 
 describe('Companions tab routing', () => {

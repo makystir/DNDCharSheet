@@ -13,7 +13,7 @@ export interface AddItemMenuProps {
 /**
  * The one "Add item" button for Inventory. It opens a short list: a weapon, armor or gear from the catalog,
  * or a custom one of each kind. Picking an entry closes the list and opens the matching picker or adds the
- * custom item. It replaces the six "Add ..." buttons that used to sit in the Weapons, Armor and Other Gear headers.
+ * custom item. It replaces the six "Add ..." buttons that used to sit in the Weapons, Armor and Other gear headers.
  */
 export function AddItemMenu({ onAddWeapon, onAddArmor, onAddGear, onAddCustom }: AddItemMenuProps) {
   const [open, setOpen] = useState(false);
@@ -41,13 +41,13 @@ export function AddItemMenu({ onAddWeapon, onAddArmor, onAddGear, onAddCustom }:
           <div className={styles.group}>
             <span className={styles.groupLabel}>From the catalog</span>
             <Button size="sm" onClick={pick(onAddWeapon)}>
-              Add Weapon
+              Add weapon
             </Button>
             <Button size="sm" onClick={pick(onAddArmor)}>
-              Add Armor
+              Add armor
             </Button>
             <Button size="sm" onClick={pick(onAddGear)}>
-              Add Gear
+              Add gear
             </Button>
           </div>
           <div className={styles.group}>

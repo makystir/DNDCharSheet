@@ -42,7 +42,7 @@ describe('Advancement tab choices badge', () => {
     expect(expected).toBeGreaterThan(0);
     await seed(owing);
     render(<App />);
-    await screen.findByRole('heading', { name: 'Personal Details' });
+    await screen.findByRole('heading', { name: 'Personal details' });
     const tab = await screen.findByRole('button', {
       name: `Level Up, ${expected} to do`,
     });
@@ -60,7 +60,7 @@ describe('Advancement tab choices badge', () => {
     await seed(complete);
     render(<App />);
     // Wait for the character to load: before that the tab never has a badge.
-    await screen.findByRole('heading', { name: 'Personal Details' });
+    await screen.findByRole('heading', { name: 'Personal details' });
     const tab = await screen.findByRole('button', { name: /^Level Up/ });
     expect(within(tab).queryByTestId('nav-badge')).toBeNull();
     expect(tab).not.toHaveAccessibleName(/choice/);
@@ -139,7 +139,7 @@ describe('pendingChoices', () => {
     const expected = pendingChoiceCount({ ...createCharacter('x'), ...imported });
     await seed(imported);
     render(<App />);
-    await screen.findByRole('heading', { name: 'Personal Details' });
+    await screen.findByRole('heading', { name: 'Personal details' });
     const tab = await screen.findByRole('button', { name: /^Level Up/ });
     if (expected === 0) {
       expect(within(tab).queryByTestId('nav-badge')).toBeNull();

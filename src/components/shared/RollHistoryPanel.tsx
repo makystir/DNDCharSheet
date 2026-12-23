@@ -95,7 +95,7 @@ export function RollHistoryPanel({ history, onClear, defaultExpanded = false }: 
                 );
               })}
               <button type="button" className={styles.clearBtn} onClick={onClear}>
-                Clear History
+                Clear history
               </button>
             </>
           )}

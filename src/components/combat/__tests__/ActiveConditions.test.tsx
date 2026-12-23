@@ -27,24 +27,24 @@ function renderPage(overrides: Partial<Character> = {}) {
 }
 
 describe('Active Conditions on the Combat page', () => {
-  it('shows a one-line empty state in "Affecting you" with an Add Condition control', () => {
+  it('shows a one-line empty state in "Affecting you" with an Add condition control', () => {
     renderPage();
     expect(screen.getByRole('heading', { name: 'Affecting you' })).toBeInTheDocument();
     expect(screen.getByTestId('affecting-you-empty')).toHaveTextContent('No conditions or tracked effects.');
-    expect(screen.getByRole('button', { name: /Add Condition/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add condition/ })).toBeInTheDocument();
   });
 
   it('opens the picker listing all 15 PHB conditions', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /Add Condition/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add condition/ }));
     const grid = screen.getByTestId('condition-grid');
     expect(grid.children).toHaveLength(15);
-    expect(screen.getByRole('dialog', { name: 'Condition Picker' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Condition picker' })).toBeInTheDocument();
   });
 
   it('applies a condition from the picker, shows its badge, and persists additive-optional state', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /Add Condition/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add condition/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Apply Paralyzed' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close condition picker' }));
     expect(latest.conditions).toEqual([{ id: 'paralyzed' }]);
@@ -58,7 +58,7 @@ describe('Active Conditions on the Combat page', () => {
 
   it('tapping an already-active non-stackable condition does not stack', () => {
     renderPage({ conditions: [{ id: 'poisoned' }] });
-    fireEvent.click(screen.getByRole('button', { name: /Add Condition/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add condition/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Poisoned already applied' }));
     expect(latest.conditions).toEqual([{ id: 'poisoned' }]);
   });
@@ -78,7 +78,7 @@ describe('Active Conditions on the Combat page', () => {
 
   it('shows the info tooltip for a condition inside the picker', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /Add Condition/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add condition/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Info for Restrained' }));
     expect(screen.getByRole('tooltip')).toHaveTextContent(/Speed drops to 0/);
   });
@@ -117,7 +117,7 @@ describe('Active Conditions on the Combat page', () => {
   it('hides the Exhaustion stepper at level 0 and builds levels up to 6 via the picker', () => {
     renderPage();
     expect(screen.queryByRole('group', { name: 'Exhaustion level' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Add Condition/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add condition/ }));
     for (let i = 0; i < 8; i++) {
       const btn =
         screen.queryByRole('button', { name: 'Add Exhaustion level' }) ??

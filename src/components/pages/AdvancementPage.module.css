@@ -336,7 +336,7 @@
   color: var(--text-primary);
 }
 
-/* --- Level & Experience: the Next Level part of the same card ------------- */
+/* --- Level and experience: the Next level part of the same card ------------- */
 
 .nextLevelSection {
   display: flex;
@@ -417,7 +417,7 @@
   text-decoration: underline;
 }
 
-/* --- Bring me to level N (inside the Next Level section) ------------------- */
+/* --- Bring me to level N (inside the Next level section) ------------------- */
 
 .bringToLevel {
   display: flex;

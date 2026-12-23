@@ -228,7 +228,7 @@ describe('AdvancementPage — audit log', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Level up (fixed HP)' }));
     // Open the log entries.
     fireEvent.click(screen.getByRole('button', { name: /Show entries/ }));
-    const list = screen.getByRole('list', { name: 'Advancement log entries' });
+    const list = screen.getByRole('list', { name: 'Level history entries' });
     expect(within(list).getByText(/Advanced to level 5/)).toBeInTheDocument();
     expect(within(list).getByText(/HP \+/)).toBeInTheDocument();
     // Clear the log: open the confirm (trigger ends with an ellipsis), then
@@ -482,9 +482,9 @@ describe('AdvancementPage - Progression Advisor action links', () => {
     expect(document.activeElement).toBe(target);
   });
 
-  it('links "You can level up" to the Next Level section', () => {
+  it('links "You can level up" to the Next level section', () => {
     renderStateful({ level: 4, classes: [{ id: 'fighter', level: 4, subclassId: 'champion' }] });
-    const link = screen.getAllByRole('link', { name: 'Go to Next Level' })[0];
+    const link = screen.getAllByRole('link', { name: 'Go to Next level' })[0];
     const target = document.getElementById('adv-section-next-level')!;
     expect(target).not.toBeNull();
     fireEvent.click(link);
@@ -508,28 +508,28 @@ describe('AdvancementPage - Progression Advisor action links', () => {
 });
 
 describe('AdvancementPage - layout', () => {
-  it('has one combined Level & Experience card that holds the Next Level section', () => {
+  it('has one combined Level and experience card that holds the Next level section', () => {
     renderStateful({ level: 4, classes: [{ id: 'fighter', level: 4, subclassId: 'champion' }] });
-    // No separate "Next Level" section heading; it is a sub-heading inside the card.
-    expect(screen.queryByRole('heading', { level: 3, name: 'Next Level' })).toBeNull();
-    const sub = screen.getByRole('heading', { level: 4, name: 'Next Level' });
-    const card = screen.getByRole('heading', { name: /Level & Experience/ }).closest('div[class*="card"]')!;
+    // No separate "Next level" section heading; it is a sub-heading inside the card.
+    expect(screen.queryByRole('heading', { level: 3, name: 'Next level' })).toBeNull();
+    const sub = screen.getByRole('heading', { level: 4, name: 'Next level' });
+    const card = screen.getByRole('heading', { name: /Level and experience/ }).closest('div[class*="card"]')!;
     expect(card.contains(sub)).toBe(true);
     // The level-up buttons live in that same card.
     expect(within(card as HTMLElement).getByRole('button', { name: /Level up \(fixed HP\)/ })).toBeInTheDocument();
   });
 
-  it('leads with Level & Experience, then the To do checklist with its heading and intro', () => {
+  it('leads with Level and experience, then the To do checklist with its heading and intro', () => {
     renderStateful({ level: 4, classes: [{ id: 'fighter', level: 4 }] });
     const pending = screen.getByRole('region', { name: /^To do \(/ });
     expect(pending).toBeInTheDocument();
     expect(within(pending).getByText('Pick here, or follow the link on each item.')).toBeInTheDocument();
-    const level = screen.getByRole('heading', { name: /Level & Experience/ });
+    const level = screen.getByRole('heading', { name: /Level and experience/ });
     const hp = screen.getByRole('heading', { name: 'Hit Points' });
     expect(level.compareDocumentPosition(pending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(pending.compareDocumentPosition(hp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-  it('keeps a quiet To do note after Level & Experience when nothing is owed', () => {
+  it('keeps a quiet To do note after Level and experience when nothing is owed', () => {
     renderStateful({
       ...COMPLETE_ORIGIN,
       level: 1,
@@ -539,7 +539,7 @@ describe('AdvancementPage - layout', () => {
     const quiet = screen.getByRole('region', { name: /^To do \(0\)/ });
     expect(within(quiet).getByText('No outstanding choices.')).toBeInTheDocument();
     expect(screen.queryByText(/Action needed/)).toBeNull();
-    const level = screen.getByRole('heading', { name: /Level & Experience/ });
+    const level = screen.getByRole('heading', { name: /Level and experience/ });
     expect(level.compareDocumentPosition(quiet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });});
 
@@ -606,7 +606,7 @@ describe('AdvancementPage - multi-level award log', () => {
     const entries = [2, 3, 4].map((level) => ({ timestamp: 1000, kind: 'level-up' as const, level, detail: `Level {level}: HP +6 (fixed)` }));
     renderStateful({ level: 4, classes: [{ id: 'fighter', level: 4 }], advancement: { log: entries } } as Partial<Character>);
     fireEvent.click(screen.getByRole('button', { name: 'Show entries' }));
-    const rows = within(screen.getByLabelText('Advancement log entries')).getAllByRole('listitem');
+    const rows = within(screen.getByLabelText('Level history entries')).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
     expect(errors.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
     errors.mockRestore();

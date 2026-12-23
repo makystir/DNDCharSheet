@@ -32,8 +32,8 @@ describe('Recent condition chips (UX report P28)', () => {
 
   it('remembers a condition added through the picker, then re-adds it in one tap after it ends', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Condition' }));
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Condition Picker' })).getByRole('button', { name: 'Apply Prone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add condition' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Condition picker' })).getByRole('button', { name: 'Apply Prone' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close condition picker' }));
     expect(latest.conditions?.map((c) => c.id)).toContain('prone');
     expect(JSON.parse(localStorage.getItem(RECENT_CONDITIONS_KEY)!)).toEqual(['prone']);

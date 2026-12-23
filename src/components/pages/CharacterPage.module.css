@@ -350,7 +350,7 @@
 }
 
 /* Narrow page: the two column wrappers dissolve into ONE stack so the cards can
-   be reordered: Right now, Spellcasting, Abilities, then Traits & Feats (which
+   be reordered: Right now, Spellcasting, Abilities, then Traits and feats (which
    sits in the left column on a wide page only to balance the tall Abilities
    card). */
 .overviewColumn {

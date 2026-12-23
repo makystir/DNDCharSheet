@@ -8,7 +8,7 @@ import { createCharacter } from '../../../storage/character-store';
 // The Character page has TWO sub-tabs (Overview, Class & Features). `SubTab`
 // accepts legacy ids too, so the migration/alias tests can deep-link an OLD id.
 // The former Abilities & Skills tab ('abilities', and its older alias 'skills')
-// merged into the Overview's "Abilities, Saves & Skills" card.
+// merged into the Overview's "Abilities, saves and skills" card.
 type SubTab = 'identity' | 'abilities' | 'build' | 'overview' | 'skills' | 'species' | 'class';
 
 /**
@@ -17,7 +17,7 @@ type SubTab = 'identity' | 'abilities' | 'build' | 'overview' | 'skills' | 'spec
  * exercise the score / proficiency editors find them.
  */
 function renderPage(overrides = {}, subTab: SubTab = 'identity') {
-  // The Overview folds Personal Details by default; these tests exercise its fields, so start them open.
+  // The Overview folds Personal details by default; these tests exercise its fields, so start them open.
   const character = { ...createCharacter('Tester'), personalDetailsCollapsed: false, ...overrides };
   const onChange = vi.fn();
   render(<CharacterPage character={character} onChange={onChange} subTab={subTab} />);
@@ -25,7 +25,7 @@ function renderPage(overrides = {}, subTab: SubTab = 'identity') {
   return { character, onChange };
 }
 
-/** Presses Edit on the Overview's Abilities, Saves & Skills card. */
+/** Presses Edit on the Overview's Abilities, saves and skills card. */
 function openAbilitiesEditor() {
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
 }
@@ -204,10 +204,10 @@ describe('CharacterPage', () => {
   });
 
   describe('personal details (identity)', () => {
-    it('renders the Personal Details section with the portrait on identity', () => {
+    it('renders the Personal details section with the portrait on identity', () => {
       renderPage();
       expect(
-        screen.getByRole('heading', { name: 'Personal Details' }),
+        screen.getByRole('heading', { name: 'Personal details' }),
       ).toBeInTheDocument();
       expect(screen.getByRole('combobox', { name: 'Alignment' })).toBeInTheDocument();
       expect(screen.getByLabelText('Character description')).toBeInTheDocument();
@@ -221,21 +221,21 @@ describe('CharacterPage', () => {
       expect(screen.getByRole('link', { name: 'Change level on Level Up' })).toBeInTheDocument();
     });
 
-    it('puts Personal Details (with portrait) above the vitals strip', () => {
+    it('puts Personal details (with portrait) above the vitals strip', () => {
       renderPage({ level: 3 });
-      const details = screen.getByRole('heading', { name: 'Personal Details' });
+      const details = screen.getByRole('heading', { name: 'Personal details' });
       const species = screen.getByRole('combobox', { name: 'Species' });
       const vitals = screen.getByRole('group', { name: 'Vitals' });
       expect(details.compareDocumentPosition(species) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // Personal Details leads the Overview, above the Vitals session card.
+      // Personal details leads the Overview, above the Vitals session card.
       expect(details.compareDocumentPosition(vitals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       // Species is no longer behind a collapse and no longer on Class & Features.
       expect(species).toBeVisible();
     });
 
-    it('shows the merged Abilities, Saves & Skills card on identity, read-only until Edit', () => {
+    it('shows the merged Abilities, saves and skills card on identity, read-only until Edit', () => {
       renderPage();
-      expect(screen.getByText('Abilities, Saves & Skills')).toBeInTheDocument();
+      expect(screen.getByText('Abilities, saves and skills')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Strength Modifier/ })).toBeInTheDocument();
       // View mode: no editors.
       expect(screen.queryByLabelText('Strength score')).toBeNull();
@@ -460,9 +460,9 @@ describe('CharacterPage', () => {
       ]);
     });
 
-    it('defaults to the Overview (Personal Details + Species + vitals + abilities, no class editor)', () => {
+    it('defaults to the Overview (Personal details + Species + vitals + abilities, no class editor)', () => {
       renderPage();
-      expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Proficiency Bonus/ })).toBeInTheDocument();
       expect(screen.getByRole('combobox', { name: 'Species' })).toBeInTheDocument();
       expect(screen.queryByRole('combobox', { name: 'Class' })).toBeNull();
@@ -488,8 +488,8 @@ describe('CharacterPage', () => {
       render(
         <CharacterPage character={createCharacter('Tester')} onChange={vi.fn()} subTab="abilities" />,
       );
-      expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
-      expect(screen.getByText('Abilities, Saves & Skills')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
+      expect(screen.getByText('Abilities, saves and skills')).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
     });
 
@@ -501,15 +501,15 @@ describe('CharacterPage', () => {
     // ── P3 migration: legacy (old four-tab) ids must not break. ──
     it('legacy deep link #character/overview aliases to Identity', () => {
       renderPage({}, 'overview');
-      expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
     });
 
     it('legacy deep link #character/skills aliases to the Overview', () => {
       render(
         <CharacterPage character={createCharacter('Tester')} onChange={vi.fn()} subTab="skills" />,
       );
-      expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
-      expect(screen.getByText('Abilities, Saves & Skills')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
+      expect(screen.getByText('Abilities, saves and skills')).toBeInTheDocument();
     });
 
     it('a stored legacy lastSubTab (abilities) resolves to the Overview', () => {
@@ -517,7 +517,7 @@ describe('CharacterPage', () => {
       render(
         <CharacterPage character={createCharacter('Tester')} onChange={vi.fn()} subTab={null} />,
       );
-      expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
     });
 
     it('legacy deep link #character/species aliases to Class & Features (id build); #character/class too', () => {
@@ -533,7 +533,7 @@ describe('CharacterPage', () => {
       render(
         <CharacterPage character={createCharacter('Tester')} onChange={vi.fn()} subTab={null} />,
       );
-      expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
     });
 
     it('a stored legacy lastSubTab (class) resolves to Build', () => {
@@ -547,7 +547,7 @@ describe('CharacterPage', () => {
     it('an unknown sub-tab falls back to the default Identity tab (no stored last-used)', () => {
       localStorage.removeItem('lastSubTab:character');
       renderPage({}, 'bogus' as unknown as SubTab);
-      expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
     });
 
     it('selecting a sub-tab persists last-used and calls onSubTabChange', () => {

@@ -16,7 +16,7 @@ export interface WelcomeScreenProps {
   /**
    * Abort the creation flow entirely, returning to the caller's prior view.
    * Supplied only when creation was launched over existing characters (from the
-   * management sheet's "New Character"), so a user who changes their mind can
+   * management sheet's "New character"), so a user who changes their mind can
    * get back to their active character. Omitted on first run (empty store),
    * where there is nothing to return to. Mirrors the WFRP source, whose
    * NewCharacterChoice stayed dismissible with an explicit Cancel.

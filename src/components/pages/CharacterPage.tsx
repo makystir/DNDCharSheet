@@ -66,7 +66,7 @@ export interface CharacterPageProps {
 // The Character page has TWO sub-tabs: Overview (id 'identity') and Class &
 // Features (id 'build'). The ids are stable; older ids alias to them below. The
 // former Abilities & Skills tab ('abilities') was merged into the Overview's
-// Abilities, Saves & Skills card, which showed the same saves and skills twice.
+// Abilities, saves and skills card, which showed the same saves and skills twice.
 type CharSubTab = 'identity' | 'build';
 
 // Stable identity (module scope) so it stays out of effect dependency arrays.
@@ -97,7 +97,7 @@ const DEFAULT_SUBTABS: { id: CharSubTab; label: string }[] = [
 const OLD_SUBTAB_ALIASES: Record<string, CharSubTab> = {
   overview: 'identity',
   skills: 'identity',
-  // Abilities & Skills was merged into the Overview's Abilities, Saves & Skills card.
+  // Abilities & Skills was merged into the Overview's Abilities, saves and skills card.
   abilities: 'identity',
   species: 'build',
   class: 'build',
@@ -112,10 +112,10 @@ function aliasSubTab(value: string | null | undefined): CharSubTab | null {
 
 /**
  * The Character tab. Overview is the one-page session sheet, top to bottom:
- * Setup, Vitals, Rest, Heroic Inspiration, Personal Details + portrait (an edit form, kept
+ * Setup, Vitals, Rest, Heroic Inspiration, Personal details + portrait (an edit form, kept
  * below the session cards), then a grid
  * of cards (Conditions, Reactions, Attacks, Spellcasting for casters, then
- * Abilities, Saves & Skills with its Edit toggle, and Traits & Feats). Class & Features
+ * Abilities, saves and skills with its Edit toggle, and Traits and feats). Class & Features
  * holds class, subclass, skill choices and the feature list. Every
  * CalculatedValue keeps its breakdown tooltip.
  */
@@ -186,7 +186,7 @@ export function CharacterPage({
   // duplicate editor and its hand-rolled reconcile path are gone.
 
   // Ability scores, save proficiencies and skill proficiencies are edited in
-  // the Overview's Abilities, Saves & Skills card (OverviewAbilities).
+  // the Overview's Abilities, saves and skills card (OverviewAbilities).
 
   // Selecting a class starts a fresh selection (D10: logic/advancement.setClass drops the previous class's
   // subclass, skill and class choices, HP records and granted feats); the empty value clears the class entirely.
@@ -307,7 +307,7 @@ export function CharacterPage({
         <>
           {/* The Assistant is the one place that lists what is still to do; this is a one-line link to it. */}
           <OverviewAssistantLink owed={assistantOwed} />
-          {/* Personal Details leads the Overview (user decision, reverses P-E2), folded to one line; session cards follow. */}
+          {/* Personal details leads the Overview (user decision, reverses P-E2), folded to one line; session cards follow. */}
           <PersonalDetailsSection
             character={character}
             onChange={onChange}
@@ -323,11 +323,11 @@ export function CharacterPage({
           <OverviewInspiration character={character} onChange={onChange} />
           {/* Two independent column stacks on a wide page (no shared grid rows,
               so a short card never leaves a hole beside a tall one). Left: the
-              Spellcasting and Traits & Feats (Right now lives in the Vitals card) (here to
-              balance the tall Abilities card). Right: Abilities, Saves & Skills.
+              Spellcasting and Traits and feats (Right now lives in the Vitals card) (here to
+              balance the tall Abilities card). Right: Abilities, saves and skills.
               Fights are run on Combat, so nothing here repeats its cards. On a
               narrow page it is one stack: Spellcasting, Abilities,
-              then Traits & Feats. */}
+              then Traits and feats. */}
           <div className={styles.overviewGrid} data-testid="overview-grid">
             <div className={styles.overviewColumns}>
               <div className={styles.overviewColumn} data-testid="overview-column-now">
@@ -568,7 +568,7 @@ export function CharacterPage({
           {selectedClass && (
             <div className={styles.classProficiencies}>
               <h3 className={styles.featureLevelHeading}>
-                Equipment Training &amp; Proficiencies
+                Equipment training and proficiencies
               </h3>
               <ul className={styles.traitList}>
                 <li className={styles.traitRow}>

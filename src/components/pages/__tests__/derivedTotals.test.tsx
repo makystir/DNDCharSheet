@@ -44,7 +44,7 @@ describe('derived totals survive the page split', () => {
     ]) {
       expectButton(name);
     }
-    // Same Overview, its Abilities, Saves & Skills card: ability modifiers and
+    // Same Overview, its Abilities, saves and skills card: ability modifiers and
     // scores + every saving throw + every skill check.
     for (const ability of ABILITIES) {
       expectButton(new RegExp(`${ABILITY_NAMES[ability]} Modifier`));

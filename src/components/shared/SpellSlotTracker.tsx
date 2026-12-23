@@ -24,7 +24,7 @@ export interface SpellSlotTrackerProps {
 /**
  * The one spell slot control for a slot level or the Pact Magic pool, shared by the Combat spellcasting
  * card and the Spells page (player UX report O09, D3) so both read and write the same state through the
- * same setters. Available = max - expended (PHB 2024 "Spell Slots"); every figure keeps its breakdown
+ * same setters. Available = max - expended (PHB 2024 "Spell slots"); every figure keeps its breakdown
  * tooltip (calculated-totals).
  */
 export function SpellSlotTracker({ label, max, expended, onSet, layout, maxBreakdown, note }: SpellSlotTrackerProps) {

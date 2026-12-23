@@ -50,8 +50,8 @@ async function renderApp() {
   }
   render(<App />);
   // The Character tab defaults to the Overview sub-tab (id 'identity'), which
-  // renders the Personal Details heading once loaded.
-  await screen.findByRole('heading', { name: 'Personal Details' });
+  // renders the Personal details heading once loaded.
+  await screen.findByRole('heading', { name: 'Personal details' });
 }
 
 /**
@@ -100,7 +100,7 @@ describe('Navigation routing (shell)', () => {
     await renderApp();
     expect(navButton('Character')).toHaveAttribute('aria-current', 'page');
     expect(navButton('Combat')).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
   });
 
   it('routes to Combat on click, moving aria-current and the hash', async () => {
@@ -150,7 +150,7 @@ describe('Navigation routing (shell)', () => {
     history.replaceState(null, '', '#nonsense');
     await renderApp();
     expect(navButton('Character')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
   });
 
   it('moves focus to the main content region on route change', async () => {
@@ -187,7 +187,7 @@ describe('Character sub-tab routing', () => {
     history.replaceState(null, '', '#character');
     render(<App />);
     expect(
-      await screen.findByRole('heading', { name: 'Personal Details' }),
+      await screen.findByRole('heading', { name: 'Personal details' }),
     ).toBeInTheDocument();
   });
 
@@ -196,15 +196,15 @@ describe('Character sub-tab routing', () => {
     history.replaceState(null, '', '#character/bogus');
     render(<App />);
     expect(
-      await screen.findByRole('heading', { name: 'Personal Details' }),
+      await screen.findByRole('heading', { name: 'Personal details' }),
     ).toBeInTheDocument();
   });
 
   it('clicking a sub-tab updates the hash and persists last-used', async () => {
     history.replaceState(null, '', '#character');
     render(<App />);
-    // The default Overview tab shows Personal Details.
-    await screen.findByRole('heading', { name: 'Personal Details' });
+    // The default Overview tab shows Personal details.
+    await screen.findByRole('heading', { name: 'Personal details' });
     fireEvent.click(screen.getByRole('tab', { name: 'Class & Features' }));
     await screen.findByRole('combobox', { name: 'Class' });
     expect(window.location.hash).toBe('#character/build');
@@ -233,8 +233,8 @@ describe('Character sub-tab routing', () => {
     localStorage.setItem('lastSubTab:character', 'overview');
     history.replaceState(null, '', '#character');
     render(<App />);
-    // overview → Identity: Personal Details renders, and the two current tabs show.
-    await screen.findByRole('heading', { name: 'Personal Details' });
+    // overview → Identity: Personal details renders, and the two current tabs show.
+    await screen.findByRole('heading', { name: 'Personal details' });
     const tablist = screen.getByRole('tablist');
     const tabs = within(tablist).getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual([
@@ -251,7 +251,7 @@ describe('Conditional, level-gated Spells tab', () => {
     await resetCharacterDb();
     // selectClass() clicks the Class & Features sub-tab (id 'build'), which
     // persists lastSubTab:character='build'; clear it so renderApp() resolves to
-    // the default Overview sub-tab (Personal Details) on a fresh render.
+    // the default Overview sub-tab (Personal details) on a fresh render.
     localStorage.removeItem('lastSubTab:character');
     localStorage.removeItem('lastSubTab:spells');
     localStorage.removeItem('tabOrder:character');
@@ -322,7 +322,7 @@ describe('Conditional, level-gated Spells tab', () => {
     history.replaceState(null, '', '#spells');
     await renderApp();
     expect(navButton('Character')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('heading', { name: 'Personal Details' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument();
     await waitFor(() => expect(window.location.hash).toBe('#character'));
   });
 

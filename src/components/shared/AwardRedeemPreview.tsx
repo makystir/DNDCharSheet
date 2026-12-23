@@ -15,10 +15,10 @@ function previewNotes(character: Character, award: AwardPayload, newXp: number):
   const notes: string[] = [];
   const level = clampLevel(character.level);
   if (award.kind === 'xp') {
-    notes.push('Leveling up is still done on the Advancement page.');
+    notes.push('Leveling up is still done on the Level Up page.');
     if (levelingMode(character) === 'xp' && characterXp(character) < xpForLevel(level)) {
       notes.push(
-        `Your recorded XP (${n(characterXp(character))}) is below the level ${level} threshold (${n(xpForLevel(level))}). Enter your current XP on the Advancement page first.`,
+        `Your recorded XP (${n(characterXp(character))}) is below the level ${level} threshold (${n(xpForLevel(level))}). Enter your current XP on the Level Up page first.`,
       );
     }
     if (newXp > MAX_AWARD_XP) {

@@ -107,8 +107,8 @@ describe('CreationWizard', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Point Buy' }));
     // The spent + remaining budget totals render as CalculatedValue triggers
     // (their accessible name carries the breakdown equation).
-    expect(screen.getByRole('button', { name: /Point Buy Spent/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Point Buy Remaining/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Point buy spent/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Point buy remaining/ })).toBeInTheDocument();
   });
 
   it('steps through to completion and yields a character with the background applied', () => {

@@ -1,4 +1,4 @@
-/* Abilities, Saves & Skills on the Overview. The body is an inline-size
+/* Abilities, saves and skills on the Overview. The body is an inline-size
    container so the grids size to the CARD, not the viewport (the card sits in a
    half-width column on desktop). */
 .body {

@@ -70,7 +70,7 @@ describe('CharacterManagementSheet', () => {
     renderSheet();
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog).toHaveAccessibleName('Manage Characters');
+    expect(dialog).toHaveAccessibleName('Manage characters');
   });
 
   it('switches to a non-active character and closes', () => {
@@ -150,9 +150,9 @@ describe('CharacterManagementSheet', () => {
     expect(h.onDeleteCharacter).not.toHaveBeenCalled();
   });
 
-  it('the New Character button routes to the creation flow', () => {
+  it('the New character button routes to the creation flow', () => {
     const h = renderSheet();
-    fireEvent.click(screen.getByRole('button', { name: 'New Character' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New character' }));
     expect(h.onCreateCharacter).toHaveBeenCalled();
   });
 
