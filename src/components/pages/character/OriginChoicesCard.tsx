@@ -99,6 +99,8 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
               suggestions={speciesLanguageSuggestions(character.species?.id).filter((l) => LANGUAGES.includes(l))}
               speciesName={species?.name}
               unavailable={proficienciesAlreadyGranted(character, 'language', ['creation-languages'])}
+              collapseUnselected
+              sessionKey={`${character.id}:languages`}
             />
             <p className={styles.cite}>PHB 2024 &quot;Choose Languages&quot;: Common plus two languages you roll or choose.</p>
           </div>
@@ -120,6 +122,8 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
                 unavailableSkills={proficienciesAlreadyGranted(character, 'skill', ['versatile-feat'])}
                 unavailableTools={proficienciesAlreadyGranted(character, 'tool', ['versatile-feat'])}
                 unavailableSpells={proficienciesAlreadyGranted(character, 'spell', ['versatile-feat'])}
+                collapseSpells
+                sessionKey={`${character.id}:origin-versatile`}
               />
             )}
             <p className={styles.cite}>PHB 2024 &quot;Human&quot;: Versatile gives an Origin feat of your choice.</p>
@@ -158,6 +162,8 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
               unavailableSkills={proficienciesAlreadyGranted(character, 'skill', ['background-feat'])}
               unavailableTools={proficienciesAlreadyGranted(character, 'tool', ['background-feat'])}
               unavailableSpells={proficienciesAlreadyGranted(character, 'spell', ['background-feat'])}
+              collapseSpells
+              sessionKey={`${character.id}:origin-background`}
             />
             <p className={styles.cite}>PHB 2024 chapter 5 &quot;Origin Feats&quot;: Crafter, Musician, Skilled and Magic Initiate picks.</p>
           </div>

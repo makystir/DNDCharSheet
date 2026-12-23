@@ -32,6 +32,10 @@ export interface OriginFeatChoicesProps {
   unavailableSpells?: Readonly<Record<string, string>>;
   /** House rule "Replacement proficiency when a list is exhausted" (default on). */
   replacementRule?: boolean;
+  /** Show only the chosen Magic Initiate spells and fold the rest (the sheet). Needs `sessionKey`; the wizard leaves it off. */
+  collapseSpells?: boolean;
+  /** Identifies the folds in sessionStorage; include the character id and the feat source. */
+  sessionKey?: string;
 }
 
 const SKILL_PREFIX = 'skill:';
@@ -57,6 +61,8 @@ export function OriginFeatChoices({
   unavailableTools,
   unavailableSpells = {},
   replacementRule = true,
+  collapseSpells = false,
+  sessionKey,
 }: OriginFeatChoicesProps) {
   const feat = getFeat(featId);
   const needs = originFeatNeeds(featId);
@@ -142,6 +148,11 @@ export function OriginFeatChoices({
               filterable
               filterLabel={`${feat.name} cantrips (${source})`}
               unavailableIds={unavailableSpells}
+              collapseUnselected={
+                collapseSpells && sessionKey !== undefined
+                  ? { label: 'cantrips you can learn', sessionKey: `${sessionKey}:cantrips`, chosen: spells.cantrips.length, cap: 2 }
+                  : undefined
+              }
               onToggle={(id, on) => set({ cantrips: toggle(spells.cantrips, id, on) })}
             />
             <h4 className={styles.fieldLabel}>{listName} level 1 spell ({source})</h4>
@@ -153,6 +164,11 @@ export function OriginFeatChoices({
               filterable
               filterLabel={`${feat.name} level 1 spells (${source})`}
               unavailableIds={unavailableSpells}
+              collapseUnselected={
+                collapseSpells && sessionKey !== undefined
+                  ? { label: 'level 1 spells you can learn', sessionKey: `${sessionKey}:level1`, chosen: spells.level1.length, cap: 1 }
+                  : undefined
+              }
               onToggle={(id, on) => set({ level1: toggle(spells.level1, id, on) })}
             />
           </>

@@ -9,6 +9,7 @@ import { characterCompleteness } from '../../../../logic/completeness';
 import { effectiveAbilityScores } from '../../../../logic/feats';
 import { toolProficiencyList } from '../../../../logic/tool-proficiencies';
 import { versatileSelection } from '../../../../logic/origin-feats';
+import { openMoreChoices } from '../../../../test-utils/render-helpers';
 import { spellsForClass } from '../../../../data/spells';
 
 /** Holds the character in state so an edit reads back the way the sheet does. */
@@ -102,10 +103,26 @@ describe('OriginChoicesCard', () => {
     expect(screen.getByRole('checkbox', { name: 'Giant' })).toBeEnabled();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Giant' }));
     expect(latest.languages?.chosen).toEqual(['dwarvish', 'giant']);
+    // Both picks are made, so the fold closes; open it to see the rest are disabled at the cap.
+    openMoreChoices(/languages/);
     expect(screen.getByRole('checkbox', { name: 'Goblin' })).toBeDisabled();
     expect(openIds(latest)).not.toContain('creation-languages');
   });
 
+  it('shows only the chosen languages when both are picked, and opens the fold with a To do badge while one is owed', () => {
+    const elf: Character = { ...createCharacter('Elf'), species: { id: 'elf', elvenLineage: 'highElf', spellcastingAbility: 'int', keenSensesSkill: 'perception' } };
+    const done = render(<Harness initial={{ ...elf, languages: { chosen: ['dwarvish', 'giant'] } }} />);
+    const header = screen.getByRole('button', { name: /^More languages/ });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByRole('checkbox', { name: /^(Dwarvish|Giant)$/ })).toHaveLength(2);
+    expect(screen.queryByRole('checkbox', { name: 'Goblin' })).toBeNull();
+    done.unmount();
+    render(<Harness initial={{ ...elf, languages: { chosen: ['dwarvish'] } }} />);
+    const owedHeader = screen.getByRole('button', { name: /^More languages/ });
+    expect(owedHeader).toHaveAttribute('aria-expanded', 'true');
+    expect(owedHeader).toHaveTextContent('To do');
+    expect(screen.getByRole('checkbox', { name: 'Goblin' })).toBeEnabled();
+  });
   it('chooses the background tool and keeps it in the level 0 feat selection', () => {
     const smith = withBackground('artisan');
     expect(openIds(smith)).toContain('background-tool');
