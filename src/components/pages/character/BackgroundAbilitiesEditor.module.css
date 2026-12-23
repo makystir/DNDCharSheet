@@ -25,13 +25,24 @@
   gap: 6px;
 }
 .row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  /* Fixed name / buttons / score columns so every row lines up whatever the score text width. */
+  grid-template-columns: minmax(5rem, 1fr) max-content 4.5rem;
   align-items: center;
   gap: 8px 12px;
 }
+@media (max-width: 420px) {
+  /* Phone: name and score share the first line, the buttons take the second. */
+  .row {
+    grid-template-columns: 1fr 4.5rem;
+  }
+  .steps {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
 .abilityLabel {
-  flex: 1 1 8rem;
+  min-width: 0;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -64,6 +75,8 @@
 }
 .score {
   min-height: 44px;
+  justify-self: start;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .saveBtn {
