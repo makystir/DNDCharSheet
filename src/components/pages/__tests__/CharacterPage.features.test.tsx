@@ -61,3 +61,19 @@ describe('Class & Features lists the same reached features as the Overview (D11)
     expect([...overview].sort()).toEqual([...asiFree(all, 'fighter'), ...asiFree(all, 'wizard')].sort());
   });
 });
+describe('Class & Features folds long feature text (simplicity pass 2, HR-8)', () => {
+  it('shows a short preview for long effects and keeps the whole text under More', () => {
+    const character = { ...createCharacter('Tester'), level: 5, classes: [{ id: 'fighter', level: 5 }] } as Character;
+    render(<CharacterPage character={character} onChange={vi.fn()} subTab="build" />);
+    const list = screen.getByLabelText('Class Features');
+    const folds = list.querySelectorAll('details');
+    expect(folds.length).toBeGreaterThan(0);
+    for (const fold of folds) {
+      const full = fold.lastElementChild!.textContent ?? '';
+      const preview = fold.querySelector('summary > span')!.textContent ?? '';
+      expect(full.length).toBeGreaterThan(160);
+      expect(preview.length).toBeLessThan(full.length);
+      expect(within(fold as HTMLElement).getByText('More')).toBeInTheDocument();
+    }
+  });
+});

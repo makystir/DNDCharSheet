@@ -189,8 +189,8 @@ export function CreaturesTab({ character, onChange, undo }: CreaturesTabProps) {
           <EmptyState
             icon={PawPrint}
             heading="No creatures yet"
-            description="Add a Primal Companion, a familiar, a steed, or a pet, mount or pack animal. Hirelings, NPC party members and sidekicks are on the People tab."
-            tip="Summoned creatures that only last a short time are not tracked here."
+            description="Add a Primal Companion, familiar, steed, pet, mount or pack animal."
+            tip="Short-lived summoned creatures are not tracked here. Hirelings and sidekicks are on the People tab."
           />
         ) : (
           <>

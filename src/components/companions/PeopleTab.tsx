@@ -118,7 +118,7 @@ export function PeopleTab({ character, onChange, undo, filter, onFilterChange, t
   };
 
   const empty = {
-    all: { heading: 'No people yet', description: 'Add a hireling or an NPC party member who travels with you. Creatures (companions, mounts, pets) are on the Creatures tab.' },
+    all: { heading: 'No people yet', description: 'Add a hireling or an NPC party member who travels with you.' },
     hirelings: { heading: 'No hirelings yet', description: 'Track skilled hirelings, untrained hirelings and messengers with their pay from the PHB services table.' },
     npc: { heading: 'No NPC party members yet', description: 'Add an NPC who travels with the party.' },
     sidekicks: { heading: 'No sidekicks yet', description: 'Turn a friendly creature with a challenge rating of 1/2 or lower into an Expert, Spellcaster or Warrior sidekick.' },
@@ -187,7 +187,7 @@ export function PeopleTab({ character, onChange, undo, filter, onFilterChange, t
             icon={Users}
             heading={empty.heading}
             description={empty.description}
-            tip="An NPC party member can start from a Monster Manual stat block (Guard, Scout, Priest and more) when you add one. Hirelings have no stats in the PHB: open one and use Edit stat block to type one in."
+            tip="An NPC party member can start from a Monster Manual stat block. A hireling has no stats until you use Edit stat block."
           />
         ) : shown === 'all' ? (
           kinds

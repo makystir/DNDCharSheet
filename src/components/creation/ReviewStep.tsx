@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Character, InventoryItem, SpellcastingState } from '../../types/character';
 import { ABILITIES, ABILITY_NAMES, SKILLS } from '../../types/character';
 import { getClass } from '../../data/classes';
@@ -256,6 +256,33 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
         </dl>,
       )}
 
+      {/* What blocks finishing comes right after the summary, not after the long detail list. */}
+      <h3 className={styles.guidanceTitle}>To do</h3>
+      {requiredOpen.length === 0 && warningOpen.length === 0 ? (
+        <p className={styles.hint} data-testid="review-open">
+          Everything is set.
+        </p>
+      ) : (
+        <div data-testid="review-open">
+          {requiredOpen.length > 0 && (
+            <>
+              <p className={styles.hint}>Needed before you can finish:</p>
+              <ul className={styles.grantedList} aria-label="To do">
+                {requiredOpen.map((item) => openRow(item))}
+              </ul>
+            </>
+          )}
+          {warningOpen.length > 0 && (
+            <>
+              <p className={styles.hint}>These are reminders. They do not block finishing, but your character starts without them. You can finish them later from To do or the Overview:</p>
+              <ul className={styles.grantedList} aria-label="Warnings" data-testid="review-warnings">
+                {warningOpen.map((item) => openRow(item))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+
       {section(
         'Ability scores',
         'abilities',
@@ -461,31 +488,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
         </>,
       )}
 
-      <h3 className={styles.guidanceTitle}>To do</h3>
-      {requiredOpen.length === 0 && warningOpen.length === 0 ? (
-        <p className={styles.hint} data-testid="review-open">
-          Everything is set.
-        </p>
-      ) : (
-        <div data-testid="review-open">
-          {requiredOpen.length > 0 && (
-            <>
-              <p className={styles.hint}>These are needed before you can finish:</p>
-              <ul className={styles.grantedList} aria-label="To do">
-                {requiredOpen.map((item) => openRow(item))}
-              </ul>
-            </>
-          )}
-          {warningOpen.length > 0 && (
-            <>
-              <p className={styles.hint}>These are reminders. They do not block finishing, but your character starts without them. You can finish them later from To do or the Overview:</p>
-              <ul className={styles.grantedList} aria-label="Warnings" data-testid="review-warnings">
-                {warningOpen.map((item) => openRow(item))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}    </div>
+    </div>
   );
 }
 

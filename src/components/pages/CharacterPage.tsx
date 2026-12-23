@@ -103,6 +103,37 @@ const OLD_SUBTAB_ALIASES: Record<string, CharSubTab> = {
   class: 'build',
 };
 
+/** A feature text longer than this shows a one-sentence preview and folds the rest (simplicity pass 2, HR-8). */
+const FEATURE_PREVIEW_MAX = 160;
+
+/** The first sentence when it is short enough, otherwise the text cut at a word boundary. */
+function featurePreview(text: string): string {
+  const firstSentence = /^.{40,}?[.!?](?=\s|$)/.exec(text)?.[0];
+  if (firstSentence && firstSentence.length <= FEATURE_PREVIEW_MAX && firstSentence.length < text.length) {
+    return firstSentence;
+  }
+  const cut = text.slice(0, 140);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 40)).trimEnd() + '\u2026';
+}
+
+/**
+ * One feature's effect text. Short text shows as is; long text shows a one-sentence preview with the whole
+ * text one tap away (nothing is removed).
+ */
+function FeatureEffect({ text }: { text: string }) {
+  if (text.length <= FEATURE_PREVIEW_MAX) return <span className={styles.featureEffect}>{text}</span>;
+  return (
+    <details className={styles.featureMore}>
+      <summary className={styles.featureMoreSummary}>
+        <span className={`${styles.featureEffect} ${styles.featurePreview}`}>{featurePreview(text)}</span>
+        <span className={styles.featureMoreLabel}>More</span>
+        <span className={styles.featureLessLabel}>Less</span>
+      </summary>
+      <span className={styles.featureEffect}>{text}</span>
+    </details>
+  );
+}
+
 /** Map a stored/deep-linked id (current or legacy) to a current id, or null. */
 function aliasSubTab(value: string | null | undefined): CharSubTab | null {
   if (value == null) return null;
@@ -506,7 +537,7 @@ export function CharacterPage({
                           <span className={styles.featureTag}> — {singleSubclass.name}</span>
                         )}
                       </span>
-                      <span className={styles.featureEffect}>{feature.effect}</span>
+                      <FeatureEffect text={feature.effect} />
                       <span className={styles.featureSource}>
                         source: {feature.source}
                       </span>
@@ -554,7 +585,7 @@ export function CharacterPage({
                             <span className={styles.featureTag}> — take ASI or feat</span>
                           )}
                         </span>
-                        <span className={styles.featureEffect}>{feature.effect}</span>
+                        <FeatureEffect text={feature.effect} />
                         <span className={styles.featureSource}>
                           source: {feature.source}
                         </span>

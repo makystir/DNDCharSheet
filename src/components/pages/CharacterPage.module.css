@@ -402,3 +402,38 @@
   font-size: 0.72rem;
   color: var(--text-secondary);
 }
+
+/* Long feature text: a one-sentence preview, the whole text under More. */
+.featureMore {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.featureMoreSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.featureMoreLabel,
+.featureLessLabel {
+  color: var(--accent-gold);
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+.featureLessLabel,
+.featureMore[open] .featureMoreLabel,
+.featureMore[open] .featurePreview {
+  display: none;
+}
+.featureMore[open] .featureLessLabel {
+  display: inline;
+}
+@media (pointer: coarse) {
+  .featureMoreSummary {
+    min-height: 44px;
+    align-items: center;
+  }
+}
