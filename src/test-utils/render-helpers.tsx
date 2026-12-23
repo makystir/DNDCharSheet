@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- test utility module, not a Fast Refresh boundary */
 import { useState, type ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { SWUpdateProvider } from '../hooks/useSWUpdate';
 import type { Character } from '../types/character';
 import { createCharacter } from '../storage/character-store';
@@ -29,4 +29,16 @@ export function CharacterHarness({ initial, onChange, children }: CharacterHarne
     onChange?.(next);
     setCharacter(next);
   });
+}
+
+/**
+ * Opens a collapsed "More ..." fold (MoreChoices) so the spells inside it can be ticked. `name` narrows to one fold
+ * when several are on the page, e.g. /cantrips/i. Folds that are already open are left alone, so it is safe to call
+ * whether or not a pick is to do.
+ */
+export function openMoreChoices(name?: RegExp): void {
+  const folds = screen.queryAllByRole('button', { name: name ? new RegExp(`More .*${name.source}`, name.flags) : /^More / });
+  for (const header of folds) {
+    if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header);
+  }
 }

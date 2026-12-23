@@ -1,0 +1,82 @@
+.fold {
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.header:hover {
+  background: var(--border-strong);
+}
+
+.header:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  color: var(--accent-gold);
+  overflow-wrap: break-word;
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Text as well as colour, so the badge does not rely on colour alone. */
+.todo {
+  padding: 1px 6px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.content {
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.content[hidden] {
+  display: none;
+}
+
+/* Touch targets: the header is 44px high on every device; coarse pointers get the same padding as the pick rows. */
+@media (hover: none), (max-width: 767px) {
+  .header {
+    padding: 8px 12px;
+  }
+}
