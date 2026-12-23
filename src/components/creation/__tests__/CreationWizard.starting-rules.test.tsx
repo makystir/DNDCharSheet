@@ -45,6 +45,11 @@ function toEquipment(classId: string, bgId = 'acolyte', increases: [string, stri
   }
   expect(screen.getByRole('region', { name: 'Class equipment' })).toBeInTheDocument();
 }
+/** The two optional rules sit in the closed "Equipment options" fold; open it like a player would. */
+function openOptions() {
+  const header = screen.getByRole('button', { name: 'Equipment options' });
+  if (header.getAttribute('aria-expanded') !== 'true') fireEvent.click(header);
+}
 /** Equipment -> Details -> Review. */
 function toReview() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -65,13 +70,14 @@ describe('CreationWizard starting equipment house rules', () => {
     // Wizard A 5 GP + Acolyte 8 GP + 1 GP refunded for the dropped second Robe.
     expect(gold()).toHaveTextContent('14 GP');
     expect(within(screen.getByTestId('equip-merged')).getByText(/Robe/)).toBeInTheDocument();
-    expect(screen.getByRole('note', { name: 'Active house rules' })).toHaveTextContent('Merge duplicate starting equipment');
+    expect(screen.getByRole('note', { name: 'Optional rules on' })).toHaveTextContent('Remove duplicate gear');
   });
 
   it('keeps both Robes when the merge rule is turned off', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     toEquipment('wizard');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Merge duplicate starting equipment (house rule)' }));
+    openOptions();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Remove duplicate gear and refund it' }));
     expect(gold()).toHaveTextContent('13 GP');
     expect(screen.queryByTestId('equip-merged')).toBeNull();
   });
@@ -97,7 +103,8 @@ describe('CreationWizard starting equipment house rules', () => {
     const onComplete = vi.fn();
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     toRogue();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Merge duplicate starting equipment (house rule)' }));
+    openOptions();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Remove duplicate gear and refund it' }));
     toReview();
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     const character = onComplete.mock.calls[0][0];
@@ -107,6 +114,16 @@ describe('CreationWizard starting equipment house rules', () => {
     expect(character.houseRules?.mergeStartingDuplicates).toBeUndefined();
   });
 
+  it('keeps the two optional rules inside a closed Equipment options fold', () => {
+    localStorage.clear();
+    render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    toEquipment('wizard');
+    expect(screen.getByRole('button', { name: 'Equipment options' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('checkbox', { name: 'Remove duplicate gear and refund it' })).toBeNull();
+    openOptions();
+    expect(screen.getByRole('checkbox', { name: 'Remove duplicate gear and refund it' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Sell back starting gear' })).not.toBeChecked();
+  });
   it('shows no sell controls while sell back is off', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     toEquipment('wizard');
@@ -116,7 +133,8 @@ describe('CreationWizard starting equipment house rules', () => {
   it('refuses to sell the unpriced Spellbook and says why (wizard)', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     toEquipment('wizard');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sell back starting equipment (house rule)' }));
+    openOptions();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sell back starting gear' }));
     const list = screen.getByRole('list', { name: 'Starting gear to sell back' });
     expect(within(list).getByText(/prints no price for Spellbook/)).toBeInTheDocument();
     expect(within(list).queryByRole('button', { name: /^(Sell back|Undo selling) .*Spellbook/ })).toBeNull();
@@ -126,7 +144,8 @@ describe('CreationWizard starting equipment house rules', () => {
     const onComplete = vi.fn();
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     toRogue();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sell back starting equipment (house rule)' }));
+    openOptions();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sell back starting gear' }));
     const base = rogueGold + criminalGold + 29;
     // Sell the Crowbar (2 GP) and one Dagger (2 GP), undo the Dagger, buy a Rope (1 GP).
     fireEvent.click(screen.getByRole('button', { name: 'Sell back one Crowbar' }));

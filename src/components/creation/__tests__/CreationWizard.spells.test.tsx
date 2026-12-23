@@ -150,6 +150,6 @@ describe('CreationWizard Spells step', () => {
     toSkills('wizard');
     toAfterAbilities(0);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(screen.getByRole('heading', { name: /Equipment/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Equipment(?! options)/ })).toBeInTheDocument();
   });
 });

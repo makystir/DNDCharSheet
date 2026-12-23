@@ -65,13 +65,13 @@ const RULES: readonly RuleInfo[] = [
   },
   {
     key: 'mergeStartingDuplicates',
-    label: 'Merge duplicate starting equipment',
+    label: 'Remove duplicate gear',
     detail: "The background's copy of an item the class also gives is dropped and its PHB price refunded (not the book rule: the PHB gives both sets)",
     byDefault: false,
   },
   {
     key: 'sellBackStartingEquipment',
-    label: 'Sell back starting equipment',
+    label: 'Sell back starting gear',
     detail: 'Starting class and background gear can be sold back for its PHB price and the gold spent in the Equipment step shop',
     byDefault: false,
   },
@@ -97,10 +97,10 @@ export function HouseRuleIndicator({ houseRules, only }: HouseRuleIndicatorProps
   const activeRules = collectActiveRules(houseRules, only);
   if (activeRules.length === 0) return null;
   return (
-    <div className={styles.indicator} role="note" aria-label="Active house rules">
+    <div className={styles.indicator} role="note" aria-label="Optional rules on">
       <div className={styles.header}>
         <AlertTriangle size={16} className={styles.icon} aria-hidden="true" />
-        <span className={styles.title}>Active House Rules</span>
+        <span className={styles.title}>Optional rules on</span>
       </div>
       <ul className={styles.list}>
         {activeRules.map((rule) => (

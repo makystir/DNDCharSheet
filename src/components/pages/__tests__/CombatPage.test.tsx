@@ -86,7 +86,7 @@ describe('CombatPage — out of combat (flat stack)', () => {
     // The rolled-HP house rule moved off Combat; its toggle and total input are
     // no longer part of the in-combat glance.
     renderPage();
-    expect(screen.queryByLabelText('Use rolled HP (house rule)')).toBeNull();
+    expect(screen.queryByLabelText('Use rolled HP')).toBeNull();
     expect(screen.queryByLabelText('Rolled HP total')).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe('CombatPage — out of combat (flat stack)', () => {
     });
     // HP max: L1 6+2=8, then 2 levels of (4+2)=6 => 8+12 = 20.
     const hp = within(defensePanel()).getByRole('button', { name: /^Max HP/ });
-    expect(hp.getAttribute('aria-label')).toContain('= 20');
+    expect(hp.getAttribute('aria-description')).toContain('= 20');
     // Rolling Initiative interrupts a rest (PHB 2024 L21256 / L21485): Hit Dice
     // and the rest buttons live on the Character Overview, not here.
     expect(screen.queryByRole('button', { name: /Hit Dice total/ })).toBeNull();
@@ -110,7 +110,7 @@ describe('CombatPage — out of combat (flat stack)', () => {
   it('surfaces Dwarven Toughness in the HP breakdown when hpMax is set', () => {
     renderPage({ species: { id: 'dwarf' }, level: 3, hpMax: 30 });
     const hp = within(defensePanel()).getByRole('button', { name: /^Max HP/ });
-    expect(hp.getAttribute('aria-label')).toMatch(/Dwarven Toughness/);
+    expect(hp.getAttribute('aria-description')).toMatch(/Dwarven Toughness/);
   });
 
   it('has no Attack/Defend/Status tablist, initiative tracker or turn panel', () => {
@@ -291,7 +291,7 @@ describe('CombatPage — Unarmored Defense and Speed reflect the new logic', () 
     });
     const ac = within(defensePanel()).getByRole('button', { name: /Armor Class/ });
     expect(ac).toHaveTextContent('15');
-    expect(ac.getAttribute('aria-label')).toMatch(/Unarmored Defense/);
+    expect(ac.getAttribute('aria-description')).toMatch(/Unarmored Defense/);
   });
 
   it('a Monk loses Unarmored Defense when wielding a Shield', () => {
@@ -349,7 +349,7 @@ describe('CombatPage — Unarmored Defense and Speed reflect the new logic', () 
     // Human base speed 30 − 10 (Str requirement) = 20 ft.
     const speed = within(defensePanel()).getByRole('button', { name: /^Speed:/ });
     expect(speed).toHaveTextContent('20 ft');
-    expect(speed.getAttribute('aria-label')).toMatch(/Armor Strength requirement/);
+    expect(speed.getAttribute('aria-description')).toMatch(/Armor Strength requirement/);
   });
 });
 

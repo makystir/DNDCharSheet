@@ -36,6 +36,12 @@ export function CalculatedValue({
   // Tap-safe open/close logic shared by every tooltip trigger (UX report P1).
   const { open, close: hide, triggerProps, tooltipProps } = useTooltipTrigger(tooltipId);
 
+  // AX-7: the accessible NAME is short ("Armor Class: 15", what is on screen), and the formula goes in the
+  // description, so a screen reader does not read the whole equation for every number. When the visible text
+  // carries no figure (for example a link-like "How counted"), the total names the value instead.
+  const visibleText = typeof children === 'string' || typeof children === 'number' ? String(children) : '';
+  const shortValue = /\d/.test(visibleText) ? visibleText : String(breakdown.total);
+
   const rows = breakdown.components.map((c, i) => (
     <div key={i} className={styles.row}>
       <span className={styles.rowLabel}>{c.label}</span>
@@ -50,7 +56,8 @@ export function CalculatedValue({
         type="button"
         className={`${styles.trigger}${className ? ` ${className}` : ''}`}
         aria-describedby={open ? tooltipId : undefined}
-        aria-label={`${label}: ${formatBreakdown(breakdown)}`}
+        aria-description={formatBreakdown(breakdown)}
+        aria-label={`${label}: ${shortValue}`}
         {...triggerProps}
       >
         {children ?? breakdown.total}

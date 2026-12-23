@@ -94,13 +94,13 @@ describe('HouseRuleIndicator', () => {
 
   it('lists Rolled HP when the rule is on', () => {
     render(<HouseRuleIndicator houseRules={{ rolledHp: true }} />);
-    const note = screen.getByRole('note', { name: 'Active house rules' });
+    const note = screen.getByRole('note', { name: 'Optional rules on' });
     expect(within(note).getByText('Rolled HP')).toBeInTheDocument();
   });
 
   it('lists Variant Encumbrance when the rule is on', () => {
     render(<HouseRuleIndicator houseRules={{ variantEncumbrance: true }} />);
-    const note = screen.getByRole('note', { name: 'Active house rules' });
+    const note = screen.getByRole('note', { name: 'Optional rules on' });
     expect(within(note).getByText('Variant Encumbrance')).toBeInTheDocument();
   });
 });

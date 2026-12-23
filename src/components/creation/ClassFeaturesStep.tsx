@@ -6,7 +6,7 @@ import { getWeapon } from '../../data/weapons';
 import { applyFightingStyle, characterFeats, removeFeat } from '../../logic/feats';
 import { choiceStatus, invocationEligibility, parseInvocationEntry, setClassChoice, toggleClassChoice } from '../../logic/class-choices';
 import { choiceOptionUnavailable, choiceOptionViews, choicePool, choiceReplacementViews } from '../../logic/class-choice-options';
-import { replacementLabel } from '../../logic/proficiency-granted';
+import { replacementLabel, replacementReason } from '../../logic/proficiency-granted';
 import { expertiseStatus, setSkillExpertise } from '../../logic/expertise';
 import { effectiveSkillTraining } from '../../logic/skills';
 import { chooseWeaponMastery, masteryChoices, masteryEligibleForCharacter } from '../../logic/weapon-mastery';
@@ -218,10 +218,10 @@ export function ClassFeaturesStep({
                         name={`wizard-${status.key}`}
                         checked={checked}
                         disabled={disabled}
-                        aria-label={`Replacement: ${option.name}`}
+                        aria-label={replacementLabel(option.name, pool?.kind ?? 'skill')}
                         onChange={() => onChange(toggleClassChoice(preview, status.key, option.id))}
                       />
-                      <span className={styles.optionName}>{replacementLabel(option.name, className, pool?.kind ?? 'skill')}</span>
+                      <span className={styles.optionName} title={replacementReason(className, pool?.kind ?? 'skill')}>{replacementLabel(option.name, pool?.kind ?? 'skill')}</span>
                     </label>
                   </li>
                 );

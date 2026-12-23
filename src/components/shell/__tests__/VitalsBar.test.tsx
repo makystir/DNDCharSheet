@@ -54,8 +54,10 @@ describe('VitalsBar', () => {
   it('shows one dot per spell slot, grouped by level, with a text label for each group', () => {
     renderBar(wizard({ spellcasting: { slotsExpended: { 1: 1 } } }));
     const slots = within(screen.getByTestId('vitals-slots'));
-    expect(slots.getByRole('button', { name: /^Level 1 slots left: 4 \(Max\) - 1 \(Expended\) = 3/ })).toBeInTheDocument();
-    expect(slots.getByRole('button', { name: /^Level 2 slots left: 2 \(Max\) \+ 0 \(Expended\) = 2/ })).toBeInTheDocument();
+    const level1 = slots.getByRole('button', { name: 'Level 1 slots left: 3' });
+    expect(level1.getAttribute('aria-description')).toMatch(/^4 \(Max\) - 1 \(Expended\) = 3/);
+    const level2 = slots.getByRole('button', { name: 'Level 2 slots left: 2' });
+    expect(level2.getAttribute('aria-description')).toMatch(/^2 \(Max\) \+ 0 \(Expended\) = 2/);
   });
 
   it('explains a slot group in a tooltip with Max, Expended and the remaining total', () => {
@@ -76,6 +78,15 @@ describe('VitalsBar', () => {
     expect(onOpenHp).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Quick tools' }));
     expect(onOpenActions).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a tools icon, not a dice icon, on the Quick tools button', () => {
+    renderBar(wizard());
+    const button = screen.getByRole('button', { name: 'Quick tools' });
+    const svg = button.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg?.getAttribute('class')).toMatch(/lucide-wrench/);
+    expect(svg?.getAttribute('class')).not.toMatch(/dice/);
   });
 
   it('shows the Heroic Inspiration chip only while it is held, and a tap spends it (O12)', () => {

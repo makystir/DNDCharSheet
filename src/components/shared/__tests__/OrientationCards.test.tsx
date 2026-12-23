@@ -107,7 +107,7 @@ describe('Welcome screen Dungeon Master link', () => {
   it('is a text link below the player choices that still switches to DM mode', () => {
     const onDungeonMaster = vi.fn();
     render(<WelcomeScreen onCharacterReady={() => {}} onDungeonMaster={onDungeonMaster} />);
-    const link = screen.getByRole('button', { name: /I'm a Dungeon Master/ });
+    const link = screen.getByRole('button', { name: /Open the DM tools/ });
     expect(link.className).toMatch(/textLink/);
     expect(link.className).not.toMatch(/secondaryBtn|primaryBtn/);
     fireEvent.click(link);

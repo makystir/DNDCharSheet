@@ -95,7 +95,7 @@ describe('Review', () => {
     expect(screen.getByTestId('review-languages')).toHaveTextContent('Common');
     expect(screen.getByTestId('review-gold')).toHaveTextContent(/GP/);
     // The purse is a calculated total: class gold + background gold - spent, in a tooltip.
-    expect(within(screen.getByTestId('review-gold')).getByRole('button', { name: /^Coins: .*Class starting gold.*Background gold.*Spent on purchases/ })).toBeInTheDocument();
+    expect(within(screen.getByTestId('review-gold')).getByRole('button', { name: /^Coins: / }).getAttribute('aria-description')).toMatch(/Class starting gold.*Background gold.*Spent on purchases/);
     expect(screen.getByTestId('review-details')).toHaveTextContent('Alignment: Lawful Good');
     fireEvent.click(screen.getByRole('button', { name: 'Edit origin' }));
     expect(screen.getByRole('heading', { name: /Step 2: Background/ })).toBeInTheDocument();

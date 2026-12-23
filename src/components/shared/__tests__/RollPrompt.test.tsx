@@ -56,9 +56,9 @@ describe('RollPrompt: manual entry', () => {
     const total = within(screen.getByTestId('roll-total')).getByRole('button');
     // 12 (d20) + 1 (Bless) - 4 (Exhaustion) = 9, every component visible.
     expect(total).toHaveTextContent('9');
-    expect(total.getAttribute('aria-label')).toContain('12 (d20 roll)');
-    expect(total.getAttribute('aria-label')).toContain('1 (Bless)');
-    expect(total.getAttribute('aria-label')).toContain('4 (Exhaustion -4)');
+    expect(total.getAttribute('aria-description')).toContain('12 (d20 roll)');
+    expect(total.getAttribute('aria-description')).toContain('1 (Bless)');
+    expect(total.getAttribute('aria-description')).toContain('4 (Exhaustion -4)');
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply result' }));
     expect(onResolve).toHaveBeenCalledWith({ natural: 12, rolls: [12], mode: 'normal', total: 9 });

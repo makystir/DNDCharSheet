@@ -56,20 +56,21 @@ describe('Ranger whose class skill list is used up (the reported case)', () => {
     render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
     toRangerSkills();
     expect(screen.getByTestId('skills-counter')).toHaveTextContent('0 of 3 chosen');
-    expect(screen.getByTestId('skills-pool-note')).toHaveTextContent(/replacement/);
+    expect(screen.getByTestId('skills-pool-note')).toHaveTextContent(/can be any skill/);
     for (const name of ['Animal Handling', 'Athletics', 'Insight', 'Investigation', 'Nature', 'Stealth']) expect(box(name).disabled, name).toBe(true);
     expect(box('Perception').disabled).toBe(false);
     expect(box('Survival').disabled).toBe(false);
     // A replacement opens only once both free Ranger skills are picked.
-    expect(box('Replacement: Arcana').disabled).toBe(true);
-    expect(screen.getByTestId('skill-replacement-arcana')).toHaveTextContent('Replacement: Arcana (your Ranger list has no unused skill left)');
-    expect(screen.queryByRole('checkbox', { name: 'Replacement: Stealth' })).toBeNull(); // held: never offered
+    expect(box('Any skill instead: Arcana').disabled).toBe(true);
+    expect(screen.getByTestId('skill-replacement-arcana')).toHaveTextContent('Any skill instead: Arcana');
+    expect(screen.getByTestId('skill-replacement-arcana')).toHaveAttribute('title', 'Your Ranger list has no unused skill left.');
+    expect(screen.queryByRole('checkbox', { name: 'Any skill instead: Stealth' })).toBeNull(); // held: never offered
     fireEvent.click(box('Perception'));
     fireEvent.click(box('Survival'));
-    expect(box('Replacement: Arcana').disabled).toBe(false);
-    fireEvent.click(box('Replacement: Arcana'));
+    expect(box('Any skill instead: Arcana').disabled).toBe(false);
+    fireEvent.click(box('Any skill instead: Arcana'));
     expect(screen.getByTestId('skills-counter')).toHaveTextContent('3 of 3 chosen');
-    expect(box('Replacement: History').disabled).toBe(true); // only one replacement is owed
+    expect(box('Any skill instead: History').disabled).toBe(true); // only one replacement is owed
     next(); // Ability Scores
     ABILITIES.forEach((a, i) => pick(`${NAMES[a]} score assignment`, String(i)));
     for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: /Review/ }); i++) {
@@ -114,7 +115,7 @@ describe('SkillsStep with the house rule off', () => {
     );
     expect(screen.getByTestId('skills-counter')).toHaveTextContent('2 of 2 chosen');
     expect(screen.getByTestId('skills-pool-note')).toHaveTextContent(/lowered/);
-    expect(screen.queryByRole('checkbox', { name: /^Replacement:/ })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /^Any (skill|tool|language) instead:/ })).toBeNull();
   });
 });
 
@@ -145,7 +146,7 @@ describe('tools', () => {
     const section = within(screen.getByTestId('features-bard.instruments'));
     const free = section.getAllByRole('checkbox').filter((b) => !(b as HTMLInputElement).disabled);
     expect(free).toHaveLength(3); // exactly the 3 instruments nobody holds
-    expect(section.queryAllByRole('checkbox', { name: /^Replacement:/ })).toHaveLength(0);
+    expect(section.queryAllByRole('checkbox', { name: /^Any (skill|tool|language) instead:/ })).toHaveLength(0);
     completeFeatures();
     expect(section.getByText('3 of 3 chosen')).toBeInTheDocument();
     for (let i = 0; i < 10 && !screen.queryByRole('heading', { name: /Review/ }); i++) next();
@@ -170,14 +171,14 @@ describe('tools', () => {
     });
     const status = () => choiceStatus(c).find((s) => s.key === 'bard.instruments')!;
     const { rerender } = render(<ChoiceGroupPicker character={c} onChange={onChange} status={status()} />);
-    expect(screen.getByRole('note')).toHaveTextContent(/replacement/);
+    expect(screen.getByRole('note')).toHaveTextContent(/can be any tool/);
     expect(box('Lute').disabled).toBe(true);
     for (const name of ["Smith's Tools", "Mason's Tools", "Potter's Tools"]) {
-      fireEvent.click(box(`Replacement: ${name}`));
+      fireEvent.click(box(`Any tool instead: ${name}`));
       rerender(<ChoiceGroupPicker character={c} onChange={onChange} status={status()} />);
     }
     expect(status()).toMatchObject({ owed: 3, chosen: 3, remaining: 0 });
-    expect(screen.getByText("Replacement: Smith's Tools (your Bard list has no unused tool left)")).toBeInTheDocument();
+    expect(screen.getByText("Any tool instead: Smith's Tools")).toBeInTheDocument();
     expect(toolProficiencyList(c)).toContain("Smith's Tools");
   });
 });
@@ -219,6 +220,6 @@ describe('backward compatibility', () => {
     next();
     expect(screen.getByTestId('skills-counter')).toHaveTextContent('0 of 2 chosen');
     expect(screen.queryByTestId('skills-pool-note')).toBeNull();
-    expect(screen.queryAllByRole('checkbox', { name: /^Replacement:/ })).toHaveLength(0);
+    expect(screen.queryAllByRole('checkbox', { name: /^Any (skill|tool|language) instead:/ })).toHaveLength(0);
   });
 });

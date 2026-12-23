@@ -118,7 +118,7 @@ describe('Spells > Prepared: search and filters (UX audit E4.2)', () => {
 
   it('narrows the prepared list by search text and reports an empty result', () => {
     renderSpells(book, 'prepared');
-    const prepared = () => screen.getByText(/Prepared \u2014 choose/).closest('div')!;
+    const prepared = () => screen.getByText(/Prepared:/).closest('div')!;
     expect(within(prepared()).getByRole('checkbox', { name: /Magic Missile/ })).toBeInTheDocument();
     expect(within(prepared()).getByRole('checkbox', { name: /^Web/ })).toBeInTheDocument();
 
@@ -133,7 +133,7 @@ describe('Spells > Prepared: search and filters (UX audit E4.2)', () => {
   it('filters the prepared list by concentration', () => {
     renderSpells(book, 'prepared');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Only concentration spells prepared' }));
-    const prepared = screen.getByText(/Prepared \u2014 choose/).closest('div')!;
+    const prepared = screen.getByText(/Prepared:/).closest('div')!;
     expect(within(prepared).getByRole('checkbox', { name: /^Web/ })).toBeInTheDocument();
     expect(within(prepared).queryByRole('checkbox', { name: /Magic Missile/ })).toBeNull();
   });

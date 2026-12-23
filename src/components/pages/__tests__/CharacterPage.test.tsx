@@ -92,7 +92,7 @@ describe('CharacterPage', () => {
   it('exposes the modifier breakdown formula in the accessible label', () => {
     renderPage({ abilities: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }, 'abilities');
     const strMod = screen.getByRole('button', { name: /Strength Modifier/ });
-    expect(strMod.getAttribute('aria-label')).toContain('Strength score 16');
+    expect(strMod.getAttribute('aria-description')).toContain('Strength score 16');
   });
 
   it('clamps an out-of-range score to the legal maximum of 30', () => {
@@ -132,7 +132,7 @@ describe('CharacterPage', () => {
     // The effective-score value shows a Base + feat breakdown in its label.
     const strScore = screen.getByRole('button', { name: /Strength Score/ });
     expect(strScore).toHaveTextContent('12');
-    const label = strScore.getAttribute('aria-label') ?? '';
+    const label = strScore.getAttribute('aria-description') ?? '';
     expect(label).toContain('Base');
     expect(label).toContain('Ability Score Improvement');
   });
@@ -385,9 +385,9 @@ describe('CharacterPage', () => {
         'skills',
       );
       const intSave = screen.getByRole('button', { name: /Intelligence Save/ });
-      expect(intSave.getAttribute('aria-label')).toContain('Wizard (class)');
+      expect(intSave.getAttribute('aria-description')).toContain('Wizard (class)');
       const arcana = screen.getByRole('button', { name: /Arcana Check/ });
-      expect(arcana.getAttribute('aria-label')).toContain('Wizard (class)');
+      expect(arcana.getAttribute('aria-description')).toContain('Wizard (class)');
     });
 
     it('shows class-granted saves ticked, locked and labelled; manual extras stay editable', () => {

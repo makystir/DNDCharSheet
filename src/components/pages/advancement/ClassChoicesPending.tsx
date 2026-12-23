@@ -15,7 +15,7 @@ import type { ChoiceStatus } from '../../../logic/class-choices';
 import { choiceOptionUnavailable, choiceOptionViews, choicePool, choiceReplacementViews, landGrantedSpellNames } from '../../../logic/class-choice-options';
 import type { ChoiceOptionView } from '../../../logic/class-choice-options';
 import { multiclassPickStatus, setMulticlassSkill } from '../../../logic/multiclass-picks';
-import { alreadyGrantedText, proficienciesAlreadyGranted, replacementLabel } from '../../../logic/proficiency-granted';
+import { alreadyGrantedText, proficienciesAlreadyGranted, replacementLabel, replacementReason } from '../../../logic/proficiency-granted';
 import type { MulticlassPick } from '../../../logic/multiclass-picks';
 import { applyLessonsFeat, LESSONS_INVOCATION_ID, lessonsFeatOptions, pendingLessons } from '../../../logic/invocation-feats';
 import { getFeat } from '../../../data/feats';
@@ -221,12 +221,12 @@ export function ChoiceGroupPicker({ character, onChange, status }: PickerProps) 
             <input
               type="checkbox"
               name={`choice-${status.key}`}
-              aria-label={`Replacement: ${option.name}`}
+              aria-label={replacementLabel(option.name, pool?.kind ?? 'skill')}
               checked={checked}
               disabled={disabled}
               onChange={() => onChange(toggleClassChoice(character, status.key, option.id))}
             />
-            <span>{replacementLabel(option.name, className, pool?.kind ?? 'skill')}</span>
+            <span title={replacementReason(className, pool?.kind ?? 'skill')}>{replacementLabel(option.name, pool?.kind ?? 'skill')}</span>
           </span>
         );
       })}
@@ -426,10 +426,10 @@ function MulticlassSkillPicker({ character, onChange, pick }: { character: Chara
               type="checkbox"
               checked={checked}
               disabled={blocked}
-              aria-label={`Replacement: ${skill.name}`}
+              aria-label={replacementLabel(skill.name, 'skill')}
               onChange={() => onChange(setMulticlassSkill(character, pick.classId, skill.id, !checked))}
             />
-            {replacementLabel(skill.name, className, 'skill')}
+            <span title={replacementReason(className, 'skill')}>{replacementLabel(skill.name, 'skill')}</span>
           </label>
         );
       })}

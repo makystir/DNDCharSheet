@@ -123,10 +123,10 @@ describe('Settings: bonus feats house rule', () => {
       );
     }
     render(<Harness />);
-    const toggle = screen.getByLabelText('Bonus feats after level 20 (house rule)');
+    const toggle = screen.getByLabelText('Extra feats past level 20');
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     expect(latest.houseRules?.bonusFeatsAfter20).toBe(true);
-    expect(screen.getByLabelText('Bonus feats after level 20 (house rule)')).toBeChecked();
+    expect(screen.getByLabelText('Extra feats past level 20')).toBeChecked();
   });
 });

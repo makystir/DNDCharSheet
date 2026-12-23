@@ -52,12 +52,12 @@ export interface SettingsPageProps {
 }
 
 /**
- * The Settings tab, in the order players reach for things: Backup and share, Appearance, Rules and options,
+ * The Settings tab, in the order players reach for things: Backup and share, Appearance, Optional rules,
  * Role, Print. Theme state remains owned by App; house-rule flags live on the character and are updated via
  * onChange (same pattern as CombatPage's rolledHp toggle). Rules-as-written stays the default: every rule here
  * is off unless the player turns it on, and "Core rules only" turns them all off again.
  *
- * Anchors kept for the Assistant and the palette: `settings-this-character` is the Rules and options heading
+ * Anchors kept for the Assistant and the palette: `settings-this-character` is the Optional rules heading
  * (what belongs to the character) and `settings-this-device` is the Appearance heading (this device).
  */
 export function SettingsPage({
@@ -190,13 +190,13 @@ export function SettingsPage({
       <SettingsGroup
         id="settings-this-character"
         icon={SlidersHorizontal}
-        title="Rules and options"
-        hint={`Optional rules for ${character.name || 'the current character'}. Every one is off unless you turn it on, so the core rules apply by default.`}
+        title="Optional rules"
+        hint="Off unless you turn them on. Core rules apply by default."
       >
         <Card>
           <div className={styles.summaryRow} data-testid="rules-summary">
             <span className={styles.summaryText}>
-              <CalculatedValue label="Changes from the book" breakdown={changes.breakdown}>
+              <CalculatedValue label="Optional rules on" breakdown={changes.breakdown}>
                 {rulesSummaryText(changes.total)}
               </CalculatedValue>
             </span>
@@ -211,35 +211,35 @@ export function SettingsPage({
           <RuleRow
             name="Variant encumbrance"
             hint="Enables the Encumbered (Str × 5) / Heavily Encumbered (Str × 10) speed-penalty bands. NOT a 2024 rule: an opt-in 2014-era variant (2014 PHB, Variant: Encumbrance). Off by default; the 2024 rule is a binary over/under capacity check."
-            label="Enable variant encumbrance (house rule)"
+            label="Use encumbrance penalties"
             checked={variantEncumbrance}
             onChange={(on) => setHouseRule('variantEncumbrance', on)}
           />
           <RuleRow
             name="Multiclass without prerequisites"
             hint="Permits taking a level in a new class even when you do not meet the ability-score prerequisite (13+ in each class's primary ability), with a warning. NOT a 2024 rule: an opt-in house rule, off by default. Never overrides the rule against multiclassing into a class you already have."
-            label="Allow illegal multiclass (house rule)"
+            label="Ignore multiclass ability minimums"
             checked={allowIllegalMulticlass}
             onChange={(on) => setHouseRule('allowIllegalMulticlass', on)}
           />
           <RuleRow
             name="Bonus feats at level 20"
             hint='A level 20 character in XP mode gains one feat for every 30,000 XP above 355,000 XP (PHB 2024 "Bonus Feats at Level 20" sidebar). An optional DM approach, off by default. Slots appear under Feats on the Level Up tab.'
-            label="Bonus feats after level 20 (house rule)"
+            label="Extra feats past level 20"
             checked={bonusFeatsAfter20}
             onChange={(on) => setHouseRule('bonusFeatsAfter20', on)}
           />
           <RuleRow
             name="Retraining"
             hint={'Adds a Retraining card under More on the Level Up tab: swap a class skill, or swap a subclass with its training days and gold cost. Tasha\'s Cauldron of Everything (2020, 5e / 2014 rules), "Changing a Skill" and "Changing Your Subclass"; not part of the 2024 rules, and both changes need your DM\'s approval. Off by default.'}
-            label="Retraining (house rule)"
+            label="Swap a skill or subclass later"
             checked={retraining}
             onChange={(on) => setHouseRule('retraining', on)}
           />
           <RuleRow
             name="Replacement proficiency"
             hint="When a pick's own list (for example your class skill list) has fewer unused entries than you must pick, because other sources already gave you them, the remaining picks may be any skill, tool or language of the same kind you do not have yet, labelled as a replacement. Spell picks stay on their own list. When off, the requirement is lowered instead. The 2014 PHB had this rule; the 2024 PHB is silent. On by default, so Core rules only leaves it as it is."
-            label="Replacement proficiency when a list is exhausted (house rule)"
+            label="Pick any skill when your list runs out"
             checked={replacementProficiency}
             onChange={(on) => setHouseRule('replacementProficiency', on)}
           />
@@ -249,7 +249,7 @@ export function SettingsPage({
             name="Sidekicks"
             nameTooltip={resolveCompanionHouseRuleTooltip('sidekicks')}
             hint="Adds sidekicks to the Companions page's People tab: a creature with a challenge rating of 1/2 or lower gains an Expert, Spellcaster or Warrior class. Tasha's Cauldron of Everything (2020, 5e / 2014 rules), Sidekicks, in the Dungeon Master's Tools chapter; not part of the 2024 rules. Off by default."
-            label="Sidekicks (house rule)"
+            label="Sidekicks"
             checked={sidekicks}
             onChange={(on) => onChange(setCompanionHouseRule(character, 'sidekicks', on))}
           />
@@ -257,19 +257,19 @@ export function SettingsPage({
             name="Loyalty"
             nameTooltip={resolveCompanionHouseRuleTooltip('loyalty')}
             hint={'Tracks a Loyalty Score (0 to 20) for hirelings and NPC party members on the Companions page (Dungeon Master\'s Guide 2024, "Loyalty"). An optional rule; off by default. Your DM can also turn it on for the campaign.'}
-            label="Loyalty (house rule)"
+            label="Track hireling loyalty"
             checked={loyalty}
             onChange={(on) => onChange(setCompanionHouseRule(character, 'loyalty', on))}
           />
           <RuleRow
             name="Bastions"
             hint="Adds a Properties card to the Inventory tab for your own Bastion: facilities, Bastion Defenders, orders, the Bastion turn counter and the events log. DMG 2024 chapter 8, an optional rule; the same rules the DM's Bastions page uses. Off by default."
-            label="Bastions (house rule)"
+            label="Bastion"
             checked={bastions}
             onChange={(on) => setHouseRule('bastions', on)}
           />
 
-          <CollapsibleSection title="Creation options (this device)" storageKey="settings-creation-options" defaultExpanded={false}>
+          <CollapsibleSection title="Dice methods for new characters" storageKey="settings-creation-options" defaultExpanded={false}>
             <p className={styles.settingHint}>
               Extra ability score rolling methods offered in the character creation wizard. They apply to this device, not to a character.
             </p>
@@ -280,7 +280,7 @@ export function SettingsPage({
                   key={id}
                   name={rule.name}
                   hint={`${rule.description} ${rule.range} NOT a 2024 rule: an opt-in house rule for this device, off by default. When on, it is offered as a rolling method in the character creation wizard.`}
-                  label={`Enable ${rule.name} (house rule)`}
+                  label={`Enable ${rule.name}`}
                   checked={rollingRules.includes(id)}
                   onChange={(on) => setRollingRule(id, on)}
                 />

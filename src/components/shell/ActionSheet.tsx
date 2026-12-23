@@ -49,7 +49,7 @@ export interface ActionSheetProps {
   onClose: () => void;
 }
 /**
- * The Quick tools sheet behind the vitals bar's dice button (UX report P14, P25, P26). Five rows: Roll a
+ * The Quick tools sheet behind the vitals bar's tools button (UX report P14, P25, P26). Five rows: Roll a
  * check, Short rest, Long rest, Undo and More. More holds the rarer actions: Roll history, Add a note,
  * Redeem a code, Share and Add a companion, mount or hireling. Share opens Data & Backup, the single place to
  * copy a link for the DM or save a backup. It replaces the floating Roll button and the floating Roll
@@ -125,7 +125,7 @@ export function ActionSheet({
               <Button variant="secondary" onClick={run(onRollCheck)}>
                 Custom d20 roll (Advantage, Disadvantage, DC)
               </Button>
-              <span className={styles.actionHint}>Dice mode: let the app roll, or type the result of your own dice</span>
+              <span className={styles.actionHint}>Roll in the app or type your own dice</span>
               <DiceModeChip />
             </div>
           )}
@@ -168,7 +168,7 @@ export function ActionSheet({
             <EllipsisVertical size={20} aria-hidden="true" className={styles.actionIcon} />
             <span className={styles.actionText}>
               More
-              <span className={styles.actionHint}>Roll history, notes, codes, sharing, companions</span>
+              <span className={styles.actionHint}>History, notes, codes, sharing</span>
             </span>
           </button>
           {showMore && (
@@ -205,7 +205,7 @@ export function ActionSheet({
                     <NotebookPen size={20} aria-hidden="true" className={styles.actionIcon} />
                     <span className={styles.actionText}>
                       Add a note
-                      <span className={styles.actionHint}>NPC name, clue or loot, saved with this character</span>
+                      <span className={styles.actionHint}>Jot a note</span>
                     </span>
                   </button>
                   {showNote && (

@@ -73,7 +73,7 @@ describe('HpRollDialog: manual entry', () => {
     fireEvent.change(screen.getByLabelText('Your d10 roll'), { target: { value: '7' } });
     fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
     // face 7 + Con +2 = 9 HP gained.
-    expect(screen.getByRole('button', { name: /Hit Points gained: .*= 9/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hit Points gained: 9' }).getAttribute('aria-description')).toMatch(/= 9/);
     fireEvent.click(screen.getByRole('button', { name: 'Record HP' }));
     expect(onResolve).toHaveBeenCalledWith({ face: 7 });
   });
@@ -83,7 +83,7 @@ describe('HpRollDialog: manual entry', () => {
     fireEvent.change(screen.getByLabelText('Your d6 roll'), { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
     // 1 + (-4) = -3 → floored to 1; the note explains the floor.
-    expect(screen.getByRole('button', { name: /Hit Points gained: .*= 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hit Points gained: 1' }).getAttribute('aria-description')).toMatch(/= 1/);
   });
 });
 

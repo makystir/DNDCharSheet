@@ -34,6 +34,7 @@ import {
 import type { StartingPlan, StartingRules } from '../../logic/starting-equipment-plan';
 import { HouseRuleIndicator } from '../combat/HouseRuleIndicator';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { CollapsibleSection } from '../shared/CollapsibleSection';
 import { ContentTooltip } from '../shared/ContentTooltip';
 import { SegmentedControl } from '../shared/SegmentedControl';
 import styles from './CreationWizard.module.css';
@@ -344,8 +345,7 @@ export function EquipmentStep({
         )}
       </section>
 
-      <section className={styles.equipBlock} aria-label="Starting equipment house rules">
-        <h3 className={styles.guidanceTitle}>Starting equipment rules</h3>
+      <section className={styles.equipBlock} aria-label="Equipment options">
         <HouseRuleIndicator
           houseRules={{
             mergeStartingDuplicates: startRules.mergeDuplicates,
@@ -354,31 +354,31 @@ export function EquipmentStep({
           only={['mergeStartingDuplicates', 'sellBackStartingEquipment']}
         />
         {onStartRules && (
-          <>
+          <CollapsibleSection title="Equipment options" storageKey="wizard-equipment-options" defaultExpanded={false}>
             <label className={styles.ruleRow}>
               <input
                 type="checkbox"
                 checked={startRules.mergeDuplicates}
-                aria-label="Merge duplicate starting equipment (house rule)"
+                aria-label="Remove duplicate gear and refund it"
                 onChange={(e) => onStartRules({ ...startRules, mergeDuplicates: e.target.checked })}
               />
-              <span>Merge duplicate starting equipment: drop the background&apos;s duplicate and refund its PHB cost</span>
+              <span>Remove duplicate gear and refund it</span>
             </label>
             <label className={styles.ruleRow}>
               <input
                 type="checkbox"
                 checked={startRules.sellBack}
-                aria-label="Sell back starting equipment (house rule)"
+                aria-label="Sell back starting gear"
                 onChange={(e) => onStartRules({ ...startRules, sellBack: e.target.checked })}
               />
-              <span>Sell back starting equipment for its PHB cost</span>
+              <span>Sell back starting gear for its book price</span>
             </label>
             <p className={styles.hint}>
               The PHB gives both the class and the background set in full and has no rule for merging them or for
-              selling starting gear back, so these are house rules (PHB 2024 &quot;Choose Starting Equipment&quot;).
-              Merging is on by default. With a rule off, the book applies.
+              selling starting gear back, so these are optional rules (PHB 2024 &quot;Choose Starting Equipment&quot;).
+              Removing duplicates is on by default. With a rule off, the book applies.
             </p>
-          </>
+          </CollapsibleSection>
         )}
 
         {plan.dropped.length > 0 && (
@@ -535,10 +535,8 @@ export function EquipmentStep({
 
       <section className={styles.equipBlock} aria-label="Buy your own gear">
         <h3 className={styles.guidanceTitle}>Buy your own gear</h3>
-        <p className={styles.hint}>
-          Coins from your choices above can be spent right away (PHB 2024, &quot;Choose Starting
-          Equipment&quot;). Prices are the book prices. Armor you are trained in is worn
-          automatically when you finish.
+        <p className={styles.hint} title="PHB 2024, Choose Starting Equipment. Prices are the book prices.">
+          Spend your leftover gold here. Armor you can wear is put on for you.
         </p>
         <p className={styles.budget} role="status" aria-live="polite">
           Gold left:{' '}

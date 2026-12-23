@@ -226,8 +226,8 @@ describe('Encounter page', () => {
     expect(within(screen.getByTestId('budget-moderate')).getByText('0')).toBeInTheDocument();
     expect(within(screen.getByTestId('budget-high')).getByText('25')).toBeInTheDocument();
     // Each total explains itself.
-    expect(screen.getByRole('button', { name: /^Encounter XP: .*Ogre/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Moderate XP budget: .*Borin \(level 1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Encounter XP: / }).getAttribute('aria-description')).toMatch(/Ogre/);
+    expect(screen.getByRole('button', { name: /^Moderate XP budget: / }).getAttribute('aria-description')).toMatch(/Borin \(level 1\)/);
   });
 
   it('flags a creature with no XP value and counts it once it has one', () => {

@@ -69,19 +69,19 @@ describe('SettingsPage: changes from the book and Core rules only', () => {
   });
   it('counts a rule that is turned on and shows how in the tooltip', () => {
     renderStateful();
-    fireEvent.click(screen.getByLabelText('Enable variant encumbrance (house rule)'));
+    fireEvent.click(screen.getByLabelText('Use encumbrance penalties'));
     const summary = within(screen.getByTestId('rules-summary'));
-    const trigger = summary.getByRole('button', { name: /Changes from the book/ });
+    const trigger = summary.getByRole('button', { name: /Optional rules on/ });
     expect(trigger).toHaveTextContent('1 change from the book');
     fireEvent.focus(trigger);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Variant encumbrance');
   });
   it('asks for confirmation, then turns every rule and rolling method off', () => {
     const { get } = renderStateful();
-    fireEvent.click(screen.getByLabelText('Enable variant encumbrance (house rule)'));
-    fireEvent.click(screen.getByLabelText('Loyalty (house rule)'));
-    fireEvent.click(screen.getByLabelText('Enable 70+ Minimum Total (house rule)'));
-    expect(within(screen.getByTestId('rules-summary')).getByRole('button', { name: /Changes from the book/ })).toHaveTextContent(
+    fireEvent.click(screen.getByLabelText('Use encumbrance penalties'));
+    fireEvent.click(screen.getByLabelText('Track hireling loyalty'));
+    fireEvent.click(screen.getByLabelText('Enable 70+ Minimum Total'));
+    expect(within(screen.getByTestId('rules-summary')).getByRole('button', { name: /Optional rules on/ })).toHaveTextContent(
       '3 changes from the book',
     );
     fireEvent.click(within(screen.getByTestId('rules-summary')).getByRole('button', { name: 'Core rules only' }));
@@ -96,6 +96,6 @@ describe('SettingsPage: changes from the book and Core rules only', () => {
     expect(get().houseRules?.variantEncumbrance).toBe(false);
     expect(get().houseRules?.loyalty).toBe(false);
     expect(getEnabledRollingHouseRules()).toEqual([]);
-    expect(within(screen.getByTestId('rules-summary')).getByRole('button', { name: /Changes from the book/ })).toHaveTextContent('Core rules only');
+    expect(within(screen.getByTestId('rules-summary')).getByRole('button', { name: /Optional rules on/ })).toHaveTextContent('Core rules only');
   });
 });

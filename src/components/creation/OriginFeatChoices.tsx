@@ -190,13 +190,13 @@ export function OriginFeatChoices({
                 );
               })}
               {toolPool && toolPool.replacements.length > 0 && (
-                <optgroup label="Replacements (any other tool)">
+                <optgroup label="Any other tool instead">
                   {toolPool.replacements.map((tool) => {
                     const own = picks.tools[i] === tool;
                     const blocked = !own && (picks.tools.includes(tool) || !canPickReplacement);
                     return (
                       <option key={`replacement-${tool}`} value={tool} disabled={blocked}>
-                        {replacementLabel(tool, feat.name, 'tool')}
+                        {replacementLabel(tool, 'tool')}
                       </option>
                     );
                   })}

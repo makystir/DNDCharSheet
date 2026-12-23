@@ -5,15 +5,15 @@ import { WelcomeScreen } from '../WelcomeScreen';
 describe('WelcomeScreen', () => {
   it('offers exactly the three creation modes', () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Guided Wizard' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Roll a Random Character' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Skip the Wizard' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Build a character' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Random character' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Blank sheet' })).toBeInTheDocument();
   });
 
-  it('Roll a Random Character produces a complete character', () => {
+  it('Random character produces a complete character', () => {
     const onReady = vi.fn();
     render(<WelcomeScreen onCharacterReady={onReady} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Roll a Random Character' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Random character' }));
     expect(onReady).toHaveBeenCalledTimes(1);
     const character = onReady.mock.calls[0][0];
     // A fully generated character has a class, species, and a background applied.
@@ -25,17 +25,17 @@ describe('WelcomeScreen', () => {
 
   it('Guided Wizard mounts the wizard (shows the Class step)', () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Guided Wizard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Build a character' }));
     expect(screen.getByRole('heading', { name: /Step 1: Class/ })).toBeInTheDocument();
   });
 
   it('Skip the Wizard creates a blank named character', () => {
     const onReady = vi.fn();
     render(<WelcomeScreen onCharacterReady={onReady} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Skip the Wizard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Blank sheet' }));
     const input = screen.getByRole('textbox', { name: 'Character name' });
     fireEvent.change(input, { target: { value: 'Grognard' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Character' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create character' }));
     expect(onReady).toHaveBeenCalledTimes(1);
     const character = onReady.mock.calls[0][0];
     expect(character.name).toBe('Grognard');
@@ -46,8 +46,8 @@ describe('WelcomeScreen', () => {
 
   it('Skip mode disables Create until a name is entered', () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Skip the Wizard' }));
-    expect(screen.getByRole('button', { name: 'Create Character' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Blank sheet' }));
+    expect(screen.getByRole('button', { name: 'Create character' })).toBeDisabled();
   });
 
   it('shows no Cancel on first run (no onCancel supplied)', () => {

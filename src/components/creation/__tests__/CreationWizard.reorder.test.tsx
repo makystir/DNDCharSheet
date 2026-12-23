@@ -71,7 +71,7 @@ describe('wizard step order', () => {
     const features = stepNumber(/Class Features/);
     next();
     // Equipment is exactly one step later.
-    expect(stepNumber(/Equipment/)).toBe(features + 1);
+    expect(stepNumber(/Equipment(?! options)/)).toBe(features + 1);
     next();
     expect(screen.getByRole('heading', { name: /Alignment & Details/ })).toBeInTheDocument();
   });
@@ -129,7 +129,7 @@ describe('wizard step order', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
     // The Equipment step it was saved on, now one step later in the bar, with the furthest step kept.
-    expect(screen.getByRole('heading', { name: /Equipment/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Equipment(?! options)/ })).toBeInTheDocument();
     const bar = within(screen.getByRole('group', { name: 'Step progress' }));
     expect(bar.getByRole('button', { name: /Go to Class Features/ })).toBeInTheDocument();
   });

@@ -22,7 +22,7 @@ describe('entry points', () => {
   it('offers Dungeon Master on the first-run welcome screen', () => {
     const onDungeonMaster = vi.fn();
     render(<WelcomeScreen onCharacterReady={() => {}} onDungeonMaster={onDungeonMaster} />);
-    fireEvent.click(screen.getByRole('button', { name: /I'm a Dungeon Master/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open the DM tools/ }));
     expect(onDungeonMaster).toHaveBeenCalled();
   });
 

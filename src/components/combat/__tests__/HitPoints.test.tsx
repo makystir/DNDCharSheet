@@ -53,8 +53,8 @@ describe('HP card', () => {
     const readout = screen.getByTestId('hp-readout');
     const current = within(readout).getByRole('button', { name: /Current HP/ });
     expect(current).toHaveTextContent('8');
-    expect(current.getAttribute('aria-label')).toContain('20 (Hit Point maximum)');
-    expect(current.getAttribute('aria-label')).toContain('12 (Damage taken)');
+    expect(current.getAttribute('aria-description')).toContain('20 (Hit Point maximum)');
+    expect(current.getAttribute('aria-description')).toContain('12 (Damage taken)');
     expect(within(readout).getByRole('button', { name: /Max HP/ })).toHaveTextContent('20');
     expect(screen.getByRole('progressbar', { name: 'Hit Points' })).toHaveAttribute('aria-valuenow', '8');
   });
@@ -213,8 +213,8 @@ describe('Take Damage preview', () => {
     fireEvent.click(screen.getByLabelText('Vulnerability'));
     const dmg = within(screen.getByTestId('preview-damage')).getByRole('button');
     expect(dmg).toHaveTextContent('22');
-    expect(dmg.getAttribute('aria-label')).toContain('28 (Damage rolled)');
-    expect(dmg.getAttribute('aria-label')).toContain('(Resistance (halved, round down))');
+    expect(dmg.getAttribute('aria-description')).toContain('28 (Damage rolled)');
+    expect(dmg.getAttribute('aria-description')).toContain('(Resistance (halved, round down))');
     click('Apply 22 damage');
     expect(latest.currentHp).toBe(78);
   });
@@ -388,7 +388,7 @@ describe('Death Saves widget', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Resolve' }));
     const total = within(dialog).getByRole('button', { name: /Death Saving Throw total/ });
     expect(total).toHaveTextContent('8');
-    expect(total.getAttribute('aria-label')).toContain('(Exhaustion -4)');
+    expect(total.getAttribute('aria-description')).toContain('(Exhaustion -4)');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Apply result' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();

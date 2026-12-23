@@ -72,7 +72,7 @@ describe('CampaignPackDialog report', () => {
     const report = within(screen.getByTestId('pack-report'));
     expect(report.getByText('Places: 2')).toBeInTheDocument();
     expect(report.getByText('NPCs: 1')).toBeInTheDocument();
-    expect(report.getByRole('button', { name: /Entries that will be written: 3 \(New\)/ })).toBeInTheDocument();
+    expect(report.getByRole('button', { name: /^Entries that will be written: 3/ }).getAttribute('aria-description')).toMatch(/3 \(New\)/);
     expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled();
     expect(localStorage.getItem(DM_DATA_KEY)).toBe(before);
     expect(screen.getByTestId('journal-count')).toHaveTextContent('0');

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Brain, Dices, Heart, Shield, Sparkles } from 'lucide-react';
+import { Brain, Heart, Shield, Sparkles, Wrench } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { characterHitPointMaxBreakdown, currentHpBreakdown } from '../../logic/hit-points-state';
@@ -118,7 +118,7 @@ export function VitalsBar({ character, onOpenHp, onOpenActions, onChange }: Vita
           title="Quick tools"
           onClick={onOpenActions}
         >
-          <Dices size={20} aria-hidden="true" />
+          <Wrench size={20} aria-hidden="true" />
           <span className={styles.actionsText} aria-hidden="true">
             Quick tools
           </span>

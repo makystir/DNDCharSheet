@@ -78,7 +78,7 @@ export function WelcomeScreen({
     return (
       <div className={styles.center}>
         <div className={styles.panel}>
-          <h2 className={styles.headingSmall}>Name Your Character</h2>
+          <h2 className={styles.headingSmall}>Character name</h2>
           <input
             ref={nameInputRef}
             className={styles.nameInput}
@@ -97,7 +97,7 @@ export function WelcomeScreen({
             onClick={submit}
             disabled={!valid}
           >
-            Create Character
+            Create character
           </button>
           <button type="button" className={styles.secondaryBtn} onClick={() => setMode('initial')}>
             Back
@@ -112,8 +112,7 @@ export function WelcomeScreen({
       <div className={styles.panel}>
         <h1 className={styles.heading}>D&amp;D Character Sheet</h1>
         <p className={styles.subtitle}>
-          Build a character with the guided wizard, roll one at random, or skip
-          ahead and fill in the sheet yourself.
+          Make a level 1 character. Pick how to start.
         </p>
         <button
           ref={wizardBtnRef}
@@ -122,7 +121,7 @@ export function WelcomeScreen({
           aria-describedby="welcome-wizard-desc"
           onClick={() => setMode('wizard')}
         >
-          Guided Wizard
+          Build a character
         </button>
         <p id="welcome-wizard-desc" className={styles.modeDesc}>
           Best if you&apos;re new to D&amp;D. Walks you through each choice, explains your options, and
@@ -134,7 +133,7 @@ export function WelcomeScreen({
           aria-describedby="welcome-random-desc"
           onClick={() => onCharacterReady(generateRandomCharacter(createDefaultRng()))}
         >
-          Roll a Random Character
+          Random character
         </button>
         <p id="welcome-random-desc" className={styles.modeDesc}>
           Ready to play in one tap: a complete level 1 character with gear (and spells, for a spellcaster). Great for a quick
@@ -146,7 +145,7 @@ export function WelcomeScreen({
           aria-describedby="welcome-skip-desc"
           onClick={() => setMode('skip')}
         >
-          Skip the Wizard
+          Blank sheet
         </button>
         <p id="welcome-skip-desc" className={styles.modeDesc}>
           For experienced players: start from a blank sheet and fill it in yourself.
@@ -154,11 +153,11 @@ export function WelcomeScreen({
         {onImport && onRestored && <WelcomeRestore onImport={onImport} onRestored={onRestored} />}
         {onDungeonMaster && (
           <p className={styles.dmLinkRow}>
-            Running a game instead?{' '}
+            Running the game?{' '}
             <button type="button" className={styles.textLink} onClick={onDungeonMaster}>
-              I&apos;m a Dungeon Master
+              Open the DM tools
             </button>
-            . Track your party and open the DM tools. You can switch back any time in Settings.
+            .
           </p>
         )}
         {/* Abort the whole flow back to the active character. Only rendered when

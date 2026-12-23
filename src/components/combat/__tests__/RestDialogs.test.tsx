@@ -153,7 +153,7 @@ describe('Short Rest dialog', () => {
     expect(within(dialog).getByTestId('short-rest-rolled')).toHaveTextContent('24');
     const regained = within(dialog).getByTestId('short-rest-regained').querySelector('button');
     expect(regained).toHaveTextContent('5');
-    const label = regained?.getAttribute('aria-label') ?? '';
+    const label = regained?.getAttribute('aria-description') ?? '';
     expect(label).toContain('24 (Hit Points rolled)');
     expect(label).toContain('- 19 (Lost to the Hit Point maximum)');
     expect(within(dialog).getByTestId('short-rest-after')).toHaveTextContent('40 / 40');
@@ -181,7 +181,8 @@ describe('Short Rest dialog', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Mark one Hit Die spent' }));
     const trigger = screen.getByRole('button', { name: /^Hit Dice left:/ });
-    expect(trigger).toHaveAccessibleName('Hit Dice left: 3 (Total) - 1 (Spent) = 2');
+    expect(trigger).toHaveAccessibleName('Hit Dice left: 2');
+    expect(trigger.getAttribute('aria-description')).toBe('3 (Total) - 1 (Spent) = 2');
     fireEvent.focus(trigger);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Spent-1');
   });
@@ -193,7 +194,7 @@ describe('Short Rest dialog', () => {
     addDie(dialog, '1'); // 1 - 1 = 0, floored to 1
     expect(within(dialog).getByTestId('short-rest-rolled')).toHaveTextContent('1');
     const rolled = within(dialog).getByTestId('short-rest-rolled').querySelector('button');
-    expect(rolled?.getAttribute('aria-label')).toContain('1 (Minimum 1 (die 1))');
+    expect(rolled?.getAttribute('aria-description')).toContain('1 (Minimum 1 (die 1))');
   });
 
   it('stops at the Hit Dice remaining', () => {
@@ -309,11 +310,11 @@ describe('Long Rest dialog', () => {
 
     const hp = within(list).getByRole('button', { name: /^Hit Points after Long Rest/ });
     expect(hp).toHaveTextContent('40');
-    expect(hp.getAttribute('aria-label')).toContain('12 (Current Hit Points)');
-    expect(hp.getAttribute('aria-label')).toContain('28 (Restored to Hit Point maximum)');
+    expect(hp.getAttribute('aria-description')).toContain('12 (Current Hit Points)');
+    expect(hp.getAttribute('aria-description')).toContain('28 (Restored to Hit Point maximum)');
     const exhaustion = within(list).getByRole('button', { name: /Exhaustion level after Long Rest/ });
     expect(exhaustion).toHaveTextContent('1');
-    expect(exhaustion.getAttribute('aria-label')).toContain('- 1 (Reduced by 1 (minimum 0))');
+    expect(exhaustion.getAttribute('aria-description')).toContain('- 1 (Reduced by 1 (minimum 0))');
   });
 
   it('confirming resets the character and records the time', () => {

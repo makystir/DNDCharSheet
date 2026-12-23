@@ -13,7 +13,7 @@ import { choiceStatus, setClassChoice } from '../class-choices';
 import { choicePool } from '../class-choice-options';
 import { characterCompleteness } from '../completeness';
 import { pendingSetupChoices } from '../starting-choices';
-import { acceptPick, pickOptions, replacementLabel, replacementRuleOn, validPickCount } from '../proficiency-granted';
+import { acceptPick, pickOptions, replacementLabel, replacementReason, replacementRuleOn, validPickCount } from '../proficiency-granted';
 
 // Exhausted pick lists. The PHB 2024 prints no rule for gaining the same proficiency twice (it only says the
 // Proficiency Bonus is never added twice), the 2014 PHB let you choose a different one of the same kind. So
@@ -50,7 +50,7 @@ describe('pickOptions: skills', () => {
     expect(r.replacementOptions.some((s) => RANGER_LIST.includes(s))).toBe(false);
     expect(r.effectiveNeed).toBe(3);
     expect(r.replacementsAllowed).toBe(1);
-    expect(r.note).toMatch(/replacement/);
+    expect(r.note).toMatch(/can be any skill/);
   });
 
   it('returns no replacements and no note while the own list suffices', () => {
@@ -107,7 +107,8 @@ describe('pickOptions: skills', () => {
   });
 
   it('labels a replacement', () => {
-    expect(replacementLabel('Arcana', 'Ranger', 'skill')).toBe('Replacement: Arcana (your Ranger list has no unused skill left)');
+    expect(replacementLabel('Arcana', 'skill')).toBe('Any skill instead: Arcana');
+    expect(replacementReason('Ranger', 'skill')).toBe('Your Ranger list has no unused skill left.');
   });
 });
 
@@ -117,7 +118,7 @@ describe('class skills, initial and multiclass', () => {
     const two: Character = { ...c, classes: [{ id: 'ranger', level: 1, skillChoices: ['perception', 'survival'] }] };
     const item = pendingSetupChoices(two).find((i) => i.kind === 'class-skills');
     expect(item).toMatchObject({ have: 2, need: 3 });
-    expect(item?.note).toMatch(/replacement/);
+    expect(item?.note).toMatch(/can be any skill/);
     const three: Character = { ...c, classes: [{ id: 'ranger', level: 1, skillChoices: ['perception', 'survival', 'arcana'] }] };
     expect(pendingSetupChoices(three).find((i) => i.kind === 'class-skills')).toBeUndefined();
     // A replacement beyond the allowed one does not count.

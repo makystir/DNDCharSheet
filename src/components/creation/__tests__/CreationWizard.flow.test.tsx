@@ -141,7 +141,7 @@ describe('Wizard flow: final ability scores and details', () => {
     expect(screen.getByTestId('bonus-int')).toHaveTextContent('+2 background');
     const total = screen.getByRole('button', { name: /^Intelligence Score/ });
     expect(total).toHaveTextContent('17');
-    expect(total.getAttribute('aria-label')).toMatch(/Acolyte increase/);
+    expect(total.getAttribute('aria-description')).toMatch(/Acolyte increase/);
     // Point buy shows the final score too: 8 + 2 = 10.
     fireEvent.click(screen.getByRole('tab', { name: 'Point Buy' }));
     expect(screen.getByRole('button', { name: /^Intelligence Score/ })).toHaveTextContent('10');

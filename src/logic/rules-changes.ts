@@ -3,7 +3,7 @@ import type { Breakdown, BreakdownComponent } from './breakdown';
 import type { RollingHouseRuleId } from './house-rule-rolling';
 
 /**
- * The opt-in rules a player can switch on in Settings, "Rules and options". Each one is OFF by default
+ * The opt-in rules a player can switch on in Settings, "Optional rules". Each one is OFF by default
  * (rules-as-written; the sources are cited in the Settings hints), so a character with none on plays the core
  * rules. This list only reports which of them differ from the book; it computes no mechanics.
  *

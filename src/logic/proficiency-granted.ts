@@ -688,14 +688,18 @@ export function pickOptions(
   const noun = kind;
   const note =
     effectiveNeed < needed
-      ? `Only ${effectiveNeed} of ${needed} ${noun} picks can be made because no unused ${noun} is left${ruleOn ? '' : ' (the house rule "Replacement proficiency when a list is exhausted" is off)'}, so the requirement is lowered.`
-      : `Your list has ${options.length} unused ${noun}${options.length === 1 ? '' : 's'} left, so ${replacementsAllowed} pick${replacementsAllowed === 1 ? ' is a replacement' : 's are replacements'}: any ${noun} you do not have yet (house rule; the 2014 PHB allowed this, the 2024 PHB is silent).`;
+      ? `Only ${effectiveNeed} of ${needed} ${noun} picks can be made because no unused ${noun} is left${ruleOn ? '' : ' (the optional rule "Pick any skill when your list runs out" is off)'}, so the requirement is lowered.`
+      : `Your list has ${options.length} unused ${noun}${options.length === 1 ? '' : 's'} left, so ${replacementsAllowed} pick${replacementsAllowed === 1 ? ' can' : 's can'} be any ${noun} you do not have yet (an optional rule you can turn off in Settings; the 2014 PHB allowed this, the 2024 PHB is silent).`;
   return { options, replacementOptions, effectiveNeed, replacementsAllowed, note, granted };
 }
 
-/** "Replacement: Arcana (your Ranger list has no unused skill left)". */
-export const replacementLabel = (name: string, listName: string, kind: ProficiencyKind | 'cantrip'): string =>
-  `Replacement: ${name} (your ${listName} list has no unused ${kind} left)`;
+/** "Any skill instead: Arcana". The visible and accessible name of a pick made outside the exhausted own list. */
+export const replacementLabel = (name: string, kind: ProficiencyKind | 'cantrip'): string =>
+  `Any ${kind} instead: ${name}`;
+
+/** The tooltip for such a pick: why it is offered. "Your Ranger list has no unused skill left." */
+export const replacementReason = (listName: string, kind: ProficiencyKind | 'cantrip'): string =>
+  `Your ${listName} list has no unused ${kind} left.`;
 
 /**
  * How many of `picked` count toward a pick of `needed`: every own-list pick, plus replacement picks up to what the

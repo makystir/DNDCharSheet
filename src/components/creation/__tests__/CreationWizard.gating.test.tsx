@@ -138,7 +138,7 @@ describe('Review: Finish needs the required picks, warnings do not block', () =>
     next(); // Ability Scores -> Class Features (a Bard picks 3 instruments here)
     completeFeatures();
     next(); // -> Equipment
-    expect(screen.getByRole('heading', { name: /Equipment/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Equipment(?! options)/ })).toBeInTheDocument();
     const notice = within(screen.getByTestId('step-open-items'));
     expect(notice.getAllByText(/Musical Instrument/).length).toBeGreaterThan(0);
     expect(notice.queryByText(/needed to finish/)).toBeNull();

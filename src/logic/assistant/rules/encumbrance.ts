@@ -58,7 +58,7 @@ export function encumbranceSuggestions(character: Character): Suggestion[] {
       rationale:
         level === 'over'
           ? 'Your carried weight exceeds your carrying capacity (Strength × 15), the most you can carry. While dragging, lifting, or pushing more than that, your Speed can be no more than 5 feet.'
-          : 'Variant Encumbrance (house rule): your carried weight crosses a speed-penalty threshold.',
+          : 'Variant encumbrance (optional rule): your carried weight crosses a speed-penalty threshold.',
       category: 'encumbrance',
       urgency,
       action: { kind: 'navigate', page: 'inventory' },

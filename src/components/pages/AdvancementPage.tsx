@@ -295,7 +295,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
         <SectionHeader
           icon={owed ? TriangleAlert : ListChecks}
           titleId="adv-pending-title"
-          title={owed ? `Action needed: To do (${pendingCount})` : `To do (${pendingCount})`}
+          title={`To do (${pendingCount})`}
           action={
             <CalculatedValue label="To do" breakdown={choiceCountBreakdown(character)} className={styles.countBreakdown}>
               How counted
@@ -304,8 +304,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
         />
         {owed && (
           <p className={styles.pendingIntro}>
-            Your character has choices to make. Each item says where to make it: pick right here when it shows options,
-            or follow its link. The list shrinks as you finish them.
+            Pick here, or follow the link on each item.
           </p>
         )}
         {pendingCount === 0 ? (
@@ -775,8 +774,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                 </div>
                 {!rolledHpAvailable && (
                   <p className={styles.hint}>
-                    Multiclass Hit Point maxima use the fixed per-level value; rolling
-                    is available once per-class rolled HP is supported.
+                    Each new level adds the fixed Hit Point value.
                   </p>
                 )}
               </div>
@@ -802,7 +800,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
 
       {/* ── More: the rarely used parts, folded so the page leads with Level, To do, Hit Points and Feats ── */}
       <div id="adv-section-more" className={styles.more}>
-        <CollapsibleSection title="More" storageKey="dnd-collapse-adv-more" defaultExpanded={false}>
+        <CollapsibleSection title="Multiclass, codes and history" storageKey="dnd-collapse-adv-more" defaultExpanded={false}>
           <div className={styles.moreStack}>
       {/* ── Progression (XP/milestone progress, what to do now, what is coming up) ─ */}
       <ProgressionAdvisor character={character} />
@@ -863,7 +861,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                       >
                         {option.className}
                         {failing}
-                        {option.decision.warning ? ' (house rule)' : ''}
+                        {option.decision.warning ? ' (optional rule)' : ''}
                       </option>
                     );
                   })}
@@ -884,10 +882,6 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
                 fixed-only until per-class rolled HP lands (M5) — so only the fixed
                 value is offered here, and the HP-max breakdown stays consistent
                 with what is recorded. PHB 2024 "Multiclassing: Hit Points". */}
-            <p className={styles.hint}>
-              A new class adds the fixed per-level Hit Points. Rolling Hit Points for
-              a multiclass level is not yet supported.
-            </p>
             {selectedOption?.decision.warning && (
               <p className={styles.warnText} role="note">
                 {selectedOption.className} does not meet the multiclass prerequisite.
@@ -914,13 +908,13 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
             <Card id="adv-section-dm-code">
               <SectionHeader icon={Trophy} title="DM code" />
               <p className={styles.hint}>
-                Redeem a code from your DM (including XP awards) from <strong>Quick tools</strong> or the Loot card on{' '}
-                <a className={styles.inlineLink} href="#inventory">Inventory</a>.
+                Got a code from your DM? <strong>Quick tools</strong>, then Redeem (or the Loot card on{' '}
+                <a className={styles.inlineLink} href="#inventory">Inventory</a>).
               </p>
             </Card>
       {/* ── Audit log ───────────────────────────────────────────────────────── */}
       <Card id="adv-section-log">
-        <CollapsibleSection title={`Advancement Log (${log.length})`} storageKey="dnd-collapse-adv-log">
+        <CollapsibleSection title={`Level history (${log.length})`} storageKey="dnd-collapse-adv-log">
           <div className={styles.logActions}>
             <button
               type="button"

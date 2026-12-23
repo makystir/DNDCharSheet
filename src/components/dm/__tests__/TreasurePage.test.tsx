@@ -38,7 +38,7 @@ describe('Treasure page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use the average' }));
     const money = screen.getByTestId('money');
     expect(money).toHaveTextContent('90 GP');
-    expect(within(money).getByRole('button', { name: /^Monetary treasure: .*Average of 2d8/ })).toBeInTheDocument();
+    expect(within(money).getByRole('button', { name: /^Monetary treasure: / }).getAttribute('aria-description')).toMatch(/Average of 2d8/);
   });
 
   it('shows platinum for a high CR and what it is worth in GP', () => {

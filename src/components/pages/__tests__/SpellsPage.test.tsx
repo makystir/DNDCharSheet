@@ -94,7 +94,7 @@ describe('SpellsPage — Wizard spellbook gating', () => {
       spellcasting: { byClass: { wizard: { spellbook: ['magic-missile'] } } },
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Prepared' }));
-    const preparedSection = screen.getByText(/Prepared — choose/).closest('div')!;
+    const preparedSection = screen.getByText(/Prepared:/).closest('div')!;
     // Only the scribed spell is offered for preparation.
     expect(within(preparedSection).getByRole('checkbox', { name: /Magic Missile/ }))
       .toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('SpellsPage — Wizard spellbook gating', () => {
       spellcasting: { byClass: { wizard: { spellbook: ['magic-missile'], prepared: ['magic-missile'] } } },
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Prepared' }));
-    const spellbookSection = screen.getByText(/Scribed spells/).closest('div')!;
+    const spellbookSection = screen.getByText(/Spellbook:/).closest('div')!;
     const mm = within(spellbookSection).getByRole('checkbox', { name: /Magic Missile/ });
     fireEvent.click(mm); // unscribe
     const next = onChange.mock.calls.at(-1)![0] as Character;
@@ -197,14 +197,14 @@ describe('SpellsPage — Wizard focus options', () => {
 describe('SpellsPage — Bard Magical Secrets', () => {
   it('a level-10 Bard can browse Wizard-list spells (Magical Secrets)', () => {
     renderStatefulPage({ level: 10, classes: [{ id: 'bard', level: 10 }] });
-    fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Add spells' }));
     // Fireball is a Wizard spell not on the Bard list; Magical Secrets exposes it.
     expect(screen.getByText('Fireball')).toBeInTheDocument();
   });
 
   it('a level-9 Bard cannot see Wizard-only spells', () => {
     renderStatefulPage({ level: 9, classes: [{ id: 'bard', level: 9 }] });
-    fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Add spells' }));
     expect(screen.queryByText('Fireball')).not.toBeInTheDocument();
   });
 });
@@ -308,7 +308,7 @@ describe('SpellsPage — multiclass (Stage M5)', () => {
 describe('SpellsPage — Browse filtering', () => {
   it('filters the class list by level and shows an effect summary', () => {
     renderStatefulPage(wizardLevel5);
-    fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Add spells' }));
     // Browse rows carry the short description, now a bounded slice of the real
     // PHB effect prose (catalog rebuild). Fireball's description opens with its
     // verbatim effect text.
@@ -325,7 +325,7 @@ describe('SpellsPage — Browse filtering', () => {
 
   it('collapses every level by default and cites where the text comes from', () => {
     renderStatefulPage(wizardLevel5);
-    fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Add spells' }));
     const headers = screen.getAllByRole('button', { name: /^(Cantrips|Level \d) \(\d+\)$/ });
     expect(headers.length).toBeGreaterThan(1);
     for (const h of headers) expect(h).toHaveAttribute('aria-expanded', 'false');
@@ -334,7 +334,7 @@ describe('SpellsPage — Browse filtering', () => {
 
   it('shows the full spell text, components and duration', () => {
     renderStatefulPage(wizardLevel5);
-    fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Add spells' }));
     const row = screen.getByTestId('browse-spell-fireball');
     // The higher-level addendum is past the old 160-character snippet.
     expect(within(row).getByText('Using a Higher-Level Spell Slot.')).toBeInTheDocument();
@@ -344,7 +344,7 @@ describe('SpellsPage — Browse filtering', () => {
 
   it('searches names and full text, and opens the levels that match', () => {
     renderStatefulPage(wizardLevel5);
-    fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Add spells' }));
     const search = screen.getByRole('searchbox', { name: 'Search spells' });
     fireEvent.change(search, { target: { value: 'fireb' } });
     expect(screen.getByTestId('browse-spell-fireball')).toBeInTheDocument();
@@ -497,7 +497,7 @@ describe('SpellsPage - Summary holds slots and known spells', () => {
     expect(screen.getByText('No cantrips chosen yet.')).toBeInTheDocument();
     expect(screen.getByText('No spells prepared yet.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Change spells on the Prepared tab' }));
-    expect(screen.getByText(/Prepared . choose/)).toBeInTheDocument();
+    expect(screen.getByText(/Prepared:/)).toBeInTheDocument();
   });
 
   it('opens an old #spells/slots link or saved Slots tab on the Summary', () => {

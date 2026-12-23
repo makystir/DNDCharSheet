@@ -94,7 +94,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Spells',
     icon: Sparkles,
     shortcut: '4',
-    subTabHint: 'Summary · Prepared · Browse',
+    subTabHint: 'Summary · Prepared · Add spells',
     // Also shown for species or feat spells only (FEAT-007: Elf lineage, Magic Initiate ...).
     predicate: hasSpellsPage,
   },

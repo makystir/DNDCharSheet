@@ -26,14 +26,14 @@ describe('SettingsPage: ability score rolling house rules', () => {
   it('shows one toggle per method, all off by default', () => {
     renderSettings();
     for (const id of ROLLING_HOUSE_RULE_IDS) {
-      expect(screen.getByLabelText(`Enable ${ROLLING_HOUSE_RULES[id].name} (house rule)`)).not.toBeChecked();
+      expect(screen.getByLabelText(`Enable ${ROLLING_HOUSE_RULES[id].name}`)).not.toBeChecked();
     }
   });
   it('toggling persists app-wide and does not touch the character', () => {
     const { onChange } = renderSettings();
-    fireEvent.click(screen.getByLabelText('Enable 70+ Minimum Total (house rule)'));
+    fireEvent.click(screen.getByLabelText('Enable 70+ Minimum Total'));
     expect(getEnabledRollingHouseRules()).toEqual(['min-total-70']);
-    expect(screen.getByLabelText('Enable 70+ Minimum Total (house rule)')).toBeChecked();
+    expect(screen.getByLabelText('Enable 70+ Minimum Total')).toBeChecked();
     expect(onChange).not.toHaveBeenCalled();
   });
 });

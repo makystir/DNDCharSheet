@@ -276,7 +276,7 @@ describe('AdvancementPage — multiclass add-a-class (M4)', () => {
     const wizardOption = within(select).getByRole('option', { name: /Wizard/ }) as HTMLOptionElement;
     // Now selectable, and labelled as a house-rule option.
     expect(wizardOption.disabled).toBe(false);
-    expect(wizardOption.textContent).toMatch(/house rule/);
+    expect(wizardOption.textContent).toMatch(/optional rule/);
     // Selecting it surfaces the warning note and a preview of the resulting build.
     fireEvent.change(select, { target: { value: 'wizard' } });
     expect(screen.getByText(/does not meet the multiclass prerequisite/)).toBeInTheDocument();
@@ -519,11 +519,11 @@ describe('AdvancementPage - layout', () => {
     expect(within(card as HTMLElement).getByRole('button', { name: /Level up \(fixed HP\)/ })).toBeInTheDocument();
   });
 
-  it('leads with Level & Experience, then the To do checklist with its action-needed heading and intro', () => {
+  it('leads with Level & Experience, then the To do checklist with its heading and intro', () => {
     renderStateful({ level: 4, classes: [{ id: 'fighter', level: 4 }] });
-    const pending = screen.getByRole('region', { name: /Action needed: To do/ });
+    const pending = screen.getByRole('region', { name: /^To do \(/ });
     expect(pending).toBeInTheDocument();
-    expect(within(pending).getByText(/Your character has choices to make/)).toBeInTheDocument();
+    expect(within(pending).getByText('Pick here, or follow the link on each item.')).toBeInTheDocument();
     const level = screen.getByRole('heading', { name: /Level & Experience/ });
     const hp = screen.getByRole('heading', { name: 'Hit Points' });
     expect(level.compareDocumentPosition(pending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -616,7 +616,7 @@ describe('AdvancementPage - More fold and the single Redeem', () => {
   it('is folded by default and holds Progression, Multiclass, Retraining (when on), DM code and the log', () => {
     localStorage.clear();
     renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
-    const toggle = screen.getByRole('button', { name: 'More' });
+    const toggle = screen.getByRole('button', { name: 'Multiclass, codes and history' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     for (const id of ['adv-section-multiclass', 'adv-section-dm-code', 'adv-section-log']) {
       expect(document.getElementById(id)!.closest('[data-expanded="false"]')).not.toBeNull();
@@ -630,6 +630,12 @@ describe('AdvancementPage - More fold and the single Redeem', () => {
     expect(screen.queryByLabelText('Paste a code from your DM')).toBeNull();
     const card = document.getElementById('adv-section-dm-code')!;
     expect(within(card).getByRole('link', { name: 'Inventory' })).toHaveAttribute('href', '#inventory');
+    expect(card).toHaveTextContent('Got a code from your DM? Quick tools, then Redeem');
+  });
+  it('says nothing about what the app does not support, and names the log "Level history"', () => {
+    renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
+    expect(document.body.textContent).not.toMatch(/not yet supported|is supported|per-class rolled HP/);
+    expect(screen.getByRole('button', { name: /^Level history \(\d+\)/ })).toBeInTheDocument();
   });
 });
 describe('AdvancementPage To do lists every badge item (FEAT-002)', () => {

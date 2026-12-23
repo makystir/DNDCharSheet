@@ -106,7 +106,7 @@ const LEGACY_SUBTABS: Record<string, SpellSubTab> = { slots: 'summary' };
 const DEFAULT_SUBTABS: { id: SpellSubTab; label: string }[] = [
   { id: 'summary', label: 'Summary' },
   { id: 'prepared', label: 'Prepared' },
-  { id: 'browse', label: 'Browse' },
+  { id: 'browse', label: 'Add spells' },
 ];
 
 
@@ -235,18 +235,18 @@ function SpellbookAllowance({ level, count }: { level: number; count: number }) 
   return (
     <>
       <p className={styles.capLabel}>
-        Scribed spells (
+        Spellbook:{' '}
         <CalculatedValue
           label="Spellbook size"
-          breakdown={countBreakdown('Scribed spells', count)}
+          breakdown={countBreakdown('Spells in the book', count)}
         >
           {count}
         </CalculatedValue>{' '}
-        in book). Free spells for your level (
+        spells.{' '}
         <CalculatedValue label="Free spellbook spells" breakdown={breakdown}>
           {free}
-        </CalculatedValue>
-        ). You prepare from your spellbook.
+        </CalculatedValue>{' '}
+        are free this level.
       </p>
       {over > 0 && (
         <p className={styles.capLabel} role="note" data-testid="spellbook-over-allowance">
@@ -974,22 +974,21 @@ export function SpellsPage({
           <Card anchor={`spell-picks-${primaryId}-prepared`}>
             <CollapsibleSection title="Prepared Spells" storageKey="dnd-collapse-prepared">
               <p className={styles.capLabel}>
-                Prepared — choose{' '}
-                {preparedCapBreakdown ? (
-                  <CalculatedValue label="Prepared Spells" breakdown={preparedCapBreakdown}>
-                    {preparedCap}
-                  </CalculatedValue>
-                ) : (
-                  preparedCap
-                )}{' '}
-                (
+                Prepared:{' '}
                 <CalculatedValue
                   label="Prepared chosen"
                   breakdown={selectionBreakdown('Prepared chosen', chosenPrepared.length, preparedCap)}
                 >
                   {chosenPrepared.length}
                 </CalculatedValue>{' '}
-                prepared)
+                of{' '}
+                {preparedCapBreakdown ? (
+                  <CalculatedValue label="Prepared Spells" breakdown={preparedCapBreakdown}>
+                    {preparedCap}
+                  </CalculatedValue>
+                ) : (
+                  preparedCap
+                )}
               </p>
               {alwaysPrepared.length > 0 && (
                 <p className={styles.capLabel}>
@@ -1359,22 +1358,21 @@ function PreparedClassSection({
           storageKey={`dnd-collapse-prepared-${entry.id}`}
         >
           <p className={styles.capLabel}>
-            Prepared — choose{' '}
-            {preparedCapBreakdown ? (
-              <CalculatedValue label={`${className} Prepared Spells`} breakdown={preparedCapBreakdown}>
-                {preparedCap}
-              </CalculatedValue>
-            ) : (
-              preparedCap
-            )}{' '}
-            (
+            Prepared:{' '}
             <CalculatedValue
               label="Prepared chosen"
               breakdown={selectionBreakdown('Prepared chosen', chosenPrepared.length, preparedCap)}
             >
               {chosenPrepared.length}
             </CalculatedValue>{' '}
-            prepared)
+            of{' '}
+            {preparedCapBreakdown ? (
+              <CalculatedValue label={`${className} Prepared Spells`} breakdown={preparedCapBreakdown}>
+                {preparedCap}
+              </CalculatedValue>
+            ) : (
+              preparedCap
+            )}
           </p>
           {alwaysPrepared.length > 0 && (
             <p className={styles.capLabel}>

@@ -33,7 +33,7 @@ function renderStateful(overrides: Partial<Character> = {}) {
 describe('SettingsPage — variant encumbrance house-rule toggle', () => {
   it('renders the toggle off by default (RAW 2024 is binary over/under)', () => {
     renderStateful();
-    const toggle = screen.getByLabelText('Enable variant encumbrance (house rule)');
+    const toggle = screen.getByLabelText('Use encumbrance penalties');
     expect(toggle).not.toBeChecked();
     // The toggle's own on/off label (scoped to its <label>, since several
     // house-rule toggles now each render an "Off" span).
@@ -42,17 +42,17 @@ describe('SettingsPage — variant encumbrance house-rule toggle', () => {
 
   it('enabling the toggle persists houseRules.variantEncumbrance = true', () => {
     const { get } = renderStateful();
-    fireEvent.click(screen.getByLabelText('Enable variant encumbrance (house rule)'));
+    fireEvent.click(screen.getByLabelText('Use encumbrance penalties'));
     expect(get().houseRules?.variantEncumbrance).toBe(true);
-    expect(screen.getByLabelText('Enable variant encumbrance (house rule)')).toBeChecked();
+    expect(screen.getByLabelText('Use encumbrance penalties')).toBeChecked();
   });
 });
 
 describe('SettingsPage: Companions house-rule toggles', () => {
   it('Sidekicks and Loyalty are off by default and cite their books', () => {
     renderStateful();
-    expect(screen.getByLabelText('Sidekicks (house rule)')).not.toBeChecked();
-    expect(screen.getByLabelText('Loyalty (house rule)')).not.toBeChecked();
+    expect(screen.getByLabelText('Sidekicks')).not.toBeChecked();
+    expect(screen.getByLabelText('Track hireling loyalty')).not.toBeChecked();
     expect(screen.getByText(/Tasha's Cauldron of Everything \(2020, 5e \/ 2014 rules\), Sidekicks, in the Dungeon Master's Tools chapter/)).toBeInTheDocument();
     expect(screen.getByText(/Dungeon Master's Guide 2024,\s+"Loyalty"/)).toBeInTheDocument();
     expect(screen.queryByText(/Docs\//)).toBeNull();
@@ -62,12 +62,12 @@ describe('SettingsPage: Companions house-rule toggles', () => {
 
   it('each toggle persists its own houseRules flag without touching the other', () => {
     const { get } = renderStateful();
-    fireEvent.click(screen.getByLabelText('Sidekicks (house rule)'));
+    fireEvent.click(screen.getByLabelText('Sidekicks'));
     expect(get().houseRules?.sidekicks).toBe(true);
     expect(get().houseRules?.loyalty).toBeUndefined();
-    fireEvent.click(screen.getByLabelText('Loyalty (house rule)'));
+    fireEvent.click(screen.getByLabelText('Track hireling loyalty'));
     expect(get().houseRules).toMatchObject({ sidekicks: true, loyalty: true });
-    fireEvent.click(screen.getByLabelText('Sidekicks (house rule)'));
+    fireEvent.click(screen.getByLabelText('Sidekicks'));
     expect(get().houseRules).toMatchObject({ sidekicks: false, loyalty: true });
   });
 });

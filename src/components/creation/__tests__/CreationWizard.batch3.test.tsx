@@ -39,9 +39,9 @@ beforeEach(() => localStorage.clear());
 describe('Welcome screen', () => {
   it('says who each way of making a character is for', () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Guided Wizard' })).toHaveAccessibleDescription(/new to D&D/);
-    expect(screen.getByRole('button', { name: 'Roll a Random Character' })).toHaveAccessibleDescription(/Ready to play/);
-    expect(screen.getByRole('button', { name: 'Skip the Wizard' })).toHaveAccessibleDescription(/experienced players/);
+    expect(screen.getByRole('button', { name: 'Build a character' })).toHaveAccessibleDescription(/new to D&D/);
+    expect(screen.getByRole('button', { name: 'Random character' })).toHaveAccessibleDescription(/Ready to play/);
+    expect(screen.getByRole('button', { name: 'Blank sheet' })).toHaveAccessibleDescription(/experienced players/);
   });
 });
 

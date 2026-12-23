@@ -7,7 +7,7 @@ import { getFeat } from '../../data/feats';
 import type { SpeciesId } from '../../data/species';
 import { speciesGrantedSkills } from '../../logic/skills';
 import { skillsAlreadyGranted, type RemovedSkillPick } from '../../logic/skill-picks';
-import { replacementLabel, type PickOptionsResult } from '../../logic/proficiency-granted';
+import { replacementLabel, replacementReason, type PickOptionsResult } from '../../logic/proficiency-granted';
 import {
   resolveFeatTooltip,
   resolveSaveTooltip,
@@ -250,11 +250,11 @@ export function SkillsStep({
                     type="checkbox"
                     checked={selected}
                     disabled={!selected && !canPickReplacement}
-                    aria-label={`Replacement: ${SKILL_NAME[skill]}`}
+                    aria-label={replacementLabel(SKILL_NAME[skill], 'skill')}
                     onChange={(e) => toggle(skill, e.target.checked)}
                   />
-                  <span data-testid={`skill-replacement-${skill}`}>
-                    {replacementLabel(SKILL_NAME[skill], cls.name, 'skill')}
+                  <span data-testid={`skill-replacement-${skill}`} title={replacementReason(cls.name, 'skill')}>
+                    {replacementLabel(SKILL_NAME[skill], 'skill')}
                   </span>{' '}
                   <span className={styles.skillAbility}>({abilityAbbr})</span>
                 </label>

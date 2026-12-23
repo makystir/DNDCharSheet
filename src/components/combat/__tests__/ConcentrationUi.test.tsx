@@ -109,7 +109,7 @@ describe('Concentration check after damage', () => {
     expect(prompt).toHaveTextContent('Concentration check: Constitution save DC');
     const dc = within(prompt).getByRole('button', { name: /Concentration save DC/ });
     expect(dc).toHaveTextContent('15');
-    const label = dc.getAttribute('aria-label') ?? '';
+    const label = dc.getAttribute('aria-description') ?? '';
     expect(label).toContain('10 (Base DC)');
     expect(label).toContain('5 (Half the damage above 10');
     expect(label).toContain('0 (Cap at maximum DC 30)');
@@ -161,7 +161,7 @@ describe('Concentration check after damage', () => {
     fireEvent.change(within(dialog).getByLabelText('Your d20 roll'), { target: { value: '15' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Resolve' }));
     const total = within(dialog).getByTestId('roll-total').querySelector('button');
-    const label = total?.getAttribute('aria-label') ?? '';
+    const label = total?.getAttribute('aria-description') ?? '';
     expect(label).toContain('(Exhaustion -4)');
     expect(label).toContain('2 (Constitution mod)');
     expect(label).toContain('2 (Proficiency');

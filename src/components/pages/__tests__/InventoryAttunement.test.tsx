@@ -78,12 +78,12 @@ describe('Attunement tracker (UX report P22)', () => {
 describe('House rule indicator on Inventory (UX report P23)', () => {
   it('shows variant encumbrance when it is on, and nothing when it is off', () => {
     const on = renderWith([], { variantEncumbrance: true });
-    expect(screen.getByRole('note', { name: 'Active house rules' })).toHaveTextContent('Variant Encumbrance');
+    expect(screen.getByRole('note', { name: 'Optional rules on' })).toHaveTextContent('Variant Encumbrance');
     on.get();
   });
 
   it('does not list other house rules here', () => {
     renderWith([], { rolledHp: true });
-    expect(screen.queryByRole('note', { name: 'Active house rules' })).toBeNull();
+    expect(screen.queryByRole('note', { name: 'Optional rules on' })).toBeNull();
   });
 });
