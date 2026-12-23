@@ -11,6 +11,12 @@ import { spellsForClass } from '../../../data/spells';
  * toggles, slot spend/recover, spellbook scribing) feed back into the rendered
  * character — mirroring the CombatPage test's harness.
  */
+/** Spell slots start collapsed (the vitals bar already shows them), so open the section first. */
+function openSlots() {
+  const toggle = screen.getByRole('button', { name: 'Spell slots' });
+  if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+}
+
 function renderStatefulPage(overrides: Partial<Character> = {}) {
   const onChange = vi.fn();
   function Harness() {
@@ -57,6 +63,7 @@ describe('SpellsPage — Slots tracker', () => {
   it('spends and recovers a slot, with an available-count tooltip', () => {
     const { onChange } = renderStatefulPage(wizardLevel5);
     // Available count is a CalculatedValue trigger (max + (-expended)).
+    openSlots();
     expect(screen.getByRole('button', { name: /Level 1 available/ })).toBeInTheDocument();
     // Spend a level-1 slot.
     fireEvent.click(screen.getByRole('button', { name: 'Spend a Level 1 slot' }));
@@ -94,7 +101,7 @@ describe('SpellsPage — Wizard spellbook gating', () => {
       spellcasting: { byClass: { wizard: { spellbook: ['magic-missile'] } } },
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Prepared' }));
-    const preparedSection = screen.getByText(/Prepared:/).closest('div')!;
+    const preparedSection = screen.getByTestId('prepared-counter').closest('div')!;
     // Only the scribed spell is offered for preparation.
     expect(within(preparedSection).getByRole('checkbox', { name: /Magic Missile/ }))
       .toBeInTheDocument();
@@ -234,6 +241,7 @@ describe('SpellsPage — multiclass (Stage M5)', () => {
   it('shows the combined Spellcasting pool AND the separate Pact Magic pool on Slots', () => {
     renderStatefulPage(wizardWarlock);
     // The combined (Wizard) pool has a level-1 available tracker.
+    openSlots();
     expect(screen.getByRole('button', { name: /Level 1 available/ })).toBeInTheDocument();
     // The separate Pact Magic pool is tracked alongside it.
     expect(
@@ -299,6 +307,7 @@ describe('SpellsPage — multiclass (Stage M5)', () => {
       spellcasting: { slotsExpended: { 2: 99 } },
     });
     // The level-2 tracker still renders (sized by max capacity) ...
+    openSlots();
     expect(screen.getByRole('button', { name: /Level 2 available/ })).toBeInTheDocument();
     // ... and the pool does not collapse into the empty state.
     expect(screen.queryByText('No spell slots at your level')).not.toBeInTheDocument();
@@ -465,6 +474,7 @@ describe('SpellsPage - Summary holds slots and known spells', () => {
     renderStatefulPage(wizardLevel5);
     expect(screen.queryByRole('tab', { name: 'Slots' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Summary' })).toBeInTheDocument();
+    openSlots();
     expect(screen.getByRole('button', { name: /Level 1 available/ })).toBeInTheDocument();
   });
 
@@ -497,7 +507,7 @@ describe('SpellsPage - Summary holds slots and known spells', () => {
     expect(screen.getByText('No cantrips chosen yet.')).toBeInTheDocument();
     expect(screen.getByText('No spells prepared yet.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Change spells on the Prepared tab' }));
-    expect(screen.getByText(/Prepared:/)).toBeInTheDocument();
+    expect(screen.getByTestId('prepared-counter')).toBeInTheDocument();
   });
 
   it('opens an old #spells/slots link or saved Slots tab on the Summary', () => {
@@ -510,5 +520,29 @@ describe('SpellsPage - Summary holds slots and known spells', () => {
       />,
     );
     expect(screen.getByRole('tab', { name: 'Summary', selected: true })).toBeInTheDocument();
+    openSlots();
     expect(screen.getByRole('button', { name: /Level 1 available/ })).toBeInTheDocument();
   });});
+describe('SpellsPage - counter chips and collapsed slots (simplicity pass 2 items 13 and 34)', () => {
+  it('shows Prepared and Cantrips as chips with the counts as breakdowns, and the rule in a tooltip', () => {
+    renderStatefulPage(wizardLevel5);
+    fireEvent.click(screen.getByRole('tab', { name: 'Prepared' }));
+    const prepared = screen.getByTestId('prepared-counter');
+    expect(prepared).toHaveTextContent(/^Prepared\s*\d+\s*\/\s*of\s*\d+$/);
+    expect(within(prepared).getByRole('button', { name: /Prepared chosen/ })).toBeInTheDocument();
+    expect(within(prepared).getByRole('button', { name: /Prepared spells/ })).toBeInTheDocument();
+    fireEvent.click(within(prepared).getByRole('button', { name: 'Prepared' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/do not count/);
+    expect(screen.getByTestId('cantrips-counter')).toHaveTextContent(/^Cantrips/);
+    expect(document.body.textContent).not.toMatch(/Known cantrips|not counted against the cap/);
+  });
+
+  it('starts with Spell slots collapsed and opens them on request', () => {
+    localStorage.clear();
+    renderStatefulPage(wizardLevel5);
+    const toggle = screen.getByRole('button', { name: 'Spell slots' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+});

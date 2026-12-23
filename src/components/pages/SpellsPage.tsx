@@ -1,5 +1,6 @@
 import { extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Sparkles, BookOpen } from 'lucide-react';
 import type {
   Character,
@@ -61,6 +62,7 @@ import type { CatalogSpell, SpellId } from '../../data/spells';
 import { ABILITY_NAMES } from '../../types/character';
 import { setConcentrating as setConcentratingLogic } from '../../logic/concentration';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { ContentTooltip } from '../shared/ContentTooltip';
 import { SpellSlotTracker } from '../shared/SpellSlotTracker';
 import { setPactExpended, setSlotsExpended } from '../../logic/spell-slot-spend';
 import { Card } from '../shared/Card';
@@ -256,6 +258,40 @@ function SpellbookAllowance({ level, count }: { level: number; count: number }) 
         </p>
       )}
     </>
+  );
+}
+/**
+ * A counter chip ("Prepared 4 / 6", "Cantrips 2 / 3") instead of a sentence (simplicity pass 2 item 13).
+ * The first number is how many are chosen, the second the limit; both keep their CalculatedValue
+ * breakdowns. The label opens a tooltip with the rule in words, so the explanation is one tap away.
+ */
+function CounterChip({
+  testId,
+  label,
+  tip,
+  chosen,
+  limit,
+}: {
+  testId: string;
+  label: string;
+  tip: string;
+  chosen: ReactNode;
+  limit: ReactNode;
+}) {
+  return (
+    <p className={styles.counterRow} data-testid={testId}>
+      <span className={styles.counterChip}>
+        <ContentTooltip content={{ title: label, sections: [{ label: 'How it counts', text: tip }] }}>
+          {label}
+        </ContentTooltip>
+        <span className={styles.counterNumbers}>
+          {chosen}
+          <span aria-hidden="true"> / </span>
+          <span className={styles.visuallyHidden}> of </span>
+          {limit}
+        </span>
+      </span>
+    </p>
   );
 }
 function countBreakdown(label: string, count: number) {
@@ -777,7 +813,7 @@ export function SpellsPage({
 
       {activeSubTab === 'summary' && isMulticlass && (
         <Card>
-          <CollapsibleSection title="Spell slots" storageKey="dnd-collapse-spell-slots">
+          <CollapsibleSection title="Spell slots" storageKey="dnd-collapse-spell-slots-v2" defaultExpanded={false}>
             {/* Multiclass (Stage M5): the COMBINED Spellcasting pool (one shared
                 pool across all Spellcasting classes, indexed by the combined
                 caster level — PHB 2024 "Multiclassing: Spellcasting") plus the
@@ -849,7 +885,7 @@ export function SpellsPage({
 
       {activeSubTab === 'summary' && !isMulticlass && (
         <Card>
-          <CollapsibleSection title="Spell slots" storageKey="dnd-collapse-spell-slots">
+          <CollapsibleSection title="Spell slots" storageKey="dnd-collapse-spell-slots-v2" defaultExpanded={false}>
             {pact ? (
               <SpellSlotTracker
                 label={`Pact Magic (level ${pact.slotLevel})`}
@@ -937,24 +973,28 @@ export function SpellsPage({
           {cantripCap > 0 && (
             <Card anchor={`spell-picks-${primaryId}-cantrips`}>
               <CollapsibleSection title="Cantrips" storageKey="dnd-collapse-cantrips">
-                <p className={styles.capLabel}>
-                  Known cantrips — choose{' '}
-                  {cantripCapBreakdown ? (
-                    <CalculatedValue label="Cantrips known" breakdown={cantripCapBreakdown}>
-                      {cantripCap}
+                <CounterChip
+                  testId="cantrips-counter"
+                  label="Cantrips"
+                  tip="Cantrips you know, out of the number your class lets you know. You can change them when you gain a level."
+                  chosen={
+                    <CalculatedValue
+                      label="Cantrips chosen"
+                      breakdown={selectionBreakdown('Cantrips chosen', chosenCantrips.length, cantripCap)}
+                    >
+                      {chosenCantrips.length}
                     </CalculatedValue>
-                  ) : (
-                    cantripCap
-                  )}{' '}
-                  (
-                  <CalculatedValue
-                    label="Cantrips chosen"
-                    breakdown={selectionBreakdown('Cantrips chosen', chosenCantrips.length, cantripCap)}
-                  >
-                    {chosenCantrips.length}
-                  </CalculatedValue>{' '}
-                  chosen)
-                </p>
+                  }
+                  limit={
+                    cantripCapBreakdown ? (
+                      <CalculatedValue label="Cantrips known" breakdown={cantripCapBreakdown}>
+                        {cantripCap}
+                      </CalculatedValue>
+                    ) : (
+                      cantripCap
+                    )
+                  }
+                />
                 <SpellPickList
                   filterable
                   filterLabel="cantrips"
@@ -971,29 +1011,31 @@ export function SpellsPage({
 
           <Card anchor={`spell-picks-${primaryId}-prepared`}>
             <CollapsibleSection title="Prepared spells" storageKey="dnd-collapse-prepared">
-              <p className={styles.capLabel}>
-                Prepared:{' '}
-                <CalculatedValue
-                  label="Prepared chosen"
-                  breakdown={selectionBreakdown('Prepared chosen', chosenPrepared.length, preparedCap)}
-                >
-                  {chosenPrepared.length}
-                </CalculatedValue>{' '}
-                of{' '}
-                {preparedCapBreakdown ? (
-                  <CalculatedValue label="Prepared spells" breakdown={preparedCapBreakdown}>
-                    {preparedCap}
+              <CounterChip
+                testId="prepared-counter"
+                label="Prepared"
+                tip="Spells you have prepared, out of the number your class lets you prepare. Spells that a class feature always prepares are listed below and do not count."
+                chosen={
+                  <CalculatedValue
+                    label="Prepared chosen"
+                    breakdown={selectionBreakdown('Prepared chosen', chosenPrepared.length, preparedCap)}
+                  >
+                    {chosenPrepared.length}
                   </CalculatedValue>
-                ) : (
-                  preparedCap
-                )}
-              </p>
+                }
+                limit={
+                  preparedCapBreakdown ? (
+                    <CalculatedValue label="Prepared spells" breakdown={preparedCapBreakdown}>
+                      {preparedCap}
+                    </CalculatedValue>
+                  ) : (
+                    preparedCap
+                  )
+                }
+              />
               {alwaysPrepared.length > 0 && (
-                <p className={styles.capLabel}>
-                  Always prepared (from class features, not counted against the
-                  cap):{' '}
-                  <SpellNameList ids={alwaysPrepared} />
-                  .
+                <p className={styles.quietLine}>
+                  Always prepared: <SpellNameList ids={alwaysPrepared} />
                 </p>
               )}
               {preparableSpells.length > 0 || alwaysPrepared.length > 0 ? (
