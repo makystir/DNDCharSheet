@@ -41,6 +41,17 @@ const URGENCY_RANK: Record<SuggestionUrgency, number> = {
   info: 2,
 };
 
+/**
+ * Tie-break key. The three foundations of a sheet follow the order the PHB 2024 gives for creating a character
+ * ("Creating a Character" steps 1 and 2: choose a class, then the origin: background and species), instead of the alphabet, so a blank sheet's first
+ * To do item is "Choose class". Every other id sorts by itself.
+ */
+const FOUNDATION_ORDER: Record<string, string> = { class: '1', background: '2', species: '3' };
+function tieKey(id: string): string {
+  const m = /^(missing:foundation:)(.+)$/.exec(id);
+  return m ? m[1] + (FOUNDATION_ORDER[m[2]] ?? '9') : id;
+}
+
 export function orderSuggestions(raw: Suggestion[], context: SuggestionContext): Suggestion[] {
   const groupOrder = context.inCombat ? IN_COMBAT_GROUP_ORDER : OUT_OF_COMBAT_GROUP_ORDER;
   const groupRank = (category: SuggestionCategory): number => {
@@ -56,6 +67,8 @@ export function orderSuggestions(raw: Suggestion[], context: SuggestionContext):
     if (urgencyDelta !== 0) return urgencyDelta;
     const priorityDelta = (a.priority ?? 0) - (b.priority ?? 0);
     if (priorityDelta !== 0) return priorityDelta;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    const ka = tieKey(a.id);
+    const kb = tieKey(b.id);
+    return ka < kb ? -1 : ka > kb ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 }

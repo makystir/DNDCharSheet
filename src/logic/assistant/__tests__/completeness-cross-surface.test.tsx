@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { createCharacter } from '../../../storage/character-store';
@@ -109,8 +109,9 @@ describe('(e) delivery rules', () => {
     act(() => {
       fireEvent.click(screen.getByTestId('open-trigger'));
     });
-    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Snooze' }).length).toBe(Math.min(3, required.length));
+    for (const more of screen.getAllByRole('button', { name: /^More:/ })) fireEvent.click(more);
+    expect(screen.queryByRole('button', { name: 'Hide' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Remind me later' }).length).toBe(Math.min(3, required.length));
   });
 });
 /**

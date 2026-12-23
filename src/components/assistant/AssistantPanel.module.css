@@ -1,4 +1,4 @@
-﻿/* AssistantPanel — one component, two presentations switched via data-variant.
+/* AssistantPanel — one component, two presentations switched via data-variant.
    drawer: right-side slide-over on desktop. sheet: bottom sheet on mobile. */
 
 .backdrop {
@@ -105,12 +105,6 @@
   gap: 16px;
 }
 
-.emptyState {
-  padding: 24px 8px;
-  text-align: center;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-}
 
 .group {
   display: flex;

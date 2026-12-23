@@ -18,6 +18,11 @@ const base: Suggestion = {
   action: { kind: 'navigate', page: 'character', subTab: 'build', anchor: 'weapon-mastery', label: 'Choose Weapon Mastery' },
 };
 
+/** Open the More menu of the (only) item on screen. */
+function openMore() {
+  fireEvent.click(screen.getByRole('button', { name: /^More:/ }));
+}
+
 function renderItem(s: Suggestion) {
   const onAction = vi.fn();
   render(
@@ -35,15 +40,17 @@ describe('setup suggestions in the item', () => {
     expect(onAction).toHaveBeenCalledWith(base.action);
   });
 
-  it('hides Dismiss when dismissible is false but keeps Snooze', () => {
+  it('hides Hide when dismissible is false but keeps Remind me later', () => {
     renderItem({ ...base, dismissible: false });
-    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Snooze' })).toBeTruthy();
+    openMore();
+    expect(screen.queryByRole('button', { name: 'Hide' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remind me later' })).toBeTruthy();
   });
 
-  it('shows Dismiss by default', () => {
+  it('shows Hide by default', () => {
     renderItem(base);
-    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
+    openMore();
+    expect(screen.getByRole('button', { name: 'Hide' })).toBeTruthy();
   });
 });
 
@@ -112,9 +119,10 @@ describe('To do group', () => {
     expect(screen.queryByRole('button', { name: /Show \d+ more/ })).toBeNull();
   });
 
-  it('renders no Dismiss button for required items', () => {
+  it('renders no Hide button for required items', () => {
     renderPanel(twelve.slice(0, 2));
-    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Snooze' })).toHaveLength(2);
+    for (const more of screen.getAllByRole('button', { name: /^More:/ })) fireEvent.click(more);
+    expect(screen.queryByRole('button', { name: 'Hide' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Remind me later' })).toHaveLength(2);
   });
 });

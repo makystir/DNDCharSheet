@@ -1,12 +1,13 @@
-﻿import { useRef, useCallback, useMemo, useState } from 'react';
+import { useRef, useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
 import type { Suggestion, SuggestionAction, SuggestionCategory } from '../../logic/assistant/types';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { assistantOwedBreakdown } from '../../logic/assistant/counts';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { EmptyState } from '../shared/EmptyState';
 import { useAssistantContext } from './assistantContextValue';
 import { SuggestionItem } from './SuggestionItem';
 import styles from './AssistantPanel.module.css';
@@ -148,7 +149,7 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
         )}
         <div className={styles.body}>
           {suggestions.length === 0 ? (
-            <div className={styles.emptyState}>No suggestions right now.</div>
+            <EmptyState icon={CheckCircle2} heading="Nothing to do right now" compact />
           ) : (
             groups.map((group) => {
               // Required items sort first (ordering.ts), so the cut-off never hides a required item behind a recommended one.

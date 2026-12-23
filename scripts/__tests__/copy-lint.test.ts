@@ -56,7 +56,6 @@ function codeLines(files: { rel: string; text: string }[]) {
 describe('banned names and jargon', () => {
   /**
    * [pattern, why, files that may still contain it].
-   * Snooze stays on the Assistant item buttons until the Dismiss and Snooze menu (improvement 10) lands.
    */
   const BANNED: [RegExp, string, string[]][] = [
     [/Character Assistant/, 'old app and panel name: the panel is "To do"', []],
@@ -64,7 +63,7 @@ describe('banned names and jargon', () => {
     [/D&(amp;)?D Assistant/, 'old short name', []],
     [/\(house rule\)/i, 'say "optional rule" or drop the suffix', []],
     [/not yet supported/i, 'do not talk about what the app does not do yet', []],
-    [/\bSnooze\b/, 'player wording is "Remind me later"', ['components/assistant/SuggestionItem.tsx']],
+    [/\bSnooze\b/, 'player wording is "Remind me later"', []],
     [/['"`>][^'"`<]*command palette/i, 'the visible name is "Search"', []],
     [/from Actions|Actions in the bar/, 'the control is called "Quick tools"', []],
     [/Advancement (page|log|Log)/, 'the page is "Level Up"; the log is "Level history"', []],
@@ -164,12 +163,8 @@ describe('length budgets', () => {
   const LABEL_MAX = 44;
   /** A heading or button is a phrase, not a sentence. */
   const TITLE_MAX = 48;
-  /**
-   * Hints are one sentence. The Settings rule hints (up to 463 characters) wait for improvements 6 and 7, which move their
-   * book citations behind a Source line; they are the only long ones allowed.
-   */
-  const HINT_MAX = 220;
-  const LONG_HINTS_ALLOWED = ['components/pages/SettingsPage.tsx'];
+  /** Hints are one sentence. A book citation goes in a Source line, not in the hint. */
+  const HINT_MAX = 120;
 
   function lengths(attribute: string, max: number, allowedFiles: string[] = []) {
     // title on a native element is a hover tooltip; the budget is for headings (SectionHeader, CollapsibleSection, Card).
@@ -200,6 +195,6 @@ describe('length budgets', () => {
   });
 
   it(`keeps hint="..." at ${HINT_MAX} characters or fewer`, () => {
-    expect(lengths('hint', HINT_MAX, LONG_HINTS_ALLOWED)).toEqual([]);
+    expect(lengths('hint', HINT_MAX)).toEqual([]);
   });
 });

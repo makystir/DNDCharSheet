@@ -1,4 +1,4 @@
-﻿/* SuggestionItem — one suggestion row inside the assistant panel. */
+/* SuggestionItem — one suggestion row inside the assistant panel. */
 
 .item {
   list-style: none;
@@ -104,19 +104,8 @@
   cursor: pointer;
 }
 
-.secondaryAction {
-  min-height: 44px;
-  padding: 0 14px;
-  background: none;
-  color: var(--text-secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-.secondaryAction:hover,
-.primaryAction:hover {
+.primaryAction:hover,
+.moreButton:hover {
   filter: brightness(1.08);
 }
 
@@ -126,27 +115,57 @@
   color: var(--text-secondary);
 }
 
-.dismissControls {
-  display: flex;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.dismissButton,
-.snoozeButton {
+.moreButton {
   /* ui-layout steering: 44px minimum touch target. */
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.moreButton[aria-expanded='true'] {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.menuItem {
+  /* ui-layout steering: 44px minimum touch target. */
+  min-height: 44px;
+  padding: 0 12px;
   background: none;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
-.dismissButton:hover,
-.snoozeButton:hover {
+.menuItem:hover {
   color: var(--text-primary);
   border-color: var(--border-strong);
+}
+
+.moreButton:focus-visible,
+.menuItem:focus-visible,
+.primaryAction:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+
+.citation {
+  flex-basis: 100%;
 }

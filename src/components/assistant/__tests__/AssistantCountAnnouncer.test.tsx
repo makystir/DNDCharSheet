@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -36,11 +36,13 @@ describe('AssistantCountAnnouncer owed figure', () => {
 });
 
 describe('SuggestionItem touch targets (ui-layout steering)', () => {
-  it('Dismiss and Snooze are at least 44px high', () => {
+  it('More and its menu items are at least 44px high', () => {
     const css = readFileSync(resolve(__dirname, '../SuggestionItem.module.css'), 'utf8');
-    const rule = /\.dismissButton,\s*\.snoozeButton\s*\{([^}]*)\}/.exec(css);
-    expect(rule).not.toBeNull();
-    const minHeight = /min-height:\s*(\d+)px/.exec(rule![1]);
-    expect(Number(minHeight?.[1])).toBeGreaterThanOrEqual(44);
+    for (const selector of ['moreButton', 'menuItem', 'primaryAction']) {
+      const rule = new RegExp('\\.' + selector + '\\s*\\{([^}]*)\\}').exec(css);
+      expect(rule, selector).not.toBeNull();
+      const minHeight = /min-height:\s*(\d+)px/.exec(rule![1]);
+      expect(Number(minHeight?.[1]), selector).toBeGreaterThanOrEqual(44);
+    }
   });
 });

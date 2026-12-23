@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import type { Suggestion } from '../../../logic/assistant/types';
 import { AssistantProvider } from '../AssistantContext';
@@ -38,6 +38,11 @@ function renderPanel(props: Partial<AssistantPanelProps> = {}) {
     fireEvent.click(screen.getByTestId('open-trigger'));
   });
   return { ...utils, onAction, onDismiss, onSnooze };
+}
+
+/** Open the More menu of the (only) item on screen. */
+function openMore() {
+  fireEvent.click(screen.getByRole('button', { name: /^More:/ }));
 }
 
 const SUGGESTIONS: Suggestion[] = [
@@ -90,7 +95,7 @@ describe('AssistantPanel', () => {
 
   it('shows an empty state when there are no suggestions', () => {
     renderPanel({ suggestions: [] });
-    expect(screen.getByText('No suggestions right now.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing to do right now')).toBeInTheDocument();
   });
 
   it('a one-tap primary action invokes onAction with the serializable descriptor', () => {
@@ -101,10 +106,10 @@ describe('AssistantPanel', () => {
 
   it('dismiss and snooze invoke their callbacks with the suggestion id', () => {
     const { onDismiss, onSnooze } = renderPanel({ suggestions: [SUGGESTIONS[0]] });
-    const dismissButtons = screen.getAllByRole('button', { name: 'Dismiss' });
-    fireEvent.click(dismissButtons[0]);
+    openMore();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
     expect(onDismiss).toHaveBeenCalledWith('advancement:level-up:2');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Snooze' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Remind me later' }));
     expect(onSnooze).toHaveBeenCalledWith('advancement:level-up:2');
   });
 

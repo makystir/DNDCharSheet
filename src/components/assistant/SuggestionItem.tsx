@@ -1,4 +1,5 @@
-import { AlertTriangle, Circle, Info } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { AlertTriangle, Circle, Info, MoreHorizontal } from 'lucide-react';
 import type { Suggestion, SuggestionAction } from '../../logic/assistant/types';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import styles from './SuggestionItem.module.css';
@@ -51,8 +52,10 @@ const SEVERITY_BADGE = {
  * One suggestion row: title, rationale, any calculated-total breakdown
  * (rendered through the shared CalculatedValue so every number is explainable —
  * calculated-totals steering), the primary and optional secondary action, the
- * rulebook citation, and dismiss + snooze controls. All controls are real
- * keyboard-operable buttons.
+ * and the primary action. Everything else sits behind one More button: the
+ * secondary action, Hide (dismiss), Remind me later (snooze) and the rulebook
+ * citation. At most two controls show per item. All controls are real
+ * keyboard-operable buttons; Escape closes the menu and returns focus to More.
  *
  * The item NEVER mutates the character — it only invokes the injected
  * onAction/onDismiss/onSnooze callbacks, which route through existing,
@@ -62,6 +65,13 @@ const SEVERITY_BADGE = {
 export function SuggestionItem({ suggestion, onAction, onDismiss, onSnooze }: SuggestionItemProps) {
   const totals = suggestion.totals ?? [];
   const badge = suggestion.severity ? SEVERITY_BADGE[suggestion.severity] : undefined;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuId = useId();
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    moreRef.current?.focus();
+  };
 
   return (
     <li
@@ -69,6 +79,14 @@ export function SuggestionItem({ suggestion, onAction, onDismiss, onSnooze }: Su
       data-urgency={suggestion.urgency}
       data-severity={suggestion.severity}
       data-testid={`suggestion-${suggestion.id}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && menuOpen) {
+          // Close only the menu; a second Escape closes the panel.
+          e.preventDefault();
+          e.stopPropagation();
+          closeMenu();
+        }
+      }}
     >
       {badge && (
         <div className={styles.severity}>
@@ -76,7 +94,9 @@ export function SuggestionItem({ suggestion, onAction, onDismiss, onSnooze }: Su
           <span>{badge.text}</span>
         </div>
       )}
-      <div className={styles.title}>{suggestion.title}</div>
+      <div className={styles.title} title={suggestion.citation}>
+        {suggestion.title}
+      </div>
       <div className={styles.rationale}>{suggestion.rationale}</div>
 
       {totals.length > 0 && (
@@ -102,37 +122,45 @@ export function SuggestionItem({ suggestion, onAction, onDismiss, onSnooze }: Su
         >
           {actionLabel(suggestion.action)}
         </button>
-        {suggestion.secondaryAction && (
-          <button
-            type="button"
-            className={styles.secondaryAction}
-            onClick={() => onAction(suggestion.secondaryAction!)}
-          >
-            {actionLabel(suggestion.secondaryAction)}
-          </button>
-        )}
-      </div>
-
-      {suggestion.citation && <div className={styles.citation}>{suggestion.citation}</div>}
-
-      <div className={styles.dismissControls}>
-        {suggestion.dismissible !== false && (
-          <button
-            type="button"
-            className={styles.dismissButton}
-            onClick={() => onDismiss(suggestion.id)}
-          >
-            Dismiss
-          </button>
-        )}
         <button
+          ref={moreRef}
           type="button"
-          className={styles.snoozeButton}
-          onClick={() => onSnooze(suggestion.id)}
+          className={styles.moreButton}
+          aria-expanded={menuOpen}
+          aria-controls={menuOpen ? menuId : undefined}
+          aria-label={`More: ${suggestion.title}`}
+          onClick={() => setMenuOpen((open) => !open)}
         >
-          Snooze
+          <MoreHorizontal size={16} aria-hidden="true" />
+          <span>More</span>
         </button>
       </div>
+
+      {menuOpen && (
+        <div id={menuId} role="group" aria-label={`More options: ${suggestion.title}`} className={styles.menu}>
+          {suggestion.secondaryAction && (
+            <button
+              type="button"
+              className={styles.menuItem}
+              onClick={() => {
+                setMenuOpen(false);
+                onAction(suggestion.secondaryAction!);
+              }}
+            >
+              {actionLabel(suggestion.secondaryAction)}
+            </button>
+          )}
+          {suggestion.dismissible !== false && (
+            <button type="button" className={styles.menuItem} onClick={() => onDismiss(suggestion.id)}>
+              Hide
+            </button>
+          )}
+          <button type="button" className={styles.menuItem} onClick={() => onSnooze(suggestion.id)}>
+            Remind me later
+          </button>
+          {suggestion.citation && <div className={styles.citation}>Source: {suggestion.citation}</div>}
+        </div>
+      )}
     </li>
   );
 }
