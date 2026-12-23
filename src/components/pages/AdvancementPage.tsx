@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, TrendingUp, Heart, TriangleAlert, ListChecks, ScrollText, Trash2, Layers, Trophy } from 'lucide-react';
+import { CheckCircle2, TrendingUp, Heart, TriangleAlert, ListChecks, ScrollText, Trash2, Layers } from 'lucide-react';
 import { EmptyState } from '../shared/EmptyState';
 import type { Character } from '../../types/character';
 import { Card } from '../shared/Card';
@@ -406,200 +406,11 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
     </section>
   );
 
-  return (
-    <div className={styles.page}>
-      {/* Jump links to the sections of this one long page (the nav tab lists them). */}
-      <nav className={styles.jump} aria-label="Advancement sections">
-        <ScrollLink targetId="adv-section-level" fallbackHref="#advancement" className={styles.jumpLink}>
-          Level
-        </ScrollLink>
-        <ScrollLink targetId="adv-section-hp" fallbackHref="#advancement" className={styles.jumpLink}>
-          Hit Points
-        </ScrollLink>
-        <ScrollLink targetId="adv-section-next-level" fallbackHref="#advancement" className={styles.jumpLink}>
-          Next level
-        </ScrollLink>
-        <ScrollLink targetId="adv-section-feats" fallbackHref="#advancement" className={styles.jumpLink}>
-          Feats
-        </ScrollLink>
-        {showClassChoices && (
-          <ScrollLink targetId="adv-section-class-choices" fallbackHref="#advancement" className={styles.jumpLink}>
-            Choices
-          </ScrollLink>
-        )}
-      </nav>
-
-      {/* ── Level + leveling mode ───────────────────────────────────────────── */}
-      <Card id="adv-section-level">
-        <SectionHeader icon={TrendingUp} title="Level and experience" />
-
-        <div className={styles.levelRow}>
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>Level</span>
-            <span className={styles.derivedValue} data-testid="adv-level">
-              {character.level}
-            </span>
-            <button
-              type="button"
-              className={styles.undoLevelBtn}
-              disabled={!canUndoLevel(character)}
-              onClick={() => setUndoOpen(true)}
-            >
-              Undo last level-up
-            </button>
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>
-              <ContentTooltip
-                content={{
-                  title: 'Proficiency Bonus',
-                  sections: [{ label: 'Rule', text: 'Set by your character level (PHB 2024 "Character Advancement").' }],
-                }}
-              >
-                Proficiency Bonus
-              </ContentTooltip>
-            </span>
-            <span className={styles.derivedValue}>
-              <CalculatedValue label="Proficiency Bonus" breakdown={pbBreakdown}>
-                {formatSigned(pbBreakdown.total)}
-              </CalculatedValue>
-            </span>
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>
-              <ContentTooltip
-                content={{
-                  title: 'Leveling mode',
-                  sections: [{ label: 'Rule', text: levelingModeTooltip(character) }],
-                }}
-              >
-                Leveling mode
-              </ContentTooltip>
-            </span>
-            <SegmentedControl<LevelingMode>
-              ariaLabel="Leveling mode"
-              options={[
-                { value: 'milestone', label: 'Milestone' },
-                { value: 'xp', label: 'XP' },
-              ]}
-              value={mode}
-              onChange={setMode}
-            />
-          </div>
-        </div>
-
-        {/* Each class's subclass, once it is chosen, with the way to change it
-            (the subclass picker lives on Class & Features). */}
-        {subclassLines.length > 0 && (
-          <ul className={styles.subclassList} data-testid="adv-subclasses">
-            {subclassLines.map((line) => (
-              <li key={line.classId}>
-                <span className={styles.fieldLabel}>{line.className} subclass</span>{' '}
-                <span>{line.subclassName}</span>{' '}
-                <a className={styles.inlineLink} href="#character/build">
-                  Change on Class &amp; Features
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {mode === 'xp' && (
-          <div className={styles.xpRow}>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="adv-xp">
-                Experience Points
-              </label>
-              <input
-                id="adv-xp"
-                className={styles.xpInput}
-                type="number"
-                min={0}
-                value={xp}
-                aria-label="Experience Points"
-                onChange={(e) => setXp(e.target.value)}
-              />
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.fieldLabel}>Permitted level</span>
-              {/* The permitted level is a THRESHOLD TABLE LOOKUP, not an additive
-                  sum, so it is presented as a ContentTooltip (the XP figures are
-                  descriptive, not addends) rather than a CalculatedValue — forcing
-                  a summing Breakdown here would violate the "components sum to
-                  total" invariant (XP magnitudes cannot sum to a level ordinal).
-                  PHB 2024 "Character Advancement" XP table. */}
-              <span className={styles.derivedValue}>
-                <ContentTooltip
-                  content={{
-                    title: 'XP-permitted level',
-                    sections: [
-                      {
-                        label: 'Lookup',
-                        text: `Current XP (${xp}) has reached the level-${permittedLevel} threshold (${xpForLevel(
-                          permittedLevel,
-                        )} XP).`,
-                      },
-                      {
-                        label: 'Next',
-                        text:
-                          permittedLevel < MAX_LEVEL
-                            ? `Level ${permittedLevel + 1} needs ${xpForLevel(permittedLevel + 1)} XP total.`
-                            : 'At the level cap (20).',
-                      },
-                    ],
-                  }}
-                >
-                  {permittedLevel}
-                </ContentTooltip>
-              </span>
-              {/* Live region: announce the permitted-level change to screen-reader
-                  users who are not focused on the control above. */}
-              <span className={styles.srOnly} role="status" aria-live="polite">
-                Permitted level: {permittedLevel}
-              </span>
-            </div>
-
-            <div className={styles.awardBlock}>
-              <span className={styles.fieldLabel}>Award XP</span>
-              <div className={styles.awardRow}>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="Amount"
-                  aria-label="XP amount to award"
-                  value={xpAwardAmount}
-                  onChange={(e) => setXpAwardAmount(e.target.value)}
-                  className={styles.awardInput}
-                />
-                <input
-                  type="text"
-                  placeholder="Reason, for example session 5"
-                  aria-label="Reason for XP award"
-                  value={xpAwardReason}
-                  onChange={(e) => setXpAwardReason(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleAwardXp();
-                  }}
-                  className={styles.awardInput}
-                />
-                <button
-                  type="button"
-                  onClick={handleAwardXp}
-                  disabled={!canAward}
-                  className={styles.awardBtn}
-                >
-                  Award
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Next level: preview + Level Up, part of the same card. */}
-        <div id="adv-section-next-level" tabIndex={-1} className={styles.nextLevelSection}>
+  // Next level: preview + Level Up. With nothing to do, it leads the card (the page's main job); otherwise
+  // the To do card below comes first in the player's eye and this stays after the level row.
+  const leadWithLevelUp = pendingCount === 0;
+  const nextLevelBlock = (
+        <div id="adv-section-next-level" tabIndex={-1} className={leadWithLevelUp ? `${styles.nextLevelSection} ${styles.nextLevelFirst}` : styles.nextLevelSection}>
           <h4 className={styles.subHeading}>Next level</h4>
           {preview === null ? (
             <p className={styles.placeholder}>At the level cap (20). Nothing further to gain.</p>
@@ -714,6 +525,210 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
             </>
           )}
         </div>
+  );
+
+  return (
+    <div className={styles.page}>
+      {/* Jump links to the sections of this one long page (the nav tab lists them). */}
+      <nav className={styles.jump} aria-label="Advancement sections">
+        <ScrollLink targetId="adv-section-level" fallbackHref="#advancement" className={styles.jumpLink}>
+          Level
+        </ScrollLink>
+        <ScrollLink targetId="adv-section-hp" fallbackHref="#advancement" className={styles.jumpLink}>
+          Hit Points
+        </ScrollLink>
+        <ScrollLink targetId="adv-section-next-level" fallbackHref="#advancement" className={styles.jumpLink}>
+          Next level
+        </ScrollLink>
+        <ScrollLink targetId="adv-section-feats" fallbackHref="#advancement" className={styles.jumpLink}>
+          Feats
+        </ScrollLink>
+        {showClassChoices && (
+          <ScrollLink targetId="adv-section-class-choices" fallbackHref="#advancement" className={styles.jumpLink}>
+            Choices
+          </ScrollLink>
+        )}
+      </nav>
+
+      {/* ── Level + leveling mode ───────────────────────────────────────────── */}
+      <Card id="adv-section-level">
+        <SectionHeader icon={TrendingUp} title="Level and experience" />
+
+        {leadWithLevelUp && nextLevelBlock}
+
+        <div className={styles.levelRow}>
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>Level</span>
+            <span className={styles.derivedValue} data-testid="adv-level">
+              {character.level}
+            </span>
+            <button
+              type="button"
+              className={styles.undoLevelBtn}
+              disabled={!canUndoLevel(character)}
+              onClick={() => setUndoOpen(true)}
+            >
+              Undo last level-up
+            </button>
+          </div>
+
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>
+              <ContentTooltip
+                content={{
+                  title: 'Proficiency Bonus',
+                  sections: [{ label: 'Rule', text: 'Set by your character level (PHB 2024 "Character Advancement").' }],
+                }}
+              >
+                Proficiency Bonus
+              </ContentTooltip>
+            </span>
+            <span className={styles.derivedValue}>
+              <CalculatedValue label="Proficiency Bonus" breakdown={pbBreakdown}>
+                {formatSigned(pbBreakdown.total)}
+              </CalculatedValue>
+            </span>
+          </div>
+
+        </div>
+
+        <div className={styles.modeRow}>
+            <span className={styles.modeLabel}>
+              <ContentTooltip
+                content={{
+                  title: 'Leveling mode',
+                  sections: [{ label: 'Rule', text: levelingModeTooltip(character) }],
+                }}
+              >
+                How do you level?
+              </ContentTooltip>
+            </span>
+            <SegmentedControl<LevelingMode>
+              ariaLabel="Leveling mode"
+              options={[
+                { value: 'milestone', label: 'Milestone' },
+                { value: 'xp', label: 'XP' },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+        </div>
+
+        {/* Each class's subclass, once it is chosen, with the way to change it
+            (the subclass picker lives on Class & Features). */}
+        {subclassLines.length > 0 && (
+          <ul className={styles.subclassList} data-testid="adv-subclasses">
+            {subclassLines.map((line) => (
+              <li key={line.classId}>
+                <span className={styles.fieldLabel}>{line.className} subclass</span>{' '}
+                <span>{line.subclassName}</span>{' '}
+                <a className={styles.inlineLink} href="#character/build">
+                  Change on Class &amp; Features
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {mode === 'xp' && (
+          <div className={styles.xpRow}>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel} htmlFor="adv-xp">
+                Experience Points
+              </label>
+              <input
+                id="adv-xp"
+                className={styles.xpInput}
+                type="number"
+                min={0}
+                value={xp}
+                aria-label="Experience Points"
+                onChange={(e) => setXp(e.target.value)}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <span className={styles.fieldLabel}>Permitted level</span>
+              {/* The permitted level is a THRESHOLD TABLE LOOKUP, not an additive
+                  sum, so it is presented as a ContentTooltip (the XP figures are
+                  descriptive, not addends) rather than a CalculatedValue — forcing
+                  a summing Breakdown here would violate the "components sum to
+                  total" invariant (XP magnitudes cannot sum to a level ordinal).
+                  PHB 2024 "Character Advancement" XP table. */}
+              <span className={styles.derivedValue}>
+                <ContentTooltip
+                  content={{
+                    title: 'XP-permitted level',
+                    sections: [
+                      {
+                        label: 'Lookup',
+                        text: `Current XP (${xp}) has reached the level-${permittedLevel} threshold (${xpForLevel(
+                          permittedLevel,
+                        )} XP).`,
+                      },
+                      {
+                        label: 'Next',
+                        text:
+                          permittedLevel < MAX_LEVEL
+                            ? `Level ${permittedLevel + 1} needs ${xpForLevel(permittedLevel + 1)} XP total.`
+                            : 'At the level cap (20).',
+                      },
+                    ],
+                  }}
+                >
+                  {permittedLevel}
+                </ContentTooltip>
+              </span>
+              {/* Live region: announce the permitted-level change to screen-reader
+                  users who are not focused on the control above. */}
+              <span className={styles.srOnly} role="status" aria-live="polite">
+                Permitted level: {permittedLevel}
+              </span>
+            </div>
+
+            <div className={styles.awardBlock}>
+              <span className={styles.fieldLabel}>Award XP</span>
+              <div className={styles.awardRow}>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="Amount"
+                  aria-label="XP amount to award"
+                  value={xpAwardAmount}
+                  onChange={(e) => setXpAwardAmount(e.target.value)}
+                  className={styles.awardInput}
+                />
+                <input
+                  type="text"
+                  placeholder="Reason, for example session 5"
+                  aria-label="Reason for XP award"
+                  value={xpAwardReason}
+                  onChange={(e) => setXpAwardReason(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleAwardXp();
+                  }}
+                  className={styles.awardInput}
+                />
+                <button
+                  type="button"
+                  onClick={handleAwardXp}
+                  disabled={!canAward}
+                  className={styles.awardBtn}
+                >
+                  Award
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+
+        {!leadWithLevelUp && nextLevelBlock}
+
+        {/* One Redeem: DM codes (items, handouts and XP awards) are redeemed from Quick tools or the Loot card on Inventory. */}
+        <p className={styles.hint} data-testid="adv-redeem-pointer">
+          Got an award code from your DM? Quick tools, then Redeem.
+        </p>
       </Card>
 
       {pendingCard}
@@ -801,7 +816,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
 
       {/* ── More: the rarely used parts, folded so the page leads with Level, To do, Hit Points and Feats ── */}
       <div id="adv-section-more" className={styles.more}>
-        <CollapsibleSection title="Multiclass, codes and history" storageKey="dnd-collapse-adv-more" defaultExpanded={false}>
+        <CollapsibleSection title="Multiclass and history" storageKey="dnd-collapse-adv-more" defaultExpanded={false}>
           <div className={styles.moreStack}>
       {/* ── Progression (XP/milestone progress, what to do now, what is coming up) ─ */}
       <ProgressionAdvisor character={character} />
@@ -905,14 +920,6 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
 
       <RetrainingCard character={character} onChange={onChange} now={now} onNotify={onNotify} />
 
-            {/* One Redeem: DM codes (items, handouts and XP awards) are redeemed from Quick tools or the Loot card on Inventory. */}
-            <Card id="adv-section-dm-code">
-              <SectionHeader icon={Trophy} title="DM code" />
-              <p className={styles.hint}>
-                Got a code from your DM? <strong>Quick tools</strong>, then Redeem (or the Loot card on{' '}
-                <a className={styles.inlineLink} href="#inventory">Inventory</a>).
-              </p>
-            </Card>
       {/* ── Audit log ───────────────────────────────────────────────────────── */}
       <Card id="adv-section-log">
         <CollapsibleSection title={`Level history (${log.length})`} storageKey="dnd-collapse-adv-log">

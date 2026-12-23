@@ -484,3 +484,23 @@
   gap: 24px;
   padding-top: 16px;
 }
+
+/* Leveling mode: one quiet line under the level row (simplicity pass 2 item 28). */
+.modeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+.modeLabel {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+/* When nothing is to do the Level up block leads the card, so it needs no divider above it. */
+.nextLevelFirst {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  margin-bottom: 16px;
+}

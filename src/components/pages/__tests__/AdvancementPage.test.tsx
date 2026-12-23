@@ -613,26 +613,47 @@ describe('AdvancementPage - multi-level award log', () => {
   });
 });
 describe('AdvancementPage - More fold and the single Redeem', () => {
-  it('is folded by default and holds Progression, Multiclass, Retraining (when on), DM code and the log', () => {
+  it('is folded by default and holds Progression, Multiclass, Retraining (when on) and the log', () => {
     localStorage.clear();
     renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
-    const toggle = screen.getByRole('button', { name: 'Multiclass, codes and history' });
+    const toggle = screen.getByRole('button', { name: 'Multiclass and history' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    for (const id of ['adv-section-multiclass', 'adv-section-dm-code', 'adv-section-log']) {
+    for (const id of ['adv-section-multiclass', 'adv-section-log']) {
       expect(document.getElementById(id)!.closest('[data-expanded="false"]')).not.toBeNull();
     }
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(document.getElementById('adv-section-multiclass')!.closest('[data-expanded="false"]')).toBeNull();
   });
-  it('has no second Redeem box: the DM code card points to Quick tools and Inventory', () => {
+  it('has no DM code card: one line points to Quick tools, then Redeem', () => {
     renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
     expect(screen.queryByLabelText('Paste a code from your DM')).toBeNull();
-    const card = document.getElementById('adv-section-dm-code')!;
-    expect(within(card).getByRole('link', { name: 'Inventory' })).toHaveAttribute('href', '#inventory');
-    expect(card).toHaveTextContent('Got a code from your DM? Quick tools, then Redeem');
+    expect(document.getElementById('adv-section-dm-code')).toBeNull();
+    expect(screen.getByTestId('adv-redeem-pointer')).toHaveTextContent('Quick tools, then Redeem');
   });
-  it('says nothing about what the app does not support, and names the log "Level history"', () => {
+  it('leads with Next level and Level up when nothing is to do, and keeps the leveling mode in one row', () => {
+    renderStateful({
+      ...COMPLETE_ORIGIN,
+      level: 1,
+      classes: [{ id: 'barbarian', level: 1, skillChoices: ['athletics', 'perception'] }],
+      weaponMasteries: ['greataxe', 'handaxe'],
+    });
+    expect(screen.getByRole('region', { name: /^To do \(0\)/ })).toBeInTheDocument();
+    const card = document.getElementById('adv-section-level')!;
+    const next = document.getElementById('adv-section-next-level')!;
+    const level = within(card).getByTestId('adv-level');
+    expect(card.contains(next)).toBe(true);
+    expect(next.compareDocumentPosition(level) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'How do you level?' })).toBeInTheDocument();
+    expect(within(card).getByRole('tablist', { name: 'Leveling mode' })).toBeInTheDocument();
+  });
+  it('keeps the level row first while something is to do', () => {
+    renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
+    const card = document.getElementById('adv-section-level')!;
+    const next = document.getElementById('adv-section-next-level')!;
+    const level = within(card).getByTestId('adv-level');
+    expect(level.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });  it('says nothing about what the app does not support, and names the log "Level history"', () => {
     renderStateful({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
     expect(document.body.textContent).not.toMatch(/not yet supported|is supported|per-class rolled HP/);
     expect(screen.getByRole('button', { name: /^Level history \(\d+\)/ })).toBeInTheDocument();
