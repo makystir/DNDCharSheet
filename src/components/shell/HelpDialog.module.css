@@ -1,0 +1,76 @@
+/* Start here (Help) sheet. Text containers carry min-width: 0; touch targets are 44px on coarse pointers. */
+.intro,
+.text {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.topics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.topic {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.heading {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.glossary {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+.glossaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.term {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.meaning {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-blue);
+}
+.footer {
+  display: flex;
+  justify-content: flex-end;
+}
+

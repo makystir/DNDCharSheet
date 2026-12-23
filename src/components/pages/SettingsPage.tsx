@@ -52,6 +52,8 @@ export interface SettingsPageProps {
   onDmModeChange?: (on: boolean) => void;
   /** Called after the welcome tips are reset, so the shell can show the tips card now. */
   onShowWelcomeTips?: () => void;
+  /** Open the Start here (Help) sheet. */
+  onOpenHelp?: () => void;
 }
 
 /**
@@ -74,6 +76,7 @@ export function SettingsPage({
   dmMode = false,
   onDmModeChange,
   onShowWelcomeTips,
+  onOpenHelp,
 }: SettingsPageProps) {
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
   // App-wide dice-entry preference (localStorage), not a character house rule.
@@ -196,6 +199,17 @@ export function SettingsPage({
               Show the welcome tips again
             </button>
           </div>
+          {onOpenHelp && (
+            <div className={styles.settingRow}>
+              <span className={styles.settingLabel}>
+                <span className={styles.settingName}>Help</span>
+                <span className={styles.settingHint}>Short answers, the words the app uses, and the full guide.</span>
+              </span>
+              <button type="button" className={styles.themeToggle} onClick={onOpenHelp}>
+                Start here
+              </button>
+            </div>
+          )}
           {canInstall && (
             <div className={styles.settingRow}>
               <span className={styles.settingLabel}>

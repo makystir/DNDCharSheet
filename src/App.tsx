@@ -56,6 +56,7 @@ import { useTextSize } from './hooks/useTextSize';
 import { VitalsBar } from './components/shell/VitalsBar';
 import { HpSheet } from './components/shell/HpSheet';
 import { ActionSheet } from './components/shell/ActionSheet';
+import { HelpDialog } from './components/shell/HelpDialog';
 import { DATA_BACKUP_ANCHOR } from './logic/data-backup';
 import { ShellRestHost } from './components/shell/ShellRestHost';
 import type { RestRequest } from './components/shell/ShellRestHost';
@@ -506,6 +507,8 @@ function App() {
   // shown from the top. Creating from the sheet never blows away existing
   // characters — the store is keyed by id and adopt only adds.
   const [sheetReadyOpen, setSheetReadyOpen] = useState(false);
+  // The Start here (Help) sheet: opened from Settings, Search, Quick tools and the Welcome screen.
+  const [helpOpen, setHelpOpen] = useState(false);
   const handleCharacterReady = useCallback(
     (next: Character) => {
       // The one-time orientation card shows after the first creation on this device until it is dismissed.
@@ -602,6 +605,9 @@ function App() {
         case 'open-settings':
           navigate('settings');
           break;
+        case 'open-help':
+          setHelpOpen(true);
+          break;
         // Player actions on the active character (UX report P9, P10, P14, P25): the same handlers as the action sheet.
         case 'short-rest':
         case 'long-rest':
@@ -679,6 +685,7 @@ function App() {
           />
           <DmDiceRoller />
           <CommandPaletteHost />
+          {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
         </CommandPaletteProvider>
       </SWUpdateProvider>
     );
@@ -751,6 +758,7 @@ function App() {
                 // UX report P3: restore from a backup on first launch only.
                 onImport={creating ? undefined : importCharacters}
                 onRestored={creating ? undefined : () => void reload()}
+                onOpenHelp={() => setHelpOpen(true)}
               />
             )}
             {status === 'ready' && !showWelcome && character && (
@@ -835,6 +843,7 @@ function App() {
                       dmMode={dmMode}
                       onDmModeChange={changeDmMode}
                       onShowWelcomeTips={() => setSheetReadyOpen(true)}
+                      onOpenHelp={() => setHelpOpen(true)}
                     />
                   </PageLoader>
                 )}
@@ -908,6 +917,7 @@ function App() {
                   onAddNote={addQuickNote}
                   onOpenDataBackup={() => navigate('settings', undefined, DATA_BACKUP_ANCHOR)}
                   onAddCompanion={() => navigate('companions', 'creatures')}
+                  onOpenHelp={() => setHelpOpen(true)}
                   startOnHistory={actionSheet.startOnHistory}
                   startOnChecks={actionSheet.startOnChecks}
                   startOnNote={actionSheet.startOnNote}
@@ -1007,6 +1017,7 @@ function App() {
             <PrintLayout character={character} />
           </div>
         )}
+        {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} onShowWelcomeTips={() => setSheetReadyOpen(true)} />}
         </RollLogContext.Provider>
         </AssistantProvider>
       </CommandPaletteProvider>

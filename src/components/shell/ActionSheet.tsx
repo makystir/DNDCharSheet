@@ -6,6 +6,7 @@ import {
   History,
   Moon,
   NotebookPen,
+  CircleHelp,
   PawPrint,
   Share2,
   Ticket,
@@ -40,6 +41,8 @@ export interface ActionSheetProps {
   onOpenDataBackup?: () => void;
   /** Open the Companions page, where a companion, mount or hireling is added. */
   onAddCompanion?: () => void;
+  /** Open the Start here (Help) sheet. */
+  onOpenHelp?: () => void;
   /** Open with the Add a note field expanded. */
   startOnNote?: boolean;
   /** Open on the roll log instead of the action list. */
@@ -67,6 +70,7 @@ export function ActionSheet({
   onAddNote,
   onOpenDataBackup,
   onAddCompanion,
+  onOpenHelp,
   startOnNote = false,
   startOnHistory = false,
   startOnChecks = false,
@@ -254,6 +258,17 @@ export function ActionSheet({
                     <span className={styles.actionText}>
                       {ADD_COMPANION_TEXT}
                       <span className={styles.actionHint}>Opens the Companions page</span>
+                    </span>
+                  </button>
+                </li>
+              )}
+              {onOpenHelp && (
+                <li>
+                  <button type="button" className={styles.action} onClick={run(onOpenHelp)}>
+                    <CircleHelp size={20} aria-hidden="true" className={styles.actionIcon} />
+                    <span className={styles.actionText}>
+                      Start here
+                      <span className={styles.actionHint}>Help for using the sheet</span>
                     </span>
                   </button>
                 </li>

@@ -177,6 +177,11 @@ const ACTION_DEFS: ActionDef[] = [
     name: 'Open settings',
     description: 'Go to the Settings page for theme, sharing with your DM, saving to a file, and restoring from a file.',
   },
+  {
+    action: 'open-help',
+    name: 'Open help',
+    description: 'Start here: short answers for using the sheet, the words the app uses, and the full user guide.',
+  },
 ];
 /**
  * Player actions that act on the active character (UX report P9, P10, P14). They need a character, so they are

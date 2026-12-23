@@ -28,6 +28,8 @@ export interface WelcomeScreenProps {
    */
   onImport?: (payloads: ImportPayload[]) => Promise<Character[]>;
   onRestored?: () => void;
+  /** Open the Start here (Help) sheet. */
+  onOpenHelp?: () => void;
 }
 
 type Mode = 'initial' | 'wizard' | 'skip';
@@ -49,6 +51,7 @@ export function WelcomeScreen({
   onDungeonMaster,
   onImport,
   onRestored,
+  onOpenHelp,
 }: WelcomeScreenProps) {
   const [mode, setMode] = useState<Mode>('initial');
   const [name, setName] = useState('');
@@ -150,6 +153,15 @@ export function WelcomeScreen({
         <p id="welcome-skip-desc" className={styles.modeDesc}>
           For experienced players: start from a blank sheet and fill it in yourself.
         </p>
+        {onOpenHelp && (
+          <p className={styles.dmLinkRow}>
+            New here?{' '}
+            <button type="button" className={styles.textLink} onClick={onOpenHelp}>
+              Start here
+            </button>
+            .
+          </p>
+        )}
         {onImport && onRestored && <WelcomeRestore onImport={onImport} onRestored={onRestored} />}
         {onDungeonMaster && (
           <p className={styles.dmLinkRow}>
