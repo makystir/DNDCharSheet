@@ -1,4 +1,4 @@
-# D&D Character Sheet: Beginner's User Guide
+﻿# D&D Character Sheet: Beginner's User Guide
 
 A digital character sheet for Dungeons & Dragons (2024 rules). It runs in your browser, saves everything on your own device, and can be installed like an app.
 
