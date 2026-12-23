@@ -121,8 +121,8 @@ describe('Companions nav item is hidden until there is someone to track', () => 
 describe('Command palette reaches the hidden Companions page', () => {
   it('"Add a companion, mount or hireling" in the palette opens Companions', async () => {
     await renderApp(false);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open command palette' })[0]);
-    const dialog = await screen.findByRole('dialog', { name: 'Command palette' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Search' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Search' });
     fireEvent.change(screen.getByTestId('command-palette-input'), { target: { value: 'add a companion' } });
     fireEvent.click(within(dialog).getByText('Add a companion, mount or hireling'));
     await screen.findByRole('heading', { name: 'No creatures yet' });
@@ -130,8 +130,8 @@ describe('Command palette reaches the hidden Companions page', () => {
   });
   it('"Go to Companions" is found by the palette even while the nav item is hidden', async () => {
     await renderApp(false);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open command palette' })[0]);
-    const dialog = await screen.findByRole('dialog', { name: 'Command palette' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Search' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Search' });
     fireEvent.change(screen.getByTestId('command-palette-input'), { target: { value: 'companions' } });
     fireEvent.click(within(dialog).getByText('Go to Companions'));
     await screen.findByRole('heading', { name: 'No creatures yet' });

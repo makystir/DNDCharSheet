@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { toastDurationMs } from '../../config/toast-timing';
 import styles from './Toast.module.css';
 
 export interface ToastProps {
@@ -27,10 +28,11 @@ export function Toast({ message, duration = 3000, action }: ToastProps) {
         clearTimeout(timerRef.current);
       }
 
+      // A toast with an Undo action or a long message stays at least UNDO_TIMEOUT_MS (IN-1, AX-8).
       timerRef.current = setTimeout(() => {
         setVisible(false);
         timerRef.current = null;
-      }, duration);
+      }, toastDurationMs(duration, Boolean(action), message));
     } else {
       setVisible(false);
     }

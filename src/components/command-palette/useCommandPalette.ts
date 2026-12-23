@@ -13,7 +13,7 @@ import { useCommandPaletteContext } from './commandPaletteContextValue';
  * which element currently has focus.
  */
 export function useCommandPalette(): void {
-  const { toggle } = useCommandPaletteContext();
+  const { toggle, openShortcuts, shortcutsOpen } = useCommandPaletteContext();
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -23,6 +23,22 @@ export function useCommandPalette(): void {
       if (isCtrlK || isCmdK) {
         event.preventDefault();
         toggle();
+        return;
+      }
+
+      // "?" opens the shortcuts overlay (HP-4). Never while typing in a field, so a question mark in a note stays a
+      // question mark, and not with Ctrl, Cmd or Alt held (those are other shortcuts).
+      if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey && !shortcutsOpen) {
+        const target = event.target as HTMLElement | null;
+        const typing =
+          !!target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable);
+        if (typing) return;
+        event.preventDefault();
+        openShortcuts();
       }
     }
 
@@ -30,5 +46,5 @@ export function useCommandPalette(): void {
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [toggle]);
+  }, [toggle, openShortcuts, shortcutsOpen]);
 }

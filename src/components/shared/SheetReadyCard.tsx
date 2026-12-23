@@ -11,11 +11,11 @@ export function SheetReadyCard({ onDismiss }: { onDismiss: () => void }) {
       pointers={[
         {
           title: 'Quick tools',
-          text: 'The dice button in the bar at the top: roll a check, take a short or long rest, undo your last change, and more.',
+          text: 'The tools button in the bar at the top: roll a check, take a short or long rest, undo your last change, and more.',
         },
         {
           title: 'To do',
-          text: 'Open the Assistant to see what is left to pick or fill in. Its "N to do" count shows beside the Assistant button, and the list takes you to each place.',
+          text: 'Open To do to see what is left to pick or fill in. Its "N to do" count shows on the button, and the list takes you to each place.',
         },
         {
           title: 'Settings and backup',

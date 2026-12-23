@@ -45,7 +45,7 @@ describe('CommandPalette: Dungeon Master search', () => {
     fireEvent.click(screen.getByText('Mirela the smith'));
     window.removeEventListener(DM_OPEN_EVENT, listener);
     expect(seen).toEqual([{ kind: 'journal', id: 'n1' }]);
-    expect(screen.queryByRole('dialog', { name: 'Command palette' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument();
   });
 
   it('finds a Library creature by name', () => {

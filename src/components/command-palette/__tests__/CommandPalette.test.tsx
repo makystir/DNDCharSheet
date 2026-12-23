@@ -48,7 +48,7 @@ function renderPalette(opts?: {
 describe('CommandPalette', () => {
   it('renders as an aria-modal dialog with the search input', () => {
     renderPalette();
-    const dialog = screen.getByRole('dialog', { name: 'Command palette' });
+    const dialog = screen.getByRole('dialog', { name: 'Search' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByTestId('command-palette-input')).toBeInTheDocument();
   });
@@ -67,14 +67,14 @@ describe('CommandPalette', () => {
     fireEvent.click(screen.getByText('Go to Combat'));
     expect(navigate).toHaveBeenCalledWith('combat');
     // Palette closes after dispatch.
-    expect(screen.queryByRole('dialog', { name: 'Command palette' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument();
   });
 
   it('Enter on the selected page result navigates', () => {
     const { navigate } = renderPalette();
     const input = screen.getByTestId('command-palette-input');
     fireEvent.change(input, { target: { value: 'inventory' } });
-    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Command palette' }), {
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Search' }), {
       key: 'Enter',
     });
     expect(navigate).toHaveBeenCalledWith('inventory');
@@ -98,17 +98,17 @@ describe('CommandPalette', () => {
 
   it('Escape closes the palette (a11y)', () => {
     renderPalette();
-    const dialog = screen.getByRole('dialog', { name: 'Command palette' });
+    const dialog = screen.getByRole('dialog', { name: 'Search' });
     act(() => {
       fireEvent.keyDown(dialog, { key: 'Escape' });
     });
-    expect(screen.queryByRole('dialog', { name: 'Command palette' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument();
   });
 
   it('clicking the backdrop closes the palette', () => {
     renderPalette();
     fireEvent.click(screen.getByTestId('command-palette-backdrop'));
-    expect(screen.queryByRole('dialog', { name: 'Command palette' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument();
   });
 
   it('does not offer a Spells page command for a non-caster', () => {
@@ -120,7 +120,7 @@ describe('CommandPalette', () => {
 
   it('traps Tab focus within the modal (a11y)', () => {
     renderPalette();
-    const dialog = screen.getByRole('dialog', { name: 'Command palette' });
+    const dialog = screen.getByRole('dialog', { name: 'Search' });
     const focusables = dialog.querySelectorAll<HTMLElement>('button, input');
     const last = focusables[focusables.length - 1];
     last.focus();

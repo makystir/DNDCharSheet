@@ -36,7 +36,7 @@ describe('CharacterPage Overview order', () => {
     expect(order.findIndex((h) => h.includes('Personal Details'))).toBeLessThan(order.findIndex((h) => h.includes('Vitals')));
     const link = screen.getByTestId('overview-assistant-link');
     expect(link).toHaveTextContent('3 to do');
-    expect(screen.getByRole('button', { name: 'Open the Assistant' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open To do' })).toBeInTheDocument();
     // The link comes before the Personal Details section.
     expect(link.compareDocumentPosition(screen.getByRole('heading', { name: 'Personal Details' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();

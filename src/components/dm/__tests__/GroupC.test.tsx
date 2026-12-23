@@ -157,7 +157,7 @@ describe('palette commands (S1)', () => {
     await act(async () => {
       fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Keyboard Shortcuts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
     const overlay = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
     expect(within(overlay).getByText('Encounter: next turn')).toBeInTheDocument();
     expect(within(overlay).getByText('Journal: quick note')).toBeInTheDocument();

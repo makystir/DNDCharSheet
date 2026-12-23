@@ -345,7 +345,7 @@ export function CommandPalette() {
         className={styles.modal}
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label="Search"
         onKeyDown={handleAllKeyDown}
       >
         {/* Header with search input and close button */}
@@ -401,7 +401,7 @@ export function CommandPalette() {
         {/* Footer: visible affordance to the keyboard-shortcuts reference */}
         <div className={styles.footer}>
           <button type="button" className={styles.shortcutsButton} onClick={openShortcuts}>
-            Keyboard Shortcuts
+            Keyboard shortcuts
           </button>
         </div>
       </div>

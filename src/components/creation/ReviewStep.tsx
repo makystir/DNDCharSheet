@@ -478,7 +478,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
           )}
           {warningOpen.length > 0 && (
             <>
-              <p className={styles.hint}>These are reminders. They do not block finishing, but your character starts without them. You can finish them later from the Assistant or the Overview:</p>
+              <p className={styles.hint}>These are reminders. They do not block finishing, but your character starts without them. You can finish them later from To do or the Overview:</p>
               <ul className={styles.grantedList} aria-label="Warnings" data-testid="review-warnings">
                 {warningOpen.map((item) => openRow(item))}
               </ul>

@@ -62,7 +62,7 @@ describe('single number-key handler (no double-bind)', () => {
         </AssistantProvider>
       </CommandPaletteProvider>,
     );
-    expect(screen.getByRole('button', { name: 'Open command palette' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
   });
 });

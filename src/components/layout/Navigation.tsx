@@ -252,7 +252,7 @@ export function Navigation({
           e.preventDefault();
           openPalette();
         }}
-        aria-label="Open command palette"
+        aria-label="Search"
         data-section="search"
       >
         <span className={styles.iconWrapper}>
@@ -324,12 +324,12 @@ export function Navigation({
           collapsed shows just the icon. Opens the command palette. */}
       {!isMobile && !collapsed && (
         <div className={styles.appTitle}>
-          <span className={styles.appTitleText}>⚔ D&amp;D 5.5e Character Assistant</span>
+          <span className={styles.appTitleText}>⚔ D&amp;D Character Sheet</span>
           <button
             type="button"
             className={styles.searchBtn}
             onClick={() => openPalette()}
-            aria-label="Open command palette"
+            aria-label="Search"
             title="Search"
             data-section="search"
           >
@@ -346,7 +346,7 @@ export function Navigation({
             type="button"
             className={styles.searchBtn}
             onClick={() => openPalette()}
-            aria-label="Open command palette"
+            aria-label="Search"
             title="Search"
             data-section="search"
           >
@@ -417,7 +417,7 @@ export function Navigation({
           <span className={styles.iconWrapper}>
             <Keyboard size={18} />
           </span>
-          {!collapsed && <span>Keyboard Shortcuts</span>}
+          {!collapsed && <span>Keyboard shortcuts</span>}
         </button>
       )}
 

@@ -1,7 +1,7 @@
 {
-  "name": "D&D 5.5e Character Assistant",
-  "short_name": "D&D Assistant",
-  "description": "Dungeons & Dragons 5.5e (2024) character assistant — offline-capable PWA",
+  "name": "D&D Character Sheet",
+  "short_name": "D&D Sheet",
+  "description": "Dungeons & Dragons 5.5e (2024) character sheet — offline-capable PWA",
   "start_url": "/DNDCharSheet/",
   "display": "standalone",
   "background_color": "#121212",

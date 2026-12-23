@@ -111,7 +111,7 @@ describe('DM shell conveniences (App)', () => {
     fireEvent.change(input, { target: { value: 'go to treasure' } });
     fireEvent.click(screen.getByTestId('result-dm-page-treasure'));
     expect(window.location.hash).toBe('#dm/treasure');
-    expect(screen.queryByRole('dialog', { name: 'Command palette' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Search' })).not.toBeInTheDocument();
   });
 
   it('shows the DM page shortcuts in the overlay, opened from the palette', async () => {
@@ -119,7 +119,7 @@ describe('DM shell conveniences (App)', () => {
     await act(async () => {
       fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Keyboard Shortcuts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
     const overlay = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
     expect(within(overlay).getByText('Dungeon Master pages')).toBeInTheDocument();
     expect(within(overlay).getByText('Go to Party XP')).toBeInTheDocument();

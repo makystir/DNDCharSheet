@@ -20,7 +20,7 @@ describe('OverviewAssistantLink', () => {
   it('shows the to do count and opens the Assistant', () => {
     const open = renderLink(owed);
     expect(screen.getByTestId('overview-assistant-link')).toHaveTextContent('3 to do');
-    fireEvent.click(screen.getByRole('button', { name: 'Open the Assistant' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open To do' }));
     expect(open).toHaveBeenCalledTimes(1);
   });
 

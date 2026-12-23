@@ -154,7 +154,7 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
 
       {/* Hit Dice live on Character > Overview; the rest dialogs are also in the shell's Actions sheet. Point there instead of duplicating the controls here. */}
       <p className={styles.restPointer} data-testid="combat-rest-pointer">
-        Resting? Hit Dice and rests are on <a href="#character/identity">Character › Overview</a>. You can also take a Short or Long Rest from Actions in the bar at the top of any page.
+        Resting? Hit Dice are on <a href="#character/identity">Character › Overview</a>. Rests: Quick tools, at the top of any page.
       </p>
 
       <QuickRulesCard />

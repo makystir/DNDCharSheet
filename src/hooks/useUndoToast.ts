@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { UNDO_TIMEOUT_MS } from '../config/toast-timing';
 
 /**
  * Undo-toast hook (Stage B7). Ported verbatim from PWACharSheet's
@@ -14,13 +15,11 @@ export interface UndoPending<T = unknown> {
   restore: (item: T, index: number) => void;
 }
 
-const UNDO_TIMEOUT_MS = 5000;
-
 /**
  * Hook for managing undo state for single-item deletions.
  *
  * Behaviour:
- * - `show(message, item, index, restore)`: stores the pending deletion, starts 5-second timer
+ * - `show(message, item, index, restore)`: stores the pending deletion, starts the UNDO_TIMEOUT_MS timer (6 s)
  * - `undo()`: calls `pending.restore(pending.item, pending.index)`, clears pending
  * - `dismiss()`: clears pending without restoring
  * - If a new deletion occurs while one is pending: discard the old pending item permanently,
@@ -62,7 +61,7 @@ export function useUndoToast(): {
       const newPending: UndoPending = { message, item, index, restore };
       setPending(newPending);
 
-      // Start a 5-second timer — when it fires, permanently discard by clearing pending
+      // Start the undo timer — when it fires, permanently discard by clearing pending
       timerRef.current = setTimeout(() => {
         setPending(null);
         timerRef.current = null;

@@ -41,12 +41,13 @@ export interface ShortcutGroup {
 const PAGE_SHORTCUTS: KeyboardShortcut[] = NAV_ITEMS.map((item) => ({
   keys: item.shortcut,
   description: `Go to ${item.label}${item.predicate || item.showInNav ? ' (only while it shows in the navigation)' : ''}`,
-}));
+})).sort((a, b) => a.keys.localeCompare(b.keys, undefined, { numeric: true })); // display order only: by key (FI-6)
 
 /** Global action shortcuts handled outside the navigation. */
 const GLOBAL_SHORTCUTS: KeyboardShortcut[] = [
   // Ctrl/Cmd+K → toggles the command palette (see useCommandPalette.ts).
-  { keys: 'Ctrl / ⌘ + K', description: 'Open search / command palette' },
+  { keys: 'Ctrl / ⌘ + K', description: 'Open search' },
+  { keys: '?', description: 'Show this list of shortcuts (not while typing in a field)' },
 ];
 
 /** Dungeon Master page shortcuts, derived from DM_PAGE_INFO and listed under the navigation headings (the list DmShell's key handler matches against). */
@@ -93,6 +94,7 @@ export const DM_SHORTCUT_GROUPS: ShortcutGroup[] = [
     shortcuts: [
       { keys: 'Ctrl / \u2318 + K', description: 'Search your journal, tables, creatures, pages and actions' },
       { keys: 'Ctrl + Shift + K', description: 'DM lookup: find a place, NPC, quest or table over any page' },
+      { keys: '?', description: 'Show this list of shortcuts (not while typing in a field)' },
     ],
   },
 ];

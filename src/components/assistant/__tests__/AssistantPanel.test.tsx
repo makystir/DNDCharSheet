@@ -79,7 +79,7 @@ describe('AssistantPanel', () => {
 
   it('opens as a modal dialog with the suggestions grouped by category', () => {
     renderPanel({ suggestions: SUGGESTIONS });
-    const dialog = screen.getByRole('dialog', { name: 'Character Assistant' });
+    const dialog = screen.getByRole('dialog', { name: 'To do' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByText('You can level up')).toBeInTheDocument();
     expect(screen.getByText('You are over your carrying capacity')).toBeInTheDocument();
@@ -173,6 +173,6 @@ describe('AssistantPanel owed rows (Q5)', () => {
   });
   it('omits the owed figure when only notes remain', () => {
     renderPanel({ suggestions: [owedItem('missing:c', 'info')] });
-    expect(screen.queryByRole('button', { name: /To do/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /To do:/ })).toBeNull();
   });
 });

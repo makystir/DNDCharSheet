@@ -76,6 +76,37 @@ describe('useCommandPalette + context', () => {
     expect(screen.getByTestId('open')).toHaveTextContent('false');
   });
 
+  it('? opens the shortcuts overlay', () => {
+    renderProbe();
+    act(() => {
+      fireEvent.keyDown(document.body, { key: '?', shiftKey: true });
+    });
+    expect(screen.getByTestId('shortcuts')).toHaveTextContent('true');
+  });
+
+  it('? typed into a field does not open the shortcuts overlay', () => {
+    render(
+      <CommandPaletteProvider navigate={vi.fn()} runAction={vi.fn()}>
+        <Probe />
+        <input aria-label="Note" />
+        <textarea aria-label="Long note" />
+      </CommandPaletteProvider>,
+    );
+    act(() => {
+      fireEvent.keyDown(screen.getByLabelText('Note'), { key: '?', shiftKey: true });
+      fireEvent.keyDown(screen.getByLabelText('Long note'), { key: '?', shiftKey: true });
+    });
+    expect(screen.getByTestId('shortcuts')).toHaveTextContent('false');
+  });
+
+  it('Ctrl+? does not open the shortcuts overlay', () => {
+    renderProbe();
+    act(() => {
+      fireEvent.keyDown(document.body, { key: '?', ctrlKey: true });
+    });
+    expect(screen.getByTestId('shortcuts')).toHaveTextContent('false');
+  });
+
   it('useCommandPaletteContext throws outside a provider', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Probe />)).toThrow(/CommandPaletteProvider/);

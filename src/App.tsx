@@ -982,7 +982,7 @@ function App() {
               exhaustionLevel={character.exhaustionLevel ?? 0}
               dc={assistantRollSeed.dc}
               initialMode={assistantRollSeed.initialMode as D20Mode | undefined}
-              hint="Seeded from a Character Assistant suggestion."
+              hint="Seeded from a To do item."
               onRoll={(payload) => {
                 addRoll(payload);
                 setAssistantRollSeed(null);

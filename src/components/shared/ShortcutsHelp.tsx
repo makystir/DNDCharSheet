@@ -97,7 +97,7 @@ export function ShortcutsHelp({ onClose, groups = SHORTCUT_GROUPS }: ShortcutsHe
         onKeyDown={handlePanelKeyDown}
       >
         <div className={styles.header}>
-          <h2 className={styles.title}>Keyboard Shortcuts</h2>
+          <h2 className={styles.title}>Keyboard shortcuts</h2>
           <button
             type="button"
             className={styles.closeBtn}

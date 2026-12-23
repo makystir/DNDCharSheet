@@ -126,16 +126,16 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
         data-variant={isMobile ? 'sheet' : 'drawer'}
         role="dialog"
         aria-modal="true"
-        aria-label="Character Assistant"
+        aria-label="To do"
         onKeyDown={handleKeyDown}
       >
         <div className={styles.header}>
-          <h2 className={styles.heading}>Character Assistant</h2>
+          <h2 className={styles.heading}>To do</h2>
           <button
             type="button"
             className={styles.closeButton}
             onClick={handleClose}
-            aria-label="Close assistant"
+            aria-label="Close To do"
           >
             <X size={20} />
           </button>
@@ -144,7 +144,6 @@ export function AssistantPanel({ suggestions, onAction, onDismiss, onSnooze }: A
         {owed.total > 0 && (
           <p className={styles.owedLine}>
             <CalculatedValue label="To do" breakdown={owed}>{owed.total} to do</CalculatedValue>
-            <span> (required and recommended items not snoozed)</span>
           </p>
         )}
         <div className={styles.body}>

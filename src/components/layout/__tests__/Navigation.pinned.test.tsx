@@ -47,13 +47,13 @@ describe('Navigation on a phone: Search and the Assistant are pinned', () => {
     mockMobile();
     renderNav(3);
     const pinned = screen.getByTestId('nav-pinned');
-    expect(within(pinned).getByRole('button', { name: 'Open command palette' })).toBeInTheDocument();
-    const assistant = within(pinned).getByRole('button', { name: /^Assistant/ });
+    expect(within(pinned).getByRole('button', { name: 'Search' })).toBeInTheDocument();
+    const assistant = within(pinned).getByRole('button', { name: /^To do/ });
     expect(assistant).toHaveAttribute('data-owed', '3');
     expect(assistant).toHaveTextContent('3 to do');
     const scrollRow = pinned.previousElementSibling as HTMLElement;
-    expect(within(scrollRow).queryByRole('button', { name: 'Open command palette' })).toBeNull();
-    expect(within(scrollRow).queryByRole('button', { name: /^Assistant/ })).toBeNull();
+    expect(within(scrollRow).queryByRole('button', { name: 'Search' })).toBeNull();
+    expect(within(scrollRow).queryByRole('button', { name: /^To do/ })).toBeNull();
     vi.unstubAllGlobals();
   });
 

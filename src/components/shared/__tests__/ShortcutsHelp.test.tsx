@@ -31,7 +31,7 @@ describe('ShortcutsHelp overlay', () => {
 
   it('documents the Ctrl/⌘+K palette shortcut', () => {
     render(<ShortcutsHelp onClose={vi.fn()} />);
-    expect(screen.getByText('Open search / command palette')).toBeInTheDocument();
+    expect(screen.getByText('Open search')).toBeInTheDocument();
   });
 
   it('calls onClose on the close button, backdrop, and Escape', () => {

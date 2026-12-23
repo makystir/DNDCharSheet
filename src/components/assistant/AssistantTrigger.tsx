@@ -16,7 +16,7 @@ export interface AssistantTriggerProps {
    * parts it is made of. Shown as "N to do" (a dot when collapsed) and explained in a tooltip on hover or focus.
    */
   owedBreakdown?: Breakdown;
-  /** Opens the Character Assistant panel. Never navigates. */
+  /** Opens the To do panel (the Assistant). Never navigates. */
   open: () => void;
   /** Which Navigation context this trigger renders in. */
   variant: AssistantTriggerVariant;
@@ -51,10 +51,10 @@ export function AssistantTrigger({ count, owedBreakdown, open, variant, buttonCl
   const hasCount = count > 0;
   const owed = owedBreakdown?.total ?? 0;
   const ariaLabel = hasCount
-    ? `Assistant, ${count} suggestions${owed > 0 ? `, ${owed} to do` : ''}`
+    ? `To do, ${count} suggestions${owed > 0 ? `, ${owed} to do` : ''}`
     : owed > 0
-      ? `Assistant, ${owed} to do`
-      : 'Assistant';
+      ? `To do, ${owed} to do`
+      : 'To do';
   const isMobile = variant === 'mobile';
   const collapsed = variant === 'collapsed';
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
@@ -83,7 +83,7 @@ export function AssistantTrigger({ count, owedBreakdown, open, variant, buttonCl
         onPointerDown={owed > 0 ? onPointerDown : undefined}
         aria-label={ariaLabel}
         aria-describedby={tipOpen ? tooltipId : undefined}
-        title={collapsed && owed === 0 ? 'Assistant' : undefined}
+        title={collapsed && owed === 0 ? 'To do' : undefined}
         data-section="assistant"
         data-owed={owed > 0 ? owed : undefined}
       >
@@ -96,7 +96,7 @@ export function AssistantTrigger({ count, owedBreakdown, open, variant, buttonCl
           )}
           {collapsed && owed > 0 && <span className={styles.owedDot} aria-hidden="true" />}
         </span>
-        {!collapsed && <span>Assistant</span>}
+        {!collapsed && owed === 0 && <span>To do</span>}
         {!collapsed && owed > 0 && (
           <span className={styles.owedLabel} aria-hidden="true">
             {owed} to do

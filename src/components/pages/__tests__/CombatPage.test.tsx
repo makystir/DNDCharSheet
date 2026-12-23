@@ -413,7 +413,9 @@ describe('Rest pointer (P-E1)', () => {
   it('points to Character > Overview for Hit Dice and rests, without adding rest controls', () => {
     renderPage();
     const pointer = screen.getByTestId('combat-rest-pointer');
-    expect(pointer).toHaveTextContent('Resting? Hit Dice and rests are on Character › Overview');
+    expect(pointer).toHaveTextContent('Resting? Hit Dice are on Character › Overview');
+    expect(pointer).toHaveTextContent('Rests: Quick tools, at the top of any page.');
+    expect(pointer).not.toHaveTextContent(/Actions/);
     expect(within(pointer).getByRole('link', { name: 'Character › Overview' })).toHaveAttribute('href', '#character/identity');
     expect(screen.queryByRole('button', { name: /long rest|short rest/i })).toBeNull();
   });

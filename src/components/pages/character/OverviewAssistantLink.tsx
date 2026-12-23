@@ -27,7 +27,7 @@ export function OverviewAssistantLink({ owed }: OverviewAssistantLinkProps) {
         &middot;{' '}
       </span>
       <button type="button" className={styles.open} onClick={() => assistant.open()}>
-        Open the Assistant
+        Open To do
       </button>
     </p>
   );
