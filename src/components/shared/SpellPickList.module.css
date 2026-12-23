@@ -151,3 +151,11 @@
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
+
+/* collapseUnselected: chosen list, status line and fold stack with the same gap as the rows. */
+.collapseWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
