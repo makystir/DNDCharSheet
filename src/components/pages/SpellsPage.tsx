@@ -840,8 +840,7 @@ export function SpellsPage({
             {!combinedPact && !(hasCombinedPool && combinedSlots && combinedTopLevel > 0) && (
               <EmptyState
                 icon={Sparkles}
-                heading="No spell slots yet"
-                description="This character has no leveled spell slots at the current level."
+                heading="No spell slots at your level"
               />
             )}
           </CollapsibleSection>
@@ -890,8 +889,7 @@ export function SpellsPage({
             ) : (
               <EmptyState
                 icon={Sparkles}
-                heading="No spell slots yet"
-                description="This character has no leveled spell slots at the current level."
+                heading="No spell slots at your level"
               />
             )}
           </CollapsibleSection>

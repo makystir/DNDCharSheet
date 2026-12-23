@@ -19,7 +19,7 @@
   color: var(--bg-primary);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (pointer: coarse) {
   .addButton {
     min-height: 44px;
   }

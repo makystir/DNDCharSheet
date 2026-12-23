@@ -387,8 +387,8 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
         {weapons.length === 0 ? (
           <EmptyState
             icon={Sword}
-            heading="No weapons"
-            description="Add a weapon from the catalog or create a custom one."
+            heading="No weapons yet"
+            description="Add a weapon from the catalog, or create your own."
             compact
           />
         ) : (
@@ -489,8 +489,8 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
         {armors.length === 0 ? (
           <EmptyState
             icon={ShieldIcon}
-            heading="No armor"
-            description="Add armor or a shield from the catalog. Equipping drives your Armor Class."
+            heading="No armor yet"
+            description="Add armor or a shield from the catalog. Equipping it sets your Armor Class."
             compact
           />
         ) : (
@@ -582,7 +582,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
           }
         />
         {gear.length === 0 ? (
-          <EmptyState icon={Package} heading="No gear yet" compact />
+          <EmptyState icon={Package} heading="No gear yet" description="Add gear to start your list." compact />
         ) : (
           <div className={gearView === 'list' ? styles.gearList : styles.gearGrid}>
             {gear.map((item) => {

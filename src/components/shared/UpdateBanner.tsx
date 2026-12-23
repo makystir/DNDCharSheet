@@ -40,7 +40,7 @@ export function UpdateBanner() {
         </>
       ) : (
         <>
-          <span className={styles.message}>A new version is available</span>
+          <span className={styles.message}>A new version is ready. Your changes are already saved.</span>
           <div className={styles.actions}>
             <button
               className={styles.primaryBtn}

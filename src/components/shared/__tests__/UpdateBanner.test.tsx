@@ -34,7 +34,7 @@ describe('UpdateBanner', () => {
 
     render(<UpdateBanner />);
 
-    expect(screen.getByText('A new version is available')).toBeInTheDocument();
+    expect(screen.getByText('A new version is ready. Your changes are already saved.')).toBeInTheDocument();
   });
 
   it('displays Reload and Dismiss buttons', () => {

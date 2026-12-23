@@ -52,8 +52,8 @@ export function SaveStatusBanner({ state, character, savedTick }: SaveStatusBann
     return (
       <div className={styles.banner} role="alert">
         <span className={styles.message}>
-          Changes are not being saved on this device. Save your character to a file now so you do not
-          lose this session.
+          Changes are not being saved on this device. This can happen in a private window or when the
+          browser storage is full. Save your character to a file now so you do not lose this session.
           {exportError && ' Saving to a file failed; try again.'}
           {' '}
           <a className={styles.link} href={DATA_BACKUP_HASH}>

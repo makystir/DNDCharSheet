@@ -52,7 +52,9 @@ export function OfflineIndicator() {
       data-hiding={hiding ? 'true' : undefined}
       role="status"
       aria-live="polite"
-      aria-label="Network status: offline"
+      aria-label="Offline"
+      aria-description="Everything still works. Changes are saved on this device."
+      title="Everything still works. Changes are saved on this device."
     >
       <WifiOff className={styles.icon} aria-hidden="true" />
       Offline

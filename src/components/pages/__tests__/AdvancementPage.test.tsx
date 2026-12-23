@@ -537,7 +537,7 @@ describe('AdvancementPage - layout', () => {
       weaponMasteries: ['greataxe', 'handaxe'],
     });
     const quiet = screen.getByRole('region', { name: /^To do \(0\)/ });
-    expect(within(quiet).getByText('No outstanding choices.')).toBeInTheDocument();
+    expect(within(quiet).getByText('Nothing left to pick')).toBeInTheDocument();
     expect(screen.queryByText(/Action needed/)).toBeNull();
     const level = screen.getByRole('heading', { name: /Level and experience/ });
     expect(level.compareDocumentPosition(quiet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

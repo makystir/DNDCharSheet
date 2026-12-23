@@ -42,7 +42,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (pointer: coarse) {
   .btn {
     min-width: 44px;
     min-height: 44px;

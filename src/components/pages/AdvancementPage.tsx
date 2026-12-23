@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { TrendingUp, Heart, TriangleAlert, ListChecks, ScrollText, Trash2, Layers, Trophy } from 'lucide-react';
+import { CheckCircle2, TrendingUp, Heart, TriangleAlert, ListChecks, ScrollText, Trash2, Layers, Trophy } from 'lucide-react';
+import { EmptyState } from '../shared/EmptyState';
 import type { Character } from '../../types/character';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
@@ -308,7 +309,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
           </p>
         )}
         {pendingCount === 0 ? (
-          <p className={styles.placeholder}>No outstanding choices.</p>
+          <EmptyState icon={CheckCircle2} heading="Nothing left to pick" compact />
         ) : (
           <ul className={styles.pendingList}>
             {subclassDue.map((classId) => (

@@ -78,3 +78,10 @@
   min-height: 32px;
   font-size: 0.75rem;
 }
+
+/* ui-layout steering: 44px touch targets on coarse pointers. */
+@media (pointer: coarse) {
+  .compact .actionButton {
+    min-height: 44px;
+  }
+}

@@ -301,7 +301,7 @@ describe('SpellsPage — multiclass (Stage M5)', () => {
     // The level-2 tracker still renders (sized by max capacity) ...
     expect(screen.getByRole('button', { name: /Level 2 available/ })).toBeInTheDocument();
     // ... and the pool does not collapse into the empty state.
-    expect(screen.queryByText('No spell slots yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No spell slots at your level')).not.toBeInTheDocument();
   });
 });
 
