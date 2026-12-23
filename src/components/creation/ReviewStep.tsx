@@ -41,6 +41,7 @@ import {
   resolveWeaponTooltip,
 } from '../../logic/tooltip-content';
 import { TrainingList } from './TrainingList';
+import { QuickSummary } from './QuickSummary';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
 import { SpellNameList } from '../shared/SpellName';
@@ -63,6 +64,8 @@ export interface ReviewStepProps {
   startingPlan?: StartingPlan;
   /** Jump back to the step that owns a section. Omitted, no Edit links show. */
   onEdit?: (target: ReviewEditTarget) => void;
+  /** Quick build: show the six-line summary with Change links above "At a glance". */
+  quickSummary?: boolean;
 }
 
 const itemName = (item: InventoryItem): string =>
@@ -85,7 +88,7 @@ const itemTooltip = (item: InventoryItem) =>
  * has an Edit link back to the step that owns it. "Still open" lists required
  * choices (the wizard blocks Finish on them) and warnings, each with an Edit button.
  */
-export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan, onEdit }: ReviewStepProps) {
+export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan, onEdit, quickSummary }: ReviewStepProps) {
   const cls = getClass(primaryClass(character)?.id);
   const species = getSpecies(character.species?.id);
   const background = getBackground(character.backgroundSelection?.id);
@@ -206,6 +209,8 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
           .filter(Boolean)
           .join(' · ')}
       </p>
+
+      {quickSummary && <QuickSummary character={character} itemNames={inventory.map(itemName)} onEdit={onEdit} />}
 
       {section(
         'At a glance',

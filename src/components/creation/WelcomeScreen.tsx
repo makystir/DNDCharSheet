@@ -32,13 +32,13 @@ export interface WelcomeScreenProps {
   onOpenHelp?: () => void;
 }
 
-type Mode = 'initial' | 'wizard' | 'skip';
+type Mode = 'initial' | 'wizard' | 'quick' | 'skip';
 
 /**
  * The entry chooser shown when no character exists (Stage A7 PART 3). Offers the
  * THREE creation modes mandated by the user request, mirroring the WFRP
  * WelcomeScreen, re-themed to D&D:
- *   1. Guided Wizard — mounts CreationWizard.
+ *   1. Quick build / step by step — both mount CreationWizard (Quick build pre-selects suggested choices).
  *   2. Fully Random — generateRandomCharacter(createDefaultRng()).
  *   3. Skip the Wizard — a named blank character straight to the sheet.
  *
@@ -63,11 +63,12 @@ export function WelcomeScreen({
     if (mode === 'skip') nameInputRef.current?.focus();
   }, [mode]);
 
-  if (mode === 'wizard') {
+  if (mode === 'wizard' || mode === 'quick') {
     return (
       <CreationWizard
         onComplete={onCharacterReady}
         onCancel={() => setMode('initial')}
+        initialMode={mode === 'quick' ? 'quick' : 'detailed'}
       />
     );
   }
@@ -121,14 +122,24 @@ export function WelcomeScreen({
           ref={wizardBtnRef}
           type="button"
           className={styles.primaryBtn}
+          aria-describedby="welcome-quick-desc"
+          onClick={() => setMode('quick')}
+        >
+          Quick build (recommended for new players)
+        </button>
+        <p id="welcome-quick-desc" className={styles.modeDesc}>
+          Pick a class, background and species. We fill in the rest with suggested choices. You can change anything.
+        </p>
+        <button
+          type="button"
+          className={styles.secondaryBtn}
           aria-describedby="welcome-wizard-desc"
           onClick={() => setMode('wizard')}
         >
-          Build a character
+          Step by step
         </button>
         <p id="welcome-wizard-desc" className={styles.modeDesc}>
-          Best if you&apos;re new to D&amp;D. Walks you through each choice, explains your options, and
-          suggests picks for your class.
+          Every choice explained, one step at a time, with suggestions for your class.
         </p>
         <button
           type="button"

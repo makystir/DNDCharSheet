@@ -66,7 +66,8 @@ You don't have to memorize any of this. Hover or tap the underlined names and nu
 
 When you open the app with no characters saved, you'll see three ways to begin:
 
-- **Build a character:** a step-by-step flow that explains each choice. **Start here if you're new.**
+- **Quick build (recommended for new players):** pick a class, a background and a species. The app fills in the rest with suggested choices (ability scores placed for your class, skills, gear, spells) and shows a short summary with a **Change** button for each part. Anything it cannot choose for you, such as a Cleric's Divine Order, is listed under **To do**.
+- **Step by step:** a flow that explains each choice, one step at a time.
 - **Random character:** one click builds a complete character: ability increases placed for its class, skills, languages, tools, starting gear, a trinket, spells for a caster, its level 1 class features (a Fighting Style, a Divine or Primal Order with the armor it lets you wear, Weapon Mastery, Expertise, Invocations and their Pact of the Tome spells), and a character description, ideal, flaw and goals that fit its class, species and alignment. It's good for trying the app out, for an NPC (a character the DM plays), or for inspiration. Everything can be edited afterward.
 - **Blank sheet:** give the character a name and get a blank sheet to fill in yourself. Best if you already know the rules.
 - **I'm a Dungeon Master:** a text link under the choices. It turns on Dungeon Master mode (see Dungeon Master mode below).

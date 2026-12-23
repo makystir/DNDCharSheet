@@ -3,9 +3,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { WelcomeScreen } from '../WelcomeScreen';
 
 describe('WelcomeScreen', () => {
-  it('offers exactly the three creation modes', () => {
+  it('offers the creation modes: Quick build, step by step, random and blank', () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Build a character' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Quick build (recommended for new players)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Step by step' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Random character' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Blank sheet' })).toBeInTheDocument();
   });
@@ -25,10 +26,29 @@ describe('WelcomeScreen', () => {
 
   it('Guided Wizard mounts the wizard (shows the Class step)', () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Build a character' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Step by step' }));
     expect(screen.getByRole('heading', { name: /Step 1: Class/ })).toBeInTheDocument();
   });
 
+  it('puts Quick build (recommended for new players) first, focused, with its description', () => {
+    render(<WelcomeScreen onCharacterReady={vi.fn()} />);
+    const quick = screen.getByRole('button', { name: 'Quick build (recommended for new players)' });
+    expect(quick).toHaveFocus();
+    const buttons = screen.getAllByRole('button');
+    expect(buttons[0]).toBe(quick);
+    expect(quick).toHaveAccessibleDescription(/Pick a class, background and species\. We fill in the rest with suggested choices\. You can change anything\./);
+  });
+  it('Quick build mounts the wizard in Quick mode', () => {
+    render(<WelcomeScreen onCharacterReady={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Quick build (recommended for new players)' }));
+    expect(screen.getByRole('heading', { name: /Step 1: Class/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Quick build (recommended for new players)' })).toBeChecked();
+  });
+  it('Step by step mounts the wizard with Step by step selected', () => {
+    render(<WelcomeScreen onCharacterReady={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Step by step' }));
+    expect(screen.getByRole('radio', { name: 'Step by step' })).toBeChecked();
+  });
   it('Skip the Wizard creates a blank named character', () => {
     const onReady = vi.fn();
     render(<WelcomeScreen onCharacterReady={onReady} />);

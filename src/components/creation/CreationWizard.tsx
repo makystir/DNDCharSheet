@@ -178,6 +178,7 @@ import { reconcileWizardDuplicates } from '../../logic/wizard-duplicates';
 import { getWeapon } from '../../data/weapons';
 import { choiceGrantedProficiencies, extraCantripLabel, extraCantrips } from '../../logic/class-choice-effects';
 import { capCantripPicks, startingSpellPools } from '../../logic/starting-spells';
+import { arrayAssignmentFor, quickFeaturePicks, quickPlan, sameQuickTriple, type QuickTriple } from '../../logic/quick-build';
 import styles from './CreationWizard.module.css';
 
 export interface CreationWizardProps {
@@ -185,7 +186,12 @@ export interface CreationWizardProps {
   onComplete: (character: Character) => void;
   /** Called when the player cancels/aborts the wizard. */
   onCancel: () => void;
+  /** 'quick' starts in Quick build (class, background and species, then suggested defaults). Default: step by step. */
+  initialMode?: 'quick' | 'detailed';
 }
+
+/** The steps a Quick build asks for before it applies its defaults. */
+const QUICK_STEPS: StepId[] = ['class', 'background', 'species', 'review'];
 
 /**
  * The guided steps, in order. Data-driven: renderers, validation and the
@@ -313,8 +319,16 @@ const STANDARD_ARRAY = standardArray();
  * (calculated-totals steering): ability-score totals, their modifiers, and the
  * point-buy spent/remaining budget.
  */
-export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
+export function CreationWizard({ onComplete, onCancel, initialMode = 'detailed' }: CreationWizardProps) {
   const [step, setStep] = useState(0);
+
+  // Quick build (item 31). `quick` is the mode; `quickAppliedFor` records the class, background and species the
+  // defaults were applied for (so a return through those steps re-applies only when one of them changed);
+  // `quickPending` runs the second half of the apply, which reads the skills and gear the first half set.
+  const [quick, setQuick] = useState(initialMode === 'quick');
+  const [quickAppliedFor, setQuickAppliedFor] = useState<QuickTriple | null>(null);
+  const [quickPending, setQuickPending] = useState(false);
+  const [quickError, setQuickError] = useState('');
 
   // Step 1: Class.
   const [name, setName] = useState('');
@@ -512,12 +526,18 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   // The Spells step exists only for a class with level 1 spellcasting.
   const hasSpellsStep = classId !== '' && startingChoicesFor(classId)?.spells != null;
   const hasFeaturesStep = hasCreationFeatures(classId);
+  // A Quick build shows only Class, Background, Species and Review until its defaults are applied; then every step
+  // is there, so "Change" links and Back work as in the step-by-step build.
+  const quickShort = quick && quickAppliedFor === null;
   const steps = useMemo(
     () =>
       ALL_STEPS.filter(
-        (s) => (s.id !== 'spells' || hasSpellsStep) && (s.id !== 'features' || hasFeaturesStep),
+        (s) =>
+          (s.id !== 'spells' || hasSpellsStep) &&
+          (s.id !== 'features' || hasFeaturesStep) &&
+          (!quickShort || QUICK_STEPS.includes(s.id)),
       ),
-    [hasSpellsStep, hasFeaturesStep],
+    [hasSpellsStep, hasFeaturesStep, quickShort],
   );
   const stepLabels = useMemo(() => steps.map((s) => s.label), [steps]);
   /** The 1-based number shown in a step's heading. */
@@ -561,6 +581,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             heldTools: heldToolsNow(versatileFeat || undefined, ['versatile-feat']),
           };
           for (const item of speciesOpenItems(speciesId, speciesChoices, chosenLanguages, versatile)) missing.push(item.reason);
+          // A Quick build asks for the name here, because the Details step is skipped.
+          if (quick && name.trim().length === 0) missing.push('give your character a name (the dice button suggests one)');
         }
         break;
       case 'abilities':
@@ -639,6 +661,12 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       ]);
     }
   }
+  // Quick build, second half of the apply: Expertise and Weapon Mastery read the skills and the package A gear the
+  // first half just set, so they are chosen from the next render's preview. Same render-time pattern as above.
+  if (quickPending && classId !== '' && backgroundId !== '') {
+    setQuickPending(false);
+    setFeatures(quickFeaturePicks(previewOnce(), classId));
+  }
   const missing = missingForStep();
   const canProceed = (): boolean => missing.length === 0;
 
@@ -649,7 +677,42 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     index <= Math.min(furthest, steps.length - 1) &&
     steps.slice(0, index).every((s) => s.id === 'review' || missingForStep(s.id).length === 0);
   const jumpTo = (index: number) => {
-    if (canJumpTo(index)) setStep(index);
+    if (!canJumpTo(index)) return;
+    if (steps[index].id === 'review' && quickStale) applyQuickDefaults();
+    else setStep(index);
+  };
+
+  // ─── Quick build: apply the suggested defaults and land on Review ────────
+  const quickTriple: QuickTriple = { classId, backgroundId, speciesId };
+  /** The class, background or species changed since the defaults were applied, so they are applied again. */
+  const quickStale = quick && quickAppliedFor !== null && !sameQuickTriple(quickAppliedFor, quickTriple);
+  const applyQuickDefaults = () => {
+    const plan = classId !== '' && backgroundId !== '' && speciesId !== '' ? quickPlan(previewOnce()) : undefined;
+    if (!plan) {
+      setQuickError('We could not apply suggestions for this class. Use Step by step.');
+      return;
+    }
+    setQuickError('');
+    // Standard Array placed for the class (PHB 2024 p.38), class skills, recommended spells, package A on both lists.
+    setAbilityMethod('standard-array');
+    setArrayAssignment(plan.arrayAssignment);
+    setSkillChoices(plan.skillChoices);
+    setRemovedSkillPicks([]);
+    setSpellPicks(plan.spellPicks);
+    setClassOption('A');
+    setEquipmentChoice('A');
+    setFeatures({});
+    setQuickAppliedFor(quickTriple);
+    setQuickPending(true);
+    // Review is the last step of the full list (spells and features only count when the class has them).
+    const last = ALL_STEPS.filter((s) => (s.id !== 'spells' || hasSpellsStep) && (s.id !== 'features' || hasFeaturesStep)).length - 1;
+    setFurthest(last);
+    setStep(last);
+  };
+  /** Quick build, after the defaults: leave a step the player edited and go back to Review. */
+  const backToReview = () => {
+    if (quickStale) applyQuickDefaults();
+    else setStep(steps.length - 1);
   };
   /** Review's Edit links: back to the step that owns a section. */
   const editStep = (target: ReviewEditTarget) => {
@@ -694,7 +757,8 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const requestBackground = (id: BackgroundId) => {
     if (id === backgroundId) return;
     const lost: string[] = [];
-    if (Object.keys(allocation).length > 0) lost.push('your background ability increases');
+    // A Quick build pre-fills the +2/+1; only an increase the player changed counts as something to lose.
+    if (Object.keys(allocation).length > 0 && !allocationIsQuickDefault()) lost.push('your background ability increases');
     if (toolProficiency) lost.push('your tool choice');
     if (picksAsChoices(originPicks)) lost.push('your background feat picks');
     if (lost.length === 0) {
@@ -705,8 +769,41 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setPendingChange({ kind: 'background', id, message: `Change background to ${nextName}? This clears ${listText(lost)}.` });
   };
 
+  /** The +2/+1 background increase the class ranks highest (PHB 2024 Standard Array by Class order), as an allocation. */
+  function suggestedAllocation(forClass: string, forBackground: string): Partial<Record<Ability, number>> {
+    const s = suggestedBackgroundIncrease(forClass, getBackground(forBackground)?.abilities ?? []);
+    return s ? { [s.plusTwo]: 2, [s.plusOne]: 1 } : {};
+  }
+  function allocationIsQuickDefault(): boolean {
+    if (!quick || classId === '' || backgroundId === '') return false;
+    const want = suggestedAllocation(classId, backgroundId);
+    const keys = Object.keys(allocation);
+    return keys.length === Object.keys(want).length && keys.every((k) => allocation[k as Ability] === want[k as Ability]);
+  }
+  /** The suggested species spell ability for a class and species (Aasimar, Elf, Gnome, Tiefling). */
+  function spellAbilityFor(forClass: string, forSpecies: string): Record<string, string> {
+    const next: Record<string, string> = {};
+    for (const spec of getSpecies(forSpecies || undefined)?.choices ?? []) {
+      if (spec.kind !== 'spellcastingAbility') continue;
+      const s = suggestedSpeciesSpellAbility(forClass || undefined, spec.options.map((o) => o.id));
+      if (s) next[spec.field] = s.ability;
+    }
+    return next;
+  }
+  /** The languages the species' folk speak, up to the two creation picks. */
+  function folkLanguages(forSpecies: string): string[] {
+    return speciesLanguageSuggestions(forSpecies || undefined)
+      .filter((l) => (LANGUAGES as readonly string[]).includes(l))
+      .slice(0, CREATION_LANGUAGE_CHOICES);
+  }
+
   const selectClass = (id: ClassId | '') => {
     setClassId(id);
+    if (quick && id !== '') {
+      // The suggestions follow the class: background increase and species spell ability.
+      if (backgroundId !== '') setAllocation(suggestedAllocation(id, backgroundId));
+      if (speciesId !== '') setSpeciesChoices((prev) => ({ ...prev, ...spellAbilityFor(id, speciesId) }));
+    }
     // Feature-language picks belong to the chosen class; reset them when
     // the class changes so stale/over-cap picks cannot leak across.
     setGrantedLanguages([]);
@@ -738,7 +835,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const selectBackground = (id: BackgroundId) => {
     setBackgroundId(id);
     reconcileSkillPicks({ backgroundId: id });
-    setAllocation({});
+    setAllocation(quick && classId !== '' ? suggestedAllocation(classId, id) : {});
     setToolProficiency('');
     // The picks belong to the old background's feat. Versatile may not repeat the new one (PHB 2024 L8364).
     setOriginPicks(EMPTY_ORIGIN_PICKS);
@@ -771,6 +868,11 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setVersatileFeat('');
     setVersatilePicks(EMPTY_ORIGIN_PICKS);
     reconcileSkillPicks({ speciesId: id, speciesChoices: {} });
+    if (quick) {
+      // Quick build: the species folk's language and the suggested species spell ability (both stay editable).
+      setSpeciesChoices((prev) => ({ ...prev, ...spellAbilityFor(classId, id) }));
+      setChosenLanguages(folkLanguages(id));
+    }
   };
 
   // The feature-driven language grant for the chosen class at level 1 (the
@@ -877,17 +979,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     const recommended = recommendedArray(classId || undefined);
     if (!recommended) return;
     setAbilityMethod('standard-array');
-    const assignment: Partial<Record<Ability, number>> = {};
-    const takenIdx = new Set<number>();
-    for (const ability of ABILITIES) {
-      const target = recommended[ability];
-      const idx = STANDARD_ARRAY.findIndex((v, i) => v === target && !takenIdx.has(i));
-      if (idx !== -1) {
-        assignment[ability] = idx;
-        takenIdx.add(idx);
-      }
-    }
-    setArrayAssignment(assignment);
+    setArrayAssignment(arrayAssignmentFor(recommended));
   };
 
   // SUGGEST-DON'T-AUTO-APPLY: on an explicit tap, place the ROLLED scores the way
@@ -1226,11 +1318,18 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     setSellBack(d.sellBack ?? {});
     setTrinketRoll(d.trinketRoll);
     setFeatures((d.features ?? {}) as WizardFeatures);
-    // The step list depends on the resumed class, so resolve the saved step ids against it.
+    // Quick build: a draft without the fields resumes step by step.
+    setQuick(d.quick === true);
+    setQuickAppliedFor(d.quickAppliedFor ?? null);
+    setQuickPending(false);
+    setQuickError('');
+    // The step list depends on the resumed class and mode, so resolve the saved step ids against it.
+    const resumedShort = d.quick === true && d.quickAppliedFor === undefined;
     const resumedSteps = ALL_STEPS.filter(
       (s) =>
         (s.id !== 'spells' || (d.classId !== '' && startingChoicesFor(d.classId as ClassId)?.spells != null)) &&
-        (s.id !== 'features' || hasCreationFeatures(d.classId)),
+        (s.id !== 'features' || hasCreationFeatures(d.classId)) &&
+        (!resumedShort || QUICK_STEPS.includes(s.id)),
     ).map((s) => s.id);
     const resumed = resolveDraftStep(d, resumedSteps);
     setFurthest(resumed.furthest);
@@ -1280,6 +1379,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       sellBack,
       trinketRoll,
       features: features as WizardDraft['features'],
+      ...(quick ? { quick: true, ...(quickAppliedFor ? { quickAppliedFor } : {}) } : {}),
       ...(abilityMethod === 'roll'
         ? {
             roll: {
@@ -1301,7 +1401,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     chosenLanguages, grantedLanguages, toolProficiency, skillChoices, spellPicks, abilityMethod,
     arrayAssignment, pointBuyScores, rolledPool, rolledAssignment, gender, alignment, details,
     equipmentChoice, classOption, classPicks, cart, startRules, sellBack, trinketRoll, features, originPicks, versatileFeat, versatilePicks,
-    rollVariant, gridCells, gridLineId, rollInfo,
+    rollVariant, gridCells, gridLineId, rollInfo, quick, quickAppliedFor,
   ]);
 
   // On a step change, scroll the new step's heading into view and move focus to
@@ -1321,6 +1421,11 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   }, [step]);
 
   const goNext = () => {
+    // Quick build: leaving Species applies the defaults and lands on Review.
+    if (quickShort && currentStepId === 'species') {
+      applyQuickDefaults();
+      return;
+    }
     if (step < steps.length - 1) {
       setFurthest((f) => Math.max(f, step + 1));
       setStep((s) => s + 1);
@@ -1429,15 +1534,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     </>
   );
   // Species step: the suggested species spell ability and the languages spoken by the species' folk.
-  const speciesSpellAbilitySuggestions = (): Record<string, string> => {
-    const next: Record<string, string> = {};
-    for (const spec of species?.choices ?? []) {
-      if (spec.kind !== 'spellcastingAbility') continue;
-      const s = suggestedSpeciesSpellAbility(classId || undefined, spec.options.map((o) => o.id));
-      if (s) next[spec.field] = s.ability;
-    }
-    return next;
-  };
+  const speciesSpellAbilitySuggestions = (): Record<string, string> => spellAbilityFor(classId, speciesId);
   const applySpeciesSuggestions = () => {
     setSpeciesChoices((prev) => ({ ...prev, ...speciesSpellAbilitySuggestions() }));
     const held = heldLanguages(['creation-languages']);
@@ -1465,6 +1562,26 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       <p id="wiz-name-hint" className={styles.hint}>
         No name yet? Leave it blank. Once you pick a species, the Details step can roll one that suits it.
       </p>
+      {/* Quick build or step by step. Free to switch until a class is chosen, then it stays for this build
+          ("Start over" resets it). */}
+      {classId === '' && (
+        <fieldset className={styles.modeChoices}>
+          <legend className={styles.fieldLabel}>How do you want to build?</legend>
+          <label className={styles.modeChoice}>
+            <input type="radio" name="wiz-build-mode" checked={quick} onChange={() => setQuick(true)} />
+            <span>Quick build (recommended for new players)</span>
+          </label>
+          <label className={styles.modeChoice}>
+            <input type="radio" name="wiz-build-mode" checked={!quick} onChange={() => setQuick(false)} />
+            <span>Step by step</span>
+          </label>
+          <p className={styles.hint}>
+            {quick
+              ? 'Pick a class, a background and a species. We fill in the rest with suggested choices, and you can change anything.'
+              : 'Every choice explained, one step at a time.'}
+          </p>
+        </fieldset>
+      )}
       <label className={styles.fieldLabel} htmlFor="wiz-class">
         Class
       </label>
@@ -1751,6 +1868,31 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         speciesName={species?.name}
         unavailable={heldLanguages(['creation-languages'])}
       />
+
+      {/* Quick build skips the Details step, so the name is asked here. */}
+      {quick && (
+        <div className={styles.genRow}>
+          <label className={styles.fieldLabel} htmlFor="wiz-quick-name">
+            Character name
+          </label>
+          <input
+            id="wiz-quick-name"
+            className={styles.textInput}
+            type="text"
+            value={name}
+            placeholder="Enter a name"
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button type="button" className={styles.genBtn} onClick={genName} disabled={!speciesId} aria-label="Generate name">
+            🎲
+          </button>
+        </div>
+      )}
+      {quickError && (
+        <p className={styles.hint} role="status" data-testid="quick-error">
+          {quickError}
+        </p>
+      )}
     </div>
   );
 
@@ -2490,6 +2632,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         coinsBreakdown={purseBreakdown(startPlan)}
         startingPlan={startPlan}
         onEdit={editStep}
+        quickSummary={quick && quickAppliedFor !== null}
       />
     </div>
   );
@@ -2582,11 +2725,17 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
           <button
             type="button"
             className={styles.primaryBtn}
-            onClick={goNext}
+            onClick={quick && quickAppliedFor !== null && currentStepId !== 'review' ? backToReview : goNext}
             disabled={!canProceed()}
             aria-describedby={missing.length > 0 ? 'wizard-missing-note' : undefined}
           >
-            {step === steps.length - 1 ? 'Finish' : 'Next'}
+            {step === steps.length - 1
+              ? 'Finish'
+              : quickShort && currentStepId === 'species'
+                ? 'Apply suggestions and review'
+                : quick && quickAppliedFor !== null
+                  ? 'Back to Review'
+                  : 'Next'}
           </button>
         </div>
       </div>
