@@ -24,3 +24,6 @@ typecheck clean, lint 0 errors (2 existing warnings), build OK, one full suite: 
 6. Details: Name is first; "Optional details" is closed and holds gender, alignment, faith, age, appearance and story fields.
 7. Skills: one status line ("Pick 2 more: 0 of 2 chosen. You can finish this later.") and one Use suggestions button; picked skills carry the Suggested tag.
 8. Review: heading, six stats and To do first; "Full details" is closed.
+
+## Review fix
+CreationWizard.module.css: removed the duplicated .stepPurpose/.optionalDetails blocks and restored .genRow .fieldLabel { min-width: 6rem; }. Diff against before group 4a is additions only. typecheck clean, lint 0 errors, build OK, full suite 558 files, 10772 tests, 0 failed.
