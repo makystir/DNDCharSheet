@@ -101,9 +101,11 @@ describe('Exhaustion text agrees with the code (UX audit U2.5)', () => {
 });
 
 describe('Hit Points card wording (UX audit U2.6)', () => {
-  it('heads the Heal and Temp HP controls with a heading that covers both', () => {
+  it('uses one Amount field with Damage, Heal and Temp HP buttons, like the HP sheet', () => {
     renderCombat({ hpMax: 20 });
-    expect(screen.getByRole('heading', { name: 'Healing and Temp HP' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Change Hit Points' })).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Amount')).toHaveLength(1);
+    for (const name of ['Damage', 'Heal', 'Temp HP']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Heal' })).toBeNull();
     expect(screen.getAllByText('Heal')).toHaveLength(1);
   });

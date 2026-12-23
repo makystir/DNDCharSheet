@@ -78,22 +78,23 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
 
   return (
     <div className={styles.page}>
-      {/* Read-only indicator of any opt-in house rules in effect. */}
-      <HouseRuleIndicator houseRules={character.houseRules} />
-
       {/* Stays at the top while scrolling (just below the vitals bar): the glance. The jump links scroll
           with the page so the sticky area stays short on a phone. */}
       <div className={styles.stickyTop}>
         <CombatStatusStrip character={character} omitVitals={vitalsInShell} />
 
       </div>
-      <nav className={styles.jump} aria-label="Combat sections">
-        {sections.map((s) => (
-          <ScrollLink key={s.id} targetId={s.id} fallbackHref="#combat" className={styles.jumpLink}>
-            {s.label}
-          </ScrollLink>
-        ))}
-      </nav>
+      {/* One quiet row: the opt-in rules note (read-only) and, on a narrow page, the jump links. */}
+      <div className={styles.quietRow}>
+        <HouseRuleIndicator houseRules={character.houseRules} compact />
+        <nav className={styles.jump} aria-label="Combat sections">
+          {sections.map((s) => (
+            <ScrollLink key={s.id} targetId={s.id} fallbackHref="#combat" className={styles.jumpLink}>
+              {s.label}
+            </ScrollLink>
+          ))}
+        </nav>
+      </div>
 
       <CombatRoundCard character={character} onChange={onChange} />
 

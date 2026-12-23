@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 import type { HouseRules } from '../../types/character';
+import { ContentTooltip } from '../shared/ContentTooltip';
 import styles from './HouseRuleIndicator.module.css';
 
 /**
@@ -22,6 +23,11 @@ export interface HouseRuleIndicatorProps {
    * page names Sidekicks and Loyalty. Absent = the three rules the Combat and Advancement pages report.
    */
   only?: readonly (keyof HouseRules)[];
+  /**
+   * One quiet line (Combat page, simplicity pass 2 item 15): the rule names as small chips, each with its
+   * full description in a tooltip, so the note can share a row with the jump links.
+   */
+  compact?: boolean;
 }
 
 interface RuleInfo {
@@ -93,9 +99,26 @@ function collectActiveRules(hr: HouseRules | undefined, only?: readonly (keyof H
   return RULES.filter((r) => (only ? only.includes(r.key) : r.byDefault) && Boolean(hr?.[r.key]));
 }
 
-export function HouseRuleIndicator({ houseRules, only }: HouseRuleIndicatorProps) {
+export function HouseRuleIndicator({ houseRules, only, compact = false }: HouseRuleIndicatorProps) {
   const activeRules = collectActiveRules(houseRules, only);
   if (activeRules.length === 0) return null;
+  if (compact) {
+    return (
+      <div className={styles.compact} role="note" aria-label="Optional rules on">
+        <AlertTriangle size={14} className={styles.icon} aria-hidden="true" />
+        <span className={styles.title}>Optional rules on</span>
+        {activeRules.map((rule) => (
+          <ContentTooltip
+            key={rule.label}
+            className={styles.chip}
+            content={{ title: rule.label, sections: [{ label: 'What it changes', text: rule.detail }] }}
+          >
+            {rule.label}
+          </ContentTooltip>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className={styles.indicator} role="note" aria-label="Optional rules on">
       <div className={styles.header}>

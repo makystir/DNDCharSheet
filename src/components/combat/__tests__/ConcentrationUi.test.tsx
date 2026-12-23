@@ -47,8 +47,8 @@ function renderPage(overrides: Partial<Character> = {}) {
 }
 
 function hit(amount: string) {
-  fireEvent.change(screen.getByLabelText('Damage amount'), { target: { value: amount } });
-  fireEvent.click(screen.getByRole('button', { name: /^Apply \d+ damage$/ }));
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: amount } });
+  fireEvent.click(screen.getByRole('button', { name: 'Damage' }));
 }
 
 /** Enter d20 results in the RollPrompt (manual mode) and apply. */
@@ -186,7 +186,7 @@ describe('Concentration check after damage', () => {
     expect(latest.concentration).toEqual({ spellId: 'fog-cloud' });
     expect(screen.getByTestId('damage-status')).toHaveTextContent(/dismissed/);
     // Focus returns to the damage input.
-    expect(document.activeElement).toBe(screen.getByLabelText('Damage amount'));
+    expect(document.activeElement).toBe(screen.getByLabelText('Amount'));
   });
 
   it('closing the roll dialog with Cancel leaves the prompt up and returns focus to its trigger', () => {

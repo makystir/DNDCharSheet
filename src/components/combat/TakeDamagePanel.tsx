@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { Character } from '../../types/character';
 import { DAMAGE_TYPES } from '../../data/damage-types';
 import {
@@ -25,6 +26,15 @@ export interface TakeDamagePanelProps {
   onChange: (next: Character) => void;
   /** The shared HP editor (shared/HpEditor): applying damage, its status line and the Concentration check. */
   editor: HpEditorApi;
+  /**
+   * The one Amount field of the Hit Points card (damage, healing and Temp HP all read it, like the shell's
+   * HP sheet). The card owns the value so Heal and Temp HP use the same number.
+   */
+  amountRaw: string;
+  onAmountChange: (raw: string) => void;
+  amountRef: RefObject<HTMLInputElement | null>;
+  /** The Heal and Temp HP buttons, rendered beside Damage so the three sit in one row. */
+  siblingButtons?: ReactNode;
 }
 
 /**
@@ -46,8 +56,15 @@ export interface TakeDamagePanelProps {
  * No rule is computed here: the preview and the applied change both come from
  * applyDamageToCharacter (logic/hit-points-state.ts).
  */
-export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanelProps) {
-  const [amountRaw, setAmountRaw] = useState('');
+export function TakeDamagePanel({
+  character,
+  onChange,
+  editor,
+  amountRaw,
+  onAmountChange,
+  amountRef,
+  siblingButtons,
+}: TakeDamagePanelProps) {
   const [flatRaw, setFlatRaw] = useState('');
   const [damageType, setDamageType] = useState('');
   // null = follow the species: Resistance is pre-ticked when the chosen damage type is one the
@@ -61,7 +78,6 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
   const [confirmKnockOut, setConfirmKnockOut] = useState(false);
   // Bumped after Apply so focus returns to the amount input once it re-renders.
   const [focusTick, setFocusTick] = useState(0);
-  const amountRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
 
   // Focus returns after Apply, and after a Concentration check is answered or dismissed.
@@ -71,7 +87,7 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
     // Fall back to the status line when the input is now disabled (the hit killed the character).
     const input = amountRef.current;
     (input && !input.disabled ? input : statusRef.current)?.focus();
-  }, [focusKey]);
+  }, [focusKey, amountRef]);
 
   const max = hitPointMaxOf(character);
   const hp = effectiveHp(character);
@@ -100,7 +116,7 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
   const previewBreakdowns = showPreview && result && before ? damagePreviewBreakdowns(before, request, result) : null;
 
   const reset = () => {
-    setAmountRaw('');
+    onAmountChange('');
     setFlatRaw('');
     setDamageType('');
     setResistanceOverride(null);
@@ -135,19 +151,20 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
   return (
     <section className={styles.subsection} aria-labelledby="take-damage-heading">
       <h4 id="take-damage-heading" className={styles.subheading}>
-        Take damage
+        Change Hit Points
       </h4>
       {max === undefined && !dead && (
         <p className={styles.notice}>Set a class or an HP max to apply damage.</p>
       )}
       {dead && <p className={styles.notice}>This character is dead. Damage changes nothing.</p>}
 
+      {/* One amount and three buttons, like the HP sheet in the vitals bar. */}
       <div className={styles.quickDamage}>
-        <label className={styles.formLabel} htmlFor="damage-amount">
-          Damage
+        <label className={styles.formLabel} htmlFor="hp-amount">
+          Amount
         </label>
         <input
-          id="damage-amount"
+          id="hp-amount"
           ref={amountRef}
           className={styles.numberInput}
           type="number"
@@ -156,17 +173,21 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
           value={amountRaw}
           placeholder="0"
           disabled={disabled}
-          aria-label="Damage amount"
-          onChange={(e) => setAmountRaw(e.target.value)}
+          onChange={(e) => {
+            onAmountChange(e.target.value);
+            editor.cancelPendingTemp();
+          }}
         />
         <button
           type="button"
           className={showPreview ? styles.applyBtn : styles.applyBtnDisabled}
           disabled={!showPreview}
+          title={showPreview && result ? `Apply ${result.damageDealt} damage after modifiers` : undefined}
           onClick={handleApply}
         >
-          {showPreview && result ? `Apply ${result.damageDealt} damage` : 'Apply damage'}
+          Damage
         </button>
+        {siblingButtons}
       </div>
 
       <details className={styles.options}>
@@ -289,6 +310,7 @@ export function TakeDamagePanel({ character, onChange, editor }: TakeDamagePanel
 
       {showPreview && result && (
         <div className={styles.preview} data-testid="damage-preview">
+          <span className={styles.hint}>If this amount is damage:</span>
           <div className={styles.previewRow}>
             <span className={styles.previewLabel}>Damage after modifiers</span>
             <span className={styles.previewValue} data-testid="preview-damage">

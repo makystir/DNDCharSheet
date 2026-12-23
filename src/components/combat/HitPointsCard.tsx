@@ -57,23 +57,21 @@ function barLevel(status: ReturnType<typeof lifeStatus>, bloodied: boolean): Pro
  * TakeDamagePanel.
  */
 export function HitPointsCard({ character, onChange, onNotify }: HitPointsCardProps) {
-  const [healRaw, setHealRaw] = useState('');
-  const [tempRaw, setTempRaw] = useState('');
-  // After Heal / Grant the buttons disable themselves, so focus returns to the
-  // matching amount input once it has re-rendered.
-  const [focusRequest, setFocusRequest] = useState<{ target: 'heal' | 'temp'; tick: number } | null>(null);
-  const healRef = useRef<HTMLInputElement>(null);
-  const tempRef = useRef<HTMLInputElement>(null);
+  // One amount for Damage, Heal and Temp HP, like the HP sheet in the vitals bar.
+  const [amountRaw, setAmountRaw] = useState('');
+  // After Heal / Temp HP the buttons disable themselves, so focus returns to the amount input once it has
+  // re-rendered.
+  const [focusTick, setFocusTick] = useState(0);
+  const amountRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!focusRequest) return;
-    const input = focusRequest.target === 'heal' ? healRef.current : tempRef.current;
+    if (focusTick === 0) return;
+    const input = amountRef.current;
     (input && !input.disabled ? input : statusRef.current)?.focus();
-  }, [focusRequest]);
+  }, [focusTick]);
 
-  const requestFocus = (target: 'heal' | 'temp') =>
-    setFocusRequest((prev) => ({ target, tick: (prev?.tick ?? 0) + 1 }));
+  const requestFocus = () => setFocusTick((n) => n + 1);
 
   const max = hitPointMaxOf(character);
   const hp = effectiveHp(character);
@@ -90,19 +88,18 @@ export function HitPointsCard({ character, onChange, onNotify }: HitPointsCardPr
   const stableTip = resolveHitPointRuleTooltip('stable');
   const tempTip = resolveHitPointRuleTooltip('temp-hp');
 
-  const healAmount = parseNumberInput(healRaw, true);
-  const tempAmount = parseNumberInput(tempRaw, true);
+  const amount = parseNumberInput(amountRaw, true);
 
   const handleHeal = (editor: HpEditorApi) => {
-    if (healAmount === undefined || !editor.heal(healAmount)) return;
-    setHealRaw('');
-    requestFocus('heal');
+    if (amount === undefined || !editor.heal(amount)) return;
+    setAmountRaw('');
+    requestFocus();
   };
 
   const applyTemp = (editor: HpEditorApi, offered: number, choice?: TempHpChoice) => {
     if (editor.grantTemp(offered, choice) !== 'applied') return;
-    setTempRaw('');
-    requestFocus('temp');
+    setAmountRaw('');
+    requestFocus();
   };
 
   return (
@@ -149,7 +146,9 @@ export function HitPointsCard({ character, onChange, onNotify }: HitPointsCardPr
           )}
         </span>
         <span className={styles.tempReadout} data-testid="temp-hp-readout">
-          {tempTip ? <ContentTooltip content={tempTip}>Temp HP</ContentTooltip> : 'Temp HP'}
+          {tempTip ? <ContentTooltip content={tempTip} ariaLabel="About Temp HP">
+              Temp HP
+            </ContentTooltip> : 'Temp HP'}
           <span className={styles.tempValue} data-testid="temp-hp-value">
             {temp}
           </span>
@@ -171,72 +170,36 @@ export function HitPointsCard({ character, onChange, onNotify }: HitPointsCardPr
       <HpEditor character={character} onChange={onChange} onNotify={onNotify}>
         {(editor) => (
           <>
-            <TakeDamagePanel character={character} onChange={onChange} editor={editor} />
-
-            {/* Heal and Temp HP. */}
-            <section className={styles.subsection} aria-labelledby="heal-heading">
-              <h4 id="heal-heading" className={styles.subheading}>
-                Healing and Temp HP
-              </h4>
-              <div className={styles.controls}>
-                <div className={styles.controlGroup}>
-                  <label className={styles.controlLabel} htmlFor="hp-heal-amount">
-                    Amount to heal
-                  </label>
-                  <input
-                    id="hp-heal-amount"
-                    ref={healRef}
-                    className={styles.numberInput}
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    value={healRaw}
-                    placeholder="0"
-                    disabled={controlsDisabled}
-                    aria-label="Healing amount"
-                    onChange={(e) => setHealRaw(e.target.value)}
-                  />
+            <TakeDamagePanel
+              character={character}
+              onChange={onChange}
+              editor={editor}
+              amountRaw={amountRaw}
+              onAmountChange={setAmountRaw}
+              amountRef={amountRef}
+              siblingButtons={
+                <>
                   <button
                     type="button"
                     className={styles.actionBtn}
-                    disabled={controlsDisabled || healAmount === undefined || healAmount <= 0}
+                    disabled={controlsDisabled || amount === undefined || amount <= 0}
                     onClick={() => handleHeal(editor)}
                   >
                     Heal
                   </button>
-                </div>
-
-                <div className={styles.controlGroup}>
-                  <label className={styles.controlLabel} htmlFor="hp-temp-amount">
-                    Temp HP
-                  </label>
-                  <input
-                    id="hp-temp-amount"
-                    ref={tempRef}
-                    className={styles.numberInput}
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    value={tempRaw}
-                    placeholder="0"
-                    disabled={controlsDisabled}
-                    aria-label="Temporary Hit Points amount"
-                    onChange={(e) => {
-                      setTempRaw(e.target.value);
-                      editor.cancelPendingTemp();
-                    }}
-                  />
                   <button
                     type="button"
                     className={styles.actionBtn}
-                    disabled={controlsDisabled || tempAmount === undefined || (tempAmount <= 0 && temp === 0)}
-                    onClick={() => tempAmount !== undefined && applyTemp(editor, tempAmount)}
+                    disabled={controlsDisabled || amount === undefined || (amount <= 0 && temp === 0)}
+                    onClick={() => amount !== undefined && applyTemp(editor, amount)}
                   >
-                    Add Temp HP
+                    Temp HP
                   </button>
-                </div>
-              </div>
+                </>
+              }
+            />
 
+            <div>
               {editor.pendingTemp !== null && (
                 <div className={styles.prompt} role="group" aria-label="Keep or replace Temporary Hit Points">
                   <span className={styles.promptText}>
@@ -275,7 +238,7 @@ export function HitPointsCard({ character, onChange, onNotify }: HitPointsCardPr
               >
                 {editor.healStatus}
               </div>
-            </section>
+            </div>
           </>
         )}
       </HpEditor>

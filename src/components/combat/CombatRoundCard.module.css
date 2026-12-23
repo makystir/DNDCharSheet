@@ -1,14 +1,22 @@
-﻿.row {
+.row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 16px 24px;
+  align-items: center;
+  gap: 8px 20px;
+}
+/* The card is one line: the name, Round, Initiative and the buttons. */
+.title {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: var(--accent-gold);
 }
 
 .block {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
 }
 
 .label {
@@ -20,7 +28,7 @@
 
 .big {
   font-family: var(--font-heading);
-  font-size: 2rem;
+  font-size: 1.5rem;
   color: var(--accent-gold);
   font-variant-numeric: tabular-nums;
 }
@@ -54,15 +62,11 @@
   border: 1px solid var(--border);
 }
 
-.hint {
-  margin: 10px 0 0;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
 .status {
-  min-height: 1.4em;
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--text-primary);
   font-size: 0.95rem;
+}
+.status:not(:empty) {
+  margin-top: 4px;
 }

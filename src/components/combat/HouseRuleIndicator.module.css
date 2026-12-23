@@ -50,3 +50,30 @@
   color: var(--text-secondary);
   font-size: 0.8rem;
 }
+
+/* One quiet line: used on Combat beside the jump links. */
+.compact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 2px 8px;
+  border-left: 3px solid var(--accent-gold);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+.chip {
+  min-height: 32px;
+  padding: 0 8px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
+}

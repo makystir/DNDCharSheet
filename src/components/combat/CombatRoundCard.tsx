@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Swords } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { characterInitiativeModifier, initiativeRollMode } from '../../logic/initiative-roll';
 import { exhaustionLevelOf } from '../../logic/conditions';
@@ -17,7 +16,6 @@ import {
   recordInitiative,
 } from '../../logic/combat-round';
 import { Card } from '../shared/Card';
-import { SectionHeader } from '../shared/SectionHeader';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { useD20Roller } from '../shared/useD20Roller';
 import type { OneTapRoll } from '../../logic/one-tap-roll';
@@ -93,8 +91,8 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
 
   return (
     <Card>
-      <SectionHeader icon={Swords} title="Fight" />
       <div className={styles.row}>
+        <h3 className={styles.title}>Fight</h3>
         <div className={styles.block}>
           <span className={styles.label}>Round</span>
           <span className={styles.big} data-testid="round-number">
@@ -120,6 +118,7 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
             <button
               type="button"
               className={styles.primary}
+              title="Start counting rounds. Rolling initiative starts a fight too."
               onClick={() => {
                 onChange(beginFight(character));
                 setStatus('Fight started. Round 1.');
@@ -129,7 +128,12 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
             </button>
           )}
           {inFight && (
-            <button type="button" className={styles.primary} onClick={handleNextRound}>
+            <button
+              type="button"
+              className={styles.primary}
+              title="Counts down every timed condition and effect"
+              onClick={handleNextRound}
+            >
               Next round
             </button>
           )}
@@ -143,11 +147,6 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
           )}
         </div>
       </div>
-      <p className={styles.hint}>
-        {inFight
-          ? 'Next round counts down every timed condition and effect.'
-          : 'Start a fight to count rounds. Rolling initiative starts one too.'}
-      </p>
       <p className={styles.status} role="status" aria-live="polite" data-testid="round-status">
         {status}
       </p>

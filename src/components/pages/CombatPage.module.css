@@ -18,15 +18,19 @@
   gap: 6px;
 }
 
+/* One quiet row: the optional-rules note and the jump links share it. */
+.quietRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
 /* Jump links to each section: only needed when the page is one long column. */
 .jump {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  gap: 4px;
+  margin-left: auto;
 }
 
 .jumpLink {
@@ -82,6 +86,10 @@
   }
 
   .jump {
+    display: none;
+  }
+  /* Nothing left in the row on a wide page without optional rules. */
+  .quietRow:not(:has([role='note'])) {
     display: none;
   }
 }

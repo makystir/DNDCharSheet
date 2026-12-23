@@ -420,3 +420,25 @@ describe('Rest pointer (P-E1)', () => {
     expect(screen.queryByRole('button', { name: /long rest|short rest/i })).toBeNull();
   });
 });
+
+describe('Combat top of page (simplicity pass 2 item 15)', () => {
+  it('puts the optional-rules note and the jump links in one row, with the rule details in a tooltip', () => {
+    renderPage({ houseRules: { rolledHp: true } });
+    const note = screen.getByRole('note', { name: 'Optional rules on' });
+    const jump = screen.getByRole('navigation', { name: 'Combat sections' });
+    expect(note.parentElement).toBe(jump.parentElement);
+    fireEvent.click(within(note).getByRole('button', { name: 'Rolled HP' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('HP gained per level is rolled instead of the fixed value');
+  });
+
+  it('shows the Fight card as one line: round, initiative and the buttons, with no hint paragraph', () => {
+    renderPage();
+    const round = screen.getByTestId('round-number');
+    const row = round.closest('div')!.parentElement!;
+    expect(within(row).getByRole('heading', { name: 'Fight' })).toBeInTheDocument();
+    expect(within(row).getByTestId('initiative-result')).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Start fight' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Roll initiative' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Start a fight to count rounds/);
+  });
+});
