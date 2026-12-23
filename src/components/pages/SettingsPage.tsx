@@ -8,6 +8,7 @@ import { TEXT_SIZES, useTextSize, type TextSize } from '../../hooks/useTextSize'
 const TEXT_SIZE_LABELS: Record<TextSize, string> = { normal: 'Normal', large: 'Large', larger: 'Larger' };
 import { useRollingHouseRules } from '../../hooks/useRollingHouseRules';
 import { ROLLING_HOUSE_RULES, ROLLING_HOUSE_RULE_IDS } from '../../logic/house-rule-rolling';
+import { resetOrientationTips } from '../../logic/orientation';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { Card } from '../shared/Card';
 import { Button } from '../shared/Button';
@@ -49,6 +50,8 @@ export interface SettingsPageProps {
   /** Whether Dungeon Master mode is on, and how to turn it on. */
   dmMode?: boolean;
   onDmModeChange?: (on: boolean) => void;
+  /** Called after the welcome tips are reset, so the shell can show the tips card now. */
+  onShowWelcomeTips?: () => void;
 }
 
 /**
@@ -70,6 +73,7 @@ export function SettingsPage({
   onRestored,
   dmMode = false,
   onDmModeChange,
+  onShowWelcomeTips,
 }: SettingsPageProps) {
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
   // App-wide dice-entry preference (localStorage), not a character house rule.
@@ -78,6 +82,7 @@ export function SettingsPage({
   // App-wide optional ability-score rolling methods (offered in the creation wizard).
   const { enabled: rollingRules, setEnabled: setRollingRule } = useRollingHouseRules();
   const [confirmingCore, setConfirmingCore] = useState(false);
+  const [tipsShown, setTipsShown] = useState(false);
 
   // PWA install affordance: only surface the "Install" card when the browser
   // signals the app is installable (and not already installed), so Settings
@@ -171,6 +176,26 @@ export function SettingsPage({
               <span>{diceMode === 'manual' ? 'Manual entry' : 'Auto-roll'}</span>
             </label>
           </div>
+          <div className={styles.settingRow}>
+            <span className={styles.settingLabel}>
+              <span className={styles.settingName}>Welcome tips</span>
+              <span className={styles.settingHint}>Bring back the tip cards you closed with Got it.</span>
+              <span className={styles.settingHint} role="status">
+                {tipsShown ? 'The tips card is back at the top of the Character page.' : ''}
+              </span>
+            </span>
+            <button
+              type="button"
+              className={styles.themeToggle}
+              onClick={() => {
+                resetOrientationTips();
+                setTipsShown(true);
+                onShowWelcomeTips?.();
+              }}
+            >
+              Show the welcome tips again
+            </button>
+          </div>
           {canInstall && (
             <div className={styles.settingRow}>
               <span className={styles.settingLabel}>
@@ -210,28 +235,32 @@ export function SettingsPage({
           <h4 className={styles.subheading}>Character options</h4>
           <RuleRow
             name="Variant encumbrance"
-            hint="Enables the Encumbered (Str × 5) / Heavily Encumbered (Str × 10) speed-penalty bands. NOT a 2024 rule: an opt-in 2014-era variant (2014 PHB, Variant: Encumbrance). Off by default; the 2024 rule is a binary over/under capacity check."
+            hint="Slows you down when your load passes Strength × 5 (Encumbered) and Strength × 10 (Heavily Encumbered)."
+            source="Not a 2024 rule: an opt-in 2014-era variant (2014 PHB, Variant: Encumbrance). Off by default; the 2024 rule is a binary over/under capacity check."
             label="Use encumbrance penalties"
             checked={variantEncumbrance}
             onChange={(on) => setHouseRule('variantEncumbrance', on)}
           />
           <RuleRow
             name="Multiclass without prerequisites"
-            hint="Permits taking a level in a new class even when you do not meet the ability-score prerequisite (13+ in each class's primary ability), with a warning. NOT a 2024 rule: an opt-in house rule, off by default. Never overrides the rule against multiclassing into a class you already have."
+            hint="Take a level in a new class even if you miss its ability minimum (13+), with a warning."
+            source="Not a 2024 rule: an opt-in house rule, off by default. It never overrides the rule against multiclassing into a class you already have."
             label="Ignore multiclass ability minimums"
             checked={allowIllegalMulticlass}
             onChange={(on) => setHouseRule('allowIllegalMulticlass', on)}
           />
           <RuleRow
             name="Bonus feats at level 20"
-            hint='A level 20 character in XP mode gains one feat for every 30,000 XP above 355,000 XP (PHB 2024 "Bonus Feats at Level 20" sidebar). An optional DM approach, off by default. Slots appear under Feats on the Level Up tab.'
+            hint="At level 20 in XP mode, earn one feat for every 30,000 XP above 355,000."
+            source='PHB 2024 "Bonus Feats at Level 20" sidebar, an optional DM approach. Off by default. The slots appear under Feats on the Level Up page.'
             label="Extra feats past level 20"
             checked={bonusFeatsAfter20}
             onChange={(on) => setHouseRule('bonusFeatsAfter20', on)}
           />
           <RuleRow
             name="Retraining"
-            hint={'Adds a Retraining card under More on the Level Up tab: swap a class skill, or swap a subclass with its training days and gold cost. Tasha\'s Cauldron of Everything (2020, 5e / 2014 rules), "Changing a Skill" and "Changing Your Subclass"; not part of the 2024 rules, and both changes need your DM\'s approval. Off by default.'}
+            hint="Adds a Retraining card on the Level Up page to swap a class skill or a subclass."
+            source={'Tasha\'s Cauldron of Everything (2020, 5e / 2014 rules), "Changing a Skill" and "Changing Your Subclass". Not part of the 2024 rules; both changes need your DM\'s approval. A subclass swap shows its training days and gold cost. Off by default.'}
             label="Swap a skill or subclass later"
             checked={retraining}
             onChange={(on) => setHouseRule('retraining', on)}
@@ -249,7 +278,8 @@ export function SettingsPage({
           <RuleRow
             name="Sidekicks"
             nameTooltip={resolveCompanionHouseRuleTooltip('sidekicks')}
-            hint="Adds sidekicks to the Companions page's People tab: a creature with a challenge rating of 1/2 or lower gains an Expert, Spellcaster or Warrior class. Tasha's Cauldron of Everything (2020, 5e / 2014 rules), Sidekicks, in the Dungeon Master's Tools chapter; not part of the 2024 rules. Off by default."
+            hint="Lets a creature of challenge rating 1/2 or lower gain a sidekick class on the Companions page."
+            source="Adds sidekicks to the People tab of the Companions page. A sidekick gains an Expert, Spellcaster or Warrior class. Tasha's Cauldron of Everything (2020, 5e / 2014 rules), Sidekicks, in the Dungeon Master's Tools chapter. Not part of the 2024 rules. Off by default."
             label="Sidekicks"
             checked={sidekicks}
             onChange={(on) => onChange(setCompanionHouseRule(character, 'sidekicks', on))}
@@ -257,14 +287,16 @@ export function SettingsPage({
           <RuleRow
             name="Loyalty"
             nameTooltip={resolveCompanionHouseRuleTooltip('loyalty')}
-            hint={'Tracks a Loyalty Score (0 to 20) for hirelings and NPC party members on the Companions page (Dungeon Master\'s Guide 2024, "Loyalty"). An optional rule; off by default. Your DM can also turn it on for the campaign.'}
+            hint="Tracks a Loyalty Score (0 to 20) for hirelings and NPC party members on the Companions page."
+            source={'Dungeon Master\'s Guide 2024, "Loyalty". An optional rule, off by default. Your DM can also turn it on for the campaign.'}
             label="Track hireling loyalty"
             checked={loyalty}
             onChange={(on) => onChange(setCompanionHouseRule(character, 'loyalty', on))}
           />
           <RuleRow
             name="Bastions"
-            hint="Adds a Properties card to the Inventory tab for your own Bastion: facilities, Bastion Defenders, orders, the Bastion turn counter and the events log. DMG 2024 chapter 8, an optional rule; the same rules the DM's Bastions page uses. Off by default."
+            hint="Adds a Properties card on the Inventory page for your Bastion: facilities, defenders, orders and events."
+            source="DMG 2024 chapter 8, an optional rule. It uses the same rules as the DM's Bastions page, plus the Bastion turn counter. Off by default."
             label="Bastion"
             checked={bastions}
             onChange={(on) => setHouseRule('bastions', on)}
@@ -280,7 +312,8 @@ export function SettingsPage({
                 <RuleRow
                   key={id}
                   name={rule.name}
-                  hint={`${rule.description} ${rule.range} NOT a 2024 rule: an opt-in house rule for this device, off by default. When on, it is offered as a rolling method in the character creation wizard.`}
+                  hint={rule.description}
+                  source={`${rule.range} Not a 2024 rule: an opt-in house rule for this device, off by default. When on, it is offered as a rolling method in the character creation wizard.`}
                   label={`Enable ${rule.name}`}
                   checked={rollingRules.includes(id)}
                   onChange={(on) => setRollingRule(id, on)}
@@ -387,6 +420,7 @@ function RuleRow({
       <span className={styles.settingLabel}>
         <span className={styles.settingName}>
           {nameTooltip ? <MaybeContentTooltip content={nameTooltip}>{name}</MaybeContentTooltip> : name}
+          <span className={styles.ruleBadge}>Optional rule</span>
         </span>
         <span className={styles.settingHint}>{hint}</span>
         {source && (

@@ -50,7 +50,7 @@ export const ROLLING_HOUSE_RULES: Record<
   'grid-6x6': {
     name: 'The 6x6 Grid',
     description:
-      'Roll a score 36 times (3d6, or 4d6 drop lowest) into a 6x6 grid, then pick any one row, column or diagonal as your six scores.',
+      'Roll 36 scores (3d6, or 4d6 drop lowest) into a 6x6 grid, then pick one row, column or diagonal.',
     range: 'Min 3, max 18, average varies (high).',
   },
   'min-total-70': {

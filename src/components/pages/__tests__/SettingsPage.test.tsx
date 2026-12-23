@@ -93,7 +93,7 @@ describe('SettingsPage: optional rule wording', () => {
 
   it('keeps the rule source one click away instead of in the main hint', () => {
     renderStateful();
-    const row = screen.getByLabelText('Pick any skill when your list runs out').closest('div')!.parentElement!;
+    const row = screen.getByLabelText('Pick any skill when your list runs out').closest('div')!;
     expect(row).toHaveTextContent('If your class list has too few skills left, pick any other skill instead.');
     const source = row.querySelector('details');
     expect(source).not.toBeNull();

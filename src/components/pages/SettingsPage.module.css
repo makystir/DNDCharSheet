@@ -124,3 +124,19 @@
     align-items: center;
   }
 }
+
+/* The one badge that marks a rule as optional (instead of a suffix on every label). */
+.ruleBadge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+

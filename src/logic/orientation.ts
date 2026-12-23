@@ -26,3 +26,14 @@ export const isSheetReadyDismissed = (): boolean => isDismissed(SHEET_READY_DISM
 export const dismissSheetReady = (): void => dismiss(SHEET_READY_DISMISSED_KEY);
 export const isDmWelcomeDismissed = (): boolean => isDismissed(DM_WELCOME_DISMISSED_KEY);
 export const dismissDmWelcome = (): void => dismiss(DM_WELCOME_DISMISSED_KEY);
+
+/** Bring every orientation card back (Settings > Show the welcome tips again). Only the dismissal flags are cleared. */
+export function resetOrientationTips(): void {
+  for (const key of [SHEET_READY_DISMISSED_KEY, DM_WELCOME_DISMISSED_KEY]) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Private browsing: nothing was stored, so there is nothing to clear.
+    }
+  }
+}

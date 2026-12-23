@@ -834,6 +834,7 @@ function App() {
                       onRestored={() => void reload()}
                       dmMode={dmMode}
                       onDmModeChange={changeDmMode}
+                      onShowWelcomeTips={() => setSheetReadyOpen(true)}
                     />
                   </PageLoader>
                 )}
