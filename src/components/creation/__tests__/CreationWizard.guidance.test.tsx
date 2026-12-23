@@ -93,7 +93,7 @@ describe('Background and Species steps: species, tools, increases and languages'
     // Soldier: Strength, Dexterity, Constitution.
     chooseBackground('soldier');
     expect(screen.getByLabelText('Strength background increase')).toHaveValue('0');
-    fireEvent.click(screen.getByRole('button', { name: 'Suggest for my class' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use suggestions' }));
     expect(screen.getByLabelText('Strength background increase')).toHaveValue('2');
     expect(screen.getByLabelText('Dexterity background increase')).toHaveValue('1');
     expect(screen.getByLabelText('Constitution background increase')).toHaveValue('0');

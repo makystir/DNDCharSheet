@@ -243,7 +243,7 @@ describe('CreationWizard', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     completeStep1(); // fighter
     completeStep2();
-    fireEvent.click(screen.getByRole('button', { name: 'Use recommended array' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use suggestions' }));
     // Fighter PHB placement: Str15 Dex14 Con13 Int8 Wis10 Cha12.
     const valueOf = (label: string) =>
       (screen.getByLabelText(label) as HTMLSelectElement).value;
@@ -394,7 +394,7 @@ describe('CreationWizard Skills step', () => {
     render(<CreationWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
     completeStep1();
     completeOrigin();
-    expect(screen.getByText(/You can finish this later: the Overview will remind you/)).toBeInTheDocument();
+    expect(screen.getByText(/You can finish this later/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
   });
 

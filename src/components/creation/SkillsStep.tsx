@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Ability, Character, SkillId } from '../../types/character';
 import { ABILITY_ABBR, ABILITY_NAMES, SKILLS } from '../../types/character';
 import { getClass } from '../../data/classes';
@@ -64,6 +65,8 @@ export function SkillsStep({
   removed = [],
   pool,
 }: SkillsStepProps) {
+  // One tap picks the suggested skills (the ones that use the class's main ability) up to the picks still owed.
+  const [applied, setApplied] = useState(false);
   const cls = getClass(classId);
   const background = getBackground(backgroundId || undefined);
   if (!cls) return <p className={styles.hint}>Choose a class first.</p>;
@@ -109,6 +112,9 @@ export function SkillsStep({
     .map((a) => ABILITY_NAMES[a as Ability])
     .join(classGuidance(classId)?.primaryIsOr ? ' or ' : ' and ');
   const savingThrows = cls.savingThrows as Ability[];
+  const suggestedToAdd = suggested
+    .filter((s) => !chosen.includes(s) && (ownFree === undefined || ownFree.has(s)))
+    .slice(0, Math.max(0, need - valid));
 
   return (
     <>
@@ -179,7 +185,9 @@ export function SkillsStep({
           {from === 'any' ? ' (any skill)' : ''}
         </legend>
         <p className={styles.hint} role="status" data-testid="skills-counter">
+          {valid < need ? `Pick ${need - valid} more: ` : ''}
           {valid} of {need} chosen
+          {valid < need ? '. You can finish this later.' : ''}
         </p>
         {pool?.note && (
           <p className={styles.hint} role="note" data-testid="skills-pool-note">
@@ -197,16 +205,27 @@ export function SkillsStep({
             Choose a replacement.
           </p>
         )}
-        {valid < need && (
-          <p className={styles.hint} role="note">
-            You can finish this later: the Overview will remind you.
-          </p>
-        )}
         {suggested.length > 0 && (
-          <p className={styles.hint} data-testid="skills-suggestion">
-            Suggested for a {cls.name}: skills that use {primaryNames}, your main abilit{primaryNames.includes(' and ') ? 'ies' : 'y'}, so you start out
-            good at them. Hover or tap a skill to see what it&apos;s for.
-          </p>
+          <div data-testid="skills-suggestion">
+            <button
+              type="button"
+              className={styles.recommendBtn}
+              disabled={suggestedToAdd.length === 0}
+              onClick={() => {
+                onChange([...chosen, ...suggestedToAdd]);
+                setApplied(true);
+              }}
+            >
+              Use suggestions
+            </button>
+            <p className={styles.hint}>
+              Suggested for a {cls.name}: skills that use {primaryNames}, your main abilit{primaryNames.includes(' and ') ? 'ies' : 'y'}. They are tagged
+              Suggested below. Hover or tap a skill to see what it&apos;s for.
+            </p>
+            <p className={styles.hint} role="status">
+              {applied ? 'Suggestions applied. Change any of them.' : ''}
+            </p>
+          </div>
         )}
         <div className={styles.skillGrid}>
           {options.map((skill) => {

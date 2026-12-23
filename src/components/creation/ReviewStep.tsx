@@ -283,6 +283,9 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
         </div>
       )}
 
+      {/* The summary above is the six-line view. The rest is one tap away, each part with its Edit button. */}
+      <details className={styles.optionalDetails} data-testid="review-full-details">
+        <summary className={styles.optionalDetailsSummary}>Full details: ability scores, proficiencies, gear and story</summary>
       {section(
         'Ability scores',
         'abilities',
@@ -487,6 +490,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
             ))}
         </>,
       )}
+      </details>
 
     </div>
   );

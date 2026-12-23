@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Ability, Character, ClassSpellcasting, FeatSelection, SkillId } from '../../types/character';
 import {
@@ -55,6 +55,7 @@ import {
   knownLanguages,
   featureLanguageGrants,
   LANGUAGES,
+  CREATION_LANGUAGE_CHOICES,
 } from '../../logic/languages';
 import {
   generateName,
@@ -204,6 +205,19 @@ type StepId =
   | 'review';
 // Order: Class, Background, Species, Skills, Ability Scores, Class Features,
 // Equipment, Spells, Details, Review.
+/** One line under each step title: what this step decides (simplicity pass 2, item 25). */
+const STEP_PURPOSE: Record<StepId, string> = {
+  class: 'Pick the class that shapes how you play.',
+  background: 'Your background says where you came from. It gives you skills, a feat and starting gear.',
+  species: 'Choose your species and the languages you speak.',
+  skills: 'Pick the skills your character is good at.',
+  abilities: 'Set your six ability scores.',
+  features: 'Make the choices your class gives you at level 1.',
+  equipment: 'Choose your starting gear and coins.',
+  spells: 'Pick the spells your class starts with.',
+  details: 'Name your character. Everything else on this step is optional.',
+  review: 'Check your character, then finish.',
+};
 const ALL_STEPS: { id: StepId; label: string }[] = [
   { id: 'class', label: 'Class' },
   // PHB 2024 "Determine Origin" is background + species + languages; it is two
@@ -1393,9 +1407,49 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
 
   // ─── Render helpers ───────────────────────────────────────────────────────
 
+  // One "Use suggestions" button per step (simplicity pass 2, item 24). It applies every suggestion the step shows
+  // in one tap, never anything else, and the line under it says so. Everything stays editable.
+  const [suggestionsStep, setSuggestionsStep] = useState<number | null>(null);
+  if (suggestionsStep !== null && suggestionsStep !== step) setSuggestionsStep(null);
+  const renderUseSuggestions = (apply: () => void) => (
+    <>
+      <button
+        type="button"
+        className={styles.recommendBtn}
+        onClick={() => {
+          apply();
+          setSuggestionsStep(step);
+        }}
+      >
+        Use suggestions
+      </button>
+      <p className={styles.hint} role="status" data-testid="suggestions-applied">
+        {suggestionsStep === step ? 'Suggestions applied. Change any of them.' : ''}
+      </p>
+    </>
+  );
+  // Species step: the suggested species spell ability and the languages spoken by the species' folk.
+  const speciesSpellAbilitySuggestions = (): Record<string, string> => {
+    const next: Record<string, string> = {};
+    for (const spec of species?.choices ?? []) {
+      if (spec.kind !== 'spellcastingAbility') continue;
+      const s = suggestedSpeciesSpellAbility(classId || undefined, spec.options.map((o) => o.id));
+      if (s) next[spec.field] = s.ability;
+    }
+    return next;
+  };
+  const applySpeciesSuggestions = () => {
+    setSpeciesChoices((prev) => ({ ...prev, ...speciesSpellAbilitySuggestions() }));
+    const held = heldLanguages(['creation-languages']);
+    const room = CREATION_LANGUAGE_CHOICES - chosenLanguages.length;
+    const add = languageSuggestions.filter((l) => !chosenLanguages.includes(l) && held[l] === undefined).slice(0, Math.max(0, room));
+    if (add.length > 0) setChosenLanguages([...chosenLanguages, ...add]);
+  };
+  const hasSpeciesSuggestions = languageSuggestions.length > 0 || Object.keys(speciesSpellAbilitySuggestions()).length > 0;
   const renderClassStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('class')}: Class</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.class}</p>
       <label className={styles.fieldLabel} htmlFor="wiz-name">
         Character Name
       </label>
@@ -1471,6 +1525,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderBackgroundStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('background')}: Background</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.background}</p>
 
       <label className={styles.fieldLabel} htmlFor="wiz-background">
         Background
@@ -1537,9 +1592,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
               ranked by the class's PHB Standard Array by Class placement. */}
           {allocationSuggestion && (
             <div className={styles.methodBody}>
-              <button type="button" className={styles.recommendBtn} onClick={applyAllocationSuggestion}>
-                Suggest for my class
-              </button>
+              {renderUseSuggestions(applyAllocationSuggestion)}
               <p className={styles.hint}>
                 +2 {ABILITY_NAMES[allocationSuggestion.plusTwo]} and +1{' '}
                 {ABILITY_NAMES[allocationSuggestion.plusOne]}: the abilities a{' '}
@@ -1575,6 +1628,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderSpeciesStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('species')}: Species &amp; Languages</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.species}</p>
 
       <label className={styles.fieldLabel} htmlFor="wiz-species">
         Species
@@ -1595,6 +1649,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
       </select>
 
       <SpeciesDetails selected={species} onChoose={selectSpecies} />
+      {species && hasSpeciesSuggestions && renderUseSuggestions(applySpeciesSuggestions)}
 
       {species?.choices?.map((spec: SpeciesChoiceSpec) => (
         <div key={spec.field} className={styles.speciesChoiceRow}>
@@ -1836,6 +1891,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
     return (
       <div className={styles.stepBody}>
         <h2 className={styles.stepTitle}>Step {stepNumber('abilities')}: Ability Scores</h2>
+        <p className={styles.stepPurpose}>{STEP_PURPOSE.abilities}</p>
         <SegmentedControl
           ariaLabel="Ability score method"
           options={[
@@ -1865,13 +1921,11 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
             selected. */}
         {classId !== '' && (
           <div className={styles.methodBody}>
-            <button type="button" className={styles.recommendBtn} onClick={useRecommendedArray}>
-              Use recommended array
-            </button>
+            {renderUseSuggestions(abilityMethod === 'roll' && rolledPool ? placeRolledByClass : useRecommendedArray)}
             <p className={styles.hint}>
-              Fills the standard array with the PHB suggested placement for a{' '}
-              {CLASS_LIST.find((c) => c.id === classId)?.name}. It is only a
-              suggestion — every score stays editable.
+              {abilityMethod === 'roll' && rolledPool
+                ? `Puts your highest roll where a ${CLASS_LIST.find((c) => c.id === classId)?.name} needs it most, following the PHB's suggested order. You can still move any of them.`
+                : `Fills the standard array with the PHB suggested placement for a ${CLASS_LIST.find((c) => c.id === classId)?.name}. It is only a suggestion, so every score stays editable.`}
             </p>
           </div>
         )}
@@ -2059,17 +2113,6 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
                     </>
                   )}
                 </p>
-                {classId !== '' && (
-                  <div className={styles.methodBody}>
-                    <button type="button" className={styles.recommendBtn} onClick={placeRolledByClass}>
-                      Place my rolls for my class
-                    </button>
-                    <p className={styles.hint}>
-                      Puts your highest roll where a {CLASS_LIST.find((c) => c.id === classId)?.name} needs it most,
-                      following the PHB&apos;s suggested order. You can still move any of them.
-                    </p>
-                  </div>
-                )}
                 {renderAbilityAssignRows(rolledPool, true)}
               </>
             ) : (
@@ -2084,6 +2127,29 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderDetailsStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('details')}: Alignment &amp; Details</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.details}</p>
+      <div className={styles.genRow}>
+        <span className={styles.fieldLabel}>Name</span>
+        <input
+          className={styles.textInput}
+          type="text"
+          value={name}
+          aria-label="Name"
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button
+          type="button"
+          className={styles.genBtn}
+          onClick={genName}
+          disabled={!speciesId}
+          aria-label="Generate name"
+        >
+          🎲
+        </button>
+      </div>
+
+      <details className={styles.optionalDetails}>
+        <summary className={styles.optionalDetailsSummary}>Optional details: gender, alignment, faith, appearance and story</summary>
       <label className={styles.fieldLabel} htmlFor="wiz-gender">
         Gender (drives name/appearance generation)
       </label>
@@ -2178,26 +2244,6 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         faith={details.faith}
         onChoose={(faithName) => setDetails((prev) => ({ ...prev, faith: faithName }))}
       />
-
-      <div className={styles.genRow}>
-        <span className={styles.fieldLabel}>Name</span>
-        <input
-          className={styles.textInput}
-          type="text"
-          value={name}
-          aria-label="Name"
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button
-          type="button"
-          className={styles.genBtn}
-          onClick={genName}
-          disabled={!speciesId}
-          aria-label="Generate name"
-        >
-          🎲
-        </button>
-      </div>
 
       <div className={styles.genRow}>
         <label className={styles.fieldLabel} htmlFor="wiz-age">
@@ -2307,6 +2353,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         </ul>
         <p className={styles.guidanceCite}>Source: {PAST_PROMPTS_SOURCE}.</p>
       </details>
+      </details>
     </div>
   );
 
@@ -2327,6 +2374,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderEquipmentStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('equipment')}: Equipment</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.equipment}</p>
       <OpenItemsNotice items={stepItems('equipment')} />
       <EquipmentStep
         granted={choiceGrantedProficiencies(previewOnce())}
@@ -2366,6 +2414,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderSkillsStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('skills')}: Skills</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.skills}</p>
       <OpenItemsNotice items={stepItems('skills')} />
       <SkillsStep
         classId={classId}
@@ -2387,6 +2436,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderFeaturesStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('features')}: Class Features</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.features}</p>
       <OpenItemsNotice items={stepItems('features')} />
       <ClassFeaturesStep
         classId={classId}
@@ -2411,6 +2461,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderSpellsStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('spells')}: Spells</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.spells}</p>
       <OpenItemsNotice items={stepItems('spells')} />
       <SpellsStep
         classId={classId}
@@ -2432,6 +2483,7 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
   const renderReviewStep = () => (
     <div className={styles.stepBody}>
       <h2 className={styles.stepTitle}>Step {stepNumber('review')}: Review</h2>
+      <p className={styles.stepPurpose}>{STEP_PURPOSE.review}</p>
       <ReviewStep
         character={previewOnce()}
         openItems={openItems()}
@@ -2490,11 +2542,6 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
         </div>
       )}
       <div ref={stepRef}>{stepRenderers[currentStepId]()}</div>
-      {missing.length > 0 && (
-        <p className={styles.blockedNote} role="status" data-testid="wizard-missing">
-          To {step === steps.length - 1 ? 'finish' : 'continue'}: {listText(missing)}.
-        </p>
-      )}
       {confirmDiscard && (
         <ConfirmDialog
           title="Start over"
@@ -2521,18 +2568,27 @@ export function CreationWizard({ onComplete, onCancel }: CreationWizardProps) {
           onCancel={() => setPendingChange(null)}
         />
       )}
-      <div className={styles.footer}>
-        <button type="button" className={styles.secondaryBtn} onClick={goBack}>
-          {step === 0 ? 'Cancel' : 'Back'}
-        </button>
-        <button
-          type="button"
-          className={styles.primaryBtn}
-          onClick={goNext}
-          disabled={!canProceed()}
-        >
-          {step === steps.length - 1 ? 'Finish' : 'Next'}
-        </button>
+      {/* Sticky footer: what is missing sits right above Back and Next, so it is never off screen on a long step. */}
+      <div className={styles.stickyFooter}>
+        {missing.length > 0 && (
+          <p id="wizard-missing-note" className={styles.blockedNote} role="status" data-testid="wizard-missing">
+            To {step === steps.length - 1 ? 'finish' : 'continue'}: {listText(missing)}.
+          </p>
+        )}
+        <div className={styles.footer}>
+          <button type="button" className={styles.secondaryBtn} onClick={goBack}>
+            {step === 0 ? 'Cancel' : 'Back'}
+          </button>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            onClick={goNext}
+            disabled={!canProceed()}
+            aria-describedby={missing.length > 0 ? 'wizard-missing-note' : undefined}
+          >
+            {step === steps.length - 1 ? 'Finish' : 'Next'}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { WelcomeScreen } from '../WelcomeScreen';
@@ -61,7 +61,7 @@ describe('Rolled scores', () => {
     goTo(/Ability Scores/);
     fireEvent.click(screen.getByRole('tab', { name: 'Roll 4d6' }));
     fireEvent.click(screen.getByRole('button', { name: /Roll 4d6 \(drop lowest\)/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Place my rolls for my class' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use suggestions' }));
     const score = (a: string) =>
       Number(
         (screen.getByLabelText(`${NAMES[a]} score assignment`) as HTMLSelectElement).selectedOptions[0].textContent,

@@ -180,7 +180,7 @@ export const isEvilAlignment = (alignment: string): boolean => alignment.endsWit
 // ─── Ability score methods (PHB 2024 "Generate Your Scores", L1670-1678) ──────
 
 export const ABILITY_METHOD_INFO: Record<'standard-array' | 'point-buy' | 'roll', string> = {
-  'standard-array': 'Use six fixed scores (15, 14, 13, 12, 10, 8) and decide where each goes. Quick, and the PHB suggests where to put each score for your class (the "Use recommended array" button).',
+  'standard-array': 'Use six fixed scores (15, 14, 13, 12, 10, 8) and decide where each goes. Quick, and the PHB suggests where to put each score for your class (the "Use suggestions" button).',
   'point-buy': 'Spend 27 points to buy each score from 8 to 15; higher scores cost more. Lets you fine-tune exactly where your strengths are.',
   roll: 'Roll four six-sided dice six times, keeping the highest three each time. You might roll higher or lower than the other methods.',
 };
