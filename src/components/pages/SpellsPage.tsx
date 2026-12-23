@@ -998,6 +998,12 @@ export function SpellsPage({
                 <SpellPickList
                   filterable
                   filterLabel="cantrips"
+                  collapseUnselected={{
+                    label: 'cantrips you can learn',
+                    sessionKey: `${character.id}:${primaryId}:cantrips`,
+                    chosen: chosenCantrips.length,
+                    cap: cantripCap,
+                  }}
                   spells={cantripSpells}
                   selectedIds={chosenCantrips}
                   atCap={chosenCantrips.length >= cantripCap}
@@ -1042,6 +1048,12 @@ export function SpellsPage({
                 <SpellPickList
                   filterable
                   filterLabel="prepared"
+                  collapseUnselected={{
+                    label: 'spells you can prepare',
+                    sessionKey: `${character.id}:${primaryId}:prepared`,
+                    chosen: chosenPrepared.length,
+                    cap: preparedCap,
+                  }}
                   spells={preparedPickSpells}
                   selectedIds={[...chosenPrepared, ...alwaysPrepared]}
                   atCap={chosenPrepared.length >= preparedCap}
@@ -1074,6 +1086,12 @@ export function SpellsPage({
                 <SpellPickList
                   filterable
                   filterLabel="spellbook"
+                  collapseUnselected={{
+                    label: 'spells you can copy into your book',
+                    sessionKey: `${character.id}:${primaryId}:spellbook`,
+                    chosen: (perClass.spellbook ?? []).length,
+                    cap: wizardSpellbookSize(primaryEntry?.level ?? 1),
+                  }}
                   spells={spellbookCandidates}
                   selectedIds={perClass.spellbook ?? []}
                   atCap={false}
@@ -1381,6 +1399,12 @@ function PreparedClassSection({
             <SpellPickList
               filterable
               filterLabel={`${className} cantrips`}
+              collapseUnselected={{
+                label: `${className} cantrips you can learn`,
+                sessionKey: `${character.id}:${entry.id}:cantrips`,
+                chosen: chosenCantrips.length,
+                cap: cantripCap,
+              }}
               spells={cantripSpells}
               selectedIds={chosenCantrips}
               atCap={chosenCantrips.length >= cantripCap}
@@ -1424,6 +1448,12 @@ function PreparedClassSection({
             <SpellPickList
               filterable
               filterLabel={`${className} prepared`}
+              collapseUnselected={{
+                label: `${className} spells you can prepare`,
+                sessionKey: `${character.id}:${entry.id}:prepared`,
+                chosen: chosenPrepared.length,
+                cap: preparedCap,
+              }}
               spells={preparedPickSpells}
               selectedIds={[...chosenPrepared, ...alwaysPrepared]}
               atCap={chosenPrepared.length >= preparedCap}
@@ -1460,6 +1490,12 @@ function PreparedClassSection({
             <SpellPickList
               filterable
               filterLabel={`${className} spellbook`}
+              collapseUnselected={{
+                label: `${className} spells you can copy into your book`,
+                sessionKey: `${character.id}:${entry.id}:spellbook`,
+                chosen: (perClass.spellbook ?? []).length,
+                cap: wizardSpellbookSize(entry.level),
+              }}
               spells={spellbookCandidates}
               selectedIds={perClass.spellbook ?? []}
               atCap={false}

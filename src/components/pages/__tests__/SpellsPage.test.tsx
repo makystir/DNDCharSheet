@@ -5,6 +5,7 @@ import { SpellsPage } from '../SpellsPage';
 import type { Character } from '../../../types/character';
 import { createCharacter } from '../../../storage/character-store';
 import { spellsForClass } from '../../../data/spells';
+import { openMoreChoices } from '../../../test-utils/render-helpers';
 
 /**
  * Renders SpellsPage with a stateful harness so onChange edits (cantrip/prepared
@@ -83,7 +84,8 @@ describe('SpellsPage — selection caps', () => {
       },
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Prepared' }));
-    // An unchecked cantrip checkbox should be disabled at cap.
+    // The cap is met, so the other cantrips sit in a closed fold. An unchecked cantrip checkbox should be disabled at cap.
+    openMoreChoices(/cantrips/);
     const rayOfFrost = screen.getByRole('checkbox', { name: /Ray of Frost/ });
     expect(rayOfFrost).toBeDisabled();
     // A chosen one stays enabled (can be unchecked).
