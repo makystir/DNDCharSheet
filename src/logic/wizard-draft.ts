@@ -68,6 +68,10 @@ export interface WizardDraft {
   origin?: DraftOriginPicks;
   /** The ability score roll variant and its grid / roll details (FLOW-12). Optional: older drafts have none (standard 4d6). */
   roll?: DraftRoll;
+  /** Quick build mode (item 31). Optional: older drafts have none and resume as step by step. */
+  quick?: boolean;
+  /** The class, background and species Quick build last applied its defaults for. Optional. */
+  quickAppliedFor?: { classId: string; backgroundId: string; speciesId: string };
 }
 
 /** Roll variants the Ability Scores step offers (PHB 2024 p.38 is the standard 4d6; the rest are house rules). */
@@ -359,11 +363,21 @@ export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
     classSkills: d.skillChoices as SkillId[],
     originSkills: [...(origin?.backgroundPicks?.skills ?? []), ...(origin?.versatilePicks?.skills ?? [])] as SkillId[],
   });
+  // Quick build fields (item 31): a bad value means step by step with no applied marker; the draft still loads.
+  const quickRaw = d.quickAppliedFor as unknown;
+  const quickMarker =
+    d.quick === true &&
+    isObj(quickRaw) &&
+    typeof quickRaw.classId === 'string' &&
+    typeof quickRaw.backgroundId === 'string' &&
+    typeof quickRaw.speciesId === 'string'
+      ? { classId: quickRaw.classId, backgroundId: quickRaw.backgroundId, speciesId: quickRaw.speciesId }
+      : undefined;
   const classList = getClass(d.classId);
   const classSkills = classList
     ? picks.classSkills.filter((s) => classList.skillChoices.from === 'any' || classList.skillChoices.from.includes(s))
     : [];
-  return {
+  const out: WizardDraft = {
     ...d,
     classOption,
     cart,
@@ -376,6 +390,11 @@ export function sanitizeWizardDraft(d: WizardDraft): WizardDraft {
     origin,
     ...(d.roll === undefined ? {} : { roll: sanitizeRoll(d.roll) }),
   };
+  if (d.quick === true) out.quick = true;
+  else delete out.quick;
+  if (quickMarker) out.quickAppliedFor = quickMarker;
+  else delete out.quickAppliedFor;
+  return out;
 }
 
 /** Whether a draft holds anything worth resuming (a class or a name). */

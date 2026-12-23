@@ -9,10 +9,10 @@ import { choiceOptionUnavailable, choiceOptionViews, choicePool, choiceReplaceme
 import { replacementLabel, replacementReason } from '../../logic/proficiency-granted';
 import { expertiseStatus, setSkillExpertise } from '../../logic/expertise';
 import { effectiveSkillTraining } from '../../logic/skills';
-import { chooseWeaponMastery, masteryChoices, masteryEligibleForCharacter } from '../../logic/weapon-mastery';
+import { chooseWeaponMastery, masteryChoices } from '../../logic/weapon-mastery';
 import { skillsUsingPrimaryAbility } from '../../logic/creation-guidance';
 import { creationFeatureNeeds } from '../../logic/creation-features';
-import { classEquipmentOptions, entryItem } from '../../logic/starting-equipment';
+import { packageAMasteryCandidates } from '../../logic/quick-build';
 import { resolveClassFeatureTooltip, resolveFeatTooltip } from '../../logic/tooltip-content';
 import { ContentTooltip, MaybeContentTooltip } from '../shared/ContentTooltip';
 import { WeaponMasteryChooser } from '../combat/WeaponMasteryChooser';
@@ -96,18 +96,7 @@ export function ClassFeaturesStep({
   // is what the class starts with by default. The Equipment step hints at any
   // chosen mastery the final gear does not include.
   const mastery = masteryChoices(preview);
-  const packageA = classEquipmentOptions(classId).find((o) => o.id === 'A');
-  const gearWeapons = [
-    ...new Set(
-      (packageA?.entries ?? [])
-        .map((entry) => entryItem(entry))
-        .filter((i) => i?.kind === 'weapon' && i.catalogId)
-        .map((i) => i?.catalogId as string),
-    ),
-  ].filter((id) => {
-    const w = getWeapon(id);
-    return w !== undefined && !mastery.chosen.includes(id) && masteryEligibleForCharacter(preview, w);
-  });
+  const gearWeapons = packageAMasteryCandidates(preview, classId, mastery.chosen);
 
   return (
     <div className={styles.step} data-testid="class-features-step">
