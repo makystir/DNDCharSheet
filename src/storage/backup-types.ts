@@ -63,4 +63,6 @@ export interface RestoreSummary {
   skippedDetails: Array<{ nameOrIndex: string; reason: string }>;
   duplicateNames: string[];
   stoppedByQuota: boolean;
+  /** Ids of the new records, in file order (a restore never reuses an existing id). */
+  importedIds?: string[];
 }

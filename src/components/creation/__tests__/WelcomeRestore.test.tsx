@@ -22,14 +22,14 @@ describe('WelcomeScreen restore (UX report P3)', () => {
     render(
       <WelcomeScreen onCharacterReady={vi.fn()} onImport={vi.fn(async () => [])} onRestored={vi.fn()} />,
     );
-    expect(screen.getByRole('button', { name: 'Restore from file' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import from a file' })).toBeInTheDocument();
     // The in-browser automatic backups appear once the snapshot list loads.
     expect(await screen.findByText(/2 characters/)).toBeInTheDocument();
   });
 
   it('does not offer restore without the restore props (creating from the manager sheet)', () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Restore from file' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Import from a file' })).not.toBeInTheDocument();
   });
 
   it('shows a clear error for a file that is not a character or backup', async () => {
@@ -60,7 +60,7 @@ describe('WelcomeScreen file import', () => {
 describe('WelcomeScreen wording and removed controls', () => {
   it('uses the same words as Settings and has no transfer link input', async () => {
     render(<WelcomeScreen onCharacterReady={vi.fn()} onImport={vi.fn(async () => [])} onRestored={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Restore from file' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import from a file' })).toBeInTheDocument();
     expect(await screen.findByText(/Restore an automatic backup from this browser/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /transfer link/i })).toBeNull();
     expect(screen.queryByLabelText(/transfer link/i)).toBeNull();

@@ -14,6 +14,11 @@ export interface WelcomeRestoreProps {
   onImport: (payloads: ImportPayload[]) => Promise<Character[]>;
   /** Called after a bulk restore so the shell reloads its roster. */
   onRestored: () => void;
+  /**
+   * Called with the id of the first character a file added, so the shell can leave the start screen and open it.
+   * Without it (or for an automatic backup) the shell just reloads its roster through onRestored.
+   */
+  onOpenImported?: (id: string) => void;
 }
 
 /** Reject absurdly large picks before reading them into memory (same cap as Settings). */
@@ -32,11 +37,13 @@ function formatTime(exportedAt: string): string {
  * validation and the add-never-overwrite behaviour are identical. Also lists
  * automatic in-browser backups when any exist. No game mechanics.
  */
-export function WelcomeRestore({ onImport, onRestored }: WelcomeRestoreProps) {
+export function WelcomeRestore({ onImport, onRestored, onOpenImported }: WelcomeRestoreProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<RestorePlan | null>(null);
+  /** Where the pending plan came from: a picked file (Import wording, opens the result) or an automatic backup. */
+  const [planFromFile, setPlanFromFile] = useState(false);
   const [snapshots, setSnapshots] = useState<SnapshotMeta[]>([]);
 
   // Offer automatic backups only when some exist (degraded store => none).
@@ -75,6 +82,7 @@ export function WelcomeRestore({ onImport, onRestored }: WelcomeRestoreProps) {
           setError(built.error);
           return;
         }
+        setPlanFromFile(true);
         setPlan(built.plan);
         return;
       }
@@ -83,13 +91,14 @@ export function WelcomeRestore({ onImport, onRestored }: WelcomeRestoreProps) {
         setError(result.error ?? 'Import failed.');
         return;
       }
-      await onImport([
+      const saved = await onImport([
         {
           character: result.character,
           portraitDataUrl: result.portraitDataUrl,
           companionPortraits: result.companionPortraits,
         },
       ]);
+      if (saved[0]) onOpenImported?.(saved[0].id);
     } catch {
       setError('Could not read that file.');
     } finally {
@@ -104,7 +113,10 @@ export function WelcomeRestore({ onImport, onRestored }: WelcomeRestoreProps) {
     try {
       const outcome = await restoreFromSnapshot(getSnapshotStore(), seq);
       if (!outcome.ok) setError(outcome.error);
-      else setPlan(outcome.plan);
+      else {
+        setPlanFromFile(false);
+        setPlan(outcome.plan);
+      }
     } finally {
       setBusy(false);
     }
@@ -116,8 +128,14 @@ export function WelcomeRestore({ onImport, onRestored }: WelcomeRestoreProps) {
     setPlan(null);
     setBusy(true);
     try {
-      await commitSnapshotRestore(getSnapshotStore(), chosen);
-      onRestored();
+      const summary = await commitSnapshotRestore(getSnapshotStore(), chosen);
+      const firstId = summary.importedIds?.[0];
+      if (planFromFile && onOpenImported) {
+        if (firstId) onOpenImported(firstId);
+        else setError('None of the characters in that file could be imported. Nothing was changed.');
+      } else {
+        onRestored();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Restore failed.');
     } finally {
@@ -133,7 +151,7 @@ export function WelcomeRestore({ onImport, onRestored }: WelcomeRestoreProps) {
         accept="application/json,.json"
         className={styles.hiddenInput}
         onChange={(e) => void handleFile(e)}
-        aria-label="Choose a file to restore"
+        aria-label="Choose a file to import"
       />
       <button
         type="button"
@@ -142,11 +160,11 @@ export function WelcomeRestore({ onImport, onRestored }: WelcomeRestoreProps) {
         onClick={() => fileRef.current?.click()}
         disabled={busy}
       >
-        Restore from file
+        Import from a file
       </button>
       <p id="welcome-restore-desc" className={styles.modeDesc}>
-        Moving to a new phone, or lost your characters? Choose the file you made with Save to
-        file.
+        Already have a character file, or moving from another device? Choose a file you made with Save to
+        file. It can hold one character or several. They are added as new characters, and the first one opens.
       </p>
       {snapshots.length > 0 && (
         <div className={styles.restoreList}>
@@ -175,6 +193,7 @@ export function WelcomeRestore({ onImport, onRestored }: WelcomeRestoreProps) {
           characterCount={plan.characterCount}
           characterNames={plan.characterNames}
           duplicateNames={plan.duplicateNames}
+          verb={planFromFile ? 'Import' : 'Restore'}
           onConfirm={() => void confirm()}
           onCancel={() => setPlan(null)}
         />

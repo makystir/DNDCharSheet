@@ -24,10 +24,12 @@ export interface WelcomeScreenProps {
   onCancel?: () => void;
   /**
    * First-run restore (UX report P3). Supplied together; when present the chooser
-   * offers "Restore from file" (and "Restore an automatic backup").
+   * offers "Import from a file" (and "Restore an automatic backup").
    */
   onImport?: (payloads: ImportPayload[]) => Promise<Character[]>;
   onRestored?: () => void;
+  /** After a file import: leave the start screen and open this (the first imported) character. */
+  onOpenImported?: (id: string) => void;
   /** Open the Start here (Help) sheet. */
   onOpenHelp?: () => void;
 }
@@ -51,6 +53,7 @@ export function WelcomeScreen({
   onDungeonMaster,
   onImport,
   onRestored,
+  onOpenImported,
   onOpenHelp,
 }: WelcomeScreenProps) {
   const [mode, setMode] = useState<Mode>('initial');
@@ -173,7 +176,7 @@ export function WelcomeScreen({
             .
           </p>
         )}
-        {onImport && onRestored && <WelcomeRestore onImport={onImport} onRestored={onRestored} />}
+        {onImport && onRestored && <WelcomeRestore onImport={onImport} onRestored={onRestored} onOpenImported={onOpenImported} />}
         {onDungeonMaster && (
           <p className={styles.dmLinkRow}>
             Running the game?{' '}

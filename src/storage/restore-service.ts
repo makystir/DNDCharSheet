@@ -166,6 +166,7 @@ export async function restoreCharacters(
   const existingNames = new Set(existing.map((c) => c.name));
 
   let imported = 0;
+  const importedIds: string[] = [];
   const skippedDetails: Array<{ nameOrIndex: string; reason: string }> = [];
   const duplicateNames: string[] = [];
   let stoppedByQuota = false;
@@ -223,6 +224,7 @@ export async function restoreCharacters(
         createdAt: Date.now(),
         updatedAt: 0,
       });
+      importedIds.push(saved.id);
 
       // Restore the portrait under the NEW id if present and valid.
       const portraitValue = entry.portrait || '';
@@ -268,5 +270,6 @@ export async function restoreCharacters(
     skippedDetails,
     duplicateNames,
     stoppedByQuota,
+    importedIds,
   };
 }

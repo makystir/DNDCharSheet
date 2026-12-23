@@ -25,6 +25,8 @@ interface RestoreConfirmDialogProps {
   duplicateNames: string[];
   onConfirm: () => void;
   onCancel: () => void;
+  /** Wording for the heading and the confirm button; default 'Restore'. */
+  verb?: 'Restore' | 'Import';
 }
 
 export function RestoreConfirmDialog({
@@ -33,6 +35,7 @@ export function RestoreConfirmDialog({
   duplicateNames,
   onConfirm,
   onCancel,
+  verb = 'Restore',
 }: RestoreConfirmDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
@@ -63,7 +66,7 @@ export function RestoreConfirmDialog({
     >
       <div ref={dialogRef} className={styles.dialog} onClick={(e) => e.stopPropagation()}>
         <h3 id={headingId} className={styles.heading}>
-          Restore {characterCount} character{characterCount !== 1 ? 's' : ''}?
+          {verb} {characterCount} character{characterCount !== 1 ? 's' : ''}?
         </h3>
 
         {duplicateNames.length > 0 && (
@@ -93,7 +96,7 @@ export function RestoreConfirmDialog({
             Cancel
           </button>
           <button type="button" onClick={onConfirm} className={styles.confirmBtn}>
-            Restore
+            {verb}
           </button>
         </div>
       </div>

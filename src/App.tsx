@@ -755,9 +755,18 @@ function App() {
                 // restoring the status:'ready' view of the active character.
                 onCancel={creating ? () => setCreating(false) : undefined}
                 onDungeonMaster={creating ? undefined : () => changeDmMode(true)}
-                // UX report P3: restore from a backup on first launch only.
-                onImport={creating ? undefined : importCharacters}
-                onRestored={creating ? undefined : () => void reload()}
+                // Import from a file is offered on first launch and when adding a character over existing ones.
+                onImport={importCharacters}
+                onRestored={() => {
+                  setCreating(false);
+                  void reload();
+                }}
+                onOpenImported={(id) => {
+                  void switchCharacter(id);
+                  setCreating(false);
+                  setManagerOpen(false);
+                  navigate('character');
+                }}
                 onOpenHelp={() => setHelpOpen(true)}
               />
             )}
