@@ -73,6 +73,8 @@ export interface RiderContext {
   heavy?: boolean;
   /** The weapon is the character's Pact of the Blade weapon. */
   pactWeapon?: boolean;
+  /** The attack roll uses Strength (not Dexterity or Charisma), for Berserker Frenzy. */
+  strength?: boolean;
 }
 
 function matchesContext(appliesTo: NonNullable<DamageRider['appliesTo']>, ctx: RiderContext | undefined): boolean {
@@ -80,6 +82,7 @@ function matchesContext(appliesTo: NonNullable<DamageRider['appliesTo']>, ctx: R
   if (appliesTo.attack && appliesTo.attack !== ctx.attack) return false;
   if (appliesTo.heavy && !ctx.heavy) return false;
   if (appliesTo.pactWeapon && !ctx.pactWeapon) return false;
+  if (appliesTo.strength && !ctx.strength) return false;
   return true;
 }
 
@@ -124,7 +127,7 @@ function option(character: Character, rider: DamageRider, src: AmountSource, act
     // Berserker Frenzy (PHB L2563): a number of dice equal to your Rage Damage bonus (Barbarian Features table).
     const n = rageDamageForLevel(level);
     dice = `${n}${amount.die}`;
-    amountNote = `${dice} (Rage Damage bonus ${n} at ${classLevel})`;
+    amountNote = `Rage Damage bonus +${n} = ${dice} (${classLevel})`;
   } else if (amount.kind === 'pool-die') {
     // One die of the pool this rider spends, at its current size (Superiority Die, Psionic Energy Die).
     const pool = characterResources(character).find((r) => r.id === rider.spends?.resourceId);
@@ -251,7 +254,7 @@ export function riderOptions(character: Character, ctx?: RiderContext): RiderOpt
       if (!rider.appliesTo?.beastForm) continue;
     } else if (rider.appliesTo?.beastForm === 'only') {
       continue;
-    } else if (rider.appliesTo && (rider.appliesTo.attack || rider.appliesTo.heavy || rider.appliesTo.pactWeapon) && !matchesContext(rider.appliesTo, ctx)) {
+    } else if (rider.appliesTo && (rider.appliesTo.attack || rider.appliesTo.heavy || rider.appliesTo.pactWeapon || rider.appliesTo.strength) && !matchesContext(rider.appliesTo, ctx)) {
       continue;
     }
     if (rider.maneuverId && !maneuvers.includes(rider.maneuverId)) continue;

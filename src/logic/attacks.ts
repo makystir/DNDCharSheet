@@ -604,6 +604,8 @@ export interface UnarmedStrike {
   dice?: string;
   /** Display-only reminders that change how the strike is used (damage type, Grappler). Absent when none. */
   notes?: string[];
+  /** The ability the attack uses: Strength, or Dexterity with Martial Arts or Bardic Damage when it is higher. */
+  ability: 'str' | 'dex';
   /** Grapple save DC: 8 + ability modifier + Proficiency Bonus. */
   grappleDc: Breakdown;
   /** Shove save DC: 8 + ability modifier + Proficiency Bonus. */
@@ -701,7 +703,7 @@ export function unarmedStrike(
     ].join(' ');
   }
   const dc = (): Breakdown => sum([{ label: 'Base', value: 8 }, modComponent(), { ...pbc }]);
-  return { attack: sum([modComponent(), { ...pbc }]), damage, dice, grappleDc: dc(), shoveDc: dc() };
+  return { attack: sum([modComponent(), { ...pbc }]), damage, dice, ability: useDex ? 'dex' : 'str', grappleDc: dc(), shoveDc: dc() };
 }
 
 /** Unarmed Strike numbers for a character: Martial Arts, Tavern Brawler, Unarmed Fighting and Rage Damage read from their state. */

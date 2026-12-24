@@ -209,6 +209,11 @@ describe('Unarmed Strike: 0 floor (A6) and largest die (A7)', () => {
     expect(unarmedStrike({ str: 10, dex: 10 }, 2, { martialArtsDie: 6, bardicDamageDie: 8 }).dice).toBe('1d8');
   });
 
+  it('reports the ability the strike uses: Strength, or Dexterity only when Martial Arts allows it and it is higher', () => {
+    expect(unarmedStrike({ str: 14, dex: 18 }, 2).ability).toBe('str');
+    expect(unarmedStrike({ str: 14, dex: 18 }, 2, { martialArtsDie: 6 }).ability).toBe('dex');
+    expect(unarmedStrike({ str: 18, dex: 14 }, 2, { martialArtsDie: 6 }).ability).toBe('str');
+  });
   it('keeps Martial Arts on a tie with Bardic Damage', () => {
     const strike = unarmedStrike({ str: 10, dex: 14 }, 2, { martialArtsDie: 8, bardicDamageDie: 8 });
     expect(strike.damage.note).toMatch(/Martial Arts die/);

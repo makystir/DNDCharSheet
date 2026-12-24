@@ -80,7 +80,7 @@ export interface DamageRider {
   /** The damage is dealt to a second creature, so it is rolled and shown on its own and never added to the total (Sweeping Attack). */
   separate?: boolean;
   /** The kind of attack the rider belongs to. Absent = any attack except a Wild Shape Beast attack. A rider with this is hidden when the attack is unknown. beastForm: 'also' = it adds to a Beast form's attack as well; 'only' = a Beast form's attack and nothing else. */
-  appliesTo?: { attack?: 'weapon' | 'unarmed'; heavy?: boolean; pactWeapon?: boolean; beastForm?: 'also' | 'only' };
+  appliesTo?: { attack?: 'weapon' | 'unarmed'; heavy?: boolean; pactWeapon?: boolean; strength?: boolean; beastForm?: 'also' | 'only' };
   /** Replaces the dice when the character has this class feature (Foe Slayer changes the Hunter's Mark die). */
   upgrade?: { classId: string; featureName: string; dice: string };
   amount: RiderAmount;
@@ -339,16 +339,19 @@ const CLASS_AND_FEAT_RIDERS: DamageRider[] = [
     cite: `PHB p. ${phbPageOfLine(2645)}`,
   },
   {
-    // Barbarian Berserker, Frenzy (L2563): a number of d6s equal to the Rage Damage bonus. The PHB Markdown prints the die as
-    // OCR noise, so the die is read from the same sentence in the SRD 5.2.1 (Docs/DND-SRD-5.2.1-CC - updated.docx).
+    // PHB 2024 Barbarian, Path of the Berserker, Level 3 Frenzy (Docs/PlayersHandbook.md L2563): 'roll a number of d6s equal to your Rage
+    // Damage bonus'. The Docs text is OCR-damaged ('das'); the die and wording are confirmed by the owner from the printed page
+    // (and match the SRD 5.2.1). Only a Strength-based attack qualifies, so the rider needs appliesTo.strength.
     id: 'barbarian/frenzy',
     label: 'Frenzy',
     classId: 'barbarian',
     subclassId: 'berserker',
     featureName: 'Frenzy',
     amount: { kind: 'rage-dice', die: 'd6' },
+    appliesTo: { strength: true },
     damageType: "the weapon's or Unarmed Strike's type",
-    condition: 'Your Rage is active, you used Reckless Attack, and this is the first target you hit this turn with a Strength-based attack.',
+    condition:
+      'Your Rage is active, you used Reckless Attack on this attack (the app does not track Reckless Attack, so tick this only if you did), and this is the first target you hit this turn with a Strength-based attack (a weapon or Unarmed Strike using Strength).',
     oncePerTurn: true,
     requires: { featureId: 'barbarian/rage', hint: 'Start Rage first.' },
     cite: `PHB p. ${phbPageOfLine(2563)}`,

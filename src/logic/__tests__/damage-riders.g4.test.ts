@@ -12,6 +12,8 @@ import type { WeaponDamage } from '../attacks';
 // G4 class and feat riders. Rules: PHB 2024, Docs/PlayersHandbook.md (lines cited in data/damage-riders.ts).
 const weapon: RiderContext = { attack: 'weapon' };
 const unarmed: RiderContext = { attack: 'unarmed' };
+const strWeapon: RiderContext = { attack: 'weapon', strength: true };
+const strUnarmed: RiderContext = { attack: 'unarmed', strength: true };
 
 function make(classId: ClassId, level: number, subclassId?: SubclassId, extra: Partial<Character> = {}): Character {
   return {
@@ -83,16 +85,16 @@ describe('Barbarian riders that need Rage (PHB L2645, L2563)', () => {
     const z = find(make('barbarian', 5, 'zealot'), 'barbarian/divine-fury')!;
     expect(z.disabledReason).toBe('Start Rage first.');
     expect(z.rider.oncePerTurn).toBe(true);
-    expect(find(make('barbarian', 5, 'berserker'), 'barbarian/frenzy')!.disabledReason).toBe('Start Rage first.');
+    expect(find(make('barbarian', 5, 'berserker'), 'barbarian/frenzy', strWeapon)!.disabledReason).toBe('Start Rage first.');
   });
   it('Frenzy rolls Rage Damage bonus d6s: 2, 3 and 4 by Barbarian level', () => {
-    const at = (level: number) => find(startFeatureEffect(make('barbarian', level, 'berserker'), 'barbarian/rage', 'r1').character, 'barbarian/frenzy')!;
+    const at = (level: number) => find(startFeatureEffect(make('barbarian', level, 'berserker'), 'barbarian/rage', 'r1').character, 'barbarian/frenzy', strWeapon)!;
     expect(at(3)).toMatchObject({ dice: '2d6', flat: 0, disabledReason: undefined });
     expect(at(8).dice).toBe('2d6');
     expect(at(9).dice).toBe('3d6');
     expect(at(15).dice).toBe('3d6');
     expect(at(16).dice).toBe('4d6');
-    expect(at(9).amountNote).toBe('3d6 (Rage Damage bonus 3 at Barbarian level 9)');
+    expect(at(9).amountNote).toBe('Rage Damage bonus +3 = 3d6 (Barbarian level 9)');
   });
   it('is absent for another subclass', () => {
     expect(ids(make('barbarian', 9, 'wildHeart'))).not.toContain('barbarian/frenzy');
@@ -100,7 +102,44 @@ describe('Barbarian riders that need Rage (PHB L2645, L2563)', () => {
   });
 });
 
-describe('Great Weapon Master (PHB L8722)', () => {
+describe('Berserker Frenzy (PHB 2024 Barbarian, Path of the Berserker, Level 3)', () => {
+  const raging = (level: number, sub: SubclassId = 'berserker') => startFeatureEffect(make('barbarian', level, sub), 'barbarian/rage', 'r1').character;
+  it('is d6s, one per point of Rage Damage bonus (+2 to level 8, +3 to 15, +4 from 16), never the Barbarian level', () => {
+    for (const [level, n] of [[3, 2], [8, 2], [9, 3], [15, 3], [16, 4], [20, 4]] as const) {
+      const o = find(raging(level), 'barbarian/frenzy', strWeapon)!;
+      expect(o.dice).toBe(`${n}d6`);
+      expect(o.amountNote).toBe(`Rage Damage bonus +${n} = ${n}d6 (Barbarian level ${level})`);
+    }
+  });
+  it('is offered only to a Berserker of level 3+ with Rage active', () => {
+    expect(ids(raging(2), strWeapon)).not.toContain('barbarian/frenzy');
+    expect(find(make('barbarian', 5, 'berserker'), 'barbarian/frenzy', strWeapon)!.disabledReason).toBe('Start Rage first.');
+    expect(find(raging(5), 'barbarian/frenzy', strWeapon)!.disabledReason).toBeUndefined();
+    expect(ids(raging(5, 'wildHeart'), strWeapon)).not.toContain('barbarian/frenzy');
+  });
+  it('says Reckless Attack is required, since the app does not track it', () => {
+    expect(find(raging(5), 'barbarian/frenzy', strWeapon)!.rider.condition).toContain('Reckless Attack');
+  });
+  it('needs a Strength-based attack: not Dexterity, not unknown, not a Beast form', () => {
+    expect(ids(raging(5), weapon)).not.toContain('barbarian/frenzy');
+    expect(ids(raging(5), { attack: 'weapon', strength: false })).not.toContain('barbarian/frenzy');
+    expect(ids(raging(5), unarmed)).not.toContain('barbarian/frenzy');
+    expect(ids(raging(5), { attack: 'beast', strength: true })).not.toContain('barbarian/frenzy');
+    expect(riderOptions(raging(5)).map((o) => o.rider.id)).not.toContain('barbarian/frenzy');
+  });
+  it('works with a Strength Unarmed Strike and is once per turn', () => {
+    const o = find(raging(5), 'barbarian/frenzy', strUnarmed)!;
+    expect(o.dice).toBe('2d6');
+    expect(o.rider.oncePerTurn).toBe(true);
+    expect(o.rider.damageType).toBe("the weapon's or Unarmed Strike's type");
+  });
+  it('doubles the dice on a Critical Hit and names the Rage Damage source in the breakdown', () => {
+    const o = find(raging(9), 'barbarian/frenzy', strWeapon)!;
+    expect(rollWeaponDamageWithRiders('Sword', sword, false, [o], maxRng).total).toBe(8 + 3 + 18);
+    expect(rollWeaponDamageWithRiders('Sword', sword, true, [o], maxRng).total).toBe(16 + 3 + 36);
+    expect(riderRollText('1d8+3 slashing', [o], true)).toBe('1d8+3 slashing + 6d6 Frenzy');
+  });
+});describe('Great Weapon Master (PHB L8722)', () => {
   const gwm = (): Character => make('fighter', 5, undefined, { advancement: { feats: [{ featId: 'great-weapon-master', level: 4 }] } as Character['advancement'] });
   it('adds the Proficiency Bonus on a Heavy weapon and names it in the breakdown', () => {
     const heavy = find(gwm(), 'feat/great-weapon-master', { attack: 'weapon', heavy: true })!;
