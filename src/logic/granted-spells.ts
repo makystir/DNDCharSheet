@@ -220,6 +220,25 @@ export function hasSpellsPage(character: Character): boolean {
   return anySpellcaster(character) || grantedSpellSources(character).length > 0;
 }
 
+/**
+ * The granted spells the Combat page lists (audit A3). Sources that work as a class's spells
+ * (`asClass`, the Pact of the Tome) are left out: the class list already shows them. A spell the
+ * class lists already show (`alreadyShown`) is dropped so it appears once, unless it has a free
+ * cast here, since the free cast is a separate way to cast it. Sources left with no spell are dropped.
+ */
+export function combatGrantedSources(character: Character, alreadyShown: ReadonlySet<string> = new Set()): GrantedSpellSource[] {
+  const out: GrantedSpellSource[] = [];
+  for (const source of grantedSpellSources(character)) {
+    if (source.asClass) continue;
+    const keep = (id: SpellId) => !alreadyShown.has(id) || source.freeCasts.some((f) => f.spellId === id);
+    const cantrips = source.cantrips.filter(keep);
+    const spells = source.spells.filter(keep);
+    if (cantrips.length + spells.length === 0) continue;
+    out.push({ ...source, cantrips, spells });
+  }
+  return out;
+}
+
 /** The spell ids of one source (cantrips then leveled spells). */
 export function sourceSpellIds(source: GrantedSpellSource): SpellId[] {
   return [...source.cantrips, ...source.spells];

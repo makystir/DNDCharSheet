@@ -16,6 +16,7 @@ import { CombatRoundCard } from '../combat/CombatRoundCard';
 import { SavesPanel } from '../combat/SavesPanel';
 import { characterResources } from '../../logic/resources';
 import { anySpellcaster } from '../../logic/spellcasting';
+import { combatGrantedSources } from '../../logic/granted-spells';
 import { ScrollLink } from '../shared/ScrollLink';
 import styles from './CombatPage.module.css';
 
@@ -66,7 +67,8 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
   // cards (an Ammunition attack uses a piece) and the Ammunition card (recover half).
   const [ammoUsed, setAmmoUsed] = useState<Record<string, number>>({});
 
-  const isCaster = anySpellcaster(character);
+  // A caster, or a character with only granted spells (a Tiefling Fighter), has a Spellcasting card (audit A3).
+  const isCaster = anySpellcaster(character) || combatGrantedSources(character).length > 0;
   const hasResources = characterResources(character).length > 0;
   // Jump links (shown on narrow screens, where the page is one long column).
   const sections = [

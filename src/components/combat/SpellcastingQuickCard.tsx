@@ -8,6 +8,7 @@ import {
 } from '../../logic/spellcasting';
 import { setConcentrating } from '../../logic/concentration';
 import { knownSpellsByClass } from '../../logic/known-spells';
+import { combatGrantedSources } from '../../logic/granted-spells';
 import { pactSlots, setPactExpended, setSlotsExpended, slotLevels } from '../../logic/spell-slot-spend';
 import { isPinned, togglePinnedSpell } from '../../logic/pins';
 import { Card } from '../shared/Card';
@@ -17,6 +18,7 @@ import { CastSpellControl } from '../shared/CastSpellControl';
 import { SpellSlotTracker } from '../shared/SpellSlotTracker';
 import { PinButton } from '../shared/PinButton';
 import { SpellName } from '../shared/SpellName';
+import { GrantedSpellsList } from './GrantedSpellsList';
 import styles from './SpellcastingQuickCard.module.css';
 
 export interface SpellcastingQuickCardProps {
@@ -31,10 +33,11 @@ export interface SpellcastingQuickCardProps {
  * casting class, spell slots you tap to spend or recover, and the cantrips and
  * prepared spells with their casting time and Concentration / Ritual tags (each
  * name opens its spell tooltip). The full lists are edited on the Spells page.
- * Renders nothing for a character who cannot cast spells.
+ * A character with no class spellcasting (a Tiefling Fighter) gets the card with only the granted
+ * spells from a species or feat; it renders nothing when there are none either.
  */
 export function SpellcastingQuickCard({ character, onChange, onNotify }: SpellcastingQuickCardProps) {
-  if (!anySpellcaster(character)) return null;
+  const isCaster = anySpellcaster(character);
   const casters = perClassSpellcasting(character);
   const levels = slotLevels(character);
   const pact = pactSlots(character);
@@ -42,6 +45,7 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
   // Pinned spells that are on the sheet are listed first and left out of their class lists (UX report P18).
   const everyKnown = new Set(known.flatMap((k) => [...k.cantrips, ...k.prepared]));
   const pinnedIds = (character.pinnedSpells ?? []).filter((id) => everyKnown.has(id as SpellId));
+  const grantedSources = combatGrantedSources(character, everyKnown);
   const notPinned = (ids: readonly string[]) => ids.filter((id) => !pinnedIds.includes(id));
 
   // Same Concentration logic as the Spells > Prepared toggle (logic/concentration.ts).
@@ -83,10 +87,12 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
     );
   };
 
+  if (!isCaster && grantedSources.length === 0) return null;
+
   return (
     <Card>
       <SectionHeader icon={Sparkles} title="Spellcasting" />
-      <div className={styles.stats}>
+      {casters.length > 0 && <div className={styles.stats}>
         {casters.map((c) => (
           <div key={c.classId} className={styles.statGroup}>
             {casters.length > 1 && <span className={styles.className}>{c.className}</span>}
@@ -104,7 +110,7 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
             </span>
           </div>
         ))}
-      </div>
+      </div>}
 
       {(levels.length > 0 || pact) && (
         <div className={styles.slots} aria-label="Spell slots" role="group">
@@ -172,9 +178,17 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
         </section>
         );
       })}
+      {grantedSources.length > 0 && (
+        <section className={styles.lists} aria-label="Granted spells">
+          <h5 className={styles.listHeading}>Granted spells</h5>
+          <GrantedSpellsList character={character} sources={grantedSources} onChange={onChange} onNotify={onNotify} />
+        </section>
+      )}
+      {isCaster && (
       <p className={styles.note}>
         Cast spends a slot and starts Concentration for you. Use Track concentration only for a spell you cast another way.
       </p>
+      )}
       <p className={styles.note}>
         <a href="#spells">Open the Spells page</a> to change your spells.
       </p>
