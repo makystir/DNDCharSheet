@@ -3,6 +3,7 @@ import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { OverviewTraits } from '../pages/character/OverviewTraits';
 import { TurnOptionsCard } from '../combat/TurnOptionsCard';
 import { ResourcesCard } from '../combat/ResourcesCard';
+import { FeatureActiveChips } from '../combat/FeatureActiveChips';
 import { CreaturesTab } from '../companions/CreaturesTab';
 import { characterResources } from '../../logic/resources';
 import { createCharacter } from '../../storage/character-store';
@@ -94,6 +95,17 @@ describe('Item 11: class features show in Resources, Traits and the Turn list', 
   });
 });
 
+describe('Item 11: Wild Shape row (Beast attacks are G8)', () => {
+  it('Druid: Wild Shape in Resources, Traits and the Turn list, with a Start chip', () => {
+    const c = make(5, [{ id: 'druid', level: 5 }]);
+    expect(characterResources(c).map((r) => r.name)).toContain('Wild Shape');
+    expect(resources(c)).toContain('Wild Shape');
+    expect(traits(c)).toContain('Wild Shape');
+    expect(turn(c)).toMatch(/Bonus ActionsWild Shape \(or leave the form\)Druid/);
+    render(<FeatureActiveChips character={c} onChange={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Start Wild Shape' })).toBeInTheDocument();
+  });
+});
 describe('Item 11: Beast Master companion attacks on the Companions page', () => {
   it('lists the Primal Companion Beast\u2019s Strike with attack bonus and damage', () => {
     const c = { ...rangerCharacter(5, 16), companions: [{ id: 'p1', creatureId: 'beast-of-the-land', origin: 'primal-companion' as const }] };
