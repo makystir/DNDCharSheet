@@ -116,7 +116,7 @@ export function OverviewTraits({ character }: OverviewTraitsProps) {
               {resistances.map((r, i) => {
                 const trait = traits.find((t) => t.name === r.traitName);
                 return (
-                  <span key={`-`}>
+                  <span key={`${r.traitName}-${r.type}`}>
                     {i > 0 && ', '}
                     <MaybeContentTooltip content={trait ? resolveSpeciesTraitTooltip(trait, r.speciesName) : undefined}>
                       {r.type}

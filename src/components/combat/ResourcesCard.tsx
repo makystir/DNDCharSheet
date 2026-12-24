@@ -31,6 +31,10 @@ function groupLabel(state: ResourceState): string {
   return state.ownerName;
 }
 
+/** Other features that share this row's pool, so a row named for a later feature (Font of Inspiration) still names the base one (Bardic Inspiration). */
+function sharedNames(state: ResourceState): string[] {
+  return state.featureNames.filter((n) => n !== state.name && !state.name.startsWith(n));
+}
 /**
  * The editable Resources card (D1): per-use tracking for class, subclass, feat and
  * Eldritch Invocation features. This is the ONE place resources are edited; the
@@ -114,6 +118,7 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
                         }}
                       />
                     </div>
+                    {sharedNames(state).length > 0 && <p className={styles.note}>Also the pool for: {sharedNames(state).join(', ')}</p>}
                     <p className={styles.note}>Recharge: {rechargeLabel(state.recharge)}</p>
                     {state.uses.alsoRestoredBy && (
                       <p className={styles.note}>Also restored by: {state.uses.alsoRestoredBy}</p>

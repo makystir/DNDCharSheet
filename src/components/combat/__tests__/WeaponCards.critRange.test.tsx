@@ -31,7 +31,7 @@ describe('Attack tooltip Critical range', () => {
     expect(weaponTip()).toContain('Critical on 18-20 (Superior Critical)');
   });
   it('shows no Critical range note for a non-Champion', () => {
-    expect(tipOf(make([{ id: 'fighter', level: 15, subclassId: 'battle-master' }]))).not.toContain('Critical on');
+    expect(tipOf(make([{ id: 'fighter', level: 15, subclassId: 'battleMaster' }]))).not.toContain('Critical on');
     expect(weaponTip()).not.toContain('Critical on');
   });
 });

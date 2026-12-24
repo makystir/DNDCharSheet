@@ -11,7 +11,7 @@ const withClasses = (classes: NonNullable<Character['classes']>): Character =>
 
 describe('criticalRange', () => {
   it('is a natural 20 only without Champion', () => {
-    for (const c of [withClasses([{ id: 'fighter', level: 15, subclassId: 'battle-master' }]), withClasses([{ id: 'fighter', level: 3 }]), createCharacter('None')]) {
+    for (const c of [withClasses([{ id: 'fighter', level: 15, subclassId: 'battleMaster' }]), withClasses([{ id: 'fighter', level: 3 }]), createCharacter('None')]) {
       expect(criticalRange(c)).toEqual({ min: 20, source: null });
     }
   });
