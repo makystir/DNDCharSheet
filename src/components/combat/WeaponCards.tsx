@@ -32,6 +32,7 @@ import { ViewModeToggle } from '../shared/ViewModeToggle';
 import { PinButton } from '../shared/PinButton';
 import { isPinned, pinnedFirst, togglePinnedWeapon } from '../../logic/pins';
 import { hasPactOfTheBlade, setPactWeapon } from '../../logic/pact-tome';
+import { hasSacredWeapon, setSacredWeapon } from '../../logic/sacred-weapon';
 import { BREATH_WEAPON_RESOURCE_ID, breathWeaponProfile } from '../../logic/breath-weapon';
 import { extraAttackSummary } from '../../logic/extra-attack';
 import { psychicBladeProfiles } from '../../logic/psychic-blades';
@@ -248,6 +249,17 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
               onChange={(e) => onChange(setPactWeapon(character, e.target.checked ? item.id : undefined))}
             />
             Pact weapon (Charisma)
+          </label>
+        )}
+        {onChange && hasSacredWeapon(character) && weapon.range === 'melee' && (
+          <label className={styles.versatile}>
+            <input
+              type="checkbox"
+              checked={character.equipped?.sacredWeaponItemId === item.id}
+              aria-label={`Use ${weapon.name} as my Sacred Weapon`}
+              onChange={(e) => onChange(setSacredWeapon(character, e.target.checked ? item.id : undefined))}
+            />
+            Sacred Weapon (Charisma)
           </label>
         )}
       </>

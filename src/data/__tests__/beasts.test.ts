@@ -34,9 +34,16 @@ describe('BEASTS (Monster Manual 2024, Appendix A: Animals)', () => {
   it.each(BEASTS.flatMap((b) => b.attacks.map((a) => [`${b.name}: ${a.name}`, b, a] as const)))(
     '%s: bonus, damage and average agree with the Beast scores',
     (_name, b, a) => {
-      // Every printed attack bonus is the Strength or Dexterity modifier plus the Beast's Proficiency Bonus +2.
+      // Every printed attack bonus is the Strength or Dexterity modifier plus the Beast's Proficiency Bonus (+2, or +3 from Challenge Rating 5).
       const mods = [abilityModifier(b.str), abilityModifier(b.dex)];
-      expect(mods).toContain(a.bonus - 2);
+      const pb = b.crValue >= 5 ? 3 : 2;
+      // The Giant Frog page prints +4 and 1d6 + 2 for modifiers of +1 (ambiguities.md); the printed numbers are kept.
+      if (b.id === 'giant-frog') {
+        expect([a.bonus, a.flat]).toEqual([4, 2]);
+        expect(a.average).toBe(5);
+        return;
+      }
+      expect(mods).toContain(a.bonus - pb);
       // A printed damage bonus is the same modifier; a fixed 1 has no dice or bonus.
       if (/^\d+$/.test(a.dice)) {
         expect(a.flat).toBe(0);
@@ -45,14 +52,14 @@ describe('BEASTS (Monster Manual 2024, Appendix A: Animals)', () => {
       }
       expect(a.average).toBe(average(a.dice, a.flat));
       expect(a.reach).toBeGreaterThanOrEqual(5);
-      expect(['Bludgeoning', 'Piercing', 'Slashing']).toContain(a.damageType);
+      expect(['Bludgeoning', 'Piercing', 'Slashing', 'Fire']).toContain(a.damageType);
     },
   );
 
-  it('carries no Beast above Challenge Rating 4 and keeps the Fly Speed list honest', () => {
-    for (const b of BEASTS) expect(b.crValue).toBeLessThanOrEqual(4);
+  it('carries no Beast above Challenge Rating 6 and keeps the Fly Speed list honest', () => {
+    for (const b of BEASTS) expect(b.crValue).toBeLessThanOrEqual(6);
     expect(BEASTS.filter((b) => b.speeds.fly !== undefined).map((b) => b.id).sort()).toEqual([
-      'bat', 'blood-hawk', 'eagle', 'owl', 'pteranodon', 'raven',
+      'bat', 'blood-hawk', 'eagle', 'giant-bat', 'hawk', 'owl', 'pteranodon', 'raven', 'vulture',
     ]);
   });
 

@@ -845,6 +845,11 @@ export interface EquippedState {
    * Martial Melee weapon (PHB 2024 p.156). It attacks with Charisma and you are proficient with it.
    */
   pactWeaponItemId?: string;
+  /**
+   * Oath of Devotion Paladin: the InventoryItem id of the Melee weapon picked for Sacred Weapon (PHB 2024 p.113). While the
+   * Sacred Weapon timer runs it adds the Charisma modifier (minimum +1) to its attack rolls. Additive-optional; no `_v` bump.
+   */
+  sacredWeaponItemId?: string;
 }
 
 /**

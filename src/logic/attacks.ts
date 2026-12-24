@@ -58,6 +58,7 @@ import type { RNG } from './random';
 import { resolveWeapon } from './weapons';
 import { setItemQuantity } from './ammunition';
 import { hasPactOfTheBlade } from './pact-tome';
+import { isSacredWeapon, sacredWeaponActive, sacredWeaponAttackComponent } from './sacred-weapon';
 import { choiceGrantsMartialWeapons } from './class-choice-effects';
 import {
   activeRageDamage,
@@ -218,6 +219,8 @@ export interface AttackBonusInput {
    * Strength or Dexterity.
    */
   pactCharisma?: number;
+  /** Sacred Weapon (Oath of Devotion): a labelled attack-roll component for the imbued weapon (see logic/sacred-weapon.ts). */
+  sacredWeapon?: BreakdownComponent;
 }
 
 export interface AttackBonus {
@@ -240,6 +243,7 @@ export function attackBonusBreakdown(input: AttackBonusInput): AttackBonus {
   if (input.archery === true) {
     components.push({ label: 'Archery (Fighting Style)', value: input.weapon.range === 'ranged' ? 2 : 0 });
   }
+  if (input.sacredWeapon) components.push(input.sacredWeapon);
   components.push({ label: 'Magic / other', value: input.attackBonus ?? 0 });
   return { ability, abilityMod: mod, breakdown: sum(components) };
 }
@@ -909,6 +913,7 @@ export function weaponAttackProfile(
     : weaponProficiency(character, item);
   const martial = martialArtsStatus(character);
   const martialArts = martial.active && isMonkWeapon(weapon);
+  const sacred = sacredWeaponAttackComponent(character, item.id, weapon);
   const attack = attackBonusBreakdown({
     weapon,
     scores: effectiveAbilityScores(character),
@@ -919,8 +924,12 @@ export function weaponAttackProfile(
     martialArts,
     archery: hasFeat(character, 'archery'),
     ...(pact ? { pactCharisma: abilityModifier(effectiveAbilityScores(character).cha) } : {}),
+    ...(sacred ? { sacredWeapon: sacred } : {}),
   });
   const { components: extraComponents, notes: extraNotes } = weaponDamageEffects(character, item, weapon, attack.ability, options, pact);
+  if (isSacredWeapon(character, item.id, weapon) && sacredWeaponActive(character)) {
+    extraNotes.push('Sacred Weapon: each hit deals the weapon\'s normal damage type or Radiant damage.');
+  }
   const damage = weaponDamage({
     weapon,
     mod: attack.abilityMod,

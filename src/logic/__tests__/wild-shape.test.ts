@@ -56,6 +56,13 @@ describe('wildShapeState (PHB 2024 Beast Shapes table)', () => {
     expect(ids(druid(11, 'moon'))).not.toContain('elephant');
   });
 
+  it('carries Lion and Tiger at level 8 and the Challenge Rating 5 and 6 forms for a Moon Druid at 15 and 18', () => {
+    expect(ids(druid(8))).toEqual(expect.arrayContaining(['lion', 'tiger', 'giant-octopus', 'hawk']));
+    expect(ids(druid(8))).not.toContain('giant-boar'); // CR 2
+    expect(ids(druid(15, 'moon'))).toContain('triceratops');
+    expect(ids(druid(15, 'moon'))).not.toContain('giant-squid'); // CR 6
+    expect(ids(druid(18, 'moon'))).toEqual(expect.arrayContaining(['giant-squid', 'mammoth']));
+  });
   it('is active only while the Wild Shape timer runs, and the chosen form must be eligible', () => {
     let c = druid(4, undefined, { wildShapeForm: 'wolf' });
     expect(wildShapeState(c)!.active).toBe(false);
