@@ -32,6 +32,8 @@ import { ViewModeToggle } from '../shared/ViewModeToggle';
 import { PinButton } from '../shared/PinButton';
 import { isPinned, pinnedFirst, togglePinnedWeapon } from '../../logic/pins';
 import { hasPactOfTheBlade, setPactWeapon } from '../../logic/pact-tome';
+import { BREATH_WEAPON_RESOURCE_ID, breathWeaponProfile } from '../../logic/breath-weapon';
+import { spendResource, usesUnitLabel } from '../../logic/resources';
 import { AttackRollControls } from './AttackRollControls';
 import styles from './WeaponCards.module.css';
 
@@ -346,6 +348,57 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
     </li>
   );
 
+  // Dragonborn Breath Weapon (PHB 2024 "Dragonborn Traits: Breath Weapon"): an Attack-action replacement.
+  const breath = breathWeaponProfile(character);
+  const rowClass = viewMode === 'list' ? styles.listRow : styles.weaponCard;
+  const breathRow =
+    breath?.status === 'todo' ? (
+      <li key="breath-weapon" className={rowClass} data-testid="breath-weapon-todo">
+        <span className={styles.name}>Breath Weapon</span>
+        <p className={styles.note}>To do: {breath.reason}</p>
+      </li>
+    ) : breath ? (
+      <li key="breath-weapon" className={rowClass} data-testid="breath-weapon-row">
+        <span className={styles.name}>Breath Weapon</span>
+        <div className={styles.statsLine}>
+          <span className={styles.stat}>
+            <span className={styles.statLabel}>Dex save DC</span>
+            <CalculatedValue label="Breath weapon save DC" breakdown={breath.saveDc} className={styles.valueBtn} />
+          </span>
+          <span className={styles.stat}>
+            <span className={styles.statLabel}>Damage</span>
+            <CalculatedValue label="Breath weapon damage dice" breakdown={breath.damage} className={styles.valueBtn}>
+              {breath.dice} {breath.damageType}
+            </CalculatedValue>
+          </span>
+          <span className={styles.stat}>
+            <span className={styles.statLabel}>Area</span>
+            {breath.shapes}
+          </span>
+          {breath.resource && (
+            <span className={styles.stat}>
+              <span className={styles.statLabel}>Uses</span>
+              {breath.resource.remaining} / {breath.resource.max} {usesUnitLabel(breath.resource, breath.resource.max)}
+            </span>
+          )}
+          {onChange && breath.resource && (
+            <button
+              type="button"
+              className={styles.attackBtn}
+              disabled={breath.resource.remaining <= 0}
+              aria-label="Use breath weapon"
+              onClick={() => onChange(spendResource(character, BREATH_WEAPON_RESOURCE_ID))}
+            >
+              Use
+            </button>
+          )}
+        </div>
+        <span className={styles.note}>
+          Replaces one attack of the Attack action. Half damage on a successful save.
+        </span>
+      </li>
+    ) : null;
+
   return (
     <Card>
       <SectionHeader
@@ -387,6 +440,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
       >
         {weapons.map(renderCard)}
         {unarmedRow}
+        {breathRow}
       </ul>
       {unresolved > 0 && (
         <p className={styles.note}>
