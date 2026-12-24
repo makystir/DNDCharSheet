@@ -33,6 +33,8 @@ import { PinButton } from '../shared/PinButton';
 import { isPinned, pinnedFirst, togglePinnedWeapon } from '../../logic/pins';
 import { hasPactOfTheBlade, setPactWeapon } from '../../logic/pact-tome';
 import { BREATH_WEAPON_RESOURCE_ID, breathWeaponProfile } from '../../logic/breath-weapon';
+import { extraAttackSummary } from '../../logic/extra-attack';
+import { psychicBladeProfiles } from '../../logic/psychic-blades';
 import { spendResource, usesUnitLabel } from '../../logic/resources';
 import { AttackRollControls } from './AttackRollControls';
 import styles from './WeaponCards.module.css';
@@ -82,6 +84,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
   const pb = proficiencyBonus(character.level);
   const styleNotes = fightingStyleNotes(character).filter((n) => !n.startsWith('Two-Weapon Fighting'));
   const savage = savageAttackerState(character);
+  const extra = extraAttackSummary(character);
   const unresolved = (character.equipped?.weaponItemIds ?? []).length - weapons.length;
   // Advantage / Disadvantage your own conditions suggest (PHB 2024 "Conditions"):
   // a reminder only, the roll toggles stay manual.
@@ -304,6 +307,52 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
     );
   };
 
+  // Soulknife Psychic Blades (PHB 2024 Rogue, Soulknife, Level 3): two rows, shown only for a Soulknife.
+  const rowClassName = viewMode === 'list' ? styles.listRow : styles.weaponCard;
+  const bladeRows = psychicBladeProfiles(character).map((blade) => {
+    const attackBreakdown = withExhaustion(blade.attack.breakdown, exhaustionLevelOf(character));
+    const vexTip = resolveWeaponMasteryTooltip('vex');
+    const vexChip = <span className={styles.masteryChip}>Vex (mastery)</span>;
+    return (
+      <li key={blade.id} className={rowClassName} data-testid={`psychic-blade-row-${blade.id}`}>
+        <span className={styles.name}>{blade.name}</span>
+        <div className={styles.statsLine}>
+          <span className={styles.stat}>
+            <span className={styles.statLabel}>Attack</span>
+            <CalculatedValue label={`${blade.name} attack bonus`} breakdown={attackBreakdown} className={styles.valueBtn}>
+              {formatSigned(attackBreakdown.total)}
+            </CalculatedValue>
+          </span>
+          <span className={styles.stat}>
+            <span className={styles.statLabel}>Damage</span>
+            <CalculatedValue label={`${blade.name} damage`} breakdown={blade.damage.breakdown} className={styles.valueBtn}>
+              {damageText(blade.damage.dice, blade.damage.flat)} {blade.damage.damageType}
+            </CalculatedValue>
+          </span>
+          <span className={styles.chip}>Finesse</span>
+          <span className={styles.chip}>Thrown (60/120)</span>
+          {vexTip ? (
+            <ContentTooltip content={vexTip} className={styles.chipTrigger}>
+              {vexChip}
+            </ContentTooltip>
+          ) : (
+            vexChip
+          )}
+          <AttackRollControls
+            character={character}
+            name={blade.name}
+            attackModifiers={blade.attack.breakdown.components}
+            damage={blade.damage}
+            riderContext={{ attack: 'weapon' }}
+            onCharacterChange={onChange}
+          />
+        </div>
+        <span className={styles.note}>{blade.timing}</span>
+        {!blade.proficient && <span className={styles.note}>Not proficient: none of your classes trains you with Simple weapons.</span>}
+      </li>
+    );
+  });
+
   // Unarmed Strike (PHB 2024 "Unarmed Strike"): attack, damage, grapple and shove DCs.
   const strike = characterUnarmedStrike(character);
   // Static attack bonus is a D20 Test total: show the Exhaustion penalty (PHB 2024 L21024).
@@ -349,6 +398,11 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
           }
         />
       </div>
+      {(strike.notes ?? []).map((note) => (
+        <span key={note} className={styles.note} data-testid="unarmed-strike-note">
+          {note}
+        </span>
+      ))}
     </li>
   );
 
@@ -417,6 +471,15 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         </a>
         .
       </p>
+      {extra && (
+        <p className={styles.note} data-testid="extra-attack-line">
+          Attack action:{' '}
+          <CalculatedValue label="Number of attacks" breakdown={extra.breakdown} className={styles.valueBtn}>
+            {`${extra.attacks} ${extra.attacks === 1 ? 'attack' : 'attacks'}`}
+          </CalculatedValue>
+          {extra.pactWeaponAttacks !== undefined && ` (${extra.pactWeaponAttacks} with your pact weapon)`}
+        </p>
+      )}
       {conditionLines.length > 0 && (
         <p className={styles.conditionHint} role="note" data-testid="attack-condition-hint">
           Your conditions: {conditionLines.join('; ')}. Rolls use the suggested mode; tap Adv or Dis after rolling to reroll.
@@ -443,6 +506,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         aria-label="Equipped weapons"
       >
         {weapons.map(renderCard)}
+        {bladeRows}
         {unarmedRow}
         {breathRow}
       </ul>
