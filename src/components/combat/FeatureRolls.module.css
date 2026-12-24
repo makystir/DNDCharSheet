@@ -1,0 +1,132 @@
+/* "Feature rolls" and "Class save DCs" in the On your turn card. 32px on a pointer device, 44px on touch. */
+.heading {
+  margin: 12px 0 6px;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+.list,
+.dcList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.row,
+.dc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.dc {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.name {
+  font-weight: 600;
+}
+.meta,
+.note,
+.text,
+.cost,
+.result,
+.numbers {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.note {
+  margin: 0;
+}
+.numbers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.roll,
+.entry,
+.cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.result,
+.entry {
+  flex: 1 0 100%;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn:focus-visible,
+.select:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.input,
+.select {
+  min-height: 32px;
+  padding: 2px 6px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.input {
+  width: 4.5em;
+}
+.select {
+  max-width: 100%;
+}
+.error {
+  flex: 1 0 100%;
+  font-size: 0.8rem;
+  color: var(--danger, #c0392b);
+}
+@media (hover: none), (max-width: 767px) {
+  .btn,
+  .select,
+  .input {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

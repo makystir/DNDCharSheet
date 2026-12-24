@@ -9,6 +9,8 @@ import {
   STANDARD_ACTIONS_SOURCE,
   type FeatureTurnOptionEntry,
 } from '../../logic/turn-options';
+import { classSaveDcs, featureRollsFor } from '../../logic/feature-rolls';
+import { ClassSaveDcs, FeatureRollList } from './FeatureRolls';
 import { TURN_CHIPS, toggleTurnChip, turnChipUsed } from '../../logic/combat-round';
 import { resolveClassFeatureTooltip } from '../../logic/tooltip-content';
 import { resolveSpellTooltip } from '../../logic/tooltip-content';
@@ -54,6 +56,8 @@ export function TurnOptionsCard({ character, onChange }: TurnOptionsCardProps) {
     </ul>
   );
   const reactions = availableReactions(character);
+  const featureRolls = featureRollsFor(character);
+  const saveDcs = classSaveDcs(character);
 
   return (
     <Card>
@@ -132,6 +136,9 @@ export function TurnOptionsCard({ character, onChange }: TurnOptionsCardProps) {
           </ul>
         )}
       </section>
+
+      <FeatureRollList character={character} entries={featureRolls} onChange={onChange} />
+      <ClassSaveDcs dcs={saveDcs} />
 
       <section aria-labelledby="turn-reactions">
         <h4 id="turn-reactions" className={styles.heading}>
