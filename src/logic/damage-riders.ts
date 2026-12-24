@@ -68,7 +68,7 @@ function amountAt<T>(rows: ReadonlyArray<readonly [number, T]>, level: number): 
 
 /** The context of the attack the riders are listed for: what kind of attack it is and what is known about the weapon. */
 export interface RiderContext {
-  attack: 'weapon' | 'unarmed';
+  attack: 'weapon' | 'unarmed' | 'beast';
   /** The weapon has the Heavy property. */
   heavy?: boolean;
   /** The weapon is the character's Pact of the Blade weapon. */
@@ -246,7 +246,14 @@ export function riderOptions(character: Character, ctx?: RiderContext): RiderOpt
   const out: RiderOption[] = [];
   const maneuvers = character.classChoices?.['fighter.maneuvers'] ?? [];
   for (const rider of DAMAGE_RIDERS) {
-    if (rider.appliesTo && !matchesContext(rider.appliesTo, ctx)) continue;
+    // A Wild Shape Beast attack takes only the riders that name it (Primal Strike, Improved Lunar Radiance, PHB L3728, L3980).
+    if (ctx?.attack === 'beast') {
+      if (!rider.appliesTo?.beastForm) continue;
+    } else if (rider.appliesTo?.beastForm === 'only') {
+      continue;
+    } else if (rider.appliesTo && (rider.appliesTo.attack || rider.appliesTo.heavy || rider.appliesTo.pactWeapon) && !matchesContext(rider.appliesTo, ctx)) {
+      continue;
+    }
     if (rider.maneuverId && !maneuvers.includes(rider.maneuverId)) continue;
     if (rider.classId && rider.featureName) {
       for (const { entry, data } of resolveClasses(character)) {

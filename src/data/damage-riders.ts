@@ -79,8 +79,8 @@ export interface DamageRider {
   group?: 'maneuver';
   /** The damage is dealt to a second creature, so it is rolled and shown on its own and never added to the total (Sweeping Attack). */
   separate?: boolean;
-  /** The kind of attack the rider belongs to. Absent = any attack. A rider with this is hidden when the attack is unknown. */
-  appliesTo?: { attack?: 'weapon' | 'unarmed'; heavy?: boolean; pactWeapon?: boolean };
+  /** The kind of attack the rider belongs to. Absent = any attack except a Wild Shape Beast attack. A rider with this is hidden when the attack is unknown. beastForm: 'also' = it adds to a Beast form's attack as well; 'only' = a Beast form's attack and nothing else. */
+  appliesTo?: { attack?: 'weapon' | 'unarmed'; heavy?: boolean; pactWeapon?: boolean; beastForm?: 'also' | 'only' };
   /** Replaces the dice when the character has this class feature (Foe Slayer changes the Hunter's Mark die). */
   upgrade?: { classId: string; featureName: string; dice: string };
   amount: RiderAmount;
@@ -157,7 +157,21 @@ const BASE_RIDERS: DamageRider[] = [
     damageType: 'Cold, Fire, Lightning, or Thunder (choose when you hit)',
     condition: 'Only if you chose Primal Strike (not Potent Spellcasting) for Elemental Fury. A weapon or Wild Shape Beast form attack roll that hits.',
     oncePerTurn: true,
+    appliesTo: { beastForm: 'also' },
     cite: 'PHB p. 81',
+  },
+  {
+    id: 'druid/improved-lunar-radiance',
+    label: 'Improved Lunar Radiance',
+    classId: 'druid',
+    subclassId: 'moon',
+    featureName: 'Lunar Form',
+    amount: { kind: 'dice', byLevel: [[14, '2d10']] },
+    damageType: 'Radiant',
+    condition: 'Circle of the Moon, Lunar Form: a target you hit with a Wild Shape form\u2019s attack.',
+    oncePerTurn: true,
+    appliesTo: { beastForm: 'only' },
+    cite: `PHB p. ${phbPageOfLine(3980)}`,
   },
   {
     id: 'ranger/colossus-slayer',

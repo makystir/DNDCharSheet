@@ -21,6 +21,7 @@
  */
 
 import type { Character } from '../types/character';
+import { getBeast } from '../data/beasts';
 import { BLANK_CHARACTER, CURRENT_VERSION } from '../types/character';
 import { sanitizeClassChoices } from '../logic/class-choices';
 import { sanitizeVersatile } from '../logic/origin-feats';
@@ -268,6 +269,8 @@ export function importFromJSON(json: string): ImportResult {
   const pinnedWeapons = sanitizePinnedIds(migrated.character.pinnedWeapons, MAX_PINNED_WEAPONS);
   if (pinnedWeapons) migrated.character.pinnedWeapons = pinnedWeapons;
   else delete migrated.character.pinnedWeapons;
+  // The Wild Shape Beast form (G8) is additive-optional and untrusted: kept only when it names a known Beast.
+  if (typeof migrated.character.wildShapeForm !== 'string' || !getBeast(migrated.character.wildShapeForm)) delete migrated.character.wildShapeForm;
   // Player notes (UX report P27) and the per-item Attuned flag (P22) are additive-optional and untrusted.
   const playerNotes = sanitizePlayerNotes(migrated.character.playerNotes);
   if (playerNotes) migrated.character.playerNotes = playerNotes;

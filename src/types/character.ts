@@ -1276,6 +1276,8 @@ export interface Character {
   pinnedSpells?: string[];
   /** InventoryItem ids of equipped weapons pinned to the top of the Combat Attacks list. Additive-optional (see `pinnedSpells`). */
   pinnedWeapons?: string[];
+  /** The Beast form (data/beasts.ts id) a Druid picked for Wild Shape; its attacks show on Combat while Wild Shape is active. Additive-optional; absent = none picked; no `_v` bump. Unknown ids are dropped on import. */
+  wildShapeForm?: string;
   /**
    * The player's own notes (UX report P27), newest last. Travels in exports, backups and (unless the
    * player leaves it out) share links. Additive-optional; absent = no notes; no `_v` bump. Sanitized on
