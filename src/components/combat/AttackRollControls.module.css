@@ -1,4 +1,4 @@
-﻿.controls {
+.controls {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -107,3 +107,10 @@
   color: var(--text-secondary);
   font-size: 0.8rem;
 }
+
+.riderStatus {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+

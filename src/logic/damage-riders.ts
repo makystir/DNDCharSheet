@@ -13,7 +13,10 @@ import type { Character } from '../types/character';
 import { DAMAGE_RIDERS } from '../data/damage-riders';
 import type { DamageRider } from '../data/damage-riders';
 import type { Breakdown, BreakdownComponent } from './breakdown';
+import { abilityModifier, proficiencyBonus } from './abilities';
 import { entrySubclass, resolveClasses } from './classes';
+import { effectiveAbilityScores } from './feats';
+import { characterResources } from './resources';
 import { trackedEffects } from './combat-effects';
 import { rollDice } from './dice';
 import type { RNG } from './random';
@@ -34,6 +37,21 @@ export interface RiderOption {
   levelNote: string;
   /** Why it cannot be ticked now; absent when it can. */
   disabledReason?: string;
+  /** True for a rider that adds no damage and is shown as a note only (Hill's Tumble). */
+  noteOnly: boolean;
+  /** Names the source of a flat amount for the damage breakdown, e.g. 'Proficiency Bonus (level 5)'. */
+  flatLabel?: string;
+  /** The side effect printed with the rider (Speed reduced, target Prone). Shown next to the result, never applied. */
+  effectNote?: string;
+  /** A number the form adds, with its breakdown (Necrotic Shroud save DC, Inner Radiance end-of-turn damage). */
+  extra?: { label: string; value: number; breakdown: Breakdown; text: string };
+  /**
+   * Set when ticking spends uses of a resource (decision A4). 
+emaining is what is left now. emptyReason
+   * is a plain explanation, present when too few uses are left to spend (the rider is then unavailable unless
+   * its use was already spent by ticking it).
+   */
+  spend?: { resourceId: string; amount: number; name: string; remaining: number; max: number; text: string; emptyReason?: string };
 }
 
 function amountAt<T>(rows: ReadonlyArray<readonly [number, T]>, level: number): T | undefined {
@@ -54,22 +72,80 @@ function option(rider: DamageRider, className: string, level: number, active: bo
     const f = amountAt(amount.byLevel, level);
     if (f === undefined) return null;
     flat = f;
-  } else {
+  } else if (amount.kind === 'class-level') {
     flat = level;
+  } else if (amount.kind === 'proficiency-bonus') {
+    flat = proficiencyBonus(level); // `level` is the total character level for this kind
   }
-  const plus = dice || `${flat}`;
+  const noteOnly = amount.kind === 'note';
+  const plus = noteOnly ? '' : dice || `${flat}`;
   return {
     rider,
     dice,
     flat,
     amount: plus,
-    text: `+${plus} ${rider.label}`,
-    levelNote: className ? `${className} level ${level}` : 'the spell text',
+    text: noteOnly ? rider.label : `+${plus} ${rider.label}`,
+    levelNote: className ? `${className} level ${level}` : amount.kind === 'proficiency-bonus' ? `character level ${level}` : 'the spell text',
     disabledReason: rider.requires && !active ? rider.requires.hint : undefined,
+    noteOnly,
+    ...(amount.kind === 'proficiency-bonus' ? { flatLabel: `Proficiency Bonus (level ${level})` } : {}),
+    ...(rider.effectNote ? { effectNote: rider.effectNote } : {}),
   };
 }
-
-/** The riders this character can tick: reached class features, plus Hex and Hunter's Mark while tracked. */
+/** The Charisma save DC and the end-of-turn damage printed for the Aasimar forms (PHB L8024-8028), with breakdowns. */
+function formExtra(rider: DamageRider, character: Character): RiderOption['extra'] {
+  const pb = proficiencyBonus(character.level);
+  if (rider.formEffect === 'necrotic-shroud-save') {
+    const cha = abilityModifier(effectiveAbilityScores(character).cha);
+    const total = 8 + cha + pb;
+    return {
+      label: 'Frightened save DC',
+      value: total,
+      text: 'Creatures other than your allies within 10 feet: Charisma save or Frightened until the end of your next turn.',
+      breakdown: {
+        total,
+        components: [
+          { label: 'Base', value: 8 },
+          { label: 'Charisma modifier', value: cha },
+          { label: 'Proficiency Bonus', value: pb },
+        ],
+      },
+    };
+  }
+  if (rider.formEffect === 'inner-radiance-aura') {
+    return {
+      label: 'End of your turn, Radiant damage',
+      value: pb,
+      text: 'At the end of each of your turns, each creature within 10 feet takes this Radiant damage.',
+      breakdown: { total: pb, components: [{ label: 'Proficiency Bonus', value: pb }] },
+    };
+  }
+  return undefined;
+}
+/** Attach the resource a rider spends, with what is left and a plain reason when it cannot be paid. */
+function withSpend(opt: RiderOption, character: Character): RiderOption {
+  const spends = opt.rider.spends;
+  if (!spends) return opt;
+  const state = characterResources(character).find((r) => r.id === spends.resourceId);
+  const remaining = state?.remaining ?? 0;
+  const max = state?.max ?? 0;
+  const uses = spends.amount === 1 ? '1 use' : `${spends.amount} uses`;
+  return {
+    ...opt,
+    spend: {
+      resourceId: spends.resourceId,
+      amount: spends.amount,
+      name: spends.name,
+      remaining,
+      max,
+      text: `Spends ${uses} of ${spends.name} (${remaining} of ${max} left)`,
+      ...(remaining < spends.amount
+        ? { emptyReason: `No ${spends.name} uses left. They come back after a Long Rest.` }
+        : {}),
+    },
+  };
+}
+/** The riders this character can tick: reached class and species features, plus Hex and Hunter's Mark while tracked. */
 export function riderOptions(character: Character): RiderOption[] {
   const effects = trackedEffects(character);
   const out: RiderOption[] = [];
@@ -84,9 +160,20 @@ export function riderOptions(character: Character): RiderOption[] {
         if (!reached) continue;
         const active = rider.requires?.featureId ? effects.some((e) => e.featureId === rider.requires?.featureId) : true;
         const opt = option(rider, data.name, entry.level, active);
-        if (opt) out.push(opt);
+        if (opt) out.push(withSpend(opt, character));
         break;
       }
+    } else if (rider.species) {
+      const sel = character.species;
+      if (!sel || sel.id !== rider.species.id || character.level < (rider.species.minLevel ?? 1)) continue;
+      if (rider.species.choice && sel[rider.species.choice.field] !== rider.species.choice.value) continue;
+      // A form rider shows only while its form is tracked (like Hex), so the other two forms stay out of the list.
+      const formActive = rider.requires?.featureId ? effects.some((e) => e.featureId === rider.requires?.featureId) : true;
+      if (rider.requires?.featureId && !formActive) continue;
+      const opt = option(rider, '', character.level, formActive);
+      if (!opt) continue;
+      const extra = formExtra(rider, character);
+      out.push(withSpend({ ...opt, ...(extra ? { extra } : {}) }, character));
     } else if (rider.requires?.spellId) {
       if (!effects.some((e) => e.spellId === rider.requires?.spellId)) continue;
       const opt = option(rider, '', 1, true);
@@ -94,15 +181,15 @@ export function riderOptions(character: Character): RiderOption[] {
     }
   }
   return out;
-}
-
-export interface RiderRollPart {
+}export interface RiderRollPart {
   label: string;
   /** The dice rolled ('' for a flat amount). */
   dice: string;
   rolls: number[];
   flat: number;
   total: number;
+  /** Names the flat amount in the breakdown when it is not a plain bonus. */
+  flatLabel?: string;
 }
 
 export interface RolledWithRiders {
@@ -126,17 +213,17 @@ export function rollWeaponDamageWithRiders(
   const parts: RiderRollPart[] = [
     { label: weaponName, dice: weapon.dice, rolls: weapon.rolls, flat: weapon.flat, total: weapon.total },
   ];
-  for (const r of riders) {
+  for (const r of riders.filter((o) => !o.noteOnly)) {
     const dice = r.dice && critical ? doubleDice(r.dice) : r.dice;
     const rolled = dice ? rollDice(dice, rng) : { rolls: [] as number[], total: 0 };
-    parts.push({ label: r.rider.label, dice, rolls: rolled.rolls, flat: r.flat, total: rolled.total + r.flat });
+    parts.push({ label: r.rider.label, dice, rolls: rolled.rolls, flat: r.flat, total: rolled.total + r.flat, ...(r.flatLabel ? { flatLabel: r.flatLabel } : {}) });
   }
   const components: BreakdownComponent[] = [];
   for (const p of parts) {
     const diceTotal = p.total - p.flat;
     const diceLabel = p.rolls.length > 0 ? `${p.dice} [${p.rolls.join(' + ')}]` : p.dice;
     if (p.dice) components.push({ label: `${p.label} ${diceLabel}`, value: diceTotal });
-    if (p.flat !== 0 || !p.dice) components.push({ label: `${p.label} ${p.dice ? 'bonus' : 'flat'}`, value: p.flat });
+    if (p.flat !== 0 || !p.dice) components.push({ label: `${p.label} ${p.flatLabel ?? (p.dice ? 'bonus' : 'flat')}`, value: p.flat });
   }
   const total = parts.reduce((sum, p) => sum + p.total, 0);
   const diceTotal = parts.reduce((sum, p) => sum + (p.total - p.flat), 0);
@@ -148,6 +235,6 @@ export function rollWeaponDamageWithRiders(
 
 /** What to roll with physical dice, e.g. '1d6+3 Slashing + 3d6 Sneak Attack'. */
 export function riderRollText(weaponText: string, riders: readonly RiderOption[], critical: boolean): string {
-  const extra = riders.map((r) => `${r.dice ? (critical ? doubleDice(r.dice) : r.dice) : ''}${r.dice && r.flat ? '+' : ''}${r.flat ? r.flat : ''} ${r.rider.label}`);
+  const extra = riders.filter((r) => !r.noteOnly).map((r) => `${r.dice ? (critical ? doubleDice(r.dice) : r.dice) : ''}${r.dice && r.flat ? '+' : ''}${r.flat ? r.flat : ''} ${r.rider.label}`);
   return [weaponText, ...extra].join(' + ');
 }

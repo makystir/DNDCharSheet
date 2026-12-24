@@ -22,16 +22,41 @@ export type RiderAmount =
   | { kind: 'dice'; byLevel: ReadonlyArray<readonly [number, string]> }
   | { kind: 'flat'; byLevel: ReadonlyArray<readonly [number, number]> }
   /** Extra damage equal to the level in the owning class. */
-  | { kind: 'class-level' };
+  | { kind: 'class-level' }
+  /** Extra damage equal to the Proficiency Bonus (total character level). */
+  | { kind: 'proficiency-bonus' }
+  /** No damage: the rider is a printed effect on the target, shown as a note (Hill's Tumble). */
+  | { kind: 'note' };
 
 export interface DamageRider {
-  /** Stable id: `<classId>/<feature slug>` for a class feature, `spell/<spell id>` for a spell. */
+  /** Stable id: `<classId>/<feature slug>` for a class feature, `spell/<spell id>` for a spell, `species/<species id>/<slug>` for a species trait. */
   id: string;
   /** Short name shown to the player, e.g. 'Sneak Attack'. */
   label: string;
   /** Owning class and the feature name exactly as in data/classes.ts. Absent for a spell rider. */
   classId?: string;
   featureName?: string;
+  /**
+   * A species trait rider (needs no class). choice limits it to the species choice the character made
+   * (Goliath Giant Ancestry); minLevel is the character level the trait is gained.
+   */
+  species?: { id: string; choice?: { field: 'giantAncestry'; value: string }; minLevel?: number };
+  /**
+   * Ticking the rider spends mount uses of the tracker esourceId (ids in logic/resources.ts) through
+   * spendResource, and un-ticking gives them back through regainResource (decision A4). Absent = free rider.
+   * 
+ame is how the resource is named to the player.
+   */
+  spends?: { resourceId: string; amount: number; name: string };
+  /**
+   * A form effect that is a number shown with its breakdown while the rider is available (Celestial Revelation):
+   * inner-radiance-aura = Radiant damage equal to your Proficiency Bonus at the end of each of your turns,
+   * 
+ecrotic-shroud-save = the Charisma save DC 8 + Charisma modifier + Proficiency Bonus against Frightened.
+   */
+  formEffect?: 'inner-radiance-aura' | 'necrotic-shroud-save';
+  /** A printed side effect shown as a note next to the result, never applied (Frost's Chill Speed reduction). */
+  effectNote?: string;
   amount: RiderAmount;
   /** Damage type as printed, e.g. 'the weapon's type' or 'Force'. */
   damageType: string;
@@ -149,5 +174,80 @@ export const DAMAGE_RIDERS: readonly DamageRider[] = [
     oncePerTurn: false,
     requires: { spellId: 'hunter-s-mark', hint: "Cast Hunter's Mark and track it first." },
     cite: 'PHB p. 287',
+  },
+  // Goliath Giant Ancestry (PHB 2024 p. 192, Docs/PlayersHandbook.md L8184-8196). The chosen benefit can be used
+  // Proficiency Bonus times per Long Rest, one shared pool (tracker species-trait.giant-ancestry).
+  {
+    id: 'species/goliath/fire-s-burn',
+    label: "Fire's Burn",
+    species: { id: 'goliath', choice: { field: 'giantAncestry', value: 'fire' } },
+    spends: { resourceId: 'species-trait.giant-ancestry', amount: 1, name: 'Giant Ancestry' },
+    amount: { kind: 'dice', byLevel: [[1, '1d10']] },
+    damageType: 'Fire',
+    condition: 'When you hit a target with an attack roll and deal damage to it.',
+    oncePerTurn: false,
+    cite: 'PHB p. 192',
+  },
+  {
+    id: 'species/goliath/frost-s-chill',
+    label: "Frost's Chill",
+    species: { id: 'goliath', choice: { field: 'giantAncestry', value: 'frost' } },
+    spends: { resourceId: 'species-trait.giant-ancestry', amount: 1, name: 'Giant Ancestry' },
+    amount: { kind: 'dice', byLevel: [[1, '1d6']] },
+    damageType: 'Cold',
+    effectNote: "Frost's Chill: the target's Speed is reduced by 10 feet until the start of your next turn.",
+    condition: 'When you hit a target with an attack roll and deal damage to it. Also reduces its Speed by 10 feet until the start of your next turn.',
+    oncePerTurn: false,
+    cite: 'PHB p. 192',
+  },
+  {
+    id: 'species/goliath/hill-s-tumble',
+    label: "Hill's Tumble",
+    species: { id: 'goliath', choice: { field: 'giantAncestry', value: 'hill' } },
+    spends: { resourceId: 'species-trait.giant-ancestry', amount: 1, name: 'Giant Ancestry' },
+    amount: { kind: 'note' },
+    damageType: 'no extra damage',
+    effectNote: "Hill's Tumble: the target, if Large or smaller, has the Prone condition.",
+    condition: 'When you hit a Large or smaller creature with an attack roll and deal damage to it. You can give that target the Prone condition.',
+    oncePerTurn: false,
+    cite: 'PHB p. 192',
+  },
+  // Aasimar Celestial Revelation (PHB 2024 p. 186, Docs/PlayersHandbook.md L8018-8030): once on each of your turns
+  // while transformed, extra damage equal to your Proficiency Bonus, Necrotic for Necrotic Shroud, Radiant for
+  // Heavenly Wings and Inner Radiance. The use is spent when you transform (data/feature-active.ts), not here.
+  {
+    id: 'species/aasimar/heavenly-wings',
+    label: 'Celestial Revelation (Heavenly Wings)',
+    species: { id: 'aasimar', minLevel: 3 },
+    amount: { kind: 'proficiency-bonus' },
+    damageType: 'Radiant',
+    condition: 'When you deal damage to a target with an attack or a spell.',
+    oncePerTurn: true,
+    requires: { featureId: 'aasimar/heavenly-wings', hint: 'Start Heavenly Wings first.' },
+    cite: 'PHB p. 186',
+  },
+  {
+    id: 'species/aasimar/inner-radiance',
+    label: 'Celestial Revelation (Inner Radiance)',
+    species: { id: 'aasimar', minLevel: 3 },
+    amount: { kind: 'proficiency-bonus' },
+    damageType: 'Radiant',
+    condition: 'When you deal damage to a target with an attack or a spell.',
+    oncePerTurn: true,
+    formEffect: 'inner-radiance-aura',
+    requires: { featureId: 'aasimar/inner-radiance', hint: 'Start Inner Radiance first.' },
+    cite: 'PHB p. 186',
+  },
+  {
+    id: 'species/aasimar/necrotic-shroud',
+    label: 'Celestial Revelation (Necrotic Shroud)',
+    species: { id: 'aasimar', minLevel: 3 },
+    amount: { kind: 'proficiency-bonus' },
+    damageType: 'Necrotic',
+    condition: 'When you deal damage to a target with an attack or a spell.',
+    oncePerTurn: true,
+    formEffect: 'necrotic-shroud-save',
+    requires: { featureId: 'aasimar/necrotic-shroud', hint: 'Start Necrotic Shroud first.' },
+    cite: 'PHB p. 186',
   },
 ];

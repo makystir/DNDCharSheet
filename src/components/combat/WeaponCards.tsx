@@ -187,9 +187,10 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         attackModifiers={profile.attack.breakdown.components}
         damage={damage}
         blockedReason={usesAmmo && ammoLeft === 0 ? `No ${weapon.ammunitionType ?? 'ammunition'} left. Add more on the Inventory page.` : null}
-        onAttackRolled={() => {
+        onCharacterChange={onChange}
+        onAttackRolled={(current) => {
           if (!usesAmmo) return;
-          const fired = fireAmmo(character, weapon);
+          const fired = fireAmmo(current, weapon);
           if (fired.consumed) {
             onChange?.(fired.character);
             if (fired.ammoItemId) onAmmoFired?.(fired.ammoItemId);
@@ -337,6 +338,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         <AttackRollControls
           character={character}
           name="Unarmed Strike"
+          onCharacterChange={onChange}
           attackModifiers={strike.attack.components}
           damage={
             strike.dice === undefined

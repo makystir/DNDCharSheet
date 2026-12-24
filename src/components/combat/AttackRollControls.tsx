@@ -10,6 +10,7 @@ import { formatSigned } from '../../logic/breakdown';
 import { createDefaultRng } from '../../logic/random';
 import { getDiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { riderOptions, riderRollText, rollWeaponDamageWithRiders } from '../../logic/damage-riders';
+import { regainResource, spendResource } from '../../logic/resources';
 import type { Breakdown } from '../../logic/breakdown';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { ContentTooltip } from '../shared/ContentTooltip';
@@ -26,8 +27,16 @@ export interface AttackRollControlsProps {
   damage: WeaponDamage;
   /** Why the attack cannot be made now (for example no ammunition), or null. */
   blockedReason?: string | null;
-  /** Called once a rolled attack is kept (for example to use one piece of ammunition). */
-  onAttackRolled?: () => void;
+  /**
+   * Called once a rolled attack is kept (for example to use one piece of ammunition). It receives the
+   * character after any unused rider use was given back, so the caller builds on that one.
+   */
+  onAttackRolled?: (current: Character) => void;
+  /**
+   * Saves a changed character. A rider that spends a use of a resource (Fire's Burn and similar) needs it
+   * to spend and give back that use; without it those riders are not offered.
+   */
+  onCharacterChange?: (next: Character) => void;
 }
 
 const damageText = (dice: string, flat: number) => (/^\d+$/.test(dice) ? `${Math.max(0, Number(dice) + flat)}` : `${dice}${flat !== 0 ? formatSigned(flat) : ''}`);
@@ -46,6 +55,7 @@ export function AttackRollControls({
   damage,
   blockedReason,
   onAttackRolled,
+  onCharacterChange,
 }: AttackRollControlsProps) {
   const { logRoll } = useRollLog();
   const [crit, setCrit] = useState(false);
@@ -54,8 +64,38 @@ export function AttackRollControls({
   // Riders (O34): ids the player ticked; a result with riders keeps its breakdown for the tooltip.
   const [ticked, setTicked] = useState<string[]>([]);
   const [riderResult, setRiderResult] = useState<{ total: number; text: string; breakdown: Breakdown } | null>(null);
-  const available = riderOptions(character);
+  // Riders that spend a use (decision A4): `spentIds` had their use spent by ticking, `usedIds` also had their
+  // damage rolled. Un-ticking gives the use back. A new attack gives back a use whose damage was never rolled.
+  const [spentIds, setSpentIds] = useState<string[]>([]);
+  const [usedIds, setUsedIds] = useState<string[]>([]);
+  const [riderMsg, setRiderMsg] = useState('');
+  const available = riderOptions(character).filter((o) => !o.spend || onCharacterChange !== undefined);
   const chosen = available.filter((o) => !o.disabledReason && ticked.includes(o.rider.id));
+  const toggleRider = (o: (typeof available)[number], on: boolean) => {
+    const id = o.rider.id;
+    if (on) {
+      if (o.spend && onCharacterChange) {
+        if (o.spend.emptyReason) return;
+        onCharacterChange(spendResource(character, o.spend.resourceId, o.spend.amount));
+        setSpentIds((prev) => [...prev, id]);
+        setRiderMsg(`${o.rider.label}: spent ${o.spend.amount} use of ${o.spend.name}. Untick it to get the use back.`);
+      }
+      setTicked((prev) => [...prev, id]);
+      return;
+    }
+    if (o.spend && onCharacterChange && spentIds.includes(id)) {
+      onCharacterChange(regainResource(character, o.spend.resourceId, o.spend.amount));
+      setSpentIds((prev) => prev.filter((x) => x !== id));
+      setUsedIds((prev) => prev.filter((x) => x !== id));
+      setRiderMsg(`${o.rider.label}: use of ${o.spend.name} given back.`);
+    }
+    setTicked((prev) => prev.filter((x) => x !== id));
+  };
+  const markUsed = () => {
+    const ids = chosen.filter((o) => o.spend).map((o) => o.rider.id);
+    if (ids.length > 0) setUsedIds((prev) => [...new Set([...prev, ...ids])]);
+  };
+  const noteText = () => chosen.filter((o) => o.effectNote).map((o) => o.effectNote).join(' ');
   const advice = attackModeAdvice(character);
   const manual = getDiceEntryMode() === 'manual';
   const dice = crit ? doubleDice(damage.dice) : damage.dice;
@@ -63,7 +103,24 @@ export function AttackRollControls({
 
   const handleAttack: D20RollHandler = (roll, info) => {
     // A reroll (Adv or Dis chip) changes the mode of the same attack, so only the first roll uses ammunition.
-    if (!info.reroll) onAttackRolled?.();
+    if (!info.reroll) {
+      // A new attack: spend riders whose damage was rolled are finished; ones never rolled get their use back.
+      let current = character;
+      const spendRiders = available.filter((o) => o.spend && spentIds.includes(o.rider.id));
+      const returned = spendRiders.filter((o) => !usedIds.includes(o.rider.id));
+      if (returned.length > 0 && onCharacterChange) {
+        for (const o of returned) current = regainResource(current, o.spend!.resourceId, o.spend!.amount);
+        onCharacterChange(current);
+      }
+      if (spendRiders.length > 0) {
+        const ids = spendRiders.map((o) => o.rider.id);
+        setTicked((prev) => prev.filter((x) => !ids.includes(x)));
+        setSpentIds([]);
+        setUsedIds([]);
+        setRiderMsg(returned.length > 0 ? `New attack: ${returned.map((o) => o.rider.label).join(', ')} was not used, so the use was given back.` : '');
+      }
+      onAttackRolled?.(current);
+    }
     const note = attackNaturalNote(roll.natural);
     setCrit(roll.natural === 20);
     setDamageLine('');
@@ -91,13 +148,19 @@ export function AttackRollControls({
     setRiderResult(null);
     if (manual) {
       const base = `${damageText(dice, damage.flat)} ${damage.damageType}`;
-      setDamageLine(`Roll ${chosen.length > 0 ? riderRollText(base, chosen, crit) : base}${crit ? ' (Critical Hit)' : ''}.`);
+      setDamageLine(`Roll ${chosen.length > 0 ? riderRollText(base, chosen, crit) : base}${crit ? ' (Critical Hit)' : ''}.${noteText() ? ` ${noteText()}` : ''}`);
+      markUsed();
       return;
     }
     if (chosen.length > 0) {
       const r = rollWeaponDamageWithRiders(name, damage, crit, chosen, createDefaultRng());
       setDamageLine('');
-      setRiderResult({ total: r.total, text: ` ${damage.damageType} (${r.detail})${crit ? ', Critical Hit' : ''}`, breakdown: r.breakdown });
+      setRiderResult({
+        total: r.total,
+        text: ` ${damage.damageType} (${r.detail})${crit ? ', Critical Hit' : ''}${noteText() ? `. ${noteText()}` : ''}`,
+        breakdown: r.breakdown,
+      });
+      markUsed();
       logRoll({
         name: `${name} damage`,
         total: r.total,
@@ -163,18 +226,20 @@ export function AttackRollControls({
         <ul className={styles.riders} aria-label={`Extra damage for ${name}`}>
           {available.map((o) => {
             const reasonId = `rider-reason-${name}-${o.rider.id}`.replace(/[^A-Za-z0-9_-]/g, '-');
+            const spentNow = spentIds.includes(o.rider.id);
+            // A rider whose use is already spent stays tickable so it can be un-ticked (the undo).
+            const emptyReason = o.spend?.emptyReason && !spentNow ? o.spend.emptyReason : undefined;
+            const unavailable = o.disabledReason ?? emptyReason;
             return (
               <li key={o.rider.id} className={styles.rider}>
                 <label className={styles.riderLabel}>
                   <input
                     type="checkbox"
                     checked={!o.disabledReason && ticked.includes(o.rider.id)}
-                    disabled={Boolean(o.disabledReason)}
-                    aria-describedby={o.disabledReason ? reasonId : undefined}
-                    aria-label={`Add ${o.text} to ${name} damage`}
-                    onChange={(e) =>
-                      setTicked((prev) => (e.target.checked ? [...prev, o.rider.id] : prev.filter((id) => id !== o.rider.id)))
-                    }
+                    disabled={Boolean(unavailable)}
+                    aria-describedby={unavailable ? reasonId : undefined}
+                    aria-label={`${o.noteOnly ? 'Use' : 'Add'} ${o.text}${o.noteOnly ? '' : ` to ${name} damage`}`}
+                    onChange={(e) => toggleRider(o, e.target.checked)}
                   />
                   {o.text}
                 </label>
@@ -183,7 +248,9 @@ export function AttackRollControls({
                   content={{
                     title: o.rider.label,
                     sections: [
-                      { label: 'Amount', text: `${o.amount} at ${o.levelNote}, ${o.rider.damageType}` },
+                      ...(o.noteOnly ? [] : [{ label: 'Amount', text: `${o.amount} at ${o.levelNote}, ${o.rider.damageType}` }]),
+                      ...(o.spend ? [{ label: 'Cost', text: `${o.spend.text}. Un-ticking gives the use back.` }] : []),
+                      ...(o.effectNote ? [{ label: 'Effect', text: o.effectNote }] : []),
                       { label: 'When', text: o.rider.condition },
                       ...(o.rider.oncePerTurn ? [{ label: 'Limit', text: 'Once on each of your turns.' }] : []),
                       { label: 'Source', text: o.rider.cite },
@@ -193,9 +260,24 @@ export function AttackRollControls({
                   Details
                 </ContentTooltip>
                 {o.rider.oncePerTurn && <span className={styles.riderNote}>once per turn</span>}
-                {o.disabledReason && (
+                {unavailable && (
                   <span id={reasonId} className={styles.riderNote}>
-                    {o.disabledReason}
+                    {unavailable}
+                  </span>
+                )}
+                {o.spend && !unavailable && (
+                  <span className={styles.riderNote} data-testid={`rider-spend-${o.rider.id}`}>
+                    {spentNow ? `Spent ${o.spend.amount} use of ${o.spend.name} (${o.spend.remaining} of ${o.spend.max} left). Untick to get it back.` : o.spend.text}
+                  </span>
+                )}
+                {o.effectNote && ticked.includes(o.rider.id) && <span className={styles.riderNote}>{o.effectNote}</span>}
+                {o.extra && (
+                  <span className={styles.riderNote}>
+                    {o.extra.label}:{' '}
+                    <CalculatedValue label={`${o.rider.label} ${o.extra.label}`} breakdown={o.extra.breakdown}>
+                      {o.extra.value}
+                    </CalculatedValue>
+                    . {o.extra.text}
                   </span>
                 )}
               </li>
@@ -203,6 +285,9 @@ export function AttackRollControls({
           })}
         </ul>
       )}
+      <p className={styles.riderStatus} role="status" aria-live="polite" data-testid={`rider-status-${name}`}>
+        {riderMsg}
+      </p>
       {blockedReason && <p className={styles.blocked}>{blockedReason}</p>}
       <p className={styles.result} role="status" aria-live="polite" data-testid={`attack-result-${name}`}>
         {attackLine}
