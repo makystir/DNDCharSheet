@@ -197,3 +197,16 @@ Pass 2 changed words, folds and repeated decisions (35 improvements, see `.agent
 - **Coach marks (per-page "what is this" bubbles).** Skipped on purpose. The Start here Help page, the existing orientation cards and the **Show the welcome tips again** switch cover the need.
 - **Deferred small items.** Move the remaining 79 CSS modules to the shared Button when a file is touched. The ProgressionAdvisor note "No suggestions right now." still uses its own wording. Quick build leaves prepared spells empty; the existing reminder asks for them after the wizard.
 - **Play and Encounter merge on the DM side.** Still open (see above); it was not part of this pass.
+
+## Attack entries: what the audit left for later
+Source: `.agents/tasks/attack-entries-audit/` (report, ambiguities, resolution log). The Combat page now covers granted spells, Eldritch Blast and spell modifiers, extra damage ticks, Psychic Blades, Extra Attack, feature rolls and Wild Shape Beasts. These pieces are not built:
+- **Sacred Weapon attack bonus (Devotion Paladin).** The timer runs, but the Charisma bonus to attack rolls is not added. The book ties it to one held weapon you choose when you start it, so the app needs a "which weapon" pick on the timer before it can add the number to that row only.
+- **Eldritch Smite (Warlock).** Its damage depends on the Pact Magic slot level you spend (1d8 plus 1d8 per slot level), and the extra damage ticks cannot ask for a slot level yet.
+- **Wild Shape Beasts not carried.** 33 Beasts are in the list. Spider, Scorpion and Flying Snake (two damage types in one hit) and Constrictor Snake (a save instead of a second attack) need a two-part roll. The Beasts whose Monster Manual page was not opened (Ape, Lion, Tiger, Giant Eagle and others up to Challenge Rating 4) can be added one by one from the page image. The list does not limit you to 4, 6 or 8 known forms.
+- **Celestial Revelation extra damage on spells.** The Aasimar extra damage is offered on weapon attacks only.
+- **Situational Beast and weapon damage** (the charge damage, Prone, Grappled, Restrained, the Blood Hawk's die) is a note on the row, not rolled.
+- **Species Bonus Actions and Magic actions** (Healing Hands, Draconic Flight, Large Form, Adrenaline Rush) are in Resources and Traits but not in the On your turn list. Say if you want them listed there too.
+- **Features without a roll or DC readout:** Storm's Thunder (a damage roll for the Reaction), Rend Mind, Death Strike, Quivering Palm, Dreadful Step, Hurl Through Hell, Branches of the Tree, Holy Nimbus damage and Frightful Aura; the free Hand of Harm uses at Monk level 11; Relentless (Battle Master level 15); Commander's Strike; Agile Strikes; the Grappler Advantage; Crusher, Piercer, Slasher, Polearm Master and Dual Wielder reminders; Boon of Irresistible Offense; Reckless Attack and Innate Sorcery Advantage hints; Metamagic use helpers.
+- **Chromatic Orb leaps.** The roller does not spot matching dice. It shows a reminder note.
+- **Pact of the Blade conjured weapon.** A conjured weapon must still be an inventory item.
+- **2014 Aasimar traits** (Radiant Soul, Radiant Consumption) are not in the 2024 Player's Handbook and are not built.

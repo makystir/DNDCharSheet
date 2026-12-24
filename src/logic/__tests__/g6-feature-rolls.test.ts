@@ -168,8 +168,8 @@ describe('Class save DCs', () => {
     expect(classSaveDcs(make([{ id: 'rogue', level: 4 }], A({ dex: 16 })))).toEqual([]);
     expect(classSaveDcs(make([{ id: 'rogue', level: 5 }], A({ dex: 16 })))[0].dc.total).toBe(8 + 3 + 3);
   });
-  it('Intimidating Presence and Psi Warrior DCs', () => {
-    expect(classSaveDcs(make([{ id: 'barbarian', level: 14, subclassId: 'berserker' }], A({ str: 16 })))[0]).toMatchObject({ id: 'intimidating-presence' });
+  it('Psi Warrior DC; Intimidating Presence is only on its Feature rolls row', () => {
+    expect(classSaveDcs(make([{ id: 'barbarian', level: 14, subclassId: 'berserker' }], A({ str: 16 })))).toEqual([]);
     const psi = classSaveDcs(make([{ id: 'fighter', level: 7, subclassId: 'psiWarrior' }], A({ int: 16 })))[0];
     expect(psi.id).toBe('psi-warrior');
     expect(psi.dc.total).toBe(8 + 3 + 3);

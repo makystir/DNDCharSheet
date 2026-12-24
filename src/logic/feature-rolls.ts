@@ -572,16 +572,7 @@ export function classSaveDcs(character: Character): ClassSaveDc[] {
       cite: 'PHB 2024 Rogue: Cunning Strike',
     });
   }
-  if (has('barbarian', 'berserker', 'Intimidating Presence')) {
-    // PHB 2024 Berserker "Intimidating Presence" (L2571).
-    out.push({
-      id: 'intimidating-presence',
-      name: 'Intimidating Presence DC',
-      uses: 'Intimidating Presence',
-      dc: dcFrom(character, 'str', 'Strength mod'),
-      cite: 'PHB 2024 Barbarian, Path of the Berserker: Intimidating Presence',
-    });
-  }
+  // Intimidating Presence is not repeated here: its save DC is already on its Feature rolls row.
   if (has('fighter', 'psiWarrior', 'Telekinetic Adept')) {
     // PHB 2024 Psi Warrior "Telekinetic Thrust" (L4453): DC 8 + Int mod + Proficiency Bonus.
     out.push({
