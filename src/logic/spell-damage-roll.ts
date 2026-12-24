@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Spell damage dice for the "Roll damage" button after a cast (player UX report O32).
  *
  * Reads only src/data/spell-damage.ts, which holds what the PHB 2024 spell text states (dice, type, the
@@ -10,26 +10,71 @@
  * Upgrade" text (Docs/PlayersHandbook.md); PHB 2024 "Spellcasting" (cantrip tiers use character level).
  */
 import { SPELL_DAMAGE, SPELL_DAMAGE_UNPARSED } from '../data/spell-damage';
+import { SPELL_DAMAGE_EXTRA } from '../data/spell-damage-extra';
+import type { ExtraSpellDamage, ExtraVariant } from '../data/spell-damage-extra';
 import type { DamageType } from '../data/damage-types';
 import { getSpell } from '../data/spells';
-import type { Breakdown } from './breakdown';
+import type { SpellData } from '../data/spells';
+import type { Character } from '../types/character';
+import { abilityModifier } from './abilities';
+import type { Breakdown, BreakdownComponent } from './breakdown';
+import { resolveClasses } from './classes';
 import { rollDice } from './dice';
+import { effectiveAbilityScores } from './feats';
 import type { RNG } from './random';
+import { classSpellcastingAbility } from './spellcasting';
+import { spellDamageModifiers } from './spell-damage-modifiers';
 export interface DamagePart {
   /** Where these dice come from, e.g. 'Base' or 'Higher-level slot (level 5) x2'. */
   label: string;
   dice: string;
 }
+export interface PlanModifier {
+  label: string;
+  value: number;
+  /** Every damage roll of the spell, or one damage roll only. */
+  scope: 'every-roll' | 'one-roll';
+}
 export interface DamageHitPlan {
   type: DamageType;
+  /** Names one of several separate rolls of the same spell, e.g. 'Beam 2'. Absent for an ordinary spell. */
+  label?: string;
+  /** Ability modifiers added to this roll, each its own row (class features, see spell-damage-modifiers.ts). */
+  modifiers: PlanModifier[];
   /** Each source of dice, for the breakdown tooltip. */
   parts: DamagePart[];
   /** The dice to roll after merging parts with the same die size, e.g. ['10d6']. */
   dice: string[];
-  /** Fixed amount added once, e.g. the +1 in Magic Missile's 1d4+1. */
+  /** Fixed amount of the spell itself, e.g. the +1 in Magic Missile's 1d4+1 (the modifiers are separate). */
   flat: number;
-  /** Display text, e.g. '10d6 Fire' or '1d4+1 Force'. */
+  /** Display text with the fixed amount and the modifiers, e.g. '10d6 Fire' or '1d10+4 Force'. */
   text: string;
+}
+/** What the player picks before rolling: the damage type, or the die of Toll the Dead. */
+export interface SpellDamageChoices {
+  type?: DamageType;
+  variantId?: string;
+}
+/** The choices a plan offers, with the one in use. */
+export interface PlanChoices {
+  types?: DamageType[];
+  type?: DamageType;
+  variants?: ExtraVariant[];
+  variantId?: string;
+}
+export interface ProjectilePlan {
+  noun: 'beam' | 'dart' | 'ray';
+  count: number;
+  /** True when each one needs its own attack roll. */
+  separateAttackRolls: boolean;
+  /** How the count was reached (base plus the cantrip levels or slot levels). */
+  breakdown: Breakdown;
+}
+export interface ExplodePlan {
+  face: number;
+  /** The most extra dice that may be added (the spellcasting ability modifier, minimum 0). */
+  maxExtra: number;
+  breakdown: Breakdown;
 }
 export interface SpellDamagePlan {
   spellId: string;
@@ -38,6 +83,14 @@ export interface SpellDamagePlan {
   /** All hits as one line, e.g. '2d10 Bludgeoning + 5d6 Cold'. */
   text: string;
   cite: string;
+  /** Several beams, darts or rays, each its own damage roll (Eldritch Blast, Magic Missile, Scorching Ray). */
+  projectiles?: ProjectilePlan;
+  choices?: PlanChoices;
+  /** Every modifier row that qualifies, zeros included: one amount per row, as added to one roll. */
+  modifierBreakdown?: Breakdown;
+  explode?: ExplodePlan;
+  /** A reminder for a rule the roller does not apply (Chromatic Orb leaping). */
+  note?: string;
 }
 const DICE_TERM = /^(\d+)d(\d+)(?:\+(\d+))?$/;
 function parseTerm(term: string): { count: number; sides: number; flat: number } | null {
@@ -61,14 +114,176 @@ function scaled(extra: string, steps: number): string {
   const t = parseTerm(extra);
   return t ? `${t.count * steps}d${t.sides}` : extra;
 }
+function plural(n: number, noun: string): string {
+  return n === 1 ? noun : `${noun}s`;
+}
+
+function hitText(dice: string[], fixed: number, type: DamageType): string {
+  const sign = fixed > 0 ? `+${fixed}` : fixed < 0 ? `${fixed}` : '';
+  return `${dice.join(' + ')}${sign} ${type}`;
+}
+
+/** The projectile count and how it was reached, from the book's wording (see data/spell-damage-extra.ts). */
+function projectilePlan(
+  spell: SpellData,
+  data: ExtraSpellDamage,
+  slotLevel: number,
+  characterLevel: number,
+): ProjectilePlan | undefined {
+  const p = data.projectiles;
+  if (!p) return undefined;
+  const components: BreakdownComponent[] = [{ label: `Base ${plural(p.base, p.noun)}`, value: p.base }];
+  for (const l of p.cantripLevels ?? []) {
+    components.push({ label: `Character level ${l}+ (one more)`, value: characterLevel >= l ? 1 : 0 });
+  }
+  if (p.perSlotLevelAbove) {
+    components.push({
+      label: `Slot level ${slotLevel} is ${slotLevel - spell.level} above level ${spell.level} (one more each)`,
+      value: slotLevel - spell.level,
+    });
+  }
+  const total = components.reduce((s, c) => s + c.value, 0);
+  return { noun: p.noun, count: total, separateAttackRolls: p.separateAttackRolls, breakdown: { total, components } };
+}
+
+/** The most extra dice Sorcerous Burst may add: the spellcasting ability modifier (minimum 0). */
+function explodePlan(data: ExtraSpellDamage, character: Character | undefined): ExplodePlan | undefined {
+  if (!data.explode) return undefined;
+  let mod = 0;
+  let label = 'Spellcasting ability mod';
+  if (character) {
+    const entry = resolveClasses(character).find((c) => c.data.id === 'sorcerer')?.entry;
+    const ability = (entry && classSpellcastingAbility(entry)) ?? 'cha';
+    mod = abilityModifier(effectiveAbilityScores(character)[ability]);
+    label = `${ability[0].toUpperCase()}${ability.slice(1)} mod (spellcasting ability)`;
+  }
+  const components: BreakdownComponent[] = [{ label, value: mod }];
+  if (mod < 0) components.push({ label: 'Minimum 0', value: -mod });
+  return { face: data.explode.face, maxExtra: Math.max(0, mod), breakdown: { total: Math.max(0, mod), components } };
+}
+
+/** The plan for a spell in data/spell-damage-extra.ts (several projectiles, or a type or die the player picks). */
+function extraPlan(
+  spell: SpellData,
+  data: ExtraSpellDamage,
+  slotLevel: number,
+  characterLevel: number,
+  character: Character | undefined,
+  choice: SpellDamageChoices | undefined,
+): SpellDamagePlan {
+  const cast = Math.max(slotLevel, spell.level);
+  const variant = data.variants?.find((v) => v.id === choice?.variantId) ?? data.variants?.[0];
+  const type: DamageType =
+    data.type ?? (data.typeChoices?.find((t) => t === choice?.type) ?? (data.typeChoices as DamageType[])[0]);
+  const baseDice = variant?.dice ?? data.dice;
+  const parts: DamagePart[] = [{ label: 'Base', dice: data.flat ? `${baseDice}+${data.flat}` : baseDice }];
+  if (spell.level > 0 && data.upcast && cast >= data.upcast.fromLevel) {
+    const steps = cast - data.upcast.fromLevel + 1;
+    parts.push({
+      label: `Level ${cast} slot (+${data.upcast.perSlotLevel} x${steps})`,
+      dice: scaled(data.upcast.perSlotLevel, steps),
+    });
+  }
+  if (spell.level === 0 && data.cantripScaling) {
+    const steps = data.cantripScaling.atLevels.filter((l) => characterLevel >= l).length;
+    const step = variant?.dice ?? data.cantripScaling.dicePerStep;
+    if (steps > 0) {
+      parts.push({ label: `Cantrip upgrade, level ${characterLevel} (+${step} x${steps})`, dice: scaled(step, steps) });
+    }
+  }
+  const merged = mergeParts(parts) as { dice: string[]; flat: number };
+  const projectiles = projectilePlan(spell, data, cast, characterLevel);
+  const count = projectiles?.count ?? 1;
+  const noun = data.projectiles ? data.projectiles.noun[0].toUpperCase() + data.projectiles.noun.slice(1) : '';
+  const hits: DamageHitPlan[] = Array.from({ length: count }, (_, i) => ({
+    type,
+    ...(projectiles ? { label: `${noun} ${i + 1}` } : {}),
+    modifiers: [],
+    parts,
+    dice: merged.dice,
+    flat: merged.flat,
+    text: hitText(merged.dice, merged.flat, type),
+  }));
+  return {
+    spellId: spell.id,
+    spellName: spell.name,
+    hits,
+    text: '',
+    cite: data.cite,
+    ...(projectiles ? { projectiles } : {}),
+    choices: {
+      ...(data.typeChoices ? { types: [...data.typeChoices], type } : {}),
+      ...(data.variants ? { variants: data.variants, variantId: variant?.id } : {}),
+    },
+    ...(data.explode ? { explode: explodePlan(data, character) } : {}),
+    ...(data.note ? { note: data.note } : {}),
+  };
+}
+
+/** Add the class-feature modifier rows to every hit and rebuild the display text. */
+function withModifiers(plan: SpellDamagePlan, character: Character | undefined): SpellDamagePlan {
+  if (character) {
+    const rows = spellDamageModifiers(character, plan.spellId, plan.hits.map((h) => h.type));
+    for (const row of rows) {
+      for (const i of row.hitIndexes) plan.hits[i].modifiers.push({ label: row.label, value: row.value, scope: row.scope });
+    }
+    if (rows.length > 0) {
+      const total = rows.reduce((s, r) => s + r.value, 0);
+      plan.modifierBreakdown = { total, components: rows.map((r) => ({ label: r.label, value: r.value })) };
+    }
+  }
+  for (const h of plan.hits) {
+    const mods = h.modifiers.reduce((s, m) => s + m.value, 0);
+    h.text = hitText(h.dice, h.flat + mods, h.type);
+  }
+  const n = plan.hits.length;
+  if (plan.projectiles) {
+    // The last roll carries only the modifiers that apply to every roll; the first may carry one-roll amounts.
+    const shown = n > 1 ? plan.hits[n - 1] : plan.hits[0];
+    plan.text = `${n} ${plural(n, plan.projectiles.noun)}: ${shown.text} each`;
+  } else {
+    plan.text = plan.hits.map((h) => h.text).join(' + ');
+  }
+  return plan;
+}
+
+/**
+ * The plan for one projectile on its own (a beam that needs its own attack roll). Amounts that apply to every
+ * roll stay; amounts the book gives to one roll only (Elemental Affinity, Radiant Soul, Empowered Evocation) go
+ * to the first projectile rolled, so oneRollTaken says whether an earlier one already took them.
+ */
+export function singleHitPlan(plan: SpellDamagePlan, index: number, oneRollTaken: boolean): SpellDamagePlan {
+  const hit = plan.hits[index];
+  const own = hit.modifiers.filter((m) => m.scope === 'every-roll');
+  const once = plan.hits[0].modifiers.filter((m) => m.scope === 'one-roll');
+  const modifiers = oneRollTaken ? own : [...own, ...once.map((m) => ({ ...m }))];
+  const mods = modifiers.reduce((s, m) => s + m.value, 0);
+  const single: DamageHitPlan = { ...hit, modifiers, text: hitText(hit.dice, hit.flat + mods, hit.type) };
+  return { ...plan, hits: [single], text: single.text, projectiles: undefined, modifierBreakdown: undefined };
+}
+
+
 /**
  * The dice a spell deals when cast with a slot of `slotLevel` (ignored for a cantrip) by a character of
  * `characterLevel`. Null when the spell has no extractable damage or scaling that cannot be placed.
+ *
+ * With `character`, class-feature modifiers (Agonizing Blast, Potent Spellcasting, Empowered Evocation,
+ * Elemental Affinity, Radiant Soul) are added as labelled rows. `choice` picks the damage type of Chromatic Orb
+ * and Sorcerous Burst, or the die of Toll the Dead.
  */
-export function damageDiceFor(spellId: string, slotLevel: number, characterLevel: number): SpellDamagePlan | null {
+export function damageDiceFor(
+  spellId: string,
+  slotLevel: number,
+  characterLevel: number,
+  character?: Character,
+  choice?: SpellDamageChoices,
+): SpellDamagePlan | null {
   const spell = getSpell(spellId);
+  if (!spell) return null;
+  const extra = SPELL_DAMAGE_EXTRA[spellId];
+  if (extra) return withModifiers(extraPlan(spell, extra, slotLevel, characterLevel, character, choice), character);
   const data = SPELL_DAMAGE[spellId];
-  if (!spell || !data) return null;
+  if (!data) return null;
   const hits: DamageHitPlan[] = [];
   for (const hit of data.hits) {
     const parts: DamagePart[] = [{ label: 'Base', dice: hit.dice }];
@@ -95,71 +310,111 @@ export function damageDiceFor(spellId: string, slotLevel: number, characterLevel
     }
     const merged = mergeParts(parts);
     if (!merged) return null;
-    const text = `${merged.dice.join(' + ')}${merged.flat > 0 ? `+${merged.flat}` : ''} ${hit.type}`;
-    hits.push({ type: hit.type, parts, dice: merged.dice, flat: merged.flat, text });
+    hits.push({
+      type: hit.type,
+      modifiers: [],
+      parts,
+      dice: merged.dice,
+      flat: merged.flat,
+      text: hitText(merged.dice, merged.flat, hit.type),
+    });
   }
-  return {
-    spellId,
-    spellName: spell.name,
-    hits,
-    text: hits.map((h) => h.text).join(' + '),
-    cite: data.cite,
-  };
+  return withModifiers({ spellId, spellName: spell.name, hits, text: '', cite: data.cite }, character);
 }
+
 /** True when the spell has damage data the roller can use (not absent, not in the unparsed list). */
 export function hasSpellDamage(spellId: string): boolean {
+  if (spellId in SPELL_DAMAGE_EXTRA) return true;
   return spellId in SPELL_DAMAGE && !SPELL_DAMAGE_UNPARSED.some((u) => u.spellId === spellId);
 }
+
 export interface RolledHit {
   type: DamageType;
+  label?: string;
   /** The dice faces, or empty when the player typed the dice total from physical dice. */
   rolls: number[];
   /** Sum of the dice, before the fixed amount. */
   diceTotal: number;
   flat: number;
+  /** The class-feature modifiers added to this roll. */
+  modifiers: PlanModifier[];
   total: number;
 }
+
 export interface RolledSpellDamage {
   hits: RolledHit[];
   /** Sum of every die rolled, before fixed amounts. */
   diceTotal: number;
   total: number;
-  /** One row per damage type, for the breakdown tooltip. */
+  /** One row per damage roll, then one row per modifier, for the breakdown tooltip. */
   breakdown: Breakdown;
   /** One line for the roll history, e.g. '10d6 Fire: 4 + 2 + ... = 35'. */
   detail: string;
 }
+
 /** One hit's result: the faces rolled, or only the dice total when typed from physical dice. */
 export interface HitDice {
   rolls?: number[];
   diceTotal: number;
 }
+
+const hitName = (h: { label?: string; type: DamageType }): string => `${h.label ? `${h.label} ` : ''}${h.type}`;
+
 /** Build the roll record from the dice of each hit, in plan order (app-rolled faces or typed totals). */
 export function resolveSpellDamage(plan: SpellDamagePlan, dice: HitDice[]): RolledSpellDamage {
   const hits: RolledHit[] = plan.hits.map((h, i) => {
     const d = dice[i] ?? { diceTotal: 0 };
-    return { type: h.type, rolls: d.rolls ?? [], diceTotal: d.diceTotal, flat: h.flat, total: d.diceTotal + h.flat };
+    const mods = h.modifiers.reduce((s, m) => s + m.value, 0);
+    return {
+      type: h.type,
+      ...(h.label ? { label: h.label } : {}),
+      rolls: d.rolls ?? [],
+      diceTotal: d.diceTotal,
+      flat: h.flat,
+      modifiers: h.modifiers,
+      total: d.diceTotal + h.flat + mods,
+    };
   });
-  const components = plan.hits.map((h, i) => {
+  const components: BreakdownComponent[] = [];
+  plan.hits.forEach((h, i) => {
     const sources = h.parts.map((p) => `${p.label} ${p.dice}`).join(' + ');
     const faces = hits[i].rolls.length > 0 ? `rolled ${hits[i].rolls.join(' + ')}` : `dice total ${hits[i].diceTotal}`;
-    const fixed = h.flat !== 0 ? ` + fixed ${h.flat}` : '';
-    return { label: `${h.type}: ${sources} (${faces}${fixed})`, value: hits[i].total };
+    components.push({ label: `${hitName(h)}: ${sources} (${faces})`, value: hits[i].diceTotal + hits[i].flat });
+    for (const m of h.modifiers) {
+      components.push({ label: plan.hits.length > 1 ? `${h.label ?? h.type}: ${m.label}` : m.label, value: m.value });
+    }
   });
   const total = hits.reduce((sum, h) => sum + h.total, 0);
   const diceTotal = hits.reduce((sum, h) => sum + h.diceTotal, 0);
   const detail = plan.hits
     .map((h, i) => {
-      const faces = hits[i].rolls.length > 0 ? `${hits[i].rolls.join(' + ')}${h.flat ? ` +${h.flat}` : ''}` : `${hits[i].diceTotal}${h.flat ? ` +${h.flat}` : ''}`;
-      return `${h.text}: ${faces} = ${hits[i].total}`;
+      const fixed = hits[i].total - hits[i].diceTotal;
+      const faces = `${hits[i].rolls.length > 0 ? hits[i].rolls.join(' + ') : hits[i].diceTotal}${fixed ? ` ${fixed > 0 ? '+' : '-'}${Math.abs(fixed)}` : ''}`;
+      return `${h.label ? `${h.label} ` : ''}${h.text}: ${faces} = ${hits[i].total}`;
     })
     .join('; ');
   return { hits, diceTotal, total, breakdown: { total, components }, detail };
 }
+
+/** Roll one hit's dice; with `explode`, a die showing the top face adds another die, up to `maxExtra` extra dice. */
+function rollHit(dice: string[], explode: ExplodePlan | undefined, rng: RNG): number[] {
+  const rolls = dice.flatMap((d) => rollDice(d, rng).rolls);
+  if (!explode) return rolls;
+  let pending = rolls.filter((r) => r === explode.face).length;
+  let extra = 0;
+  while (pending > 0 && extra < explode.maxExtra) {
+    const r = rollDice(`1d${explode.face}`, rng).rolls[0];
+    rolls.push(r);
+    extra += 1;
+    pending += r === explode.face ? 0 : -1;
+  }
+  return rolls;
+}
+
 /** Roll every die in the plan with the injected RNG. */
 export function rollSpellDamage(plan: SpellDamagePlan, rng: RNG): RolledSpellDamage {
   const dice = plan.hits.map((h) => {
-    const rolls = h.dice.flatMap((d) => rollDice(d, rng).rolls);
+    const rolls = rollHit(h.dice, plan.explode, rng);
     return { rolls, diceTotal: rolls.reduce((a, b) => a + b, 0) };
   });
   return resolveSpellDamage(plan, dice);

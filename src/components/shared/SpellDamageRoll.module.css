@@ -22,6 +22,7 @@
   cursor: pointer;
 }
 .rollBtn:focus-visible,
+.select:focus-visible,
 .input:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: 1px;
@@ -60,6 +61,16 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
+.select {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 2px 6px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
 .error {
   font-size: 0.8rem;
   color: var(--danger, #c0392b);
@@ -69,6 +80,7 @@
 }
 @media (hover: none), (max-width: 767px) {
   .rollBtn,
+  .select,
   .input {
     min-height: 44px;
     min-width: 44px;
