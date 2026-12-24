@@ -4,10 +4,11 @@ import type { RiderAmount } from '../damage-riders';
 import { getClass } from '../classes';
 import type { ClassFeature } from '../classes';
 import { getSpell } from '../spells';
+import { getManeuver } from '../maneuvers';
 
 function valueAt(amount: RiderAmount, level: number): string | number | undefined {
   if (amount.kind === 'class-level') return level;
-  if (amount.kind === 'proficiency-bonus' || amount.kind === 'note') return undefined;
+  if (amount.kind !== 'dice' && amount.kind !== 'flat') return undefined;
   let found: string | number | undefined;
   for (const [from, value] of amount.byLevel as ReadonlyArray<readonly [number, string | number]>) {
     if (level >= from) found = value;
@@ -83,5 +84,63 @@ describe('species riders (G3)', () => {
       expect(r.oncePerTurn).toBe(true);
       expect(r.amount.kind).toBe('proficiency-bonus');
     }
+  });
+});
+
+describe('class and feat riders (G4)', () => {
+  const byId = (id: string) => DAMAGE_RIDERS.find((r) => r.id === id)!;
+  it('a subclass rider names a feature of that subclass at the printed level', () => {
+    const subRiders = DAMAGE_RIDERS.filter((r) => r.subclassId);
+    expect(subRiders.length).toBeGreaterThanOrEqual(8);
+    for (const r of subRiders) {
+      const sub = getClass(r.classId!)!.subclasses.find((s) => s.id === r.subclassId);
+      expect(sub, r.id).toBeDefined();
+      const feature = sub!.features.find((f) => f.name === r.featureName);
+      expect(feature, r.id).toBeDefined();
+      if (r.amount.kind === 'dice') expect(r.amount.byLevel[0]![0], r.id).toBe(feature!.level);
+    }
+  });
+  it('dice by level match the printed text', () => {
+    const at = (id: string, level: number) => valueAt(byId(id).amount, level);
+    expect(at('ranger/dreadful-strikes', 3)).toBe('1d4'); // PHB L5712
+    expect(at('ranger/dreadful-strikes', 11)).toBe('1d6');
+    expect(at('ranger/dreadful-strike', 3)).toBe('2d6'); // PHB L5775
+    expect(at('ranger/dreadful-strike', 11)).toBe('2d8'); // PHB L5807
+    expect(at('warlock/lifedrinker', 9)).toBe('1d6'); // PHB L7008
+  });
+  it('once per turn is set where the book says so, and not for Great Weapon Master or maneuvers', () => {
+    for (const id of ['ranger/dreadful-strikes', 'ranger/dreadful-strike', 'barbarian/divine-fury', 'barbarian/frenzy', 'fighter/psionic-strike', 'monk/hand-of-harm', 'monk/empowered-strikes', 'warlock/lifedrinker']) {
+      expect(byId(id).oncePerTurn, id).toBe(true);
+    }
+    expect(byId('feat/great-weapon-master').oncePerTurn).toBe(false);
+  });
+  it('costs name a real tracker', () => {
+    expect(byId('ranger/dreadful-strike').spends).toMatchObject({ resourceId: 'ranger.dread-ambusher', amount: 1 });
+    expect(byId('fighter/psionic-strike').spends).toMatchObject({ resourceId: 'fighter.psionic-energy-dice', amount: 1 });
+    expect(byId('monk/hand-of-harm').spends).toMatchObject({ resourceId: 'monk.focus-points', amount: 1 });
+    expect(byId('monk/empowered-strikes').spends).toBeUndefined();
+    expect(byId('barbarian/divine-fury').spends).toBeUndefined();
+  });
+  it('Frenzy and Divine Fury need Rage', () => {
+    expect(byId('barbarian/frenzy').requires?.featureId).toBe('barbarian/rage');
+    expect(byId('barbarian/divine-fury').requires?.featureId).toBe('barbarian/rage');
+  });
+  it('maneuver riders cover the maneuvers that add the die to damage, each spends one Superiority Die', () => {
+    const m = DAMAGE_RIDERS.filter((r) => r.maneuverId);
+    expect(m.map((r) => r.maneuverId).sort()).toEqual([
+      'disarming-attack', 'distracting-strike', 'feinting-attack', 'goading-attack', 'lunging-attack', 'maneuvering-attack',
+      'menacing-attack', 'pushing-attack', 'riposte', 'sweeping-attack', 'trip-attack',
+    ]);
+    for (const r of m) {
+      expect(getManeuver(r.maneuverId!), r.id).toBeDefined();
+      expect(r.spends).toEqual({ resourceId: 'fighter.superiority-dice', amount: 1, name: 'Superiority Dice' });
+      expect(r.group).toBe('maneuver');
+      // A save DC shows exactly for the maneuvers the catalog gives a saving throw.
+      expect(r.formEffect === 'maneuver-save-dc', r.id).toBe(Boolean(getManeuver(r.maneuverId!)!.save));
+    }
+    expect(DAMAGE_RIDERS.filter((r) => r.separate).map((r) => r.maneuverId)).toEqual(['sweeping-attack']);
+  });
+  it('Foe Slayer changes the Hunter\'s Mark die to a d10 at Ranger level 20', () => {
+    expect(byId('spell/hunter-s-mark').upgrade).toEqual({ classId: 'ranger', featureName: 'Foe Slayer', dice: '1d10' });
   });
 });

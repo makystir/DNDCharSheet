@@ -10,6 +10,7 @@ import { formatSigned } from '../../logic/breakdown';
 import { createDefaultRng } from '../../logic/random';
 import { getDiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { riderOptions, riderRollText, rollWeaponDamageWithRiders } from '../../logic/damage-riders';
+import type { RiderContext } from '../../logic/damage-riders';
 import { regainResource, spendResource } from '../../logic/resources';
 import type { Breakdown } from '../../logic/breakdown';
 import { CalculatedValue } from '../shared/CalculatedValue';
@@ -37,6 +38,8 @@ export interface AttackRollControlsProps {
    * to spend and give back that use; without it those riders are not offered.
    */
   onCharacterChange?: (next: Character) => void;
+  /** What kind of attack this is, so riders that need a Heavy weapon, an Unarmed Strike or a pact weapon show only here. */
+  riderContext?: RiderContext;
 }
 
 const damageText = (dice: string, flat: number) => (/^\d+$/.test(dice) ? `${Math.max(0, Number(dice) + flat)}` : `${dice}${flat !== 0 ? formatSigned(flat) : ''}`);
@@ -56,6 +59,7 @@ export function AttackRollControls({
   blockedReason,
   onAttackRolled,
   onCharacterChange,
+  riderContext,
 }: AttackRollControlsProps) {
   const { logRoll } = useRollLog();
   const [crit, setCrit] = useState(false);
@@ -69,7 +73,7 @@ export function AttackRollControls({
   const [spentIds, setSpentIds] = useState<string[]>([]);
   const [usedIds, setUsedIds] = useState<string[]>([]);
   const [riderMsg, setRiderMsg] = useState('');
-  const available = riderOptions(character).filter((o) => !o.spend || onCharacterChange !== undefined);
+  const available = riderOptions(character, riderContext).filter((o) => !o.spend || onCharacterChange !== undefined);
   const chosen = available.filter((o) => !o.disabledReason && ticked.includes(o.rider.id));
   const toggleRider = (o: (typeof available)[number], on: boolean) => {
     const id = o.rider.id;
@@ -95,6 +99,9 @@ export function AttackRollControls({
     const ids = chosen.filter((o) => o.spend).map((o) => o.rider.id);
     if (ids.length > 0) setUsedIds((prev) => [...new Set([...prev, ...ids])]);
   };
+  // Damage for a second creature (Sweeping Attack) is rolled with the rest but kept out of the total.
+  const secondText = (parts: ReadonlyArray<{ label: string; total: number }>) =>
+    parts.length > 0 ? `. A second creature takes ${parts.map((p) => `${p.total} (${p.label})`).join(' and ')}, not added to the total` : '';
   const noteText = () => chosen.filter((o) => o.effectNote).map((o) => o.effectNote).join(' ');
   const advice = attackModeAdvice(character);
   const manual = getDiceEntryMode() === 'manual';
@@ -157,7 +164,7 @@ export function AttackRollControls({
       setDamageLine('');
       setRiderResult({
         total: r.total,
-        text: ` ${damage.damageType} (${r.detail})${crit ? ', Critical Hit' : ''}${noteText() ? `. ${noteText()}` : ''}`,
+        text: ` ${damage.damageType} (${r.detail})${crit ? ', Critical Hit' : ''}${secondText(r.separate)}${noteText() ? `. ${noteText()}` : ''}`,
         breakdown: r.breakdown,
       });
       markUsed();
@@ -229,7 +236,12 @@ export function AttackRollControls({
             const spentNow = spentIds.includes(o.rider.id);
             // A rider whose use is already spent stays tickable so it can be un-ticked (the undo).
             const emptyReason = o.spend?.emptyReason && !spentNow ? o.spend.emptyReason : undefined;
-            const unavailable = o.disabledReason ?? emptyReason;
+            // PHB 2024 Battle Master: "You can use only one maneuver per attack" (L4235).
+            const groupReason =
+              o.rider.group && available.some((x) => x.rider.group === o.rider.group && x.rider.id !== o.rider.id && ticked.includes(x.rider.id) && !x.disabledReason)
+                ? 'You can use only one maneuver per attack. Untick the other one first.'
+                : undefined;
+            const unavailable = o.disabledReason ?? emptyReason ?? (ticked.includes(o.rider.id) ? undefined : groupReason);
             return (
               <li key={o.rider.id} className={styles.rider}>
                 <label className={styles.riderLabel}>
@@ -248,7 +260,7 @@ export function AttackRollControls({
                   content={{
                     title: o.rider.label,
                     sections: [
-                      ...(o.noteOnly ? [] : [{ label: 'Amount', text: `${o.amount} at ${o.levelNote}, ${o.rider.damageType}` }]),
+                      ...(o.noteOnly ? [] : [{ label: 'Amount', text: `${o.amountNote ?? `${o.amount} at ${o.levelNote}`}, ${o.rider.damageType}` }]),
                       ...(o.spend ? [{ label: 'Cost', text: `${o.spend.text}. Un-ticking gives the use back.` }] : []),
                       ...(o.effectNote ? [{ label: 'Effect', text: o.effectNote }] : []),
                       { label: 'When', text: o.rider.condition },

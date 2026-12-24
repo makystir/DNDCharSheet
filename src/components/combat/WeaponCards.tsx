@@ -186,6 +186,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         name={weapon.name}
         attackModifiers={profile.attack.breakdown.components}
         damage={damage}
+        riderContext={{ attack: 'weapon', heavy: weapon.properties.includes('heavy'), pactWeapon: character.equipped?.pactWeaponItemId === item.id }}
         blockedReason={usesAmmo && ammoLeft === 0 ? `No ${weapon.ammunitionType ?? 'ammunition'} left. Add more on the Inventory page.` : null}
         onCharacterChange={onChange}
         onAttackRolled={(current) => {
@@ -338,6 +339,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         <AttackRollControls
           character={character}
           name="Unarmed Strike"
+          riderContext={{ attack: 'unarmed' }}
           onCharacterChange={onChange}
           attackModifiers={strike.attack.components}
           damage={
