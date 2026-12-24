@@ -192,3 +192,26 @@
     font-size: 0.8125rem;
   }
 }
+
+.formPicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.formSelect {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+}
+.formSelect:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}

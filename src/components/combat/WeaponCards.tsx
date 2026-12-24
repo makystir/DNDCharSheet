@@ -37,6 +37,7 @@ import { extraAttackSummary } from '../../logic/extra-attack';
 import { psychicBladeProfiles } from '../../logic/psychic-blades';
 import { spendResource, usesUnitLabel } from '../../logic/resources';
 import { AttackRollControls } from './AttackRollControls';
+import { WildShapeRows } from './WildShapeRows';
 import { criticalRange, withCriticalNote } from '../../logic/attack-rolls';
 import styles from './WeaponCards.module.css';
 
@@ -510,6 +511,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
         {bladeRows}
         {unarmedRow}
         {breathRow}
+        <WildShapeRows character={character} onChange={onChange} rowClassName={rowClass} />
       </ul>
       {unresolved > 0 && (
         <p className={styles.note}>
