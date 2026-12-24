@@ -20,6 +20,8 @@ import type { RollEventPayload } from '../types/character';
 
 /** A resolved d20 roll handed to the roll-log layer. */
 export interface ResolvedRoll {
+  /** Lowest d20 face that is a Critical Hit (default 20; a Champion's Improved Critical lowers it). */
+  critMin?: number;
   /** What was rolled, e.g. 'Stealth' or 'Longsword attack'. */
   label: string;
   /** The raw kept d20 face; nat-20/nat-1 are judged on this. */
@@ -63,8 +65,8 @@ function modeSuffix(mode: D20Mode): string {
  * (the em dash is U+2014; crit/fumble comes AFTER the DC clause).
  */
 export function rollSummary(input: ResolvedRoll): RollSummary {
-  const { label, natural, total, mode, dc } = input;
-  const isCrit = natural === 20;
+  const { label, natural, total, mode, dc, critMin = 20 } = input;
+  const isCrit = natural >= critMin;
   const isFumble = natural === 1;
   const passed = dc === undefined ? undefined : total >= dc;
 
@@ -87,13 +89,13 @@ export function rollSummary(input: ResolvedRoll): RollSummary {
  * and the summary can never disagree.
  */
 export function toRollPayload(input: ResolvedRoll): RollEventPayload {
-  const { label, natural, total, mode, dc } = input;
+  const { label, natural, total, mode, dc, critMin = 20 } = input;
   const payload: RollEventPayload = {
     name: label,
     total,
     natural,
     mode,
-    isCrit: natural === 20,
+    isCrit: natural >= critMin,
     isFumble: natural === 1,
   };
   if (dc !== undefined) {

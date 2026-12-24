@@ -4,7 +4,7 @@ import type { Character } from '../../types/character';
 import type { BreakdownComponent } from '../../logic/breakdown';
 import type { WeaponDamage } from '../../logic/attacks';
 import { doubleDice, rollWeaponDamage } from '../../logic/attacks';
-import { attackModeAdvice, attackNaturalNote } from '../../logic/attack-rolls';
+import { attackModeAdvice, attackNaturalNote, criticalRange, criticalRangeNote, isCriticalFace } from '../../logic/attack-rolls';
 import { exhaustionLevelOf } from '../../logic/conditions';
 import { formatSigned } from '../../logic/breakdown';
 import { createDefaultRng } from '../../logic/random';
@@ -104,6 +104,8 @@ export function AttackRollControls({
     parts.length > 0 ? `. A second creature takes ${parts.map((p) => `${p.total} (${p.label})`).join(' and ')}, not added to the total` : '';
   const noteText = () => chosen.filter((o) => o.effectNote).map((o) => o.effectNote).join(' ');
   const advice = attackModeAdvice(character);
+  const critRange = criticalRange(character);
+  const critNote = criticalRangeNote(critRange);
   const manual = getDiceEntryMode() === 'manual';
   const dice = crit ? doubleDice(damage.dice) : damage.dice;
   const fixed = /^\d+$/.test(damage.dice);
@@ -128,8 +130,8 @@ export function AttackRollControls({
       }
       onAttackRolled?.(current);
     }
-    const note = attackNaturalNote(roll.natural);
-    setCrit(roll.natural === 20);
+    const note = attackNaturalNote(roll.natural, critRange.min);
+    setCrit(isCriticalFace(roll.natural, critRange));
     setDamageLine('');
     setRiderResult(null);
     setAttackLine(`Attack: ${roll.total} (rolled ${roll.natural})${note ? `. ${note}` : ''}`);
@@ -145,7 +147,8 @@ export function AttackRollControls({
         exhaustionLevel: exhaustionLevelOf(character),
         modifiers: attackModifiers,
         initialMode: advice.mode,
-        hint: 'Tell your DM the total. A natural 20 is a Critical Hit; a natural 1 misses.',
+        hint: critNote ? `Tell your DM the total. ${critNote}; a natural 1 misses.` : 'Tell your DM the total. A natural 20 is a Critical Hit; a natural 1 misses.',
+        critMin: critRange.min,
         notice: advice.notes.length > 0 ? advice.notes.join(' ') : undefined,
         confirmLabel: 'Done',
       },

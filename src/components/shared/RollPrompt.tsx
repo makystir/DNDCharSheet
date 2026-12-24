@@ -37,6 +37,8 @@ export interface RollPromptProps {
   initialMode?: D20Mode;
   /** Label of the button that hands the result back. */
   confirmLabel?: string;
+  /** Lowest d20 face that is a Critical Hit, for the roll log (default 20). */
+  critMin?: number;
   onResolve: (result: RollPromptResult) => void;
   onClose: () => void;
   /** Override the persisted dice-entry preference (mainly for tests). */
@@ -79,6 +81,7 @@ export function RollPrompt({
   notice,
   initialMode = 'normal',
   confirmLabel = 'Apply result',
+  critMin,
   onResolve,
   onClose,
   diceEntryMode,
@@ -135,7 +138,7 @@ export function RollPrompt({
   const handleConfirm = () => {
     if (!rolled || !breakdown) return;
     // UX report P25: every applied roll also goes to the roll log (the shell provides the sink).
-    logRoll(toRollPayload({ label: title, natural: rolled.natural, total: breakdown.total, mode }));
+    logRoll(toRollPayload({ label: title, natural: rolled.natural, total: breakdown.total, mode, critMin }));
     onResolve({ natural: rolled.natural, rolls: rolled.rolls, mode, total: breakdown.total });
   };
 

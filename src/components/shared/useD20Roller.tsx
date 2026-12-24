@@ -20,6 +20,8 @@ export interface D20RollSpec {
   hint?: string;
   notice?: ReactNode;
   confirmLabel?: string;
+  /** Lowest d20 face that is a Critical Hit, for the roll log (default 20). */
+  critMin?: number;
 }
 
 export interface D20RollInfo {
@@ -72,7 +74,7 @@ export function useD20Roller(onRoll: D20RollHandler, options: UseD20RollerOption
 
   const rollNow = (spec: D20RollSpec, mode: D20Mode, key: string, reroll: boolean) => {
     const roll = oneTapRoll(fallbackRng, mode, spec.exhaustionLevel, spec.modifiers);
-    logRoll(toRollPayload({ label: spec.title, natural: roll.natural, total: roll.total, mode }));
+    logRoll(toRollPayload({ label: spec.title, natural: roll.natural, total: roll.total, mode, critMin: spec.critMin }));
     commit({ spec, key, last: roll, dialog: false });
     handlerRef.current(roll, { reroll, key });
   };
@@ -110,6 +112,7 @@ export function useD20Roller(onRoll: D20RollHandler, options: UseD20RollerOption
         hint={active.spec.hint}
         notice={active.spec.notice}
         confirmLabel={active.spec.confirmLabel}
+        critMin={active.spec.critMin}
         diceEntryMode="manual"
         onResolve={(r) => {
           const breakdown = d20TestBreakdown(r.natural, active.spec.exhaustionLevel, active.spec.modifiers);

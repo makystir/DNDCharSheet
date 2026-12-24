@@ -395,6 +395,7 @@ export interface AttackResolution {
  * as its own component (D1), but a natural 20 / natural 1 is judged on the raw die:
  * 20 always hits as a Critical Hit, 1 always misses, anything else hits when the total
  * equals or exceeds `ac`. PHB 2024 "Attack Rolls" (L435) and "Rolling 20 or 1" (L466-471).
+ * critMin is the lowest face that is a Critical Hit (20, or 19 / 18 for a Champion; see criticalRange).
  * Throws a RangeError for faces that do not match the mode.
  */
 export function resolveAttack(
@@ -403,13 +404,14 @@ export function resolveAttack(
   bonus: number | Breakdown,
   exhaustion: number,
   ac: number,
+  critMin = 20,
 ): AttackResolution {
   const d20 = d20FromFaces(faces, mode);
   const modifiers: BreakdownComponent[] =
     typeof bonus === 'number' ? [{ label: 'Attack bonus', value: bonus }] : bonus.components.map((c) => ({ ...c }));
   const breakdown = d20TestBreakdown(d20.used, exhaustion, modifiers);
   let result: AttackResult;
-  if (d20.natural === 20) result = 'critical-hit';
+  if (d20.natural >= critMin) result = 'critical-hit';
   else if (d20.natural === 1) result = 'miss';
   else result = breakdown.total >= ac ? 'hit' : 'miss';
   if (mode !== 'normal') {
@@ -425,9 +427,10 @@ export function rollAttack(
   bonus: number | Breakdown,
   exhaustion: number,
   ac: number,
+  critMin = 20,
 ): AttackResolution {
   const d20 = rollD20(rng, mode);
-  return resolveAttack(d20.rolls, mode, bonus, exhaustion, ac);
+  return resolveAttack(d20.rolls, mode, bonus, exhaustion, ac, critMin);
 }
 
 // ─── Cover ───────────────────────────────────────────────────────────────────

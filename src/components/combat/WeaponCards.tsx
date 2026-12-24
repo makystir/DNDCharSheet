@@ -37,6 +37,7 @@ import { extraAttackSummary } from '../../logic/extra-attack';
 import { psychicBladeProfiles } from '../../logic/psychic-blades';
 import { spendResource, usesUnitLabel } from '../../logic/resources';
 import { AttackRollControls } from './AttackRollControls';
+import { criticalRange, withCriticalNote } from '../../logic/attack-rolls';
 import styles from './WeaponCards.module.css';
 
 export interface WeaponCardsProps {
@@ -157,7 +158,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
     if (!profile) return null;
     const { damage } = profile;
     // Static attack bonus is a D20 Test total: show the Exhaustion penalty (PHB 2024 L21024).
-    const attackBreakdown = withExhaustion(profile.attack.breakdown, exhaustionLevelOf(character));
+    const attackBreakdown = withCriticalNote(withExhaustion(profile.attack.breakdown, exhaustionLevelOf(character)), criticalRange(character));
     const chips = resolveWeaponPropertyChips(weapon);
     const pin = onChange && (
       <PinButton
@@ -310,7 +311,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
   // Soulknife Psychic Blades (PHB 2024 Rogue, Soulknife, Level 3): two rows, shown only for a Soulknife.
   const rowClassName = viewMode === 'list' ? styles.listRow : styles.weaponCard;
   const bladeRows = psychicBladeProfiles(character).map((blade) => {
-    const attackBreakdown = withExhaustion(blade.attack.breakdown, exhaustionLevelOf(character));
+    const attackBreakdown = withCriticalNote(withExhaustion(blade.attack.breakdown, exhaustionLevelOf(character)), criticalRange(character));
     const vexTip = resolveWeaponMasteryTooltip('vex');
     const vexChip = <span className={styles.masteryChip}>Vex (mastery)</span>;
     return (
@@ -356,7 +357,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
   // Unarmed Strike (PHB 2024 "Unarmed Strike"): attack, damage, grapple and shove DCs.
   const strike = characterUnarmedStrike(character);
   // Static attack bonus is a D20 Test total: show the Exhaustion penalty (PHB 2024 L21024).
-  const strikeAttack = withExhaustion(strike.attack, exhaustionLevelOf(character));
+  const strikeAttack = withCriticalNote(withExhaustion(strike.attack, exhaustionLevelOf(character)), criticalRange(character));
   const unarmedRow = (
     <li
       key="unarmed-strike"
