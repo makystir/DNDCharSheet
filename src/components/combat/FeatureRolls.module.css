@@ -1,4 +1,4 @@
-/* "Feature rolls" and "Class save DCs" in the On your turn card. 32px on a pointer device, 44px on touch. */
+/* "Feature rolls" and "Class save DCs" in the On your turn card. 44px touch targets. */
 .heading {
   margin: 12px 0 6px;
   font-size: 0.95rem;
@@ -74,7 +74,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 32px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 2px 10px;
   font: inherit;
   font-size: 0.78rem;
@@ -103,7 +104,7 @@
 }
 .input,
 .select {
-  min-height: 32px;
+  min-height: 44px;
   padding: 2px 6px;
   font: inherit;
   color: var(--text-primary);
@@ -121,12 +122,4 @@
   flex: 1 0 100%;
   font-size: 0.8rem;
   color: var(--danger, #c0392b);
-}
-@media (hover: none), (max-width: 767px) {
-  .btn,
-  .select,
-  .input {
-    min-height: 44px;
-    min-width: 44px;
-  }
 }
