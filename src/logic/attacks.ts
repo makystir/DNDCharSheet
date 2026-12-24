@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Weapon attacks, damage, cover, Advantage/Disadvantage suggestions, Unarmed Strike,
  * ammunition and the Light extra attack (Stage A5d, logic only).
  *
@@ -27,7 +27,7 @@
  * attack-effects.ts (FEAT-004). The Light extra attack adds no modifier unless the
  * Two-Weapon Fighting feat is held (L9110).
  *
- * Not modelled here: Extra Attack, Sneak Attack, Smite, monsters and target HP.
+ * Not modelled here: Sneak Attack, Smite, monsters and target HP.
  */
 import {
   ABILITY_NAMES,
@@ -42,7 +42,7 @@ import { getCondition } from '../data/conditions';
 import { getEquipment } from '../data/equipment';
 import { abilityModifier, proficiencyBonus } from './abilities';
 import type { Breakdown, BreakdownComponent } from './breakdown';
-import { resolveClass, weaponProficiencyRules } from './classes';
+import { allClasses, resolveClass, weaponProficiencyRules } from './classes';
 import { exhaustionLevelOf } from './conditions';
 import { effectiveAbilityScores } from './feats';
 import {
@@ -63,8 +63,10 @@ import {
   activeRageDamage,
   barbarianLevel,
   hasFeat,
+  bardicDamageStatus,
   isMonkWeapon,
   martialArtsStatus,
+  monkLevel,
   rageActive,
 } from './attack-effects';
 
@@ -281,7 +283,8 @@ export interface WeaponDamage {
   flat: number;
   /** The flat part as components (ability modifier, magic/other); sums to `flat`. */
   breakdown: Breakdown;
-  damageType: WeaponData['damageType'];
+  /** The weapon's physical type, or 'psychic' for a Soulknife's Psychic Blade (logic/psychic-blades.ts). */
+  damageType: WeaponData['damageType'] | 'psychic';
 }
 
 const FIXED_DAMAGE = /^\d+$/;
@@ -592,6 +595,8 @@ export interface UnarmedStrike {
   damage: Breakdown;
   /** Dice rolled for the damage (Martial Arts die, Tavern Brawler, Unarmed Fighting); absent = fixed damage. */
   dice?: string;
+  /** Display-only reminders that change how the strike is used (damage type, Grappler). Absent when none. */
+  notes?: string[];
   /** Grapple save DC: 8 + ability modifier + Proficiency Bonus. */
   grappleDc: Breakdown;
   /** Shove save DC: 8 + ability modifier + Proficiency Bonus. */
@@ -605,6 +610,11 @@ export interface UnarmedStrikeOptions {
   tavernBrawler?: boolean;
   /** Unarmed Fighting (PHB p.210): 1d6 + Str, or 1d8 when holding no weapons or Shield. */
   unarmedFightingDie?: 6 | 8;
+  /**
+   * College of Dance Bardic Damage (PHB 2024 College of Dance, level 3): Bardic Inspiration die size (6/8/10/12).
+   * Also lets Dexterity replace Strength on the attack roll, and the damage adds the Dexterity modifier.
+   */
+  bardicDamageDie?: number;
   /** Rage Damage bonus in force, applied only when the Strength modifier is used (PHB p.51). */
   rageDamage?: number;
   /** The character is a Barbarian, so the Rage Damage row is shown even at 0. */
@@ -616,7 +626,11 @@ export interface UnarmedStrikeOptions {
  * (p.101: Dexterous Attacks, Martial Arts die, Grapple/Shove DC with Dex); Tavern Brawler
  * (p.202); Unarmed Fighting (p.210); Barbarian "Rage Damage" (p.51). Where several dice
  * are offered the largest replaces the normal damage (each says "instead of the normal
- * damage"). The Strength-based options use the same modifier as the attack, which is
+ * damage"). That is the app's reading, not a printed rule: the book never says which of
+ * two "instead of the normal damage" dice wins, so the app takes the biggest die (audit
+ * decision A7). Ties keep the earlier source: Martial Arts, Tavern Brawler, Unarmed
+ * Fighting, then Bardic Damage (Martial Arts can use the higher of Strength and
+ * Dexterity, Bardic Damage always adds Dexterity). The Strength-based options use the same modifier as the attack, which is
  * Dexterity when Martial Arts is active and Dex is higher (Dexterous Attacks, interpretation).
  */
 export function unarmedStrike(
@@ -626,7 +640,10 @@ export function unarmedStrike(
 ): UnarmedStrike {
   const strMod = abilityModifier(scores.str);
   const dexMod = scores.dex === undefined ? Number.NEGATIVE_INFINITY : abilityModifier(scores.dex);
-  const useDex = options.martialArtsDie !== undefined && options.martialArtsDie > 0 && dexMod > strMod;
+  const dexAllowed =
+    (options.martialArtsDie !== undefined && options.martialArtsDie > 0) ||
+    (options.bardicDamageDie !== undefined && options.bardicDamageDie > 0);
+  const useDex = dexAllowed && dexMod > strMod;
   const mod = useDex ? dexMod : strMod;
   const abilityName = useDex ? 'Dexterity' : 'Strength';
   const modComponent = (): BreakdownComponent => ({ label: `${abilityName} mod`, value: mod });
@@ -636,6 +653,8 @@ export function unarmedStrike(
   if (options.martialArtsDie) sources.push({ size: options.martialArtsDie, label: 'Martial Arts die' });
   if (options.tavernBrawler) sources.push({ size: 4, label: 'Tavern Brawler' });
   if (options.unarmedFightingDie) sources.push({ size: options.unarmedFightingDie, label: 'Unarmed Fighting' });
+  // PHB 2024 College of Dance, Bardic Damage: Bardic Inspiration die + Dexterity modifier instead of the normal damage.
+  if (options.bardicDamageDie) sources.push({ size: options.bardicDamageDie, label: 'Bardic Damage' });
   const best = sources.reduce<{ size: number; label: string } | undefined>(
     (top, s) => (top === undefined || s.size > top.size ? s : top),
     undefined,
@@ -651,20 +670,28 @@ export function unarmedStrike(
   let dice: string | undefined;
   if (best) {
     dice = `1d${best.size}`;
-    damage = sum([modComponent(), ...rageRow]);
+    // Bardic Damage always adds the Dexterity modifier (the attack roll may still use Strength).
+    const bardic = best.label === 'Bardic Damage';
+    damage = sum([bardic ? { label: 'Dexterity mod', value: dexMod } : modComponent(), ...rageRow]);
     const notes = [`Roll 1d${best.size} (${best.label}) in place of the normal damage, plus this.`];
+    if (bardic) notes.push('Bardic Damage does not spend the Bardic Inspiration die.');
     if (options.tavernBrawler) notes.push('Tavern Brawler: reroll a 1 on the damage die and use the new roll.');
     if (rageNote) notes.push(rageNote);
     damage.note = notes.join(' ');
   } else {
     const raw = 1 + mod + rageRow.reduce((total, c) => total + c.value, 0);
+    // App convention (audit decision A6): the book says "1 plus your Strength modifier" (PHB 2024 "Unarmed
+    // Strike", Damage) and states no minimum, so the 0 floor is the app's own choice, said so in the tooltip.
     damage = sum([
       { label: 'Base damage', value: 1 },
       modComponent(),
       ...rageRow,
       { label: 'Cannot go below 0', value: raw < 0 ? -raw : 0 },
     ]);
-    if (rageNote) damage.note = rageNote;
+    damage.note = [
+      'The app keeps this at 0 or more. That is an app convention: the book says 1 plus your Strength modifier and gives no minimum.',
+      ...(rageNote ? [rageNote] : []),
+    ].join(' ');
   }
   const dc = (): Breakdown => sum([{ label: 'Base', value: 8 }, modComponent(), { ...pbc }]);
   return { attack: sum([modComponent(), { ...pbc }]), damage, dice, grappleDc: dc(), shoveDc: dc() };
@@ -675,13 +702,43 @@ export function characterUnarmedStrike(character: Character): UnarmedStrike {
   const martialArts = martialArtsStatus(character);
   const holdingNothing =
     equippedWeapons(character).length === 0 && !character.equipped?.shieldItemId;
-  return unarmedStrike(effectiveAbilityScores(character), proficiencyBonus(character.level), {
+  const bardic = bardicDamageStatus(character);
+  const strike = unarmedStrike(effectiveAbilityScores(character), proficiencyBonus(character.level), {
     martialArtsDie: martialArts.active ? martialArts.die : undefined,
     tavernBrawler: hasFeat(character, 'tavern-brawler'),
     unarmedFightingDie: hasFeat(character, 'unarmed-fighting') ? (holdingNothing ? 8 : 6) : undefined,
+    bardicDamageDie: bardic.active ? bardic.die : undefined,
     rageDamage: activeRageDamage(character),
     rageHeld: barbarianLevel(character) > 0,
   });
+  const notes = unarmedStrikeNotes(character);
+  return notes.length > 0 ? { ...strike, notes } : strike;
+}
+
+/**
+ * Reminders for class and feat features that change how an Unarmed Strike is used. Display only, no numbers.
+ *  - Monk "Empowered Strikes" (level 6): PHB 2024 Monk, Level 6: the strike can deal Force damage.
+ *  - Warrior of the Elements "Elemental Strikes" (Elemental Attunement, level 3): Acid, Cold, Fire, Lightning or
+ *    Thunder damage, and the target may be moved 10 feet after a failed Strength save.
+ *  - Grappler "Punch and Grab": PHB 2024 Grappler.
+ */
+export function unarmedStrikeNotes(character: Character): string[] {
+  const notes: string[] = [];
+  if (monkLevel(character) >= 6) {
+    notes.push('Empowered Strikes (Monk): your Unarmed Strike can deal Force damage instead of its normal damage type.');
+  }
+  const elements = allClasses(character).some((c) => c.id === 'monk' && c.subclassId === 'elements' && c.level >= 3);
+  if (elements) {
+    notes.push(
+      'Elemental Strikes (Elemental Attunement): your Unarmed Strike can deal Acid, Cold, Fire, Lightning or Thunder damage. You can also force a Strength save to move the target 10 feet.',
+    );
+  }
+  if (hasFeat(character, 'grappler')) {
+    notes.push(
+      'Grappler, Punch and Grab: once per turn, when you hit with an Unarmed Strike as part of the Attack action, you can both deal damage and Grapple.',
+    );
+  }
+  return notes;
 }
 
 // ─── Ammunition ──────────────────────────────────────────────────────────────

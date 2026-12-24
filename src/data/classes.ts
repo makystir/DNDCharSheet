@@ -2340,6 +2340,7 @@ export const CLASS_CATALOG = {
             name: 'Extra Attack',
             level: 6,
             effect: 'You attack twice when you take the Attack action, and can replace one of those attacks with a cantrip that has an action casting time.',
+            mechanics: { attacks: 2 },
             source: phbSub('College of Valor: Extra Attack', 3095),
           },
           {

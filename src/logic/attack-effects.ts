@@ -107,6 +107,54 @@ export function martialArtsStatus(character: Character): MartialArtsStatus {
   return { active: true, die };
 }
 
+// ─── Bard: College of Dance, Bardic Damage ───────────────────────────────────
+
+/** Bard class level (0 when none). */
+export function bardLevel(character: Character): number {
+  return allClasses(character)
+    .filter((c) => c.id === 'bard')
+    .reduce((sum, c) => sum + c.level, 0);
+}
+
+/**
+ * Bardic Inspiration die size by Bard level. PHB 2024 Bard "Bardic Inspiration": the die is a d6, becomes a
+ * d8 at level 5, a d10 at level 10 and a d12 at level 15 (Bard Features table, Bardic Die column).
+ */
+export function bardicInspirationDieSize(level: number): number {
+  if (level >= 15) return 12;
+  if (level >= 10) return 10;
+  if (level >= 5) return 8;
+  return level >= 1 ? 6 : 0;
+}
+
+export interface BardicDamageStatus {
+  /** The College of Dance benefit applies now (Dance subclass, no armor, no Shield). */
+  active: boolean;
+  /** Bardic Inspiration die size (6, 8, 10 or 12), 0 when the character is not a Dance Bard. */
+  die: number;
+  /** Why it is off, when it is. */
+  reason?: string;
+}
+
+/**
+ * Whether College of Dance "Dazzling Footwork: Bardic Damage" applies (PHB 2024 College of Dance, level 3:
+ * "While you aren't wearing armor or wielding a Shield"). The Shield test matches `martialArtsStatus`: a Shield
+ * counts as wielded only with Shield training.
+ */
+export function bardicDamageStatus(character: Character): BardicDamageStatus {
+  const entry = allClasses(character).find((c) => c.id === 'bard' && c.subclassId === 'dance' && c.level >= 3);
+  if (!entry) return { active: false, die: 0 };
+  const die = bardicInspirationDieSize(bardLevel(character));
+  const equipped = character.equipped;
+  if (equipped?.armorItemId) {
+    return { active: false, die, reason: 'Bardic Damage needs you to wear no armor (PHB College of Dance).' };
+  }
+  if (equipped?.shieldItemId && armorTrainings(character).has('shield')) {
+    return { active: false, die, reason: 'Bardic Damage needs you to wield no Shield (PHB College of Dance).' };
+  }
+  return { active: true, die };
+}
+
 // ─── Fighting Style notes ────────────────────────────────────────────────────
 
 /** Display-only reminders for Fighting Style effects that need a roll or a choice. */
