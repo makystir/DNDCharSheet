@@ -127,3 +127,68 @@ export const FEATURE_ACTIVE: readonly FeatureActiveEntry[] = [
 export function getFeatureActive(featureId: string): FeatureActiveEntry | undefined {
   return FEATURE_ACTIVE.find((e) => e.featureId === featureId);
 }
+
+/**
+ * A timed effect started from a species trait (same bookkeeping as FEATURE_ACTIVE: spends one use of the
+ * trait's tracker `species-trait.<pool>` in logic/resources.ts and adds a tracked effect).
+ */
+export interface SpeciesFeatureActiveEntry {
+  /** Stable id: `<speciesId>/<form slug>`. */
+  featureId: string;
+  speciesId: string;
+  /** The species trait that grants it, exactly as in data/species.ts. */
+  traitName: string;
+  /** The effect's name, e.g. 'Necrotic Shroud'. */
+  featureName: string;
+  duration: { rounds: number };
+  /** Tracker pool: the resource id is `species-trait.<pool>`. */
+  pool: string;
+  cite: string;
+  /** What the form does, shown in the tooltip. */
+  effect: string;
+  note: string;
+}
+
+/**
+ * Aasimar Celestial Revelation (PHB 2024 p. 186, Docs/PlayersHandbook.md L8018-8030): one transformation
+ * per Long Rest, "choose the option each time you transform", lasting 1 minute (10 rounds) or until you end it.
+ * Each form is its own entry so the tracked effect records which form is active (the extra damage type
+ * depends on it, see data/damage-riders.ts).
+ */
+export const SPECIES_FEATURE_ACTIVE: readonly SpeciesFeatureActiveEntry[] = [
+  {
+    featureId: 'aasimar/heavenly-wings',
+    speciesId: 'aasimar',
+    traitName: 'Celestial Revelation',
+    featureName: 'Heavenly Wings',
+    duration: { rounds: 10 },
+    pool: 'celestial-revelation',
+    cite: 'PHB p. 186',
+    effect: 'A Fly Speed equal to your Speed. Once on each of your turns you add Radiant damage equal to your Proficiency Bonus.',
+    note: '1 minute or until you end it (no action required). Fly Speed equal to your Speed.',
+  },
+  {
+    featureId: 'aasimar/inner-radiance',
+    speciesId: 'aasimar',
+    traitName: 'Celestial Revelation',
+    featureName: 'Inner Radiance',
+    duration: { rounds: 10 },
+    pool: 'celestial-revelation',
+    cite: 'PHB p. 186',
+    effect:
+      'Bright Light in 10 feet and Dim Light for 10 more. At the end of each of your turns, each creature within 10 feet takes Radiant damage equal to your Proficiency Bonus. Once on each of your turns you add Radiant damage equal to your Proficiency Bonus.',
+    note: '1 minute or until you end it (no action required). End of each of your turns: creatures within 10 feet take Radiant damage equal to your Proficiency Bonus.',
+  },
+  {
+    featureId: 'aasimar/necrotic-shroud',
+    speciesId: 'aasimar',
+    traitName: 'Celestial Revelation',
+    featureName: 'Necrotic Shroud',
+    duration: { rounds: 10 },
+    pool: 'celestial-revelation',
+    cite: 'PHB p. 186',
+    effect:
+      'Creatures other than your allies within 10 feet must succeed on a Charisma saving throw (DC 8 + Charisma modifier + Proficiency Bonus) or have the Frightened condition until the end of your next turn. Once on each of your turns you add Necrotic damage equal to your Proficiency Bonus.',
+    note: '1 minute or until you end it (no action required). Other creatures within 10 feet save against DC 8 + your Charisma modifier + your Proficiency Bonus or are Frightened until the end of your next turn.',
+  },
+];

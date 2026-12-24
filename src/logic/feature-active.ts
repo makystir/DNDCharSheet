@@ -10,21 +10,24 @@
  * Pure functions; the caller supplies the new effect id.
  */
 import type { Character } from '../types/character';
-import { FEATURE_ACTIVE } from '../data/feature-active';
-import type { FeatureActiveEntry } from '../data/feature-active';
+import { FEATURE_ACTIVE, SPECIES_FEATURE_ACTIVE } from '../data/feature-active';
+import type { FeatureActiveEntry, SpeciesFeatureActiveEntry } from '../data/feature-active';
 import type { Breakdown } from './breakdown';
 import { addEffect, MAX_EFFECT_ROUNDS, trackedEffects } from './combat-effects';
 import { appendEvent } from './event-log';
 import { entrySubclass, resolveClasses } from './classes';
+import { getSpecies } from '../data/species';
 import { characterResources, spendResource } from './resources';
-import type { ClassFeature } from '../data/classes';
 
 /** 1 hour = 600 rounds (6 seconds per round, PHB "The Order of Combat"). */
 const ROUNDS_PER_HOUR = 600;
 
 export interface FeatureActiveOption {
-  entry: FeatureActiveEntry;
-  feature: ClassFeature;
+  entry: FeatureActiveEntry | SpeciesFeatureActiveEntry;
+  /** What the feature does, for the tooltip. */
+  effect: string;
+  /** Id of the tracker whose use starting it spends (logic/resources.ts). */
+  resourceId: string;
   /** Rounds the effect will run, or 0 when the duration cannot be resolved. */
   rounds: number;
   /** Components sum to `rounds` (calculated-totals rule). */
@@ -37,7 +40,7 @@ export interface FeatureActiveOption {
   disabledReason?: string;
 }
 
-/** The features the character has reached (class, plus the chosen subclass), with their printed duration. */
+/** The features the character has reached (class, plus the chosen subclass, plus species forms such as Celestial Revelation), with their printed duration. */
 export function featureActiveOptions(character: Character): FeatureActiveOption[] {
   const resources = characterResources(character);
   const effects = trackedEffects(character);
@@ -64,25 +67,39 @@ export function featureActiveOptions(character: Character): FeatureActiveOption[
           ],
         };
       }
-      const state = resources.find((r) => r.id === `${data.id}.${entry.pool}`);
-      const remaining = state?.remaining ?? 0;
-      const active = effects.some((e) => e.featureId === entry.featureId);
-      let disabledReason: string | undefined;
-      if (active) disabledReason = 'Already active. End the effect first.';
-      else if (rounds < 1 || rounds > MAX_EFFECT_ROUNDS) disabledReason = 'No usable duration at this level.';
-      else if (!state || remaining <= 0) disabledReason = 'No uses left.';
-      options.push({
-        entry,
-        feature,
-        rounds,
-        breakdown,
-        remaining,
-        active,
-        ...(disabledReason ? { disabledReason } : {}),
-      });
+      const resourceId = `${data.id}.${entry.pool}`;
+      options.push(buildOption(entry, feature.effect, resourceId, rounds, breakdown, resources, effects));
     }
   }
+  // Species forms (Aasimar Celestial Revelation): the species trait's own tracker, `species-trait.<pool>`.
+  const species = character.species?.id;
+  for (const entry of SPECIES_FEATURE_ACTIVE) {
+    if (entry.speciesId !== species) continue;
+    const trait = getSpecies(species)?.traits.find((t) => t.name === entry.traitName);
+    if (!trait || (trait.minLevel ?? 1) > character.level) continue;
+    const rounds = entry.duration.rounds;
+    const breakdown: Breakdown = { total: rounds, components: [{ label: `${entry.featureName} duration (PHB)`, value: rounds }] };
+    options.push(buildOption(entry, entry.effect, `species-trait.${entry.pool}`, rounds, breakdown, resources, effects));
+  }
   return options;
+}
+function buildOption(
+  entry: FeatureActiveEntry | SpeciesFeatureActiveEntry,
+  effect: string,
+  resourceId: string,
+  rounds: number,
+  breakdown: Breakdown,
+  resources: ReturnType<typeof characterResources>,
+  effects: ReturnType<typeof trackedEffects>,
+): FeatureActiveOption {
+  const state = resources.find((r) => r.id === resourceId);
+  const remaining = state?.remaining ?? 0;
+  const active = effects.some((e) => e.featureId === entry.featureId);
+  let disabledReason: string | undefined;
+  if (active) disabledReason = 'Already active. End the effect first.';
+  else if (rounds < 1 || rounds > MAX_EFFECT_ROUNDS) disabledReason = 'No usable duration at this level.';
+  else if (!state || remaining <= 0) disabledReason = 'No uses left.';
+  return { entry, effect, resourceId, rounds, breakdown, remaining, active, ...(disabledReason ? { disabledReason } : {}) };
 }
 
 export interface StartFeatureResult {
@@ -98,8 +115,7 @@ export function startFeatureEffect(character: Character, featureId: string, effe
   const option = featureActiveOptions(character).find((o) => o.entry.featureId === featureId);
   if (!option) return { character, started: false, reason: 'Feature not available.' };
   if (option.disabledReason) return { character, started: false, reason: option.disabledReason };
-  const classId = option.entry.classId;
-  const spent = spendResource(character, `${classId}.${option.entry.pool}`);
+  const spent = spendResource(character, option.resourceId);
   const withEffect = addEffect(
     spent,
     { name: option.entry.featureName, rounds: option.rounds, note: option.entry.note, featureId },

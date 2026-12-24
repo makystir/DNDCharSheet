@@ -21,7 +21,7 @@ function tooltipFor(option: FeatureActiveOption): TooltipContent {
   return {
     title: option.entry.featureName,
     sections: [
-      { label: 'Effect', text: option.feature.effect },
+      { label: 'Effect', text: option.effect },
       { label: 'Duration', text: option.entry.note },
       { label: 'Source', text: option.entry.cite },
     ],
