@@ -1,0 +1,36 @@
+﻿.root {
+  container-type: inline-size;
+  min-width: 0;
+}
+/* Narrow page: one column. Each item's order keeps the phone reading order; the DOM order is the wide order. */
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.item {
+  min-width: 0;
+  order: var(--narrow-order, 0);
+}
+/* Wide page: CSS columns fill the first column, then the second, so the two end at about the same height.
+   Nodes never move in the DOM, so keyboard focus and open or closed state survive a card changing column.
+   720px of page is about a 1024px window with the sidebar open. */
+@container (min-width: 720px) {
+  .columns {
+    display: block;
+    column-count: 2;
+    column-gap: 24px;
+  }
+  .item {
+    order: 0;
+    break-inside: avoid;
+    margin-bottom: 24px;
+  }
+  .itemSplittable {
+    break-inside: auto;
+  }
+  .itemSplittable h2 {
+    break-after: avoid;
+  }
+}
