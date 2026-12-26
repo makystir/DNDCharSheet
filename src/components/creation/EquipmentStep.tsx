@@ -536,7 +536,7 @@ export function EquipmentStep({
       <section className={styles.equipBlock} aria-label="Buy your own gear">
         <h3 className={styles.guidanceTitle}>Buy your own gear</h3>
         <p className={styles.hint} title="PHB 2024, Choose Starting Equipment. Prices are the book prices.">
-          Spend your leftover gold here. Armor you can wear is put on for you.
+          Spend your leftover gold here. Armor you can wear is put on for you, and your weapons are equipped.
         </p>
         <p className={styles.budget} role="status" aria-live="polite">
           Gold left:{' '}

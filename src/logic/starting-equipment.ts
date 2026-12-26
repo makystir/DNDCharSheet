@@ -440,7 +440,8 @@ export function autoEquipWeapons(
   }
   return ready;
 }
-/** Applies starting items, gold and auto-equipped armor and weapons to a character. */export function grantStartingEquipment(
+/** Applies starting items, gold and auto-equipped armor and weapons to a character. */
+export function grantStartingEquipment(
   character: Character,
   grant: { items: InventoryItem[]; goldGp: number; spentCopper: number; extraCopper?: number },
 ): Character {
