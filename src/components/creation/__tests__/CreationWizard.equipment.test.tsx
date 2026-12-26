@@ -104,9 +104,10 @@ describe('CreationWizard equipment step', () => {
     const character = onComplete.mock.calls[0][0];
     // Gold only (no class package): 155 + 8 (Acolyte package) - 2 (Dagger) = 161 GP.
     expect(character.coins.gp).toBe(161);
-    expect(
-      character.inventory.some((i: { catalogId?: string }) => i.catalogId === 'dagger'),
-    ).toBe(true);
+    const dagger = character.inventory.find((i: { catalogId?: string }) => i.catalogId === 'dagger');
+    expect(dagger).toBeDefined();
+    // A bought weapon arrives equipped.
+    expect(character.equipped.weaponItemIds).toContain(dagger.id);
   });
 
   it('grants the Fighter package and wears the Chain Mail', () => {
@@ -120,6 +121,9 @@ describe('CreationWizard equipment step', () => {
     expect(chain).toBeDefined();
     expect(character.equipped.armorItemId).toBe(chain.id);
     expect(character.coins.gp).toBe(12);
+    // The Greatsword (Two-Handed, both hands) is readied too, so it shows under Attacks.
+    const greatsword = character.inventory.find((i: { catalogId?: string }) => i.catalogId === 'greatsword');
+    expect(character.equipped.weaponItemIds).toEqual([greatsword.id]);
   });
 
   it('asks the Monk to pick a tool or instrument and grants the pick', () => {

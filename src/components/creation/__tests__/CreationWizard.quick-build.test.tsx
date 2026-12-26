@@ -6,6 +6,7 @@ import { ABILITIES, SKILLS } from '../../../types/character';
 import { chooseBackground, chooseSpecies, pickClassSkills } from './wizard-test-helpers';
 import { hitPointMaxOf } from '../../../logic/hit-points-state';
 import { characterArmorClassBreakdown } from '../../../logic/armor-class';
+import { equippedWeapons } from '../../../logic/attacks';
 import { savingThrowProficiency } from '../../../logic/saving-throws';
 import { effectiveSkillTraining } from '../../../logic/skills';
 import { effectiveAbilityScores } from '../../../logic/feats';
@@ -211,6 +212,12 @@ describe('Quick build: pre-selection per class (golden level 1 expectations)', (
       expect(ABILITIES.map((a) => effectiveAbilityScores(character)[a])).toEqual(c.scores);
       expect(hitPointMaxOf(character)).toBe(c.hp);
       expect(characterArmorClassBreakdown(character).total).toBe(c.ac);
+      // Starting weapons arrive equipped (shown under Attacks), as on the step-by-step path.
+      const weaponIds = (character.inventory ?? []).filter((i) => i.kind === 'weapon').map((i) => i.id);
+      if (weaponIds.length > 0) {
+        expect(equippedWeapons(character).length).toBeGreaterThan(0);
+        expect((character.equipped?.weaponItemIds ?? []).every((id) => weaponIds.includes(id))).toBe(true);
+      }
       expect(ABILITIES.filter((a) => savingThrowProficiency(character, a).proficient)).toEqual(c.saves);
       expect(SKILLS.filter((s) => effectiveSkillTraining(character, s.id).proficient)).toHaveLength(c.skills);
       // Class skills are never a skill the background already grants.

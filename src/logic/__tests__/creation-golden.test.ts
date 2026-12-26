@@ -328,6 +328,14 @@ describe('GENERATOR_CONTRACT (flavor generators)', () => {
         });
       }
       // Inventory item ids are random UUIDs; strip them too.
+      // Equipped ids point at those items: compare them by position in the inventory.
+      if (Array.isArray(copy.inventory) && copy.equipped) {
+        const ids = (copy.inventory as { id: string }[]).map((it) => it.id);
+        const at = (id: unknown) => ids.indexOf(id as string);
+        const eq = copy.equipped as Record<string, unknown>;
+        for (const key of ['armorItemId', 'shieldItemId'] as const) if (key in eq) eq[key] = at(eq[key]);
+        if (Array.isArray(eq.weaponItemIds)) eq.weaponItemIds = (eq.weaponItemIds as unknown[]).map(at);
+      }
       if (Array.isArray(copy.inventory)) {
         copy.inventory = (copy.inventory as Record<string, unknown>[]).map((it) => {
           const { id: _id, ...rest } = it;

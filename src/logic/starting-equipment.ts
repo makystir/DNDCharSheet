@@ -399,8 +399,48 @@ export function autoEquipChoices(
   return { armorItemId, shieldItemId };
 }
 
-/** Applies starting items, gold and auto-equipped armor to a character. */
-export function grantStartingEquipment(
+/**
+ * Which weapons from a set of starting items to ready (equipped.weaponItemIds) when the character is
+ * created. The Inventory page lets you ready any number of weapons, so there is no app limit to copy;
+ * this keeps to what two hands can hold, so a starting kit never lists five daggers as "wielded".
+ * Hands: a Shield takes one (PHB 2024 Armor: Shields), a weapon with the Two-Handed property takes
+ * both, any other weapon (Light, Versatile included) takes one (PHB 2024 Weapons: Properties).
+ * Weapons the class is trained with come first, then the rest, each in the order the items were
+ * listed (class and background gear, then purchases). A weapon that does not fit is skipped and the
+ * next one is tried. Returns inventory-item ids.
+ */
+export function autoEquipWeapons(
+  classId: string,
+  items: InventoryItem[],
+  shieldWorn: boolean,
+  granted?: GrantedTraining,
+  alreadyReady: string[] = [],
+): string[] {
+  const cls = getClass(classId);
+  const handsOf = (id: string): number => {
+    const item = items.find((i) => i.id === id);
+    const weapon = item?.catalogId ? WEAPON_LIST.find((w) => w.id === item.catalogId) : undefined;
+    return weapon?.properties.includes('two-handed') ? 2 : 1;
+  };
+  let free = 2 - (shieldWorn ? 1 : 0) - alreadyReady.reduce((n, id) => n + handsOf(id), 0);
+  const candidates: { id: string; trained: boolean; hands: number }[] = [];
+  for (const item of items) {
+    if (item.kind !== 'weapon' || !item.catalogId || alreadyReady.includes(item.id)) continue;
+    const weapon = WEAPON_LIST.find((w) => w.id === item.catalogId);
+    if (!weapon) continue;
+    const trained = !!cls && (classProficientWithWeapon(cls.weaponProficiency, weapon) || grantedWeapon(weapon, granted));
+    candidates.push({ id: item.id, trained, hands: weapon.properties.includes('two-handed') ? 2 : 1 });
+  }
+  const ordered = [...candidates.filter((c) => c.trained), ...candidates.filter((c) => !c.trained)];
+  const ready: string[] = [];
+  for (const c of ordered) {
+    if (c.hands > free) continue;
+    ready.push(c.id);
+    free -= c.hands;
+  }
+  return ready;
+}
+/** Applies starting items, gold and auto-equipped armor and weapons to a character. */export function grantStartingEquipment(
   character: Character,
   grant: { items: InventoryItem[]; goldGp: number; spentCopper: number; extraCopper?: number },
 ): Character {
@@ -423,6 +463,9 @@ export function grantStartingEquipment(
     ...(equip.armorItemId && !character.equipped?.armorItemId ? { armorItemId: equip.armorItemId } : {}),
     ...(equip.shieldItemId && !character.equipped?.shieldItemId ? { shieldItemId: equip.shieldItemId } : {}),
   };
+  // Weapons are readied the same way armor is worn, so they show under Attacks on the Combat page.
+  const ready = autoEquipWeapons(classId, inventory, !!equipped.shieldItemId, choiceGrantedProficiencies(character), equipped.weaponItemIds ?? []);
+  if (ready.length > 0) equipped.weaponItemIds = [...(equipped.weaponItemIds ?? []), ...ready];
   return {
     ...character,
     inventory,

@@ -127,6 +127,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
   const purse = character.coins ? formatCopper(purseToCopper(character.coins)) : '0 GP';
   const inventory = character.inventory ?? [];
   const wornIds = new Set([character.equipped?.armorItemId, character.equipped?.shieldItemId].filter(Boolean));
+  const readyIds = new Set(character.equipped?.weaponItemIds ?? []);
 
   // Level 1 class-feature picks (Class Features step), one plain line each.
   const featureLines: string[] = [];
@@ -464,7 +465,7 @@ export function ReviewStep({ character, openItems, coinsBreakdown, startingPlan,
                   {itemName(item)}
                 </MaybeContentTooltip>
                 {item.quantity > 1 ? ` × ${item.quantity}` : ''}
-                {wornIds.has(item.id) ? ' (worn)' : ''}
+                {wornIds.has(item.id) ? ' (worn)' : readyIds.has(item.id) ? ' (equipped)' : ''}
               </li>
             ))}
           </ul>
