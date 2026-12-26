@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { grantStartingEquipment } from '../starting-equipment';
 import { characterArmorClassBreakdown } from '../armor-class';
-import { equippedWeapons } from '../attacks';
+import { equippedWeapons, weaponAttackProfile } from '../attacks';
 import { createCharacter } from '../../storage/character-store';
 import type { Character, InventoryItem } from '../../types/character';
 
@@ -49,6 +49,16 @@ describe('wizard auto-equip: package plus purchases', () => {
     expect(c.equipped?.weaponItemIds).toEqual(['d1', 'ls']);
     expect(characterArmorClassBreakdown(c).total).toBe(11);
     expect(equippedWeapons(c).map((e) => e.weapon.id)).toEqual(['dagger', 'longsword']);
+  });
+
+  it('the equipped Longsword gets the right attack bonus and damage (Str 16, Fighter level 1)', () => {
+    const c = grant(hero('fighter'), [a('cm', 'chain-mail'), w('ls', 'longsword')]);
+    const item = c.inventory!.find((i) => i.id === 'ls')!;
+    const profile = weaponAttackProfile(c, item)!;
+    // Str 16 = +3, Proficiency Bonus +2 at level 1 (PHB 2024 Attack Rolls).
+    expect(profile.attack.breakdown.total).toBe(5);
+    expect(profile.damage.dice).toBe('1d8');
+    expect(profile.damage.breakdown.total).toBe(3);
   });
 
   it('a Wizard with only a dagger: dagger equipped, no armor', () => {
