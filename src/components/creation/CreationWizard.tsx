@@ -1181,6 +1181,7 @@ export function CreationWizard({ onComplete, onCancel, initialMode = 'detailed' 
       const bought = cartItems(cart, newItemId);
       character = grantStartingEquipment(character, {
         items: [...plan.classItems, ...bought],
+        purchasedItemIds: bought.map((i) => i.id),
         goldGp: classEquip.goldGp,
         spentCopper: cartCopper(cart),
         extraCopper: plan.purse.refundCopper + plan.purse.soldCopper,

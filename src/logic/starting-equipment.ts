@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Starting equipment at character creation (D&D 5.5e / 2024).
  *
  * PHB 2024 "Choose Starting Equipment" (Docs/PlayersHandbook.md L1602-1606): the
@@ -407,7 +407,8 @@ export function autoEquipChoices(
  * both, any other weapon (Light, Versatile included) takes one (PHB 2024 Weapons: Properties).
  * Weapons the class is trained with come first, then the rest, each in the order the items were
  * listed (class and background gear, then purchases). A weapon that does not fit is skipped and the
- * next one is tried. Returns inventory-item ids.
+ * next one is tried. Returns inventory-item ids. skip lists items that are not considered at all
+ * (grantStartingEquipment uses it to decide starting weapons before bought ones).
  */
 export function autoEquipWeapons(
   classId: string,
@@ -415,6 +416,7 @@ export function autoEquipWeapons(
   shieldWorn: boolean,
   granted?: GrantedTraining,
   alreadyReady: string[] = [],
+  skip: string[] = [],
 ): string[] {
   const cls = getClass(classId);
   const handsOf = (id: string): number => {
@@ -425,7 +427,7 @@ export function autoEquipWeapons(
   let free = 2 - (shieldWorn ? 1 : 0) - alreadyReady.reduce((n, id) => n + handsOf(id), 0);
   const candidates: { id: string; trained: boolean; hands: number }[] = [];
   for (const item of items) {
-    if (item.kind !== 'weapon' || !item.catalogId || alreadyReady.includes(item.id)) continue;
+    if (item.kind !== 'weapon' || !item.catalogId || alreadyReady.includes(item.id) || skip.includes(item.id)) continue;
     const weapon = WEAPON_LIST.find((w) => w.id === item.catalogId);
     if (!weapon) continue;
     const trained = !!cls && (classProficientWithWeapon(cls.weaponProficiency, weapon) || grantedWeapon(weapon, granted));
@@ -440,10 +442,25 @@ export function autoEquipWeapons(
   }
   return ready;
 }
-/** Applies starting items, gold and auto-equipped armor and weapons to a character. */
+
+/** True when the inventory item is a weapon with the Two-Handed property (PHB 2024 Weapons: Properties). */
+function isTwoHandedItem(items: InventoryItem[], id: string): boolean {
+  const item = items.find((i) => i.id === id);
+  const weapon = item?.catalogId ? WEAPON_LIST.find((w) => w.id === item.catalogId) : undefined;
+  return !!weapon?.properties.includes('two-handed');
+}
+
+/**
+ * Applies starting items, gold and auto-equipped armor and weapons to a character.
+ * purchasedItemIds names the items in grant.items that were bought with the starting gold. Rule: a
+ * starting item (package or background) is never displaced by a purchase, so a bought Shield is not
+ * worn when that would leave a starting Two-Handed weapon in the pack. PHB 2024 Weapons: Properties
+ * (Two-Handed: requires two hands to attack with it; Versatile: one or two hands) and Armor: Shields
+ * (a Shield is held in one hand, so it cannot be worn with a weapon that needs two).
+ */
 export function grantStartingEquipment(
   character: Character,
-  grant: { items: InventoryItem[]; goldGp: number; spentCopper: number; extraCopper?: number },
+  grant: { items: InventoryItem[]; goldGp: number; spentCopper: number; extraCopper?: number; purchasedItemIds?: string[] },
 ): Character {
   const existing = character.coins ?? { ...ZERO_CURRENCY };
   // extraCopper: duplicate refunds and sell-backs (starting-equipment-plan.ts), both house rules.
@@ -458,15 +475,31 @@ export function grantStartingEquipment(
     inventory.push({ id: newItemId(), kind: 'equipment', catalogId: 'spellbook', quantity: 1 });
   }
   // A Divine / Primal Order already on the character (Protector, Warden) adds training.
-  const equip = autoEquipChoices(classId, inventory, choiceGrantedProficiencies(character));
+  const granted = choiceGrantedProficiencies(character);
+  const bought = grant.purchasedItemIds ?? [];
+  const equip = autoEquipChoices(classId, inventory, granted);
+  // The first trained shield among the starting items, if any. A bought shield only counts when there is none.
+  const startingShieldId = autoEquipChoices(classId, inventory.filter((i) => !bought.includes(i.id)), granted).shieldItemId;
   const equipped = {
     ...(character.equipped ?? {}),
     ...(equip.armorItemId && !character.equipped?.armorItemId ? { armorItemId: equip.armorItemId } : {}),
-    ...(equip.shieldItemId && !character.equipped?.shieldItemId ? { shieldItemId: equip.shieldItemId } : {}),
+    ...(startingShieldId && !character.equipped?.shieldItemId ? { shieldItemId: startingShieldId } : {}),
   };
+  const already = equipped.weaponItemIds ?? [];
   // Weapons are readied the same way armor is worn, so they show under Attacks on the Combat page.
-  const ready = autoEquipWeapons(classId, inventory, !!equipped.shieldItemId, choiceGrantedProficiencies(character), equipped.weaponItemIds ?? []);
-  if (ready.length > 0) equipped.weaponItemIds = [...(equipped.weaponItemIds ?? []), ...ready];
+  // Starting weapons are decided first. A bought shield is worn only if the starting weapons chosen
+  // with no hand set aside for it include no Two-Handed weapon; otherwise it stays in the pack.
+  let ready = autoEquipWeapons(classId, inventory, !!equipped.shieldItemId, granted, already, bought);
+  const boughtShieldId = equip.shieldItemId && !equipped.shieldItemId ? equip.shieldItemId : undefined;
+  if (boughtShieldId) {
+    if (!ready.some((id) => isTwoHandedItem(inventory, id))) {
+      equipped.shieldItemId = boughtShieldId;
+      ready = autoEquipWeapons(classId, inventory, true, granted, already, bought);
+    }
+  }
+  // Then the bought weapons (and anything a starting pass skipped) in the hands that are left.
+  ready = [...ready, ...autoEquipWeapons(classId, inventory, !!equipped.shieldItemId, granted, [...already, ...ready])];
+  if (ready.length > 0) equipped.weaponItemIds = [...already, ...ready];
   return {
     ...character,
     inventory,

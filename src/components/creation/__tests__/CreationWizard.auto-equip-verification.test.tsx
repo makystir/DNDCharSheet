@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+﻿import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { CreationWizard } from '../CreationWizard';
 import { CombatPage } from '../../pages/CombatPage';
@@ -104,10 +104,28 @@ describe('wizard auto-equip through the UI', () => {
     expect(characterArmorClassBreakdown(c).total).toBe(18);
   });
 
-  it('package plus purchases: the package armor stays, a bought weapon that fits is equipped too', () => {
-    // Fighter package A: Chain Mail + Greatsword (two hands). Buying a Shield takes one hand.
+  it('package plus purchases: the package armor stays and nothing changes without a purchase', () => {
+    // Fighter package A: Chain Mail + Greatsword (two hands).
     const c = run('fighter', () => {}, undefined);
     expect(equippedCatalog(c)).toMatchObject({ armor: 'chain-mail', weapons: ['greatsword'] });
+  });
+  it('package A plus a bought Shield: the starting Greatsword wins, the Shield stays in the pack', () => {
+    // Fighter package A: Chain Mail + Greatsword (two hands). A bought Shield never displaces it.
+    const onComplete = vi.fn();
+    render(<CreationWizard onComplete={onComplete} onCancel={vi.fn()} />);
+    toEquipment('fighter');
+    tab('Armor');
+    buy('Shield');
+    toReview();
+    const review = document.body.textContent ?? '';
+    expect(review).toMatch(/Chain Mail.*\(worn\)/);
+    expect(review).toMatch(/Greatsword.*\(equipped\)/);
+    expect(review).not.toMatch(/Shield[^A-Za-z]{0,6}\(worn\)/);
+    press('Finish');
+    const c = onComplete.mock.calls[0][0] as Character;
+    expect(equippedCatalog(c)).toEqual({ armor: 'chain-mail', shield: undefined, weapons: ['greatsword'] });
+    expect(c.inventory?.some((i) => i.catalogId === 'shield')).toBe(true);
+    expect(characterArmorClassBreakdown(c).total).toBe(16);
   });
 
   it('Review marks what starts equipped, and the Combat and Character pages show it', () => {
