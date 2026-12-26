@@ -55,35 +55,10 @@
   outline-offset: 1px;
 }
 
-/* One column by default (narrow page), in reading order. */
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
-}
-
-/* Narrow page: Attacks, Spells and Resources come before Status (UX report P12). Wide page: natural order. */
-.statusColumn {
-  order: 2;
-}
-/* Wide page: Status on the left, what you can do on the right, side by side.
+/* Wide page: the columns are balanced by BalancedColumns.
    The jump links are not needed there. */
 /* 720px of page is about a 1024px window with the sidebar open. */
 @container combat (min-width: 720px) {
-  .statusColumn {
-    order: 0;
-  }
-  .columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
 
   .jump {
     display: none;

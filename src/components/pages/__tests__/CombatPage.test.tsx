@@ -354,19 +354,28 @@ describe('CombatPage — Unarmored Defense and Speed reflect the new logic', () 
 });
 
 describe('CombatPage - layout and jump links', () => {
-  it('puts Status in one column and Attacks, turn options and Resources in the other', () => {
+  it('lays the sections out in the intended order, each heading once', () => {
     renderPage({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
-    const status = within(screen.getByTestId('combat-column-status'));
-    const actions = within(screen.getByTestId('combat-column-actions'));
-    expect(status.getByRole('heading', { level: 2, name: 'Status' })).toBeInTheDocument();
+    const columns = screen.getByTestId('combat-columns');
+    expect(Array.from(columns.children).map((el) => el.getAttribute('data-testid'))).toEqual([
+      'combat-item-status',
+      'combat-item-attacks',
+      'combat-item-turn',
+      'combat-item-resources',
+      'combat-item-situational',
+    ]);
+    for (const name of ['Status', 'Attacks', 'Turn options', 'Resources']) {
+      expect(screen.getAllByRole('heading', { level: 2, name })).toHaveLength(1);
+    }
+    const status = within(screen.getByTestId('combat-item-status'));
     expect(status.getByRole('heading', { name: 'Hit Points' })).toBeInTheDocument();
     expect(status.getByRole('heading', { name: 'Saving Throws' })).toBeInTheDocument();
-    expect(actions.getByRole('heading', { level: 2, name: 'Attacks' })).toBeInTheDocument();
-    expect(actions.getByRole('heading', { level: 2, name: 'Turn options' })).toBeInTheDocument();
-    expect(actions.getByRole('heading', { level: 2, name: 'Resources' })).toBeInTheDocument();
   });
-
-  it('names the spells group for a caster', () => {
+  it('leaves out the Resources section for a character with no resources', () => {
+    renderPage();
+    expect(screen.queryByTestId('combat-item-resources')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Resources' })).not.toBeInTheDocument();
+  });  it('names the spells group for a caster', () => {
     renderPage({ level: 1, classes: [{ id: 'wizard', level: 1 }] });
     expect(screen.getByRole('heading', { level: 2, name: 'Spells and turn options' })).toBeInTheDocument();
     const nav = within(screen.getByRole('navigation', { name: 'Combat sections' }));

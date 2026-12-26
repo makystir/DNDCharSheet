@@ -83,7 +83,7 @@ describe('Combat page: Allies card', () => {
       ],
     };
     render(<CombatPage character={c} onChange={vi.fn()} />);
-    const status = screen.getByTestId('combat-column-status');
+    const status = screen.getByTestId('combat-item-situational');
     const ash = within(status).getByTestId('ally-p1');
     expect(ash).toHaveTextContent('Ash');
     expect(ash).toHaveTextContent('HP 0/30');

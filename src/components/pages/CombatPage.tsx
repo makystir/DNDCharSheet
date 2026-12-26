@@ -18,6 +18,7 @@ import { characterResources } from '../../logic/resources';
 import { anySpellcaster } from '../../logic/spellcasting';
 import { combatGrantedSources } from '../../logic/granted-spells';
 import { ScrollLink } from '../shared/ScrollLink';
+import { BalancedColumns, BalancedItem } from '../layout/BalancedColumns';
 import styles from './CombatPage.module.css';
 
 export interface CombatPageProps {
@@ -100,24 +101,21 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
 
       <CombatRoundCard character={character} onChange={onChange} />
 
-      {/* Two columns on a wide page: how you are doing (left) and what you can
-          do (right). On a narrow page the one column puts Attacks, Spells and Resources first (CSS order), since\n          those are what a turn needs; Status follows. */}
-      <div className={styles.columns}>
-        <div className={`${styles.column} ${styles.statusColumn}`} data-testid="combat-column-status">
-          <section className={styles.group} aria-labelledby="combat-status-heading">
+      {/* Wide page: two balanced columns, filled in this DOM order (most used first): HP and Saves, Attacks,
+          turn options, Resources, then the situational status cards. Narrow page: one column in the order
+          Attacks, Spells, Resources, Status, situational (narrowOrder), since those are what a turn needs. */}
+      <BalancedColumns testId="combat-columns">
+        <BalancedItem as="section" aria-labelledby="combat-status-heading" narrowOrder={4} testId="combat-item-status">
+          <div className={styles.group}>
             <h2 id="combat-status-heading" className={styles.groupHeading} tabIndex={-1}>
               Status
             </h2>
             <HitPointsCard character={character} onChange={onChange} onNotify={onNotify} />
             <SavesPanel character={character} />
-            <AffectingYouCard character={character} onChange={onChange} />
-            <ConcentrationCard character={character} onChange={onChange} onNotify={onNotify} />
-            <AlliesCard character={character} onChange={onChange} />
-          </section>
-        </div>
-
-        <div className={styles.column} data-testid="combat-column-actions">
-          <section className={styles.group} aria-labelledby="combat-attacks-heading">
+          </div>
+        </BalancedItem>
+        <BalancedItem as="section" aria-labelledby="combat-attacks-heading" narrowOrder={1} testId="combat-item-attacks">
+          <div className={styles.group}>
             <h2 id="combat-attacks-heading" className={styles.groupHeading} tabIndex={-1}>
               Attacks
             </h2>
@@ -132,30 +130,42 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
               usedByItem={ammoUsed}
               onUsedChange={setAmmoUsed}
             />
-          </section>
-
-          <section className={styles.group} aria-labelledby="combat-spells-heading">
+          </div>
+        </BalancedItem>
+        <BalancedItem as="section" aria-labelledby="combat-spells-heading" narrowOrder={2} testId="combat-item-turn">
+          <div className={styles.group}>
             <h2 id="combat-spells-heading" className={styles.groupHeading} tabIndex={-1}>
               {isCaster ? 'Spells and turn options' : 'Turn options'}
             </h2>
             <SpellcastingQuickCard character={character} onChange={onChange} onNotify={onNotify} />
             <TurnOptionsCard character={character} onChange={onChange} />
-          </section>
-
-          {/* The whole group hides (heading included) when the character has no
-              limited-use features to track. */}
-          {hasResources && (
-            <section className={styles.group} aria-labelledby="combat-resources-heading">
+          </div>
+        </BalancedItem>
+        {/* The whole group hides (heading included) when the character has no
+            limited-use features to track. */}
+        {hasResources && (
+          <BalancedItem
+            as="section"
+            aria-labelledby="combat-resources-heading"
+            narrowOrder={3}
+            testId="combat-item-resources"
+          >
+            <div className={styles.group}>
               <h2 id="combat-resources-heading" className={styles.groupHeading} tabIndex={-1}>
                 Resources
               </h2>
               <ResourcesCard character={character} onChange={onChange} />
-            </section>
-          )}
-        </div>
-      </div>
-
-      {/* Hit Dice live on Character > Overview; the rest dialogs are also in the shell's Actions sheet. Point there instead of duplicating the controls here. */}
+            </div>
+          </BalancedItem>
+        )}
+        <BalancedItem narrowOrder={5} testId="combat-item-situational">
+          <div className={styles.group}>
+            <AffectingYouCard character={character} onChange={onChange} />
+            <ConcentrationCard character={character} onChange={onChange} onNotify={onNotify} />
+            <AlliesCard character={character} onChange={onChange} />
+          </div>
+        </BalancedItem>
+      </BalancedColumns>      {/* Hit Dice live on Character > Overview; the rest dialogs are also in the shell's Actions sheet. Point there instead of duplicating the controls here. */}
       <p className={styles.restPointer} data-testid="combat-rest-pointer">
         Resting? Hit Dice are on <a href="#character/identity">Character › Overview</a>. Rests: Quick tools, at the top of any page.
       </p>
