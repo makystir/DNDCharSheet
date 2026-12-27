@@ -40,7 +40,8 @@ export interface CombatPageProps {
  * apply to this character right now hide themselves (Death Saves above 0 HP,
  * Concentration when not concentrating, Ammunition without an Ammunition weapon,
  * Spellcasting for a non-caster, Resources with none). Top to bottom:
- *  - a sticky strip with Speed, Passive Perception, the round and Initiative, and the conditions and\n *    resources (Hit Points, Armor Class and Concentration are in the shell's vitals bar);
+ *  - a sticky strip with Speed, Passive Perception, the round and Initiative, and the conditions and
+ *    resources (Hit Points, Armor Class and Concentration are in the shell's vitals bar);
  *  - the Fight card (round counter, Next round, Initiative roll);
  *  - Status: one Hit Points card (damage, healing, Temp HP and, at 0 HP, death
  *    saves), the six saving throws as a row of chips, "Affecting you"
@@ -58,8 +59,9 @@ export interface CombatPageProps {
  *
  * Layout: the strip (with jump links on a narrow page) and the Fight card span
  * the page; below them, a wide page fills two balanced columns in this order:
- * Status, the situational cards (Affecting you, Concentration, Allies), Attacks,
- * Spells and turn options, Resources. A phone shows Attacks first (see narrowOrder).
+ * Status, the situational cards (Affecting you, Concentration, Allies),
+ * Resources (when there are any), Attacks, Spells and turn options. Resources sits above Attacks so Attacks
+ * starts the second column and the columns come out near equal. A phone shows Attacks first (see narrowOrder).
  *
  * No rule is computed in this component: every number comes from the logic layer.
  */
@@ -102,8 +104,8 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
       <CombatRoundCard character={character} onChange={onChange} />
 
       {/* Wide page: two balanced columns, filled in this DOM order: HP and Saves, the situational status cards
-          (Affecting you, Concentration, Allies; Affecting you always renders, so the item is never empty), Attacks,
-          turn options, Resources. Narrow page: one column in the order Attacks, Spells, Resources, Status,
+          (Affecting you, Concentration, Allies; Affecting you always renders, so the item is never empty), Resources
+          (when there are any), Attacks, turn options. Narrow page: one column in the order Attacks, Spells, Resources, Status,
           situational (narrowOrder), since those are what a turn needs. */}
       <BalancedColumns testId="combat-columns">
         <BalancedItem as="section" aria-labelledby="combat-status-heading" narrowOrder={4} testId="combat-item-status">
@@ -122,6 +124,23 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
             <AlliesCard character={character} onChange={onChange} />
           </div>
         </BalancedItem>
+        {/* The whole group hides (heading included) when the character has no
+            limited-use features to track. */}
+        {hasResources && (
+          <BalancedItem
+            as="section"
+            aria-labelledby="combat-resources-heading"
+            narrowOrder={3}
+            testId="combat-item-resources"
+          >
+            <div className={styles.group}>
+              <h2 id="combat-resources-heading" className={styles.groupHeading} tabIndex={-1}>
+                Resources
+              </h2>
+              <ResourcesCard character={character} onChange={onChange} />
+            </div>
+          </BalancedItem>
+        )}
         <BalancedItem as="section" aria-labelledby="combat-attacks-heading" narrowOrder={1} testId="combat-item-attacks">
           <div className={styles.group}>
             <h2 id="combat-attacks-heading" className={styles.groupHeading} tabIndex={-1}>
@@ -149,23 +168,6 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
             <TurnOptionsCard character={character} onChange={onChange} />
           </div>
         </BalancedItem>
-        {/* The whole group hides (heading included) when the character has no
-            limited-use features to track. */}
-        {hasResources && (
-          <BalancedItem
-            as="section"
-            aria-labelledby="combat-resources-heading"
-            narrowOrder={3}
-            testId="combat-item-resources"
-          >
-            <div className={styles.group}>
-              <h2 id="combat-resources-heading" className={styles.groupHeading} tabIndex={-1}>
-                Resources
-              </h2>
-              <ResourcesCard character={character} onChange={onChange} />
-            </div>
-          </BalancedItem>
-        )}
       </BalancedColumns>
       {/* Hit Dice live on Character > Overview; the rest dialogs are also in the shell's Actions sheet. Point there instead of duplicating the controls here. */}
       <p className={styles.restPointer} data-testid="combat-rest-pointer">

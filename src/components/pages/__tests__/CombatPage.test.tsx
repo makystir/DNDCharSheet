@@ -360,9 +360,9 @@ describe('CombatPage - layout and jump links', () => {
     expect(Array.from(columns.children).map((el) => el.getAttribute('data-testid'))).toEqual([
       'combat-item-status',
       'combat-item-situational',
+      'combat-item-resources',
       'combat-item-attacks',
       'combat-item-turn',
-      'combat-item-resources',
     ]);
     for (const name of ['Status', 'Attacks', 'Turn options', 'Resources']) {
       expect(screen.getAllByRole('heading', { level: 2, name })).toHaveLength(1);
@@ -370,6 +370,21 @@ describe('CombatPage - layout and jump links', () => {
     const status = within(screen.getByTestId('combat-item-status'));
     expect(status.getByRole('heading', { name: 'Hit Points' })).toBeInTheDocument();
     expect(status.getByRole('heading', { name: 'Saving Throws' })).toBeInTheDocument();
+  });
+  it('keeps the phone order (--narrow-order) unchanged: Attacks 1, Turn options 2, Resources 3, Status 4, situational 5', () => {
+    renderPage({ level: 1, classes: [{ id: 'fighter', level: 1 }] });
+    const order = (k: string) => screen.getByTestId('combat-item-' + k).style.getPropertyValue('--narrow-order');
+    expect(['attacks', 'turn', 'resources', 'status', 'situational'].map(order)).toEqual(['1', '2', '3', '4', '5']);
+  });
+  it('without resources the wide order is Status, situational, Attacks, turn options', () => {
+    renderPage();
+    const columns = screen.getByTestId('combat-columns');
+    expect(Array.from(columns.children).map((el) => el.getAttribute('data-testid'))).toEqual([
+      'combat-item-status',
+      'combat-item-situational',
+      'combat-item-attacks',
+      'combat-item-turn',
+    ]);
   });
   it('never renders an empty situational item: with no condition, concentration or ally it still holds Affecting you and Allies', () => {
     renderPage();
