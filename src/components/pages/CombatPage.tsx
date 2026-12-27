@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import type { Character } from '../../types/character';
 import { AffectingYouCard } from '../combat/AffectingYouCard';
 import { AlliesCard } from '../combat/AlliesCard';
@@ -57,9 +57,9 @@ export interface CombatPageProps {
  * changes only on a Long Rest).
  *
  * Layout: the strip (with jump links on a narrow page) and the Fight card span
- * the page; below them, a wide page splits into two columns, Status on the left
- * and Attacks / Spells and turn options / Resources on the right, so the main
- * things a player looks up are on screen together.
+ * the page; below them, a wide page fills two balanced columns in this order:
+ * Status, the situational cards (Affecting you, Concentration, Allies), Attacks,
+ * Spells and turn options, Resources. A phone shows Attacks first (see narrowOrder).
  *
  * No rule is computed in this component: every number comes from the logic layer.
  */
@@ -101,9 +101,10 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
 
       <CombatRoundCard character={character} onChange={onChange} />
 
-      {/* Wide page: two balanced columns, filled in this DOM order (most used first): HP and Saves, Attacks,
-          turn options, Resources, then the situational status cards. Narrow page: one column in the order
-          Attacks, Spells, Resources, Status, situational (narrowOrder), since those are what a turn needs. */}
+      {/* Wide page: two balanced columns, filled in this DOM order: HP and Saves, the situational status cards
+          (Affecting you, Concentration, Allies; Affecting you always renders, so the item is never empty), Attacks,
+          turn options, Resources. Narrow page: one column in the order Attacks, Spells, Resources, Status,
+          situational (narrowOrder), since those are what a turn needs. */}
       <BalancedColumns testId="combat-columns">
         <BalancedItem as="section" aria-labelledby="combat-status-heading" narrowOrder={4} testId="combat-item-status">
           <div className={styles.group}>
@@ -112,6 +113,13 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
             </h2>
             <HitPointsCard character={character} onChange={onChange} onNotify={onNotify} />
             <SavesPanel character={character} />
+          </div>
+        </BalancedItem>
+        <BalancedItem narrowOrder={5} testId="combat-item-situational">
+          <div className={styles.group}>
+            <AffectingYouCard character={character} onChange={onChange} />
+            <ConcentrationCard character={character} onChange={onChange} onNotify={onNotify} />
+            <AlliesCard character={character} onChange={onChange} />
           </div>
         </BalancedItem>
         <BalancedItem as="section" aria-labelledby="combat-attacks-heading" narrowOrder={1} testId="combat-item-attacks">
@@ -158,14 +166,8 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
             </div>
           </BalancedItem>
         )}
-        <BalancedItem narrowOrder={5} testId="combat-item-situational">
-          <div className={styles.group}>
-            <AffectingYouCard character={character} onChange={onChange} />
-            <ConcentrationCard character={character} onChange={onChange} onNotify={onNotify} />
-            <AlliesCard character={character} onChange={onChange} />
-          </div>
-        </BalancedItem>
-      </BalancedColumns>      {/* Hit Dice live on Character > Overview; the rest dialogs are also in the shell's Actions sheet. Point there instead of duplicating the controls here. */}
+      </BalancedColumns>
+      {/* Hit Dice live on Character > Overview; the rest dialogs are also in the shell's Actions sheet. Point there instead of duplicating the controls here. */}
       <p className={styles.restPointer} data-testid="combat-rest-pointer">
         Resting? Hit Dice are on <a href="#character/identity">Character › Overview</a>. Rests: Quick tools, at the top of any page.
       </p>
