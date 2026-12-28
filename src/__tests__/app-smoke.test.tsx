@@ -7,6 +7,7 @@ import { render, screen, act, waitFor, cleanup } from '@testing-library/react';
 import { indexedDB } from 'fake-indexeddb';
 import App from '../App';
 import { saveCharacter, createCharacter, _resetDbForTests } from '../storage/character-store';
+import { setActiveCharacterId } from '../storage/character-manager';
 import { DM_PAGES, DM_MODE_KEY } from '../logic/dm-mode';
 import { COMPLETE_ORIGIN } from '../test-utils/complete-origin';
 
@@ -120,6 +121,10 @@ describe('App mounts every page without console errors', () => {
     for (const rec of [v1, v2]) {
       await saveCharacter(rec as unknown as ReturnType<typeof createCharacter>);
     }
+    // Name the active character. Without this the app opens the most recently updated one, and the three saves
+    // (Smoke from beforeEach, old-v1, old-v2) can share the same millisecond, so it sometimes opened Smoke and
+    // this waitFor ran to its 10 s limit looking for Oldsave.
+    setActiveCharacterId('old-v2');
     render(<App />);
     await waitFor(() => expect(screen.getAllByText(/Oldsave/).length).toBeGreaterThan(0), { timeout: 10000 });
     for (const hash of PLAYER_HASHES) {
