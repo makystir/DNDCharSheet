@@ -114,3 +114,17 @@
   font-size: 0.8rem;
 }
 
+
+/* Touch targets (audit I-9): the whole label is the target, at least 44 x 44, with a larger box on coarse pointers. */
+@media (pointer: coarse) {
+  .crit,
+  .riderLabel {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .crit input,
+  .riderLabel input {
+    width: 24px;
+    height: 24px;
+  }
+}

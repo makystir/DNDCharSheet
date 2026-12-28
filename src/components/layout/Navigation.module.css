@@ -408,3 +408,15 @@
 .navItemCollapsed .navBadge {
   display: block;
 }
+
+/* Touch targets (audit I-9): 44 px tall nav rows and a 44 x 44 Search button on coarse pointers (finger, stylus). */
+@media (pointer: coarse) {
+  .navItem,
+  .navItemActive {
+    min-height: 44px;
+  }
+  .searchBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -215,3 +215,15 @@
   outline: 2px solid var(--accent-gold);
   outline-offset: 1px;
 }
+
+/* Touch targets (audit I-9): the two-handed, Pact weapon, Sacred Weapon and Savage Attacker labels are at least 44 x 44 on coarse pointers. */
+@media (pointer: coarse) {
+  .versatile {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .versatile input {
+    width: 24px;
+    height: 24px;
+  }
+}
