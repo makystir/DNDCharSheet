@@ -92,3 +92,22 @@
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .summary {
+    min-height: 44px;
+  }
+}

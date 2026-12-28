@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Hourglass } from 'lucide-react';
 import type { Character } from '../../types/character';
 import {
@@ -37,6 +37,16 @@ function groupLabel(state: ResourceState): string {
 function sharedNames(state: ResourceState): string[] {
   return state.featureNames.filter((n) => n !== state.name && !state.name.startsWith(n));
 }
+/** One pool folded: the controls under a Details disclosure (audit I-1, decision D-1). Otherwise the children as they are. */
+function LowerWrap({ folded, children }: { folded: boolean; children: ReactNode }) {
+  if (!folded) return <>{children}</>;
+  return (
+    <details className={styles.details}>
+      <summary className={styles.summary}>Details</summary>
+      {children}
+    </details>
+  );
+}
 /**
  * The editable Resources card (D1): per-use tracking for class, subclass, feat and
  * Eldritch Invocation features. This is the ONE place resources are edited; the
@@ -58,15 +68,18 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
     else groups.push({ label, rows: [state] });
   }
 
+  // Audit I-1, decision D-1: with one pool (and no amount to type) the card folds to one line, Name n / max and Spend;
+  // Regain, Remaining and the recharge notes sit under Details. A points pool keeps its Amount field in view.
+  const folded = states.length === 1 && !isPointPool(states[0]);
   return (
     <Card>
       <div className={styles.stack}>
-        <SectionHeader icon={Hourglass} title="Resources" />
-        <p className={styles.hint}>Limited-use features. Short and Long Rests restore them as the rules say.</p>
+        {!folded && <SectionHeader icon={Hourglass} title="Resources" />}
+        {!folded && <p className={styles.hint}>Limited-use features. Short and Long Rests restore them as the rules say.</p>}
         <FeatureActiveChips character={character} onChange={onChange} />
         {groups.map((group) => (
           <section key={group.label} className={styles.group} aria-label={`${group.label} resources`}>
-            <h3 className={styles.groupTitle}>{group.label}</h3>
+            {!folded && <h3 className={styles.groupTitle}>{group.label}</h3>}
             <ul className={styles.list}>
               {group.rows.map((state) => {
                 const tooltip = resolveResourceTooltip(character, state);
@@ -77,6 +90,20 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
                 // Spend and Regain use the typed amount when it is 2 or more; otherwise one, as before.
                 const step = pool && Number.isFinite(typed) && typed > 1 ? typed : 1;
                 const unitName = step === 1 ? 'use' : usesUnitLabel(state, step).toLowerCase();
+                const spendButton = (
+                  <button
+                    type="button"
+                    className={styles.btn}
+                    disabled={state.remaining <= 0}
+                    aria-label={step === 1 ? `Spend one use of ${state.name}` : `Spend ${step} ${unitName} of ${state.name}`}
+                    onClick={() => {
+                      onChange(spendResource(character, state.id, step));
+                      setAmounts((prev) => ({ ...prev, [state.id]: '' }));
+                    }}
+                  >
+                    Spend
+                  </button>
+                );
                 return (
                   <li key={state.id} className={styles.row} data-testid="resource-row">
                     <div className={styles.head}>
@@ -90,20 +117,11 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
                         {usesUnitLabel(state, state.max)}
                         {state.dieSize !== undefined ? ` (d${state.dieSize})` : ''}
                       </span>
+                      {folded && spendButton}
                     </div>
+                    <LowerWrap folded={folded}>
                     <div className={styles.controls}>
-                      <button
-                        type="button"
-                        className={styles.btn}
-                        disabled={state.remaining <= 0}
-                        aria-label={step === 1 ? `Spend one use of ${state.name}` : `Spend ${step} ${unitName} of ${state.name}`}
-                        onClick={() => {
-                          onChange(spendResource(character, state.id, step));
-                          setAmounts((prev) => ({ ...prev, [state.id]: '' }));
-                        }}
-                      >
-                        Spend
-                      </button>
+                      {!folded && spendButton}
                       <button
                         type="button"
                         className={styles.btn}
@@ -160,6 +178,7 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
                     {state.spendsFeatures.length > 0 && (
                       <p className={styles.note}>Spent by: {state.spendsFeatures.map((f) => f.name).join(', ')}</p>
                     )}
+                    </LowerWrap>
                   </li>
                 );
               })}
