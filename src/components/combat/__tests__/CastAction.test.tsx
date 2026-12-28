@@ -46,11 +46,9 @@ function setup(overrides: Partial<Character> = {}) {
   render(<Harness initial={initial} />);
 }
 
-/** Tap Cast; when a higher slot exists the slot picker opens, so choose the spell's own level (the lowest). */
-function castLowest(spell: string, level: number) {
+/** One tap on Cast spends the lowest slot that can cast the spell (owner decision D-4). */
+function castLowest(spell: string, _level: number) {
   fireEvent.click(screen.getByRole('button', { name: `Cast ${spell}` }));
-  const pick = screen.queryByRole('button', { name: `Cast ${spell} with a level ${level} slot` });
-  if (pick) fireEvent.click(pick);
 }
 
 describe('Cast action', () => {
@@ -118,9 +116,16 @@ describe('Cast action', () => {
 });
 
 describe('Slot picker (UX report P8)', () => {
-  it('offers the slot choice, lowest first, when a higher slot is also available', () => {
+  it('Cast spends the lowest slot in one tap', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    expect(latest.spellcasting?.slotsExpended?.[1]).toBe(1);
+    expect(latest.spellcasting?.slotsExpended?.[2] ?? 0).toBe(0);
+    expect(notify).toHaveBeenCalledWith('Cast Magic Missile with a level 1 slot.');
+  });
+  it('the Higher slot control offers the slots, lowest first', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile at a higher slot' }));
     const picker = within(screen.getByRole('group', { name: 'Slot for Magic Missile' }));
     expect(picker.getAllByRole('button').map((b) => b.textContent).slice(1)).toEqual(['Level 1', 'Level 2', 'Cancel']);
     expect(latest.spellcasting?.slotsExpended).toBeUndefined();
@@ -128,7 +133,7 @@ describe('Slot picker (UX report P8)', () => {
 
   it('spends the chosen higher slot and nothing else', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile at a higher slot' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile with a level 2 slot' }));
     expect(latest.spellcasting?.slotsExpended?.[2]).toBe(1);
     expect(latest.spellcasting?.slotsExpended?.[1] ?? 0).toBe(0);
@@ -138,14 +143,15 @@ describe('Slot picker (UX report P8)', () => {
 
   it('Cancel closes the picker without spending a slot', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile at a higher slot' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Slot for Magic Missile' })).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('group', { name: 'Slot for Magic Missile' })).toBeNull();
     expect(latest.spellcasting?.slotsExpended).toBeUndefined();
   });
 
-  it('casts at once when no higher slot is available', () => {
+  it('has no Higher slot control when no higher slot is available', () => {
     setup({ spellcasting: { ...wizard().spellcasting, slotsExpended: { 2: 2 } } });
+    expect(screen.queryByRole('button', { name: 'Cast Magic Missile at a higher slot' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
     expect(screen.queryByRole('group', { name: 'Slot for Magic Missile' })).toBeNull();
     expect(latest.spellcasting?.slotsExpended?.[1]).toBe(1);

@@ -38,7 +38,7 @@ describe('Roll damage after a cast (O32)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.999);
     const logRoll = vi.fn();
     renderWith('fireball', wizard(['fireball']), logRoll);
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Fireball' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Fireball at a higher slot' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cast Fireball with a level 5 slot' }));
     fireEvent.click(screen.getByRole('button', { name: 'Roll damage for Fireball' }));
     expect(screen.getByRole('status').textContent).toContain('60 Fire');
@@ -60,7 +60,6 @@ describe('Roll damage after a cast (O32)', () => {
     const logRoll = vi.fn();
     renderWith('fireball', wizard(['fireball']), logRoll);
     fireEvent.click(screen.getByRole('button', { name: 'Cast Fireball' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Fireball with a level 3 slot' }));
     fireEvent.click(screen.getByRole('button', { name: 'Roll damage for Fireball' }));
     expect(logRoll).not.toHaveBeenCalled();
     expect(screen.getByText(/Roll 8d6 Fire and enter/)).toBeTruthy();
@@ -73,7 +72,6 @@ describe('Roll damage after a cast (O32)', () => {
   it('shows no roll button for a spell whose damage is not in the data', () => {
     renderWith('hunger-of-hadar', wizard(['hunger-of-hadar']), vi.fn());
     fireEvent.click(screen.getByRole('button', { name: 'Cast Hunger of Hadar' }));
-    fireEvent.click(screen.getByRole('button', { name: /Cast Hunger of Hadar with a level 3 slot/ }));
     expect(screen.queryByRole('button', { name: /Roll damage/ })).toBeNull();
   });
 });
@@ -130,7 +128,6 @@ describe('damage type and die choices', () => {
     const logRoll = vi.fn();
     renderWith('chromatic-orb', wizard(['chromatic-orb']), logRoll);
     fireEvent.click(screen.getByRole('button', { name: 'Cast Chromatic Orb' }));
-    fireEvent.click(screen.getByRole('button', { name: /Cast Chromatic Orb with a level 1 slot/ }));
     fireEvent.change(screen.getByLabelText('Damage type'), { target: { value: 'Thunder' } });
     fireEvent.click(screen.getByRole('button', { name: 'Roll damage for Chromatic Orb' }));
     expect(screen.getByRole('status').textContent).toContain('3 Thunder');

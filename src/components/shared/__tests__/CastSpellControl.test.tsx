@@ -37,7 +37,7 @@ describe('CastSpellControl timed effects and rituals', () => {
     const notify = vi.fn();
     render(<Harness spellId="bless" onNotify={notify} />);
     fireEvent.click(screen.getByRole('button', { name: 'Cast Bless' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Bless with a level 1 slot' }));
+    expect(latest.spellcasting?.slotsExpended?.[1]).toBe(1);
     const [message, action] = notify.mock.calls[0]!;
     expect(message).toContain('Cast Bless');
     expect(action.label).toBe('Track 10 rounds');

@@ -74,7 +74,7 @@ describe('Cast on the Spells page (UX report P8)', () => {
     renderSpells();
     fireEvent.click(screen.getByRole('button', { name: 'Cast Fire Bolt' }));
     expect(notify).toHaveBeenLastCalledWith('Cast Fire Bolt.');
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile at a higher slot' }));
     expect(screen.getByRole('group', { name: 'Slot for Magic Missile' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cast Magic Missile with a level 2 slot' }));
     expect(latest.spellcasting?.slotsExpended?.[2]).toBe(1);
@@ -84,7 +84,6 @@ describe('Cast on the Spells page (UX report P8)', () => {
   it('a Concentration spell cast here starts Concentration', () => {
     renderSpells();
     fireEvent.click(screen.getByRole('button', { name: 'Cast Fog Cloud' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Fog Cloud with a level 1 slot' }));
     expect(latest.concentration?.spellId).toBe('fog-cloud');
   });
 });

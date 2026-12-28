@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { getSpell } from '../../data/spells';
 import { castSpell, castSpellAsRitual, canCastAsRitual, trackSpellEffect, type CastOutcome } from '../../logic/cast-spell';
@@ -23,10 +24,15 @@ export interface CastSpellControlProps {
 const slotLabel = (o: SlotCastPlan) => (o.source === 'pact' ? `Pact Magic, level ${o.level}` : `Level ${o.level}`);
 
 /**
- * The Cast button for one spell (UX report P8). A cantrip, or a spell with only one slot that can cast
- * it, casts at once. When a higher slot is also available, one extra tap opens a row of slot buttons
- * (lowest first). The app does not work out what a higher slot changes; the row names the spell, whose
- * tooltip holds its "Using a Higher-Level Spell Slot" text.
+ * The Cast button for one spell (UX report P8, owner decision D-4). Cast always spends the lowest slot that
+ * can cast the spell, in one tap. When a higher slot is also available, a second small control (Higher slot)
+ * opens a row of slot buttons (lowest first). The app does not work out what a higher slot changes; the row
+ * names the spell, whose tooltip holds its "Using a Higher-Level Spell Slot" text.
+ *
+ * Rule check for the lowest-slot default (PHB 2024, Docs/PlayersHandbook.md "Spell Slots" L10709 and "Using a
+ * Higher-Level Spell Slot" L10723): casting expends a slot of the spell's level or higher, the spell is
+ * described at its own level, and a higher slot is an optional enhancement. So the lowest slot that qualifies
+ * is the base cast and a higher slot is a choice. No mechanic is added; the Undo toast and Ctrl+Z still apply.
  */
 export function CastSpellControl({ character, spellId, onChange, onNotify }: CastSpellControlProps) {
   const [picking, setPicking] = useState(false);
@@ -73,7 +79,6 @@ export function CastSpellControl({ character, spellId, onChange, onNotify }: Cas
     if (out) finish(out);
   };
 
-  const onCastClick = () => (options.length > 1 ? setPicking(true) : cast());
 
   return (
     <>
@@ -81,12 +86,24 @@ export function CastSpellControl({ character, spellId, onChange, onNotify }: Cas
         type="button"
         className={styles.castBtn}
         aria-label={`Cast ${spell.name}`}
-        aria-expanded={options.length > 1 ? picking : undefined}
         disabled={blocked !== undefined}
-        onClick={onCastClick}
+        onClick={() => cast()}
       >
         Cast
       </button>
+      {options.length > 1 && (
+        <button
+          type="button"
+          className={styles.castBtn}
+          aria-label={`Cast ${spell.name} at a higher slot`}
+          aria-expanded={picking}
+          title="Choose a higher slot"
+          disabled={blocked !== undefined}
+          onClick={() => setPicking((p) => !p)}
+        >
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+      )}
       {canCastAsRitual(character, spellId) && (
         <button
           type="button"
