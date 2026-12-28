@@ -529,6 +529,16 @@ export function rechargeLabel(recharge: FeatureRecharge): string {
   }
 }
 
+/**
+ * True for a points pool that is spent in chunks: Lay On Hands (Hit Points), Focus Points and Sorcery Points
+ * (PHB 2024 Paladin, Monk and Sorcerer class features; each pool is a multiple of the class level). The Combat card
+ * offers an amount field for these (audit I-6a); other rows keep Spend one and Regain one.
+ */
+export function isPointPool(state: Pick<ResourceState, 'uses'>): boolean {
+  const count = state.uses.count;
+  const plural = state.uses.unit?.[1] ?? '';
+  return typeof count === 'object' && count.by === 'class-level-multiple' && plural.endsWith('Points');
+}
 /** 'Rage'/'Rages', 'Hit Point'/'Hit Points', default 'use'/'uses'. */
 export function usesUnitLabel(state: Pick<ResourceState, 'uses'>, n: number): string {
   const [one, many] = state.uses.unit ?? ['use', 'uses'];

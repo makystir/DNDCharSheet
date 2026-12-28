@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Hourglass } from 'lucide-react';
 import type { Character } from '../../types/character';
 import {
   characterResources,
+  isPointPool,
   rechargeLabel,
   regainResource,
   setResourceRemaining,
@@ -43,6 +45,8 @@ function sharedNames(state: ResourceState): string[] {
  * Renders nothing when the character has no limited-use features.
  */
 export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
+  // Amount typed for a points pool (Lay On Hands, Sorcery Points, Focus Points), by resource id (audit I-6a).
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
   const states = characterResources(character);
   if (states.length === 0) return null;
 
@@ -68,6 +72,11 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
                 const tooltip = resolveResourceTooltip(character, state);
                 const name = tooltip ? <ContentTooltip content={tooltip}>{state.name}</ContentTooltip> : state.name;
                 const inputId = `resource-remaining-${state.id}`;
+                const pool = isPointPool(state);
+                const typed = Number.parseInt(amounts[state.id] ?? '', 10);
+                // Spend and Regain use the typed amount when it is 2 or more; otherwise one, as before.
+                const step = pool && Number.isFinite(typed) && typed > 1 ? typed : 1;
+                const unitName = step === 1 ? 'use' : usesUnitLabel(state, step).toLowerCase();
                 return (
                   <li key={state.id} className={styles.row} data-testid="resource-row">
                     <div className={styles.head}>
@@ -87,8 +96,11 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
                         type="button"
                         className={styles.btn}
                         disabled={state.remaining <= 0}
-                        aria-label={`Spend one use of ${state.name}`}
-                        onClick={() => onChange(spendResource(character, state.id))}
+                        aria-label={step === 1 ? `Spend one use of ${state.name}` : `Spend ${step} ${unitName} of ${state.name}`}
+                        onClick={() => {
+                          onChange(spendResource(character, state.id, step));
+                          setAmounts((prev) => ({ ...prev, [state.id]: '' }));
+                        }}
                       >
                         Spend
                       </button>
@@ -96,11 +108,33 @@ export function ResourcesCard({ character, onChange }: ResourcesCardProps) {
                         type="button"
                         className={styles.btn}
                         disabled={state.spent <= 0}
-                        aria-label={`Regain one use of ${state.name}`}
-                        onClick={() => onChange(regainResource(character, state.id))}
+                        aria-label={step === 1 ? `Regain one use of ${state.name}` : `Regain ${step} ${unitName} of ${state.name}`}
+                        onClick={() => {
+                          onChange(regainResource(character, state.id, step));
+                          setAmounts((prev) => ({ ...prev, [state.id]: '' }));
+                        }}
                       >
                         Regain
                       </button>
+                      {pool && (
+                        <>
+                          <label className={styles.remainingLabel} htmlFor={`resource-amount-${state.id}`}>
+                            Amount
+                          </label>
+                          <input
+                            id={`resource-amount-${state.id}`}
+                            className={styles.input}
+                            type="number"
+                            min={1}
+                            max={state.max}
+                            inputMode="numeric"
+                            placeholder="1"
+                            value={amounts[state.id] ?? ''}
+                            aria-label={`Amount of ${state.name} to spend or regain`}
+                            onChange={(e) => setAmounts((prev) => ({ ...prev, [state.id]: e.target.value }))}
+                          />
+                        </>
+                      )}
                       <label className={styles.remainingLabel} htmlFor={inputId}>
                         Remaining
                       </label>

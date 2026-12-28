@@ -104,4 +104,30 @@ describe('ResourcesCard', () => {
     expect(within(r).getByText(/Also restored by:/)).toBeInTheDocument();
     expect(within(r).getByText(/Recharge: Short or Long Rest/)).toBeInTheDocument();
   });
+  // Audit I-6a. A level 5 Paladin's Lay On Hands renders as a pool of 25 Hit Points (PHB 2024: 5 x Paladin level).
+  it('a Paladin pool (Lay On Hands) has an Amount field: Spend 12 takes 12 Hit Points from the pool', () => {
+    const paladin: Character = { ...createCharacter('Paladin'), level: 5, classes: [{ id: 'paladin', level: 5 }] };
+    render(<Harness initial={paladin} />);
+    const r = row('Lay On Hands');
+    expect(within(r).getByTestId('resource-count')).toHaveTextContent('25 / 25 Hit Points');
+    fireEvent.change(within(r).getByLabelText('Amount of Lay On Hands to spend or regain'), { target: { value: '12' } });
+    fireEvent.click(within(r).getByRole('button', { name: 'Spend 12 hit points of Lay On Hands' }));
+    expect(within(r).getByTestId('resource-count')).toHaveTextContent('13 / 25');
+    expect(within(r).getByLabelText('Amount of Lay On Hands to spend or regain')).toHaveValue(null);
+    fireEvent.change(within(r).getByLabelText('Amount of Lay On Hands to spend or regain'), { target: { value: '5' } });
+    fireEvent.click(within(r).getByRole('button', { name: 'Regain 5 hit points of Lay On Hands' }));
+    expect(within(r).getByTestId('resource-count')).toHaveTextContent('18 / 25');
+  });
+  it('a pool never goes below 0 when the amount is larger than what remains', () => {
+    const sorcerer: Character = { ...createCharacter('Sorc'), level: 3, classes: [{ id: 'sorcerer', level: 3 }] };
+    render(<Harness initial={sorcerer} />);
+    const r = row('Font of Magic');
+    fireEvent.change(within(r).getByLabelText('Amount of Font of Magic to spend or regain'), { target: { value: '9' } });
+    fireEvent.click(within(r).getByRole('button', { name: 'Spend 9 sorcery points of Font of Magic' }));
+    expect(within(r).getByTestId('resource-count')).toHaveTextContent('0 / 3');
+  });
+  it('rows that are not pools have no Amount field', () => {
+    render(<Harness initial={fighter()} />);
+    expect(screen.queryByLabelText(/^Amount of/)).toBeNull();
+  });
 });
