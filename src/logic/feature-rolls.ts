@@ -4,7 +4,7 @@
  * Features used as an action or a Bonus Action that roll dice or force a saving throw, but are not weapon
  * attacks, so they are not Attacks rows (decision A2). Each row shows the dice by level as a breakdown
  * ("Base die, Level 7, Level 13, Level 18"), the save DC as the book words it, and the resource it costs.
- * Nothing here spends a resource or changes hit points: the caller shows the cost with a spend button.
+ * Nothing here spends a resource or changes hit points: the caller (FeatureRolls.tsx) spends the cost on the first roll of a use.
  *
  * Every rule below was read from Docs/PlayersHandbook.md (PHB 2024); the line is in each definition.
  * Where the book's text is damaged or silent, see .agents/tasks/attack-entries-audit/ambiguities.md (G6).

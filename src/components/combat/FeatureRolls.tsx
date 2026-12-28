@@ -12,7 +12,7 @@ import {
   type FeatureRollResult,
 } from '../../logic/feature-rolls';
 import { formatSigned } from '../../logic/breakdown';
-import { spendResource, usesUnitLabel } from '../../logic/resources';
+import { regainResource, spendResource, usesUnitLabel } from '../../logic/resources';
 import { useDiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { DiceModeChip } from '../shared/DiceModeChip';
@@ -22,14 +22,16 @@ import styles from './FeatureRolls.module.css';
 interface RollButtonProps {
   entry: FeatureRollEntry;
   option: FeatureRollOption;
+  /** Called when a roll lands, so the row can spend the feature's use once (owner decision D-5). */
+  onRolled?: () => void;
 }
 
 /**
  * One dice roll of a feature (damage or healing). The app rolls, or with the "I roll dice" preference it asks
  * for the dice total and adds the fixed amount. The result goes to the roll history. It never changes hit
- * points, targets or a resource.
+ * points or targets; the row spends the feature's use when the roll lands.
  */
-function FeatureRollButton({ entry, option }: RollButtonProps) {
+function FeatureRollButton({ entry, option, onRolled }: RollButtonProps) {
   const { logRoll } = useRollLog();
   const { mode } = useDiceEntryMode();
   const [type, setType] = useState<DamageType | undefined>(option.types?.[0]);
@@ -40,6 +42,7 @@ function FeatureRollButton({ entry, option }: RollButtonProps) {
   const title = `${entry.name} ${option.label.toLowerCase()}`;
   const record = (r: FeatureRollResult) => {
     setResult(r);
+    onRolled?.();
     setAsking(false);
     setError('');
     logRoll({
@@ -163,10 +166,39 @@ export interface FeatureRollRowProps {
   onChange: (next: Character) => void;
 }
 
-/** One feature: its save DC or spell attack, its rolls, and what it costs with an explicit spend button. */
+/**
+ * One feature: its save DC or spell attack, its rolls, and what it costs. The first roll of a use spends it
+ * (owner decision D-5, the same spend and give-back the damage riders use: `spendResource` and
+ * `regainResource`); a second roll of the same use spends nothing. Unticking "Use spent" gives the use back,
+ * and "Next use" makes the next roll spend again.
+ */
 export function FeatureRollRow({ character, entry, onChange }: FeatureRollRowProps) {
   const cost = entry.cost;
   const left = cost?.resource?.remaining;
+  // Uses left right after this row spent the current use; null when no use is spent. If the count later goes
+  // above it (a rest, or a use given back on the Resources card), the spent state no longer holds.
+  const [spentAt, setSpentAt] = useState<number | null>(null);
+  const [msg, setMsg] = useState('');
+  const spent = spentAt !== null && left !== undefined && left <= spentAt;
+  const spendUse = () => {
+    if (!cost?.resource || left === undefined) return;
+    if (left < cost.amount) {
+      setMsg(`No ${cost.name} uses left, so nothing was spent.`);
+      return;
+    }
+    onChange(spendResource(character, cost.resourceId, cost.amount));
+    setSpentAt(left - cost.amount);
+    setMsg(`Spent ${cost.amount} use of ${cost.name}. Untick it to get the use back.`);
+  };
+  const giveBack = () => {
+    if (!cost?.resource) return;
+    onChange(regainResource(character, cost.resourceId, cost.amount));
+    setSpentAt(null);
+    setMsg(`Use of ${cost.name} given back.`);
+  };
+  const onRolled = () => {
+    if (!spent) spendUse();
+  };
   return (
     <li className={styles.row} data-testid={`feature-roll-${entry.id}`}>
       <div className={styles.head}>
@@ -195,7 +227,7 @@ export function FeatureRollRow({ character, entry, onChange }: FeatureRollRowPro
         )}
       </div>
       {entry.rolls.map((o) => (
-        <FeatureRollButton key={o.key} entry={entry} option={o} />
+        <FeatureRollButton key={o.key} entry={entry} option={o} onRolled={onRolled} />
       ))}
       {cost && (
         <div className={styles.cost}>
@@ -204,15 +236,38 @@ export function FeatureRollRow({ character, entry, onChange }: FeatureRollRowPro
             {cost.resource ? ` (${left} of ${cost.resource.max} left)` : ''}.
           </span>
           {cost.resource && (
-            <button
-              type="button"
-              className={styles.btn}
-              disabled={(left ?? 0) < cost.amount}
-              aria-label={`Spend ${cost.amount} ${cost.name} for ${entry.name}`}
-              onClick={() => onChange(spendResource(character, cost.resourceId, cost.amount))}
-            >
-              Spend {cost.amount} {usesUnitLabel(cost.resource, cost.amount)}
-            </button>
+            <>
+              <label className={` ${styles.check}`}>
+                <input
+                  type="checkbox"
+                  checked={spent}
+                  disabled={!spent && (left ?? 0) < cost.amount}
+                  aria-label={`Use spent for ${entry.name}`}
+                  onChange={(e) => (e.target.checked ? spendUse() : giveBack())}
+                />
+                {spent
+                  ? `Already spent for this use (${cost.amount} ${usesUnitLabel(cost.resource, cost.amount)})`
+                  : `Spent when you roll (${cost.amount} ${usesUnitLabel(cost.resource, cost.amount)})`}
+              </label>
+              {spent && (
+                <button
+                  type="button"
+                  className={styles.btn}
+                  aria-label={`Start a new use of ${entry.name}`}
+                  onClick={() => {
+                    setSpentAt(null);
+                    setMsg('');
+                  }}
+                >
+                  Next use
+                </button>
+              )}
+              {msg && (
+                <span className={styles.result} role="status" aria-live="polite">
+                  {msg}
+                </span>
+              )}
+            </>
           )}
         </div>
       )}

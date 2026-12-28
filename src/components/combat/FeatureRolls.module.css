@@ -102,6 +102,9 @@
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
+.check {
+  min-height: 44px;
+}
 .input,
 .select {
   min-height: 44px;

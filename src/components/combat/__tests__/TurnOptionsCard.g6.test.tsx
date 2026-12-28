@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { TurnOptionsCard } from '../TurnOptionsCard';
@@ -28,27 +29,71 @@ describe('On your turn: feature rolls and class save DCs', () => {
     expect(row).toHaveTextContent('2d8');
     expect(row).toHaveTextContent('Costs 1 Channel Divinity use (3 of 3 left)');
     fireEvent.click(within(row).getByRole('button', { name: 'Roll Divine Spark damage' }));
-    expect(within(row).getByRole('status')).toHaveTextContent(/Damage: \d+ Necrotic/);
+    expect(row).toHaveTextContent(/Damage: \d+ Necrotic/);
   });
 
-  it('does not spend on a roll, and spends only with the spend button', () => {
+  let latest: Character;
+  function Harness({ start }: { start: Character }) {
+    const [c, setC] = useState(start);
+    latest = c;
+    return <TurnOptionsCard character={c} onChange={setC} />;
+  }
+  const spentCount = () => latest.resourcesSpent?.['cleric.channel-divinity'] ?? 0;
+  const box = (row: HTMLElement) => within(row).getByRole('checkbox', { name: 'Use spent for Divine Spark' });
+  it('spends the use on the first roll, and a second roll of the same use spends nothing', () => {
     localStorage.clear();
-    const onChange = vi.fn();
-    render(<TurnOptionsCard character={make([{ id: 'cleric', level: 7 }])} onChange={onChange} />);
+    render(<Harness start={make([{ id: 'cleric', level: 7 }])} />);
+    const row = screen.getByTestId('feature-roll-divine-spark');
+    expect(box(row)).not.toBeChecked();
+    fireEvent.click(within(row).getByRole('button', { name: 'Roll Divine Spark damage' }));
+    expect(spentCount()).toBe(1);
+    expect(box(row)).toBeChecked();
+    expect(row).toHaveTextContent('Already spent for this use');
+    fireEvent.click(within(row).getByRole('button', { name: 'Roll Divine Spark damage' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Roll Divine Spark healing' }));
+    expect(spentCount()).toBe(1);
+  });
+  it('unticking gives the use back, and Next use makes the next roll spend again', () => {
+    localStorage.clear();
+    render(<Harness start={make([{ id: 'cleric', level: 7 }])} />);
     const row = screen.getByTestId('feature-roll-divine-spark');
     fireEvent.click(within(row).getByRole('button', { name: 'Roll Divine Spark damage' }));
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.click(within(row).getByRole('button', { name: 'Spend 1 Channel Divinity for Divine Spark' }));
-    expect((onChange.mock.calls[0][0] as Character).resourcesSpent?.['cleric.channel-divinity']).toBe(1);
+    fireEvent.click(box(row));
+    expect(spentCount()).toBe(0);
+    fireEvent.click(within(row).getByRole('button', { name: 'Roll Divine Spark damage' }));
+    expect(spentCount()).toBe(1);
+    fireEvent.click(within(row).getByRole('button', { name: 'Start a new use of Divine Spark' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Roll Divine Spark damage' }));
+    expect(spentCount()).toBe(2);
   });
-
-  it('disables the spend button when no uses are left', () => {
+  it('ticking the box spends by hand', () => {
+    localStorage.clear();
+    render(<Harness start={make([{ id: 'cleric', level: 7 }])} />);
+    fireEvent.click(box(screen.getByTestId('feature-roll-divine-spark')));
+    expect(spentCount()).toBe(1);
+  });
+  it('with no uses left a roll spends nothing and says so', () => {
     localStorage.clear();
     const c = { ...make([{ id: 'cleric', level: 2 }]), resourcesSpent: { 'cleric.channel-divinity': 2 } } as Character;
-    render(<TurnOptionsCard character={c} onChange={vi.fn()} />);
-    expect(within(screen.getByTestId('feature-roll-divine-spark')).getByRole('button', { name: /Spend 1 Channel Divinity/ })).toBeDisabled();
+    render(<Harness start={c} />);
+    const row = screen.getByTestId('feature-roll-divine-spark');
+    expect(box(row)).toBeDisabled();
+    fireEvent.click(within(row).getByRole('button', { name: 'Roll Divine Spark damage' }));
+    expect(spentCount()).toBe(2);
+    expect(row).toHaveTextContent('nothing was spent');
   });
+  it('a use given back elsewhere (a rest) clears the spent state', () => {
+    localStorage.clear();
+    const base = make([{ id: 'cleric', level: 7 }]);
+    const { rerender } = render(<TurnOptionsCard character={base} onChange={vi.fn()} />);
+    const row = screen.getByTestId('feature-roll-divine-spark');
+    fireEvent.click(box(row));
+    rerender(<TurnOptionsCard character={{ ...base, resourcesSpent: { 'cleric.channel-divinity': 1 } } as Character} onChange={vi.fn()} />);
+    expect(box(row)).toBeChecked();
+    rerender(<TurnOptionsCard character={base} onChange={vi.fn()} />);
+    expect(box(row)).not.toBeChecked();
 
+  });
   it('shows a Monk Focus DC row only for a Monk', () => {
     localStorage.clear();
     render(<TurnOptionsCard character={make([{ id: 'monk', level: 5 }])} onChange={vi.fn()} />);
