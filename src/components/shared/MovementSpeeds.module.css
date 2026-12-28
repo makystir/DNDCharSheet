@@ -1,0 +1,12 @@
+﻿.list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

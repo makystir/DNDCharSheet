@@ -15,7 +15,7 @@
  */
 import type { Character, FeatSelection } from '../types/character';
 import { getFeat } from '../data/feats';
-import { storedFeats } from './feats';
+import { characterFeats, storedFeats } from './feats';
 import { featSpellProgress, featSpellRule, invalidFeatSpellPicks, legalFeatSpellPicks, featNeedsSpellPicks } from './feat-spell-rules';
 import type { FeatSpellPicks } from './feat-spell-rules';
 import { featPickSource, proficienciesAlreadyGranted } from './proficiency-granted';
@@ -82,4 +82,24 @@ export function applyFeatSpellPicks(character: Character, ref: { featId: string;
   const updated = [...feats];
   updated[index] = next;
   return { ...character, advancement: { ...character.advancement, feats: updated } };
+}
+
+/** A Magic Initiate feat the character holds, and where its spell picks are changed. */
+export interface MagicInitiateHeld {
+  featId: string;
+  featName: string;
+  /** 0 for a background or Versatile (Origin) feat, otherwise the level the feat was taken at. */
+  level: number;
+}
+
+/**
+ * Every Magic Initiate feat the character holds (background, Human Versatile or a feat slot), for the Level Up
+ * Spell Change reminder. PHB 2024 p.201 "Magic Initiate": "Spell Change. Whenever you gain a new level, you can
+ * replace one of the spells you chose for this feat with a different spell of the same level from the chosen
+ * spell list." The sheet pickers already allow the replacement; this only lists the feats so the page can say so.
+ */
+export function magicInitiateHeld(character: Character): MagicInitiateHeld[] {
+  return characterFeats(character)
+    .filter((s) => s.grantedBy === undefined && s.featId.startsWith('magic-initiate'))
+    .map((s) => ({ featId: s.featId, featName: getFeat(s.featId)?.name ?? s.featId, level: s.level }));
 }

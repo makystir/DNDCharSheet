@@ -44,6 +44,7 @@ import { ScrollLink } from '../shared/ScrollLink';
 import { fixLink } from './fix-link';
 import { LevelUndoDialog } from './advancement/LevelUndoDialog';
 import { FeatSlotsSection } from './advancement/FeatSlotsSection';
+import { SpellChangeNote } from './advancement/SpellChangeNote';
 import { FightingStyleSection } from './advancement/FightingStyleSection';
 import { ProgressionAdvisor } from './advancement/ProgressionAdvisor';
 import { BringToLevel } from './advancement/BringToLevel';
@@ -804,6 +805,7 @@ export function AdvancementPage({ character, onChange, now = Date.now, onNotify 
 
       {/* ── Feats & Ability Score Improvements ──────────────────────────────── */}
       <FeatSlotsSection character={character} onChange={onChange} now={now} />
+      <SpellChangeNote character={character} />
 
       {/* ── Class choices (Metamagic, Invocations, Maneuvers, orders, ...) ──── */}
       {showClassChoices && (

@@ -18,6 +18,7 @@ import { hitDiceByDieType, hitDiceTotal } from '../../../logic/classes';
 import { alertInitiativeBonus, initiativeBreakdown } from '../../../logic/initiative';
 import { passivePerceptionBreakdown, passiveSkillBreakdown } from '../../../logic/passive-checks';
 import { darkvisionBreakdown, speedBreakdown } from '../../../logic/species';
+import { MovementSpeeds } from '../../shared/MovementSpeeds';
 import { Card } from '../../shared/Card';
 import { CalculatedValue } from '../../shared/CalculatedValue';
 import { SectionHeader } from '../../shared/SectionHeader';
@@ -186,6 +187,7 @@ export function OverviewVitals({ character, onChange }: OverviewVitalsProps) {
           <CalculatedValue label="Speed" breakdown={speed}>
             {speed.total} ft
           </CalculatedValue>
+          <MovementSpeeds character={character} />
         </Tile>
         <Tile label="Passive Perception" hint="passivePerception">
           <CalculatedValue label="Passive Perception" breakdown={passivePerception} />

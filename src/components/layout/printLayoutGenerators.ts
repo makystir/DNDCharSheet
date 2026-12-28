@@ -34,6 +34,7 @@ import { characterHitPointMaxBreakdown, effectiveHp, effectiveTempHp } from '../
 import { alertInitiativeBonus, initiativeBreakdown } from '../../logic/initiative';
 import { passivePerceptionBreakdown } from '../../logic/passive-checks';
 import { speedBreakdown, resolveSpecies, speciesTraits, darkvisionBreakdown } from '../../logic/species';
+import { movementSpeeds } from '../../logic/movement-speeds';
 import { allSavingThrowBreakdowns, savingThrowProficiency } from '../../logic/saving-throws';
 import { allSkillBreakdowns, effectiveSkillTraining } from '../../logic/skills';
 import {
@@ -304,7 +305,7 @@ export function buildCoreStats(character: Character): CoreStat[] {
     { label: 'Proficiency Bonus', value: signed(proficiencyBonus(character.level)) },
     { label: 'Armor Class', value: `${ac.total}` },
     { label: 'Hit Points', value: hpValue },
-    { label: 'Speed', value: `${speed.total} ft` },
+    { label: 'Speed', value: [`${speed.total} ft`, ...movementSpeeds(character).map((m) => `${m.kind} ${m.breakdown.total} ft`)].join(', ') },
     { label: 'Initiative', value: signed(initiative.total) },
     { label: 'Passive Perception', value: `${passivePerception.total}` },
   ];

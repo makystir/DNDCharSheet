@@ -7,6 +7,7 @@ import { passivePerceptionBreakdown, passiveSkillBreakdown } from '../../logic/p
 import type { Character } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { speedBreakdown } from '../../logic/species';
+import { MovementSpeeds } from '../shared/MovementSpeeds';
 import { getSpell } from '../../data/spells';
 import {
   effectiveHp,
@@ -128,6 +129,7 @@ export function CombatStatusStrip({ character, omitVitals = false }: CombatStatu
             {speed.total} ft
           </CalculatedValue>
         </span>
+        <MovementSpeeds character={character} />
         <span className={styles.srOnly}>Speed</span>
       </span>
       <span className={styles.stat}>

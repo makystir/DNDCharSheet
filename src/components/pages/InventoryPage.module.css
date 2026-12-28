@@ -391,3 +391,9 @@
   align-items: start;
   gap: 16px;
 }
+
+.handWarning {
+  margin: 0 0 8px;
+  color: var(--accent-gold);
+  font-size: 0.85rem;
+}

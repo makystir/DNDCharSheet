@@ -14,6 +14,7 @@ import { exhaustionLevelOf } from '../../logic/conditions';
 import { alertInitiativeBonus, initiativeBreakdown } from '../../logic/initiative';
 import { passivePerceptionBreakdown } from '../../logic/passive-checks';
 import { speedBreakdown } from '../../logic/species';
+import { MovementSpeeds } from './MovementSpeeds';
 import { allSavingThrowBreakdowns } from '../../logic/saving-throws';
 import { allSkillBreakdowns } from '../../logic/skills';
 import {
@@ -240,6 +241,7 @@ export function SharedCharacterViewer({ encoded }: SharedCharacterViewerProps) {
             <CalculatedValue label="Speed" breakdown={speed}>
               {speed.total} ft
             </CalculatedValue>
+            <MovementSpeeds character={character} />
           </div>
           <div className={styles.statItem}>
             <span className={styles.statLabel}>Passive Perception</span>

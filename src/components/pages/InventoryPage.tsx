@@ -3,6 +3,7 @@ import { Scale, Shield as ShieldIcon, Sword, Package, Pencil, X } from 'lucide-r
 import type { Character, InventoryItem } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { isUsableItem } from '../../logic/usable-items';
+import { equippedHandCount, handCountWarning } from '../../logic/hand-count';
 import { withItemQuantity } from '../../logic/ammunition';
 import {
   carriedWeightBreakdown,
@@ -114,6 +115,8 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
   const gear = inventory.filter((i) => i.kind === 'equipment' && i.maxDoses === undefined);
 
   const coins = characterCoins(character);
+  // PHB 2024 Two-Handed property and Shield: advisory only, the page stays permissive.
+  const handWarning = handCountWarning(equippedHandCount(character, itemName));
   // The same Armor Class assembly the Combat page and Overview show (one number everywhere).
   const acBd = characterArmorClassBreakdown(character);
 
@@ -385,6 +388,11 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
           icon={Sword}
           title="Weapons"
         />
+        {handWarning !== '' && (
+          <p className={styles.handWarning} role="note" data-testid="hand-count-warning">
+            {handWarning}
+          </p>
+        )}
         {weapons.length === 0 ? (
           <EmptyState
             icon={Sword}
