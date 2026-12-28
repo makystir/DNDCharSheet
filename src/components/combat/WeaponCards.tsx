@@ -17,6 +17,7 @@ import {
 } from '../../logic/attacks';
 import { fightingStyleNotes, savageAttackerState, toggleSavageAttackerUsed } from '../../logic/attack-effects';
 import { getEquipment } from '../../data/equipment';
+import { withAmmoFired } from '../../logic/ammunition';
 import { grazeDamage, itemMasteryStatus, toppleDc } from '../../logic/weapon-mastery';
 import {
   resolveMasteryLockedTooltip,
@@ -46,8 +47,6 @@ export interface WeaponCardsProps {
   character: Character;
   /** Needed to use ammunition when an Ammunition weapon's attack is rolled. */
   onChange?: (next: Character) => void;
-  /** Told which ammunition stack lost a piece (feeds the Ammunition card's 'fired' count). */
-  onAmmoFired?: (ammoItemId: string) => void;
 }
 
 function newEffectId(): string {
@@ -78,7 +77,7 @@ const damageText = (dice: string, flat: number) => `${dice}${formatSigned(flat)}
  * list (one row per weapon) and ends with the Unarmed Strike row, which every
  * character can make (PHB 2024 "Unarmed Strike"), so there is no separate card.
  */
-export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsProps) {
+export function WeaponCards({ character, onChange }: WeaponCardsProps) {
   const { mode: viewMode, setMode: setViewMode } = useViewMode('viewmode-weapons', 'list');
   // Per-item "wielded two-handed" choice for Versatile weapons (UI state only).
   const [twoHanded, setTwoHanded] = useState<Record<string, boolean>>({});
@@ -199,8 +198,7 @@ export function WeaponCards({ character, onChange, onAmmoFired }: WeaponCardsPro
           if (!usesAmmo) return;
           const fired = fireAmmo(current, weapon);
           if (fired.consumed) {
-            onChange?.(fired.character);
-            if (fired.ammoItemId) onAmmoFired?.(fired.ammoItemId);
+            onChange?.(fired.ammoItemId ? withAmmoFired(fired.character, fired.ammoItemId) : fired.character);
           }
         }}
       />

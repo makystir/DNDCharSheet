@@ -1,4 +1,3 @@
-﻿import { useState } from 'react';
 import type { Character } from '../../types/character';
 import { AffectingYouCard } from '../combat/AffectingYouCard';
 import { AlliesCard } from '../combat/AlliesCard';
@@ -66,9 +65,6 @@ export interface CombatPageProps {
  * No rule is computed in this component: every number comes from the logic layer.
  */
 export function CombatPage({ character, onChange, onNotify, vitalsInShell = false }: CombatPageProps) {
-  // Ammunition fired this fight, by inventory item id (UI state). Shared by the weapon
-  // cards (an Ammunition attack uses a piece) and the Ammunition card (recover half).
-  const [ammoUsed, setAmmoUsed] = useState<Record<string, number>>({});
 
   // A caster, or a character with only granted spells (a Tiefling Fighter), has a Spellcasting card (audit A3).
   const isCaster = anySpellcaster(character) || combatGrantedSources(character).length > 0;
@@ -146,17 +142,8 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
             <h2 id="combat-attacks-heading" className={styles.groupHeading} tabIndex={-1}>
               Attacks
             </h2>
-            <WeaponCards
-              character={character}
-              onChange={onChange}
-              onAmmoFired={(id) => setAmmoUsed((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))}
-            />
-            <AmmoTracker
-              character={character}
-              onChange={onChange}
-              usedByItem={ammoUsed}
-              onUsedChange={setAmmoUsed}
-            />
+            <WeaponCards character={character} onChange={onChange} />
+            <AmmoTracker character={character} onChange={onChange} />
           </div>
         </BalancedItem>
         <BalancedItem as="section" aria-labelledby="combat-spells-heading" narrowOrder={2} testId="combat-item-turn">

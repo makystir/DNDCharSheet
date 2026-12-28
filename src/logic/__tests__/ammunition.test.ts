@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { setItemQuantity, withItemQuantity } from '../ammunition';
+import { clearAmmoFired, sanitizeAmmoFired, setItemQuantity, withAmmoFired, withAmmoFiredCount, withItemQuantity } from '../ammunition';
+import { endFight } from '../combat-round';
+import { longRest, shortRest } from '../rests';
 import { fireAmmo, recoverAmmo } from '../attacks';
 import { getWeapon } from '../../data/weapons';
 import { createCharacter } from '../../storage/character-store';
@@ -46,5 +48,33 @@ describe('one write path for InventoryItem.quantity (D9)', () => {
     expect(recoverAmmo(5)).toBe(2);
     const recovered = setItemQuantity(character, 'a1', 15 + recoverAmmo(5));
     expect(recovered.inventory?.[0].quantity).toBe(17);
+  });
+});
+describe('ammunition fired is kept on the character (audit I-8)', () => {
+  const base = (): Character => withInventory([arrows]);
+  it('counts pieces, sets and clears a stack, and drops the field when empty', () => {
+    const one = withAmmoFired(withAmmoFired(base(), 'a1'), 'a1');
+    expect(one.ammoFired).toEqual({ a1: 2 });
+    expect(withAmmoFiredCount(one, 'a1', 0)).not.toHaveProperty('ammoFired');
+    expect(clearAmmoFired(one)).not.toHaveProperty('ammoFired');
+    const untouched = base();
+    expect(clearAmmoFired(untouched)).toBe(untouched);
+  });
+  it('End fight clears it, even when no fight was started', () => {
+    expect(endFight(withAmmoFired(base(), 'a1'))).not.toHaveProperty('ammoFired');
+  });
+  it('a completed short or long rest clears it; an interrupted short rest does not', () => {
+    const fired = withAmmoFired(base(), 'a1');
+    expect(shortRest(fired, { rolls: [] }).character).not.toHaveProperty('ammoFired');
+    expect(longRest(fired).character).not.toHaveProperty('ammoFired');
+    expect(shortRest(fired, { rolls: [], interrupted: true }).character.ammoFired).toEqual({ a1: 1 });
+  });
+  it('sanitiser keeps whole positive counts for this character\'s items only', () => {
+    expect(sanitizeAmmoFired({ a1: 3, zz: 2, r1: 0, bad: 'x', frac: 1.5 }, [arrows, rope])).toEqual({ a1: 3 });
+    expect(sanitizeAmmoFired({ a1: 99999 }, [arrows])).toEqual({ a1: 9999 });
+    expect(sanitizeAmmoFired('a1', [arrows])).toBeUndefined();
+    expect(sanitizeAmmoFired([1], [arrows])).toBeUndefined();
+    expect(sanitizeAmmoFired(undefined)).toBeUndefined();
+    expect(sanitizeAmmoFired({ a1: 0 }, [arrows])).toBeUndefined();
   });
 });

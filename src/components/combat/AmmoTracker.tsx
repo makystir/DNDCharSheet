@@ -4,7 +4,7 @@ import type { Character, InventoryItem } from '../../types/character';
 import type { Breakdown } from '../../logic/breakdown';
 import { getEquipment } from '../../data/equipment';
 import { equippedWeapons, matchingAmmunition, recoverAmmo } from '../../logic/attacks';
-import { setItemQuantity } from '../../logic/ammunition';
+import { setItemQuantity, withAmmoFired, withAmmoFiredCount } from '../../logic/ammunition';
 import { resolveWeaponPropertyTooltip } from '../../logic/tooltip-content';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
@@ -16,13 +16,6 @@ import styles from './AmmoTracker.module.css';
 export interface AmmoTrackerProps {
   character: Character;
   onChange: (next: Character) => void;
-  /**
-   * Pieces fired this fight, by ammunition inventory item id. Optional: without it
-   * the tracker keeps the count itself. CombatPage owns it so the Attack Flow can
-   * record shots made from the attack dialog.
-   */
-  usedByItem?: Record<string, number>;
-  onUsedChange?: (next: Record<string, number>) => void;
   defaultCollapsed?: boolean;
 }
 
@@ -52,19 +45,16 @@ function recoveredBreakdown(used: number): Breakdown {
  * (logic/attacks.ts `matchingAmmunition`), and the quantity is the inventory
  * quantity. Deviations from the PWA: no add/remove/max editing (the Inventory
  * page owns the stacks), and "Recover half after the fight" replaces REFILL
- * (PHB 2024 "Ammunition" property). Pieces fired this fight are UI state.
+ * (PHB 2024 "Ammunition" property). Pieces fired this fight are stored on the character (mmoFired).
  */
 export function AmmoTracker({
   character,
   onChange,
-  usedByItem,
-  onUsedChange,
   defaultCollapsed = false,
 }: AmmoTrackerProps) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
-  const [localUsed, setLocalUsed] = useState<Record<string, number>>({});
-  const used = usedByItem ?? localUsed;
-  const setUsed = onUsedChange ?? setLocalUsed;
+  // Pieces fired this fight live on the character (mmoFired), so they survive a reload.
+  const used = character.ammoFired ?? {};
   const [status, setStatus] = useState('');
 
   // Unique ammunition stacks across all equipped Ammunition weapons.
@@ -78,7 +68,6 @@ export function AmmoTracker({
     }
   }
 
-  const setQuantity = (id: string, quantity: number) => onChange(setItemQuantity(character, id, quantity));
 
   // Fire/Recover can disable the focused button; move focus to the stack name first.
   const focusStack = (el: HTMLElement) =>
@@ -86,8 +75,7 @@ export function AmmoTracker({
   const fire = (item: InventoryItem, el: HTMLElement) => {
     if (item.quantity <= 0) return;
     if (item.quantity - 1 <= 0) focusStack(el);
-    setQuantity(item.id, item.quantity - 1);
-    setUsed({ ...used, [item.id]: (used[item.id] ?? 0) + 1 });
+    onChange(withAmmoFired(setItemQuantity(character, item.id, item.quantity - 1), item.id));
     setStatus(`Fired one ${ammoName(item)}. ${item.quantity - 1} left.`);
   };
 
@@ -95,8 +83,8 @@ export function AmmoTracker({
     focusStack(el);
     const fired = used[item.id] ?? 0;
     const back = recoverAmmo(fired);
-    if (back > 0) setQuantity(item.id, item.quantity + back);
-    setUsed({ ...used, [item.id]: 0 });
+    const restocked = back > 0 ? setItemQuantity(character, item.id, item.quantity + back) : character;
+    onChange(withAmmoFiredCount(restocked, item.id, 0));
     setStatus(`Recovered ${back} ${ammoName(item)}. ${item.quantity + back} on hand.`);
   };
 

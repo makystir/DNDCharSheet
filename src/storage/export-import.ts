@@ -35,6 +35,7 @@ import { sanitizeCompanionsState } from '../logic/companions-sanitize';
 import { isConcentrating, sanitizeConditionDurations } from '../logic/condition-duration';
 import { sanitizeEffects } from '../logic/combat-effects';
 import { sanitizeCombat } from '../logic/combat-round';
+import { sanitizeAmmoFired } from '../logic/ammunition';
 import { MAX_PINNED_SPELLS, MAX_PINNED_WEAPONS, sanitizePinnedIds } from '../logic/pins';
 import { sanitizePlayerNotes } from '../logic/player-notes';
 import { sanitizePlayerBastion } from '../logic/bastion-sanitize';
@@ -263,6 +264,10 @@ export function importFromJSON(json: string): ImportResult {
   const sanitizedCombat = sanitizeCombat(migrated.character.combat);
   if (sanitizedCombat) migrated.character.combat = sanitizedCombat;
   else delete migrated.character.combat;
+  // Ammunition fired this fight is additive-optional and untrusted: whole counts for this character's own items only; an old save without it loads unchanged.
+  const ammoFired = sanitizeAmmoFired(migrated.character.ammoFired, Array.isArray(migrated.character.inventory) ? migrated.character.inventory : undefined);
+  if (ammoFired) migrated.character.ammoFired = ammoFired;
+  else delete migrated.character.ammoFired;
   // Pinned spells and weapons (UX report P18) are additive-optional and untrusted: short unique strings, capped.
   const pinnedSpells = sanitizePinnedIds(migrated.character.pinnedSpells, MAX_PINNED_SPELLS);
   if (pinnedSpells) migrated.character.pinnedSpells = pinnedSpells;

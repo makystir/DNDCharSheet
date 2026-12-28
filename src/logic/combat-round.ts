@@ -15,6 +15,7 @@ import type { Character, CombatState } from '../types/character';
 import { advanceRounds } from './condition-duration';
 import { advanceEffects } from './combat-effects';
 import { getCondition } from '../data/conditions';
+import { clearAmmoFired } from './ammunition';
 
 export function isInFight(character: Character): boolean {
   return character.combat?.inCombat === true;
@@ -134,10 +135,9 @@ export function nextRound(character: Character): NextRoundResult {
   };
 }
 
-/** End the fight: clears the round and the Initiative result. Timers keep their values. */
+/** End the fight: clears the round, the Initiative result and the ammunition fired count. Timers keep their values. */
 export function endFight(character: Character): Character {
-  if (character.combat === undefined) return character;
-  const next = { ...character };
+  const next = { ...clearAmmoFired(character) };
   delete next.combat;
   return next;
 }

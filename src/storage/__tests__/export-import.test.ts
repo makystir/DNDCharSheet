@@ -431,3 +431,27 @@ describe('player Bastion (O29)', () => {
     expect(result.character).not.toHaveProperty('bastion');
   });
 });
+
+describe('ammunition fired (audit I-8)', () => {
+  const arrows = { id: 'a1', kind: 'equipment' as const, catalogId: 'arrows', quantity: 20 };
+  it('an older save without the field loads unchanged', () => {
+    const result = importFromJSON(exportToJSON(makeChar({ inventory: [arrows] })));
+    expect(result.success).toBe(true);
+    expect(result.character).not.toHaveProperty('ammoFired');
+    expect(result.character?.inventory?.[0].quantity).toBe(20);
+  });
+  it('keeps a valid count through an export and import', () => {
+    const result = importFromJSON(exportToJSON(makeChar({ inventory: [arrows], ammoFired: { a1: 4 } })));
+    expect(result.character?.ammoFired).toEqual({ a1: 4 });
+  });
+  it('drops malformed counts and unknown items from an untrusted file', () => {
+    const bad = JSON.parse(exportToJSON(makeChar({ inventory: [arrows] }))) as Record<string, unknown>;
+    const data = (bad.character ?? bad) as Record<string, unknown>;
+    data.ammoFired = { a1: -2, ghost: 5 };
+    const result = importFromJSON(JSON.stringify(bad));
+    expect(result.success).toBe(true);
+    expect(result.character).not.toHaveProperty('ammoFired');
+    data.ammoFired = 'lots';
+    expect(importFromJSON(JSON.stringify(bad)).character).not.toHaveProperty('ammoFired');
+  });
+});

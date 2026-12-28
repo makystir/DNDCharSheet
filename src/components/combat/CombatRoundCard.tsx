@@ -174,7 +174,7 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
       {roller.prompt}
       {confirmEnd && (
         <ConfirmDialog
-          message="End the fight? The round counter and your initiative result are cleared. Timers on conditions and effects keep their values."
+          message={`End the fight? The round counter and your initiative result are cleared. Timers on conditions and effects keep their values.${Object.keys(character.ammoFired ?? {}).length > 0 ? " The count of ammunition fired is also cleared, so use Recover half after the fight first." : ""}`}
           confirmLabel="End fight"
           onConfirm={() => {
             setConfirmEnd(false);

@@ -55,6 +55,7 @@ import { hitDiceTotal, resolveClass } from './classes';
 import { effectiveAbilityScores } from './feats';
 import { exhaustionAfterLongRest, exhaustionLevelOf, setExhaustion } from './conditions';
 import { endConcentration } from './concentration';
+import { clearAmmoFired } from './ammunition';
 import { expireOnRest } from './condition-duration';
 import {
   applyHealing,
@@ -259,6 +260,8 @@ export function shortRest(character: Character, options: ShortRestOptions): Rest
   next = shortRecharge.character;
   // Stage E: a completed Short Rest ends "until a Short Rest" durations only.
   next = expireOnRest(next, 'short');
+  // A completed rest ends the fight's ammunition count.
+  next = clearAmmoFired(next);
 
   const note =
     state && hpGained < total
@@ -333,6 +336,7 @@ export function longRest(character: Character, options: LongRestOptions = {}): R
   next = longRecharge.character;
   // Stage E: a completed Long Rest ends "until a Short/Long Rest" durations.
   next = expireOnRest(next, 'long');
+  next = clearAmmoFired(next);
   // Human Resourceful (PHB 2024 p.194): "You gain Heroic Inspiration whenever you finish a Long Rest."
   if (character.species?.id === 'human') next.heroicInspiration = true;
   const hpBefore = effectiveHp(character);

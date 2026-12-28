@@ -1290,6 +1290,8 @@ export interface Character {
   pinnedSpells?: string[];
   /** InventoryItem ids of equipped weapons pinned to the top of the Combat Attacks list. Additive-optional (see `pinnedSpells`). */
   pinnedWeapons?: string[];
+  /** Pieces of ammunition fired this fight, by inventory item id (PHB 2024 "Ammunition": half can be recovered after the fight). Additive-optional; absent = none fired; no `_v` bump. Cleared by End fight and by a completed rest; bounded and pruned on import (logic/ammunition.ts `sanitizeAmmoFired`). */
+  ammoFired?: Record<string, number>;
   /** The Beast form (data/beasts.ts id) a Druid picked for Wild Shape; its attacks show on Combat while Wild Shape is active. Additive-optional; absent = none picked; no `_v` bump. Unknown ids are dropped on import. */
   wildShapeForm?: string;
   /**
