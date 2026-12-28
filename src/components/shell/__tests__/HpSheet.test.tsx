@@ -75,13 +75,39 @@ describe('HpSheet', () => {
     expect(screen.getByRole('button', { name: /^Max HP:/ })).toHaveTextContent('40');
   });
 
-  it('Damage lowers Hit Points, clears the amount and says what happened', () => {
+  it('a plain Damage lowers Hit Points and closes the sheet (audit I-3, decision D-2)', () => {
     renderSheet();
     enter('7');
     fireEvent.click(screen.getByRole('button', { name: 'Damage' }));
     expect(latest.currentHp).toBe(23);
-    expect(amount()).toHaveValue(null);
-    expect(screen.getByTestId('hp-sheet-status')).toHaveTextContent('Took 7 damage.');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('Enter in the amount field applies Damage', () => {
+    renderSheet();
+    enter('7');
+    fireEvent.keyDown(amount(), { key: 'Enter' });
+    expect(latest.currentHp).toBe(23);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('Enter with no amount does nothing', () => {
+    renderSheet();
+    fireEvent.keyDown(amount(), { key: 'Enter' });
+    expect(latest.currentHp).toBe(30);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+  it('stays open when the hit drops you to 0 Hit Points (death saves need you)', () => {
+    renderSheet();
+    enter('30');
+    fireEvent.click(screen.getByRole('button', { name: 'Damage' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('hp-sheet-status')).toHaveTextContent('Dropped to 0 Hit Points.');
+  });
+  it('stays open when the hit kills the character (Massive Damage)', () => {
+    renderSheet();
+    enter('200');
+    fireEvent.click(screen.getByRole('button', { name: 'Damage' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('hp-sheet-status')).toHaveTextContent('Massive Damage');
   });
 
   it('Damage is absorbed by Temp HP first', () => {
@@ -90,7 +116,7 @@ describe('HpSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Damage' }));
     expect(latest.tempHp ?? 0).toBe(0);
     expect(latest.currentHp).toBe(27);
-    expect(screen.getByTestId('hp-sheet-status')).toHaveTextContent('5 absorbed by Temp HP.');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('Heal restores Hit Points up to the maximum', () => {
@@ -98,7 +124,7 @@ describe('HpSheet', () => {
     enter('25');
     fireEvent.click(screen.getByRole('button', { name: 'Heal' }));
     expect(effectiveHp(latest)).toBe(40);
-    expect(screen.getByTestId('hp-sheet-status')).toHaveTextContent('Healed 10 Hit Points. Hit Points are now 40 of 40.');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('Temp HP grants Temp HP when there are none', () => {
@@ -106,6 +132,7 @@ describe('HpSheet', () => {
     enter('6');
     fireEvent.click(screen.getByRole('button', { name: 'Temp HP' }));
     expect(latest.tempHp).toBe(6);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('Temp HP does not stack: it asks to keep or replace, and Replace applies the new value', () => {
@@ -114,8 +141,10 @@ describe('HpSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Temp HP' }));
     const prompt = screen.getByRole('group', { name: 'Keep or replace Temporary Hit Points' });
     expect(latest.tempHp).toBe(4);
+    expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(within(prompt).getByRole('button', { name: 'Replace with 9' }));
     expect(latest.tempHp).toBe(9);
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('group', { name: 'Keep or replace Temporary Hit Points' })).toBeNull();
   });
 
@@ -133,6 +162,7 @@ describe('HpSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Damage' }));
     expect(screen.getByTestId('concentration-prompt')).toBeInTheDocument();
     expect(screen.getByTestId('hp-sheet-status')).toHaveTextContent('Constitution save DC 10');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('shows no Concentration check when not concentrating', () => {

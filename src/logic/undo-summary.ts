@@ -1,4 +1,5 @@
 import type { Character } from '../types/character';
+import { effectiveHp, effectiveTempHp } from './hit-points-state';
 
 /**
  * Names the kind of change between two character snapshots so the shell can
@@ -23,6 +24,17 @@ function inventoryGainedOrUsed(prev: Character, next: Character): boolean {
     const was = before.get(i.id);
     return was === undefined || i.quantity < was;
   });
+}
+/** "Hit points 44 to 35", "Temp HP 5" or both joined by a comma; null when the numbers cannot be shown (no maximum). */
+function describeHitPointChange(prev: Character, next: Character): string | null {
+  const hpBefore = effectiveHp(prev);
+  const hpAfter = effectiveHp(next);
+  const tempBefore = effectiveTempHp(prev);
+  const tempAfter = effectiveTempHp(next);
+  const pieces: string[] = [];
+  if (hpBefore !== undefined && hpAfter !== undefined && hpBefore !== hpAfter) pieces.push(`Hit points ${hpBefore} to ${hpAfter}`);
+  if (tempBefore !== tempAfter) pieces.push(`Temp HP ${tempAfter}`);
+  return pieces.length > 0 ? pieces.join(', ') : null;
 }
 export function describeUndoableChange(prev: Character, next: Character): string | null {
   if (prev.lastLongRestAt !== next.lastLongRestAt && next.lastLongRestAt !== undefined) {
@@ -52,6 +64,11 @@ export function describeUndoableChange(prev: Character, next: Character): string
   if (!same(prev.coins, next.coins)) parts.push('coins');
   if (inventoryGainedOrUsed(prev, next)) parts.push('inventory');
   if (parts.length === 0) return null;
+  // Audit I-3: a plain Hit Point or Temp HP edit says what changed ("Hit points 44 to 35", "Temp HP 5"). Anything mixed stays generic.
+  if (parts.length === 1 && parts[0] === 'hit points') {
+    const specific = describeHitPointChange(prev, next);
+    if (specific) return specific;
+  }
   const list =
     parts.length === 1
       ? parts[0]

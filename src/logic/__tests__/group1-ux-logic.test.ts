@@ -9,8 +9,17 @@ const base = (over: Partial<Character> = {}): Character => ({ ...BLANK_CHARACTER
 
 describe('describeUndoableChange (UX report P9)', () => {
   it('names a Hit Point change', () => {
+    // No maximum, so there is no number to show: the generic text stays.
     expect(describeUndoableChange(base(), base({ currentHp: 3 }))).toBe('Hit points changed');
-    expect(describeUndoableChange(base(), base({ tempHp: 5 }))).toBe('Hit points changed');
+  });
+  it('says what changed for a plain Hit Point or Temp HP edit (audit I-3)', () => {
+    const withMax = (over: Partial<Character> = {}) => base({ hpMax: 50, ...over });
+    expect(describeUndoableChange(withMax({ currentHp: 44 }), withMax({ currentHp: 35 }))).toBe('Hit points 44 to 35');
+    expect(describeUndoableChange(withMax(), withMax({ currentHp: 30 }))).toBe('Hit points 50 to 30');
+    expect(describeUndoableChange(withMax(), withMax({ tempHp: 5 }))).toBe('Temp HP 5');
+    expect(describeUndoableChange(withMax({ tempHp: 5 }), withMax({ tempHp: 0, currentHp: 48 }))).toBe('Hit points 50 to 48, Temp HP 0');
+    // Mixed with another kind of change (a rest) the generic list stays.
+    expect(describeUndoableChange(withMax({ currentHp: 2 }), withMax({ currentHp: 9, hitDiceSpent: 1 }))).toBe('Hit points and Hit Dice changed');
   });
 
   it('names spell slot, resource, Hit Die and condition changes', () => {

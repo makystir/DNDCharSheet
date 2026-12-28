@@ -30,6 +30,7 @@ export interface HpSheetProps {
  * Damage, Heal and Temp HP. Every rule is the logic layer's own (hit-points-state.ts: applyDamage,
  * applyHealing, grantTempHp, PHB 2024 "Hit Points"); the only thing decided here is the layout.
  * Damage here is untyped with no modifiers; the typed and modified options stay on the Combat page.
+ * A plain change closes the sheet and the Undo toast names it; Enter in the amount field applies Damage.
  */
 export function HpSheet({ character, onChange, onNotify, onClose, onOpenCombat }: HpSheetProps) {
   const [amountRaw, setAmountRaw] = useState('');
@@ -44,10 +45,18 @@ export function HpSheet({ character, onChange, onNotify, onClose, onOpenCombat }
   const hasAmount = amount !== undefined && amount > 0;
   const currentBreakdown = currentHpBreakdown(character);
 
-  const finish = () => {
+  // Audit I-3 / owner decision D-2: a plain Damage, Heal or Temp HP change closes the sheet, because the Undo toast
+  // already says what changed. It stays open when something needs the player: a Concentration check, the Keep or
+  // Replace question (never applied yet, so never reaches here), death saves at 0 HP, or a dead character.
+  const finish = (needsPlayer = false) => {
+    if (!needsPlayer) {
+      onClose();
+      return;
+    }
     setAmountRaw('');
     amountRef.current?.focus();
   };
+  const inDeathState = (c: Character) => lifeStatus(c) !== 'healthy' && lifeStatus(c) !== 'bloodied';
 
   const lifeText = dead
     ? 'Dead'
@@ -60,7 +69,17 @@ export function HpSheet({ character, onChange, onNotify, onClose, onOpenCombat }
   return (
     <SheetDialog title="Hit Points" onClose={onClose}>
       <HpEditor character={character} onChange={onChange} onNotify={onNotify}>
-        {(editor) => (
+        {(editor) => {
+          // Damage here is untyped with no modifiers; the typed and modified options stay on the Combat page.
+          const applyPlainDamage = () => {
+            if (disabled || !hasAmount) return;
+            const out = editor.applyDamage(
+              { amount, flat: 0, resistance: false, vulnerability: false, immune: false, crit: false },
+              { absorbedCountsAsDamage: true },
+            );
+            if (out) finish(out.checkNeeded || inDeathState(out.character));
+          };
+          return (
           <>
             <div className={styles.row}>
               {currentBreakdown && max !== undefined ? (
@@ -101,21 +120,20 @@ export function HpSheet({ character, onChange, onNotify, onClose, onOpenCombat }
                 setAmountRaw(e.target.value);
                 editor.cancelPendingTemp();
               }}
+              onKeyDown={(e) => {
+                // Enter applies Damage, the usual first action at the table.
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  applyPlainDamage();
+                }
+              }}
             />
             <div className={styles.threeButtons}>
               <button
                 type="button"
                 className={`${styles.btn} ${styles.btnDamage}`}
                 disabled={disabled || !hasAmount}
-                onClick={() => {
-                  if (!hasAmount) return;
-                  // Damage here is untyped with no modifiers; the typed and modified options stay on the Combat page.
-                  const out = editor.applyDamage(
-                    { amount, flat: 0, resistance: false, vulnerability: false, immune: false, crit: false },
-                    { absorbedCountsAsDamage: true },
-                  );
-                  if (out) finish();
-                }}
+                onClick={applyPlainDamage}
               >
                 Damage
               </button>
@@ -134,7 +152,7 @@ export function HpSheet({ character, onChange, onNotify, onClose, onOpenCombat }
                 className={styles.btn}
                 disabled={disabled || amount === undefined || (amount <= 0 && temp === 0)}
                 onClick={() => {
-                  if (amount !== undefined && editor.grantTemp(amount) === 'applied') finish();
+                  if (amount !== undefined && editor.grantTemp(amount) === 'applied') finish(inDeathState(character));
                 }}
               >
                 Temp HP
@@ -151,14 +169,14 @@ export function HpSheet({ character, onChange, onNotify, onClose, onOpenCombat }
                   <button
                     type="button"
                     className={styles.btn}
-                    onClick={() => editor.grantTemp(editor.pendingTemp ?? 0, 'keep') === 'applied' && finish()}
+                    onClick={() => editor.grantTemp(editor.pendingTemp ?? 0, 'keep') === 'applied' && finish(inDeathState(character))}
                   >
                     Keep {temp}
                   </button>
                   <button
                     type="button"
                     className={styles.btn}
-                    onClick={() => editor.grantTemp(editor.pendingTemp ?? 0, 'replace') === 'applied' && finish()}
+                    onClick={() => editor.grantTemp(editor.pendingTemp ?? 0, 'replace') === 'applied' && finish(inDeathState(character))}
                   >
                     Replace with {editor.pendingTemp}
                   </button>
@@ -175,7 +193,8 @@ export function HpSheet({ character, onChange, onNotify, onClose, onOpenCombat }
 
             {editor.concentrationPrompt}
           </>
-        )}
+          );
+        }}
       </HpEditor>
 
       <div className={styles.footer}>

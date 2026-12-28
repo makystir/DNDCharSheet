@@ -35,12 +35,12 @@ export interface HpEditorApi {
   checkPending: boolean;
   /**
    * Apply damage (the one damage path). Returns null when nothing was applied (no maximum, dead), otherwise
-   * whether a Concentration check now needs rolling.
+   * whether a Concentration check now needs rolling, plus the character after the hit.
    */
   applyDamage: (
     request: DamageRequest,
     options?: DamageOptions & { typeLabel?: string },
-  ) => { checkNeeded: boolean } | null;
+  ) => { checkNeeded: boolean; character: Character } | null;
   /** Heal. False when nothing was applied. */
   heal: (amount: number) => boolean;
   /**
@@ -115,7 +115,7 @@ export function HpEditor({ character, onChange, onNotify, children }: HpEditorPr
     setDamageStatus(message);
     setLatestStatus(message);
     setPendingTemp(null);
-    return { checkNeeded };
+    return { checkNeeded, character: after };
   };
 
   const heal = (amount: number) => {
