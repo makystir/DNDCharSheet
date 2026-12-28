@@ -7,7 +7,8 @@ import { anySpellcaster } from '../../logic/spellcasting';
 import { pinnedKnownSpellIds } from '../../logic/pins';
 import { CastSpellControl } from '../shared/CastSpellControl';
 import { SpellName } from '../shared/SpellName';
-import { WeaponAttackControls, isWieldedTwoHanded } from './WeaponAttackControls';
+import { WeaponAttackControls } from './WeaponAttackControls';
+import { isWieldedTwoHanded } from './wieldedTwoHanded';
 import styles from './PinnedQuickRow.module.css';
 
 export interface PinnedQuickRowProps {

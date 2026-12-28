@@ -11,12 +11,6 @@ export interface WeaponAttackControlsProps {
   onChange?: (next: Character) => void;
 }
 
-/** A Versatile weapon (it has a two-handed damage die) that the player ticked as wielded in two hands. */
-export function isWieldedTwoHanded(entry: EquippedWeapon, chosen: Readonly<Record<string, boolean>>): boolean {
-  const { item, weapon } = entry;
-  return weapon.properties.includes('versatile') && weapon.versatileDice !== undefined && chosen[item.id] === true;
-}
-
 /**
  * The Attack and Damage controls for one equipped weapon, with its riders, ammunition use and the no-ammunition block.
  * The Attacks card and the pinned quick row at the top of Combat both render this, so a pinned weapon behaves exactly
