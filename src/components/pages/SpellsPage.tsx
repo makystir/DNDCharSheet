@@ -73,6 +73,7 @@ import { SpellFilterBar } from '../shared/SpellFilterBar';
 import { EMPTY_SPELL_FILTER, matchesSpellFilter, type SpellFilterState } from '../shared/spellFilter';
 import { SpellName, SpellNameList } from '../shared/SpellName';
 import { SpellText } from '../shared/SpellText';
+import { SummonSpiritPanel } from '../shared/SummonSpiritPanel';
 import { SPELL_SOURCE_NOTE } from '../../logic/spell-source';
 import { KnownSpellsCard } from './spells/KnownSpellsCard';
 import { GrantedSpellsCard } from './spells/GrantedSpellsCard';
@@ -1183,6 +1184,7 @@ export function SpellsPage({
                           Components: {componentText(s)} · Duration: {s.duration}
                         </span>
                         <SpellText text={s.effect} />
+                        <SummonSpiritPanel spellId={s.id} spellAttack={attackBreakdown} spellSaveDc={dcBreakdown} />
                       </li>
                       );
                     })}

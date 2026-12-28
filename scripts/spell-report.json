@@ -22,7 +22,7 @@
     "ranger": 61,
     "paladin": 51
   },
-  "flaggedCount": 86,
+  "flaggedCount": 90,
   "flagged": [
     {
       "id": "animal-friendship",
@@ -524,10 +524,38 @@
       ]
     },
     {
+      "id": "summon-beast",
+      "name": "Summon Beast",
+      "flags": [
+        "override:PHB 2024 p.322-323: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts)."
+      ]
+    },
+    {
+      "id": "summon-celestial",
+      "name": "Summon Celestial",
+      "flags": [
+        "override:PHB 2024 p.323: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts)."
+      ]
+    },
+    {
+      "id": "summon-dragon",
+      "name": "Summon Dragon",
+      "flags": [
+        "override:PHB 2024 p.324: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts)."
+      ]
+    },
+    {
+      "id": "summon-fiend",
+      "name": "Summon Fiend",
+      "flags": [
+        "override:PHB 2024 p.326-327: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts)."
+      ]
+    },
+    {
       "id": "summon-undead",
       "name": "Summon Undead",
       "flags": [
-        "override:PHB 2024 p.316: de-garbled the embedded Undead Spirit stat block in Summon Undead's effect — fixed the ability-grid header (\"MOD SAVE IAOD SAVE t.1O0 SAVE\" -> three \"MOD SAVE\" groups), digit glyphs (\"+l\" -> \"+1\") and \"Wts 10\" -> \"WIS 10\", and rejoined the Incorporeal Passage (Ghostly Only) trait sentence with its orphaned tail in correct order; verbatim, no mechanics changed."
+        "override:PHB 2024 p.328: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts)."
       ]
     },
     {

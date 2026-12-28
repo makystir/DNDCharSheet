@@ -58,6 +58,56 @@ export const EXTRA_SPELLS: ParsedSpell[] = [
   },
 ];
 export const SPELL_FIX_OVERRIDES: Record<string, SpellOverride> = {
+  // PHB 2024 p.322-323: the Summon spell text carried another spirit's stat block; the blocks live in src/data/summon-spirits.ts.
+  'summon-beast': {
+    patch: {
+      effect: P(
+        "You call forth a bestial spirit. It manifests in an unoccupied space that you can see within range and uses the Bestial Spirit stat block. When you cast the spell, choose an environment: Air, Land, or Water. The creature resembles an animal of your choice that is native to the chosen environment, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.\nThe creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.\nUsing a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.",
+      ),
+    },
+    reason:
+      'PHB 2024 p.322-323: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts).',
+  },
+  // PHB 2024 p.323: the Summon spell text carried another spirit's stat block; the blocks live in src/data/summon-spirits.ts.
+  'summon-celestial': {
+    patch: {
+      effect: P(
+        "You call forth a Celestial spirit. It manifests in an angelic form in an unoccupied space that you can see within range and uses the Celestial Spirit stat block. When you cast the spell, choose Avenger or Defender. Your choice determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.\nThe creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.\nUsing a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.",
+      ),
+    },
+    reason:
+      'PHB 2024 p.323: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts).',
+  },
+  // PHB 2024 p.324: the Summon spell text carried another spirit's stat block; the blocks live in src/data/summon-spirits.ts.
+  'summon-dragon': {
+    patch: {
+      effect: P(
+        "You call forth a Dragon spirit. It manifests in an unoccupied space that you can see within range and uses the Draconic Spirit stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.\nThe creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.\nUsing a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.",
+      ),
+    },
+    reason:
+      'PHB 2024 p.324: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts).',
+  },
+  // PHB 2024 p.326-327: the Summon spell text carried another spirit's stat block; the blocks live in src/data/summon-spirits.ts.
+  'summon-fiend': {
+    patch: {
+      effect: P(
+        "You call forth a fiendish spirit. It manifests in an unoccupied space that you can see within range and uses the Fiendish Spirit stat block. When you cast the spell, choose Demon, Devil, or Yugoloth. The creature resembles a Fiend of the chosen type, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.\nThe creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.\nUsing a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.",
+      ),
+    },
+    reason:
+      'PHB 2024 p.326-327: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts).',
+  },
+  // PHB 2024 p.328: the Summon spell text carried another spirit's stat block; the blocks live in src/data/summon-spirits.ts.
+  'summon-undead': {
+    patch: {
+      effect: P(
+        "You call forth an Undead spirit. It manifests in an unoccupied space that you can see within range and uses the Undead Spirit stat block. When you cast the spell, choose the creature's form: Ghostly, Putrid, or Skeletal. The spirit resembles an Undead creature with the chosen form, which determines certain details in its stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends.\nThe creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don't issue any, it takes the Dodge action and uses its movement to avoid danger.\nUsing a Higher-Level Spell Slot. Use the spell slot's level for the spell's level in the stat block.",
+      ),
+    },
+    reason:
+      'PHB 2024 p.328: the OCR spliced another spirit stat block into this spell; restored the printed spell text only (stat blocks are in src/data/summon-spirits.ts).',
+  },
   darkvision: {
     patch: { effect: 'For the duration, a willing creature you touch has Darkvision with a range of 150 feet.' },
     reason: 'PHB 2024 p.260: the Daylight spell text had been fused onto Darkvision; trimmed to Darkvision only.',
