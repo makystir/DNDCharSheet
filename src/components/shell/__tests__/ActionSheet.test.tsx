@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ActionSheet } from '../ActionSheet';
 import { createCharacter } from '../../../storage/character-store';
@@ -38,6 +38,7 @@ function topRows(): string[] {
   return Array.from(list.children).map((li) => (li.querySelector('button')?.textContent ?? '').replace(/\s+/g, ' ').trim());
 }
 
+afterEach(() => localStorage.clear());
 describe('ActionSheet (Quick tools)', () => {
   it('is named Quick tools and has five rows: Roll a check, Short rest, Long rest, Undo and More', () => {
     renderSheet();
@@ -50,15 +51,23 @@ describe('ActionSheet (Quick tools)', () => {
     expect(rows[4]).toMatch(/^More/);
   });
 
-  it('keeps the rarer actions behind More: Roll history, Add a note, Redeem a code, Share and Add a companion, mount or hireling', () => {
+  it('shows Add a note on the first level, between Roll a check and Short rest, when a note handler is given (audit I-10)', () => {
+    renderSheet({ onAddNote: () => true });
+    const rows = topRows();
+    expect(rows).toHaveLength(6);
+    const starts = [/^Roll a check/, /^Add a note/, /^Short rest/, /^Long rest/, /^Undo last change/, /^More/];
+    starts.forEach((re, i) => expect(rows[i]).toMatch(re));
+    expect(screen.getByRole('button', { name: /^Add a note/ })).toBeInTheDocument();
+  });
+  it('keeps the rarer actions behind More: Roll history, Redeem a code, Share and Add a companion, mount or hireling', () => {
     renderSheet({ onAddNote: () => true });
     const sheet = within(screen.getByRole('dialog', { name: 'Quick tools' }));
-    for (const name of [/^Roll history/, /^Add a note/, /^Redeem a code/, /^Share/, /^Add a companion, mount or hireling/]) {
+    for (const name of [/^Roll history/, /^Redeem a code/, /^Share/, /^Add a companion, mount or hireling/]) {
       expect(sheet.queryByRole('button', { name })).toBeNull();
     }
     fireEvent.click(sheet.getByRole('button', { name: /^More/ }));
     expect(sheet.getByRole('button', { name: /^More/ })).toHaveAttribute('aria-expanded', 'true');
-    for (const name of [/^Roll history \(1\)/, /^Add a note/, /^Redeem a code/, /^Share/, /^Add a companion, mount or hireling/]) {
+    for (const name of [/^Roll history \(1\)/, /^Redeem a code/, /^Share/, /^Add a companion, mount or hireling/]) {
       expect(sheet.getByRole('button', { name })).toBeInTheDocument();
     }
   });
@@ -83,6 +92,26 @@ describe('ActionSheet (Quick tools)', () => {
     expect(h.onClose).not.toHaveBeenCalled();
   });
 
+  it('lists recently rolled checks above the filter, newest first, one tap to roll again (audit I-5)', () => {
+    renderSheet({ startOnChecks: true });
+    expect(screen.queryByRole('region', { name: 'Recent checks' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Perception check' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Dexterity saving throw' }));
+    const recent = within(screen.getByRole('region', { name: 'Recent checks' }));
+    const names = recent.getAllByRole('button', { name: /again$/ }).map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(['Roll Dexterity saving throw again', 'Roll Perception check again']);
+    fireEvent.click(recent.getByRole('button', { name: 'Roll Perception check again' }));
+    const after = within(screen.getByRole('region', { name: 'Recent checks' })).getAllByRole('button', { name: /again$/ });
+    expect(after[0]).toHaveAttribute('aria-label', 'Roll Perception check again');
+    // The list is a device convenience, kept for the next time the sheet opens.
+    expect(JSON.parse(localStorage.getItem('dnd-recent-checks') ?? '[]')).toEqual(['skill-perception', 'save-dex']);
+  });
+  it('hides the Recent row while a filter is typed', () => {
+    renderSheet({ startOnChecks: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Perception check' }));
+    fireEvent.change(screen.getByLabelText('Filter checks'), { target: { value: 'stealth' } });
+    expect(screen.queryByRole('region', { name: 'Recent checks' })).toBeNull();
+  });
   it('filters the check list and can open already expanded', () => {
     renderSheet({ startOnChecks: true });
     fireEvent.change(screen.getByLabelText('Filter checks'), { target: { value: 'stealth' } });
@@ -162,10 +191,9 @@ describe('ActionSheet (Quick tools)', () => {
 });
 
 describe('ActionSheet quick note (FEAT-007)', () => {
-  it('saves a note in three taps from Quick tools and closes the sheet', () => {
+  it('saves a note in two taps plus typing from Quick tools and closes the sheet', () => {
     const onAddNote = vi.fn(() => true);
     const h = renderSheet({ onAddNote });
-    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Add a note/ }));
     const field = screen.getByRole('textbox', { name: 'Note text' });
     expect(field).toHaveFocus();
@@ -185,7 +213,6 @@ describe('ActionSheet quick note (FEAT-007)', () => {
 
   it('hides the row when no note handler is given', () => {
     renderSheet();
-    fireEvent.click(screen.getByRole('button', { name: /^More/ }));
     expect(screen.queryByRole('button', { name: /^Add a note/ })).toBeNull();
   });
 });

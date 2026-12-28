@@ -53,7 +53,7 @@ export interface ActionSheetProps {
 }
 /**
  * The Quick tools sheet behind the vitals bar's tools button (UX report P14, P25, P26). Five rows: Roll a
- * check, Short rest, Long rest, Undo and More. More holds the rarer actions: Roll history, Add a note,
+ * check, Add a note, Short rest, Long rest, Undo and More (audit I-10 moved Add a note out of More). More holds the rarer actions: Roll history,
  * Redeem a code, Share and Add a companion, mount or hireling. Share opens Data & Backup, the single place to
  * copy a link for the DM or save a backup. It replaces the floating Roll button and the floating Roll
  * History dock, so the screen keeps only the navigation and the slim vitals bar.
@@ -79,7 +79,7 @@ export function ActionSheet({
   const [showHistory, setShowHistory] = useState(startOnHistory);
   const [showChecks, setShowChecks] = useState(startOnChecks && character !== undefined);
   const [showNote, setShowNote] = useState(startOnNote && onAddNote !== undefined);
-  const [showMore, setShowMore] = useState(startOnHistory || (startOnNote && onAddNote !== undefined));
+  const [showMore, setShowMore] = useState(startOnHistory);
   const [noteDraft, setNoteDraft] = useState('');
   const noteRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -134,6 +134,40 @@ export function ActionSheet({
             </div>
           )}
         </li>
+          {character && onAddNote && (
+            <li>
+              <button
+                type="button"
+                className={styles.action}
+                aria-expanded={showNote}
+                aria-controls="action-sheet-note"
+                onClick={() => setShowNote((v) => !v)}
+              >
+                <NotebookPen size={20} aria-hidden="true" className={styles.actionIcon} />
+                <span className={styles.actionText}>
+                  Add a note
+                  <span className={styles.actionHint}>Jot a note</span>
+                </span>
+              </button>
+              {showNote && (
+                <div id="action-sheet-note" className={styles.noteBox}>
+                  <textarea
+                    ref={noteRef}
+                    className={styles.noteInput}
+                    rows={3}
+                    maxLength={MAX_PLAYER_NOTE_CHARS}
+                    value={noteDraft}
+                    aria-label="Note text"
+                    placeholder="NPC name, clue, loot..."
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                  />
+                  <Button variant="primary" disabled={noteDraft.trim() === ''} onClick={saveNote}>
+                    Save note
+                  </Button>
+                </div>
+              )}
+            </li>
+          )}
         <li>
           <button type="button" className={styles.action} onClick={run(() => onRest('short'))}>
             <Moon size={20} aria-hidden="true" className={styles.actionIcon} />
@@ -197,40 +231,6 @@ export function ActionSheet({
                   </div>
                 )}
               </li>
-              {character && onAddNote && (
-                <li>
-                  <button
-                    type="button"
-                    className={styles.action}
-                    aria-expanded={showNote}
-                    aria-controls="action-sheet-note"
-                    onClick={() => setShowNote((v) => !v)}
-                  >
-                    <NotebookPen size={20} aria-hidden="true" className={styles.actionIcon} />
-                    <span className={styles.actionText}>
-                      Add a note
-                      <span className={styles.actionHint}>Jot a note</span>
-                    </span>
-                  </button>
-                  {showNote && (
-                    <div id="action-sheet-note" className={styles.noteBox}>
-                      <textarea
-                        ref={noteRef}
-                        className={styles.noteInput}
-                        rows={3}
-                        maxLength={MAX_PLAYER_NOTE_CHARS}
-                        value={noteDraft}
-                        aria-label="Note text"
-                        placeholder="NPC name, clue, loot..."
-                        onChange={(e) => setNoteDraft(e.target.value)}
-                      />
-                      <Button variant="primary" disabled={noteDraft.trim() === ''} onClick={saveNote}>
-                        Save note
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              )}
               <li>
                 <button type="button" className={styles.action} onClick={run(onRedeem)}>
                   <Ticket size={20} aria-hidden="true" className={styles.actionIcon} />

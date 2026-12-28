@@ -11,6 +11,7 @@ import { describeRoll } from '../../logic/one-tap-roll';
 import { allSavingThrowBreakdowns } from '../../logic/saving-throws';
 import { allSkillBreakdowns } from '../../logic/skills';
 import { checkAdvice } from '../../logic/check-conditions';
+import { useRecentChecks } from '../../hooks/useRecentChecks';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { CheckConditionNote } from '../shared/CheckConditionNote';
 import { RollResultBar } from '../shared/RollResultBar';
@@ -37,6 +38,7 @@ export function CheckRollList({ character }: { character: Character }) {
   const [filter, setFilter] = useState('');
   const [resultText, setResultText] = useState('');
   const [sourceInSight, setSourceInSight] = useState(false);
+  const { recent, remember } = useRecentChecks();
   const roller = useD20Roller((roll, info) => setResultText(`${info.key}: ${describeRoll(roll)}`));
 
   const scores = effectiveAbilityScores(character);
@@ -79,7 +81,8 @@ export function CheckRollList({ character }: { character: Character }) {
   const needle = filter.trim().toLowerCase();
   // Poisoned and Frightened suggest Disadvantage on ability and skill checks (PHB 2024; logic/check-conditions.ts).
   const advice = checkAdvice(character, sourceInSight);
-  const roll = (row: CheckRow) =>
+  const roll = (row: CheckRow) => {
+    remember(row.key);
     roller.start({
       title: row.title,
       exhaustionLevel: exhaustionLevelOf(character),
@@ -87,6 +90,10 @@ export function CheckRollList({ character }: { character: Character }) {
       confirmLabel: 'Done',
       ...(row.save ? {} : { initialMode: advice.mode, hint: advice.hint }),
     });
+  };
+  // Recently rolled checks (audit I-5): one-tap rows above the filter, same bonus breakdown as the full list.
+  const allRows = groups.flatMap((g) => g.rows);
+  const recentRows = recent.map((k) => allRows.find((r) => r.key === k)).filter((r): r is CheckRow => !!r);
 
   return (
     <div className={styles.list}>
@@ -101,6 +108,26 @@ export function CheckRollList({ character }: { character: Character }) {
         />
       )}
       <CheckConditionNote character={character} sourceInSight={sourceInSight} onSourceInSightChange={setSourceInSight} />
+      {recentRows.length > 0 && needle === '' && (
+        <section aria-label="Recent checks">
+          <h4 className={styles.heading}>Recent</h4>
+          <ul className={styles.rows}>
+            {recentRows.map((r) => (
+              <li key={r.key} className={styles.row}>
+                <span className={styles.name}>{r.name}</span>
+                <span className={styles.bonus}>
+                  <CalculatedValue label={r.title + ' bonus'} breakdown={r.shown}>
+                    {formatSigned(r.shown.total)}
+                  </CalculatedValue>
+                </span>
+                <button type="button" className={styles.rollBtn} aria-label={`Roll ${r.title} again`} onClick={() => roll(r)}>
+                  <Dices size={16} aria-hidden="true" /> Roll
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <input
         type="search"
         className={styles.filter}
