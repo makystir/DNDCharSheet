@@ -16,6 +16,9 @@ import styles from './ActiveConditions.module.css';
 export interface AffectingYouCardProps {
   character: Character;
   onChange: (next: Character) => void;
+  /** The condition picker's open state, when the page owns it (so a button at the top of Combat opens the same picker). */
+  pickerOpen?: boolean;
+  onPickerOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -24,8 +27,10 @@ export interface AffectingYouCardProps {
  * With nothing to show it is a single line plus the Add condition and Track
  * effect buttons, so it costs almost no space on the Combat page.
  */
-export function AffectingYouCard({ character, onChange }: AffectingYouCardProps) {
-  const [pickerOpen, setPickerOpen] = useState(false);
+export function AffectingYouCard({ character, onChange, pickerOpen: pickerOpenProp, onPickerOpenChange }: AffectingYouCardProps) {
+  const [ownPickerOpen, setOwnPickerOpen] = useState(false);
+  const pickerOpen = pickerOpenProp ?? ownPickerOpen;
+  const setPickerOpen = onPickerOpenChange ?? setOwnPickerOpen;
   const [effectFormOpen, setEffectFormOpen] = useState(false);
   const { recent, remember } = useRecentConditions();
   // One-tap chips for conditions added recently on this device, skipping the ones already on the sheet.

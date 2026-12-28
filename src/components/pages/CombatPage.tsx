@@ -19,6 +19,7 @@ import { characterResources } from '../../logic/resources';
 import { anySpellcaster } from '../../logic/spellcasting';
 import { combatGrantedSources } from '../../logic/granted-spells';
 import { ScrollLink } from '../shared/ScrollLink';
+import { AddButton } from '../shared/AddButton';
 import { BalancedColumns, BalancedItem } from '../layout/BalancedColumns';
 import styles from './CombatPage.module.css';
 
@@ -72,6 +73,8 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
   // A caster, or a character with only granted spells (a Tiefling Fighter), has a Spellcasting card (audit A3).
   // The 'wielded two-handed' choice per weapon, shared by the Attacks card and the pinned quick row.
   const [twoHanded, setTwoHanded] = useState<Record<string, boolean>>({});
+  // The condition picker is opened from the Affecting you card and from the button at the top of a narrow page.
+  const [conditionPickerOpen, setConditionPickerOpen] = useState(false);
   const isCaster = anySpellcaster(character) || combatGrantedSources(character).length > 0;
   const hasResources = characterResources(character).length > 0;
   // Jump links (shown on narrow screens, where the page is one long column).
@@ -93,6 +96,10 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
       {/* One quiet row: the opt-in rules note (read-only) and, on a narrow page, the jump links. */}
       <div className={styles.quietRow}>
         <HouseRuleIndicator houseRules={character.houseRules} compact />
+        {/* Narrow and tablet widths only (hidden by CSS from 900px of page): Add condition is otherwise far down the page. */}
+        <span className={styles.addConditionTop}>
+          <AddButton label="Add a condition" onClick={() => setConditionPickerOpen(true)} />
+        </span>
         <nav className={styles.jump} aria-label="Combat sections">
           {sections.map((s) => (
             <ScrollLink key={s.id} targetId={s.id} fallbackHref="#combat" className={styles.jumpLink}>
@@ -121,7 +128,12 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
         </BalancedItem>
         <BalancedItem narrowOrder={5} testId="combat-item-situational">
           <div className={styles.group}>
-            <AffectingYouCard character={character} onChange={onChange} />
+            <AffectingYouCard
+              character={character}
+              onChange={onChange}
+              pickerOpen={conditionPickerOpen}
+              onPickerOpenChange={setConditionPickerOpen}
+            />
             <ConcentrationCard character={character} onChange={onChange} onNotify={onNotify} />
             <AlliesCard character={character} onChange={onChange} />
           </div>

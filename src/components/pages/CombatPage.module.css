@@ -57,10 +57,20 @@
 
 /* Wide page: the columns are balanced by BalancedColumns.
    The jump links are not needed there. */
-/* 720px of page is about a 1024px window with the sidebar open. */
-@container combat (min-width: 720px) {
+/* 700px of page: see BalancedColumns.module.css. */
+@container combat (min-width: 700px) {
 
   .jump {
+    display: none;
+  }
+}
+/* The Add condition button at the top is for narrow pages and the tablet rail width (about 700 to 899px of page), where
+   the Affecting you card sits a screen or more down. From 900px the card is near the top and the row can go. */
+.addConditionTop {
+  display: inline-flex;
+}
+@container combat (min-width: 900px) {
+  .addConditionTop {
     display: none;
   }
   /* Nothing left in the row on a wide page without optional rules. */
