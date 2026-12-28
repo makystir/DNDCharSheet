@@ -178,7 +178,26 @@ export function SpellDamageRoll({ character, spellId, slotLevel }: SpellDamageRo
             {plan.projectiles.separateAttackRolls ? ', a separate attack roll for each' : ''}.{' '}
           </>
         )}
-        {plan.text}. <SpellName id={spellId} /> has the full text.
+        {plan.text}.
+        {plan.how && <> {plan.how}</>}
+        {plan.abilityMod && (
+          <>
+            {' '}
+            Your spellcasting ability adds{' '}
+            <CalculatedValue label={`${plan.spellName} ability modifier`} breakdown={plan.abilityMod}>
+              {plan.abilityMod.total}
+            </CalculatedValue>
+            .
+          </>
+        )}
+        {plan.later?.map((l) => (
+          <span key={l.label}>
+            {' '}
+            Later: {l.text}
+            {l.label ? ` (${l.label})` : ''}.
+          </span>
+        ))}{' '}
+        <SpellName id={spellId} /> has the full text.
         {plan.modifierBreakdown && (
           <>
             {' '}

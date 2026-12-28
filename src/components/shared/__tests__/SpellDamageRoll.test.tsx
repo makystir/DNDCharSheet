@@ -71,9 +71,9 @@ describe('Roll damage after a cast (O32)', () => {
     expect(logRoll.mock.calls[0]![0]).toMatchObject({ name: 'Fireball damage', total: 28 });
   });
   it('shows no roll button for a spell whose damage is not in the data', () => {
-    renderWith('spirit-guardians', wizard(['spirit-guardians']), vi.fn());
-    fireEvent.click(screen.getByRole('button', { name: 'Cast Spirit Guardians' }));
-    fireEvent.click(screen.getByRole('button', { name: /Cast Spirit Guardians with a level 3 slot/ }));
+    renderWith('hunger-of-hadar', wizard(['hunger-of-hadar']), vi.fn());
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Hunger of Hadar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Cast Hunger of Hadar with a level 3 slot/ }));
     expect(screen.queryByRole('button', { name: /Roll damage/ })).toBeNull();
   });
 });

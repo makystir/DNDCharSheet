@@ -22,7 +22,7 @@ import { resolveClasses } from './classes';
 import { rollDice } from './dice';
 import { effectiveAbilityScores } from './feats';
 import type { RNG } from './random';
-import { classSpellcastingAbility } from './spellcasting';
+import { classSpellcastingAbility, spellcastingAbility } from './spellcasting';
 import { spellDamageModifiers } from './spell-damage-modifiers';
 export interface DamagePart {
   /** Where these dice come from, e.g. 'Base' or 'Higher-level slot (level 5) x2'. */
@@ -76,6 +76,13 @@ export interface ExplodePlan {
   maxExtra: number;
   breakdown: Breakdown;
 }
+export interface LaterDamage {
+  label: string;
+  type: DamageType;
+  /** The dice, e.g. '2d4 Acid'. */
+  text: string;
+}
+
 export interface SpellDamagePlan {
   spellId: string;
   spellName: string;
@@ -91,6 +98,12 @@ export interface SpellDamagePlan {
   explode?: ExplodePlan;
   /** A reminder for a rule the roller does not apply (Chromatic Orb leaping). */
   note?: string;
+  /** How the damage is delivered, in plain words: the attack roll or saving throw, and what a success does. */
+  how?: string;
+  /** Damage that comes later (a later turn or another trigger). It is listed but not rolled with the cast. */
+  later?: LaterDamage[];
+  /** The spellcasting ability modifier the spell adds to its damage (Spiritual Weapon, Flame Blade). */
+  abilityMod?: Breakdown;
 }
 const DICE_TERM = /^(\d+)d(\d+)(?:\+(\d+))?$/;
 function parseTerm(term: string): { count: number; sides: number; flat: number } | null {
@@ -162,6 +175,26 @@ function explodePlan(data: ExtraSpellDamage, character: Character | undefined): 
   return { face: data.explode.face, maxExtra: Math.max(0, mod), breakdown: { total: Math.max(0, mod), components } };
 }
 
+/** One damage roll of a spell in data/spell-damage-extra.ts, before the parts are merged. */
+interface ExtraHitSpec {
+  label?: string;
+  dice: string;
+  type: DamageType;
+  upcast?: { perSlotLevel: string; fromLevel: number };
+  later: boolean;
+}
+
+/** The spellcasting ability modifier a spell adds to its damage: from the class whose list has the spell. */
+function spellAbilityMod(spell: SpellData, character: Character): { label: string; value: number } {
+  const scores = effectiveAbilityScores(character);
+  const entry = resolveClasses(character).find(
+    (c) => (spell.classes as readonly string[]).includes(c.data.id) && classSpellcastingAbility(c.entry) !== undefined,
+  )?.entry;
+  const ability = (entry && classSpellcastingAbility(entry)) ?? spellcastingAbility(character);
+  if (!ability) return { label: 'Spellcasting ability mod', value: 0 };
+  return { label: `${ability[0].toUpperCase()}${ability.slice(1)} mod (spellcasting ability)`, value: abilityModifier(scores[ability]) };
+}
+
 /** The plan for a spell in data/spell-damage-extra.ts (several projectiles, or a type or die the player picks). */
 function extraPlan(
   spell: SpellData,
@@ -175,35 +208,59 @@ function extraPlan(
   const variant = data.variants?.find((v) => v.id === choice?.variantId) ?? data.variants?.[0];
   const type: DamageType =
     data.type ?? (data.typeChoices?.find((t) => t === choice?.type) ?? (data.typeChoices as DamageType[])[0]);
-  const baseDice = variant?.dice ?? data.dice;
-  const parts: DamagePart[] = [{ label: 'Base', dice: data.flat ? `${baseDice}+${data.flat}` : baseDice }];
-  if (spell.level > 0 && data.upcast && cast >= data.upcast.fromLevel) {
-    const steps = cast - data.upcast.fromLevel + 1;
-    parts.push({
-      label: `Level ${cast} slot (+${data.upcast.perSlotLevel} x${steps})`,
-      dice: scaled(data.upcast.perSlotLevel, steps),
-    });
-  }
-  if (spell.level === 0 && data.cantripScaling) {
-    const steps = data.cantripScaling.atLevels.filter((l) => characterLevel >= l).length;
-    const step = variant?.dice ?? data.cantripScaling.dicePerStep;
-    if (steps > 0) {
-      parts.push({ label: `Cantrip upgrade, level ${characterLevel} (+${step} x${steps})`, dice: scaled(step, steps) });
+  // Tiers replace the base dice from a level on: the slot level for a spell, the character level for a cantrip.
+  const tierLevel = spell.level === 0 ? characterLevel : cast;
+  const tier = [...(data.tiers ?? [])].filter((t) => tierLevel >= t.fromLevel).sort((a, b) => b.fromLevel - a.fromLevel)[0];
+  const baseDice = variant?.dice ?? tier?.dice ?? data.dice;
+  const baseLabel = tier ? `Base (${spell.level === 0 ? `character level ${tier.fromLevel}+` : `level ${tier.fromLevel}+ slot`})` : 'Base';
+  const specs: ExtraHitSpec[] = [
+    { label: data.label, dice: data.flat ? `${baseDice}+${data.flat}` : baseDice, type, upcast: data.upcast, later: false },
+    ...(data.moreHits ?? []).map((h) => ({ ...h, later: h.later === true })),
+  ];
+  const build = (spec: ExtraHitSpec, first: boolean) => {
+    const parts: DamagePart[] = [{ label: first ? baseLabel : 'Base', dice: spec.dice }];
+    if (spell.level > 0 && spec.upcast && cast >= spec.upcast.fromLevel) {
+      const steps = cast - spec.upcast.fromLevel + 1;
+      parts.push({
+        label: `Level ${cast} slot (+${spec.upcast.perSlotLevel} x${steps})`,
+        dice: scaled(spec.upcast.perSlotLevel, steps),
+      });
     }
-  }
-  const merged = mergeParts(parts) as { dice: string[]; flat: number };
+    if (first && spell.level === 0 && data.cantripScaling) {
+      const steps = data.cantripScaling.atLevels.filter((l) => characterLevel >= l).length;
+      const step = variant?.dice ?? data.cantripScaling.dicePerStep;
+      if (steps > 0) {
+        parts.push({ label: `Cantrip upgrade, level ${characterLevel} (+${step} x${steps})`, dice: scaled(step, steps) });
+      }
+    }
+    return { spec, parts, merged: mergeParts(parts) as { dice: string[]; flat: number } };
+  };
+  const built = specs.map((s, i) => build(s, i === 0));
   const projectiles = projectilePlan(spell, data, cast, characterLevel);
   const count = projectiles?.count ?? 1;
   const noun = data.projectiles ? data.projectiles.noun[0].toUpperCase() + data.projectiles.noun.slice(1) : '';
-  const hits: DamageHitPlan[] = Array.from({ length: count }, (_, i) => ({
-    type,
-    ...(projectiles ? { label: `${noun} ${i + 1}` } : {}),
-    modifiers: [],
-    parts,
-    dice: merged.dice,
-    flat: merged.flat,
-    text: hitText(merged.dice, merged.flat, type),
-  }));
+  const mod = data.abilityMod && character ? spellAbilityMod(spell, character) : undefined;
+  const hits: DamageHitPlan[] = [];
+  const later: LaterDamage[] = [];
+  for (const b of built) {
+    if (b.spec.later) {
+      later.push({ label: b.spec.label ?? '', type: b.spec.type, text: hitText(b.merged.dice, b.merged.flat, b.spec.type) });
+      continue;
+    }
+    const isFirst = b === built[0];
+    for (let i = 0; i < (isFirst ? count : 1); i += 1) {
+      const label = projectiles && isFirst ? `${noun} ${i + 1}` : b.spec.label;
+      hits.push({
+        type: b.spec.type,
+        ...(label ? { label } : {}),
+        modifiers: isFirst && mod ? [{ label: mod.label, value: mod.value, scope: 'every-roll' }] : [],
+        parts: b.parts,
+        dice: b.merged.dice,
+        flat: b.merged.flat,
+        text: hitText(b.merged.dice, b.merged.flat, b.spec.type),
+      });
+    }
+  }
   return {
     spellId: spell.id,
     spellName: spell.name,
@@ -217,9 +274,11 @@ function extraPlan(
     },
     ...(data.explode ? { explode: explodePlan(data, character) } : {}),
     ...(data.note ? { note: data.note } : {}),
+    ...(data.how ? { how: data.how } : {}),
+    ...(later.length > 0 ? { later } : {}),
+    ...(mod ? { abilityMod: { total: mod.value, components: [{ label: mod.label, value: mod.value }] } } : {}),
   };
 }
-
 /** Add the class-feature modifier rows to every hit and rebuild the display text. */
 function withModifiers(plan: SpellDamagePlan, character: Character | undefined): SpellDamagePlan {
   if (character) {

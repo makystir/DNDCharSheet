@@ -31,10 +31,10 @@ describe('damageDiceFor', () => {
     expect(damageDiceFor('ice-storm', 5, 9)?.text).toBe('3d10 Bludgeoning + 4d6 Cold');
   });
   it('returns null for unparsed spells and spells with no damage data', () => {
-    expect(damageDiceFor('spirit-guardians', 3, 5)).toBeNull();
+    expect(damageDiceFor('bigby-s-hand', 5, 9)).toBeNull();
     expect(damageDiceFor('meld-into-stone', 3, 5)).toBeNull();
     expect(hasSpellDamage('meld-into-stone')).toBe(false);
-    expect(hasSpellDamage('spirit-guardians')).toBe(false);
+    expect(hasSpellDamage('bigby-s-hand')).toBe(false);
     expect(damageDiceFor('bless', 1, 5)).toBeNull();
     expect(hasSpellDamage('bless')).toBe(false);
     expect(hasSpellDamage('fireball')).toBe(true);
