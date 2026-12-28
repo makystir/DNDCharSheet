@@ -3,6 +3,7 @@
  * a list is shown in and nothing else, so no rule is involved.
  */
 import type { Character } from '../types/character';
+import { knownSpellsByClass } from './known-spells';
 
 export const MAX_PINNED_SPELLS = 12;
 export const MAX_PINNED_WEAPONS = 8;
@@ -55,4 +56,10 @@ export function sanitizePinnedIds(value: unknown, max: number): string[] | undef
     if (out.length >= max) break;
   }
   return out.length > 0 ? out : undefined;
+}
+
+/** The pinned spells that are on the sheet (cantrips or prepared), in pin order. Pins for spells no longer known are left out. */
+export function pinnedKnownSpellIds(character: Character): string[] {
+  const everyKnown = new Set<string>(knownSpellsByClass(character).flatMap((k) => [...k.cantrips, ...k.prepared]));
+  return (character.pinnedSpells ?? []).filter((id) => everyKnown.has(id));
 }

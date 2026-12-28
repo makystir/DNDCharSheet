@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import type { Character } from '../../types/character';
 import { AffectingYouCard } from '../combat/AffectingYouCard';
 import { AlliesCard } from '../combat/AlliesCard';
 import { HitPointsCard } from '../combat/HitPointsCard';
 import { ConcentrationCard } from '../combat/ConcentrationCard';
 import { WeaponCards } from '../combat/WeaponCards';
+import { PinnedQuickRow } from '../combat/PinnedQuickRow';
 import { AmmoTracker } from '../combat/AmmoTracker';
 import { SpellcastingQuickCard } from '../combat/SpellcastingQuickCard';
 import { TurnOptionsCard } from '../combat/TurnOptionsCard';
@@ -42,6 +44,7 @@ export interface CombatPageProps {
  *  - a sticky strip with Speed, Passive Perception, the round and Initiative, and the conditions and
  *    resources (Hit Points, Armor Class and Concentration are in the shell's vitals bar);
  *  - the Fight card (round counter, Next round, Initiative roll);
+ *  - the pinned quick row: the pinned weapons and spells as one-tap Attack, Damage and Cast buttons (audit I-1, decision D-1);
  *  - Status: one Hit Points card (damage, healing, Temp HP and, at 0 HP, death
  *    saves), the six saving throws as a row of chips, "Affecting you"
  *    (conditions and tracked effects, one line when empty), concentration,
@@ -67,6 +70,8 @@ export interface CombatPageProps {
 export function CombatPage({ character, onChange, onNotify, vitalsInShell = false }: CombatPageProps) {
 
   // A caster, or a character with only granted spells (a Tiefling Fighter), has a Spellcasting card (audit A3).
+  // The 'wielded two-handed' choice per weapon, shared by the Attacks card and the pinned quick row.
+  const [twoHanded, setTwoHanded] = useState<Record<string, boolean>>({});
   const isCaster = anySpellcaster(character) || combatGrantedSources(character).length > 0;
   const hasResources = characterResources(character).length > 0;
   // Jump links (shown on narrow screens, where the page is one long column).
@@ -98,6 +103,7 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
       </div>
 
       <CombatRoundCard character={character} onChange={onChange} />
+      <PinnedQuickRow character={character} onChange={onChange} onNotify={onNotify} twoHanded={twoHanded} />
 
       {/* Wide page: two balanced columns, filled in this DOM order: HP and Saves, the situational status cards
           (Affecting you, Concentration, Allies; Affecting you always renders, so the item is never empty), Resources
@@ -142,7 +148,7 @@ export function CombatPage({ character, onChange, onNotify, vitalsInShell = fals
             <h2 id="combat-attacks-heading" className={styles.groupHeading} tabIndex={-1}>
               Attacks
             </h2>
-            <WeaponCards character={character} onChange={onChange} />
+            <WeaponCards character={character} onChange={onChange} twoHanded={twoHanded} onTwoHandedChange={setTwoHanded} />
             <AmmoTracker character={character} onChange={onChange} />
           </div>
         </BalancedItem>

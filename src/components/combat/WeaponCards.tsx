@@ -9,7 +9,6 @@ import { getCondition } from '../../data/conditions';
 import {
   attackerConditionSuggestions,
   equippedWeapons,
-  fireAmmo,
   matchingAmmunition,
   characterUnarmedStrike,
   weaponAttackProfile,
@@ -17,7 +16,6 @@ import {
 } from '../../logic/attacks';
 import { fightingStyleNotes, savageAttackerState, toggleSavageAttackerUsed } from '../../logic/attack-effects';
 import { getEquipment } from '../../data/equipment';
-import { withAmmoFired } from '../../logic/ammunition';
 import { grazeDamage, itemMasteryStatus, toppleDc } from '../../logic/weapon-mastery';
 import {
   resolveMasteryLockedTooltip,
@@ -39,6 +37,7 @@ import { extraAttackSummary } from '../../logic/extra-attack';
 import { psychicBladeProfiles } from '../../logic/psychic-blades';
 import { spendResource, usesUnitLabel } from '../../logic/resources';
 import { AttackRollControls } from './AttackRollControls';
+import { WeaponAttackControls, isWieldedTwoHanded } from './WeaponAttackControls';
 import { WildShapeRows } from './WildShapeRows';
 import { criticalRange, withCriticalNote } from '../../logic/attack-rolls';
 import styles from './WeaponCards.module.css';
@@ -47,6 +46,12 @@ export interface WeaponCardsProps {
   character: Character;
   /** Needed to use ammunition when an Ammunition weapon's attack is rolled. */
   onChange?: (next: Character) => void;
+  /**
+   * The per-weapon 'wielded two-handed' choice, kept by the Combat page so the pinned quick row at the top uses the same
+   * choice. When omitted the card keeps its own.
+   */
+  twoHanded?: Record<string, boolean>;
+  onTwoHandedChange?: (next: Record<string, boolean>) => void;
 }
 
 function newEffectId(): string {
@@ -77,10 +82,13 @@ const damageText = (dice: string, flat: number) => `${dice}${formatSigned(flat)}
  * list (one row per weapon) and ends with the Unarmed Strike row, which every
  * character can make (PHB 2024 "Unarmed Strike"), so there is no separate card.
  */
-export function WeaponCards({ character, onChange }: WeaponCardsProps) {
+export function WeaponCards({ character, onChange, twoHanded: twoHandedProp, onTwoHandedChange }: WeaponCardsProps) {
   const { mode: viewMode, setMode: setViewMode } = useViewMode('viewmode-weapons', 'list');
   // Per-item "wielded two-handed" choice for Versatile weapons (UI state only).
-  const [twoHanded, setTwoHanded] = useState<Record<string, boolean>>({});
+  const [localTwoHanded, setLocalTwoHanded] = useState<Record<string, boolean>>({});
+  const twoHanded = twoHandedProp ?? localTwoHanded;
+  const setTwoHanded = (update: (prev: Record<string, boolean>) => Record<string, boolean>) =>
+    onTwoHandedChange ? onTwoHandedChange(update(twoHanded)) : setLocalTwoHanded(update);
   // Pinned weapons are listed first (UX report P18).
   const weapons = pinnedFirst(equippedWeapons(character), (e) => e.item.id, character.pinnedWeapons);
   const pb = proficiencyBonus(character.level);
@@ -154,7 +162,7 @@ export function WeaponCards({ character, onChange }: WeaponCardsProps) {
   const renderCard = (entry: EquippedWeapon) => {
     const { item, weapon } = entry;
     const canTwoHand = weapon.properties.includes('versatile') && weapon.versatileDice !== undefined;
-    const isTwoHanded = canTwoHand && twoHanded[item.id] === true;
+    const isTwoHanded = isWieldedTwoHanded(entry, twoHanded);
     const profile = weaponAttackProfile(character, item, { twoHanded: isTwoHanded });
     if (!profile) return null;
     const { damage } = profile;
@@ -185,25 +193,7 @@ export function WeaponCards({ character, onChange }: WeaponCardsProps) {
         {ammoStacks.length === 0 ? `No ${weapon.ammunitionType ?? 'ammunition'} in inventory` : `${ammoLeft} ${ammoName}`}
       </span>
     );
-    const attackButton = (
-      <AttackRollControls
-        character={character}
-        name={weapon.name}
-        attackModifiers={profile.attack.breakdown.components}
-        damage={damage}
-        riderContext={{ attack: 'weapon', heavy: weapon.properties.includes('heavy'), pactWeapon: character.equipped?.pactWeaponItemId === item.id, strength: profile.attack.ability === 'str' }}
-        blockedReason={usesAmmo && ammoLeft === 0 ? `No ${weapon.ammunitionType ?? 'ammunition'} left. Add more on the Inventory page.` : null}
-        onCharacterChange={onChange}
-        onAttackRolled={(current) => {
-          if (!usesAmmo) return;
-          const fired = fireAmmo(current, weapon);
-          if (fired.consumed) {
-            onChange?.(fired.ammoItemId ? withAmmoFired(fired.character, fired.ammoItemId) : fired.character);
-          }
-        }}
-      />
-    );
-
+    const attackButton = <WeaponAttackControls character={character} entry={entry} twoHanded={isTwoHanded} onChange={onChange} />;
     const stats = (
       <>
         <span className={styles.stat}>
