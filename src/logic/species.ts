@@ -26,6 +26,7 @@ import { DAMAGE_TYPES } from '../data/damage-types';
 import type { DamageType } from '../data/damage-types';
 import { exhaustionLevelOf } from './conditions';
 import { owlAspectActive } from './class-choice-effects';
+import { classSpeedComponents } from './class-speed';
 import { effectiveAbilityScores } from './feats';
 
 /** The default walking speed shown when no species is selected, in feet. */
@@ -104,7 +105,9 @@ export function speedBreakdown(character: Character): Breakdown {
     }
   }
 
-  // 2. Combat penalties: worn-armour Strength requirement + Exhaustion (A5e).
+  // 2. Class bonuses (Fast Movement, Roving, Unarmored Movement), then combat penalties:
+  // worn-armour Strength requirement + Exhaustion (A5e).
+  base = [...base, ...classSpeedComponents(character)];
   const penalties = speedPenaltyComponents(
     armorStrengthRequirementOf(character),
     effectiveAbilityScores(character).str,
