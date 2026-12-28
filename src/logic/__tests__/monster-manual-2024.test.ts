@@ -9,6 +9,7 @@ import {
   libraryMonsters,
 } from '../dm-library';
 import { emptyDmData } from '../dm-campaign';
+import { XP_BY_CR } from '../../data/xp-tables';
 
 const mm = () => builtInMonsters().filter((m) => m.origin === 'monster-manual');
 
@@ -103,5 +104,29 @@ describe('Monster Manual 2024 creature list', () => {
     const spiders = lib.filter((m) => m.name === 'Giant Spider');
     expect(spiders.length).toBeGreaterThan(1);
     expect(new Set(spiders.map((m) => m.origin)).size).toBe(spiders.length);
+  });
+});
+
+describe('monsters.json CR, XP and proficiency bonus agree', () => {
+  // MM 2024 stat blocks: "CR 4 (XP 1,100; PB +2)"; PB by CR per the MM 2024 / DMG 2024 CR table.
+  const pbForCr = (cr: string): number => {
+    const n = cr.includes('/') ? 0 : Number(cr);
+    return 2 + Math.floor((Math.max(n, 1) - 1) / 4);
+  };
+  // The MM 2024 prints XP 8,000 (Archmage, CR 12) and XP 18,000 (Goristro, CR 19); the CR table gives 8,400 and 22,000. The app copies the printed value.
+  const PRINTED_XP_QUIRKS = ['Archmage', 'Goristro'];
+  it('has XP and PB matching the printed CR for every entry', () => {
+    const bad = raw
+      .filter((e) => !PRINTED_XP_QUIRKS.includes(e.name))
+      .filter((e) => (e.cr === '0' ? ![0, 10].includes(e.xp) : XP_BY_CR[e.cr] !== e.xp) || e.pb !== pbForCr(e.cr))
+      .map((e) => e.name);
+    expect(bad).toEqual([]);
+  });
+  it('matches the printed stat blocks for Chuul, Assassin, Mezzoloth and Wyvern', () => {
+    const get = (n: string) => raw.find((x) => x.name === n)!;
+    expect([get('Chuul').cr, get('Chuul').pb]).toEqual(['4', 2]);
+    expect(get('Assassin').pb).toBe(3);
+    expect(get('Mezzoloth').pb).toBe(3);
+    expect(get('Wyvern').pb).toBe(3);
   });
 });

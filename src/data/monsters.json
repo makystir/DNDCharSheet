@@ -7606,7 +7606,7 @@
   ],
   "cr": "8",
   "xp": 3900,
-  "pb": 8,
+  "pb": 3,
   "traits": [
    {
     "name": "Evasion",
@@ -15143,7 +15143,7 @@
   "languages": [
    "Understands Deep Speech"
   ],
-  "cr": "16",
+  "cr": "4",
   "xp": 1100,
   "pb": 2,
   "traits": [
@@ -42999,7 +42999,7 @@
   ],
   "cr": "5",
   "xp": 1800,
-  "pb": 5,
+  "pb": 3,
   "traits": [
    {
     "name": "Fiendish Restoration",
@@ -68330,7 +68330,7 @@
   "languages": [],
   "cr": "6",
   "xp": 2300,
-  "pb": 6,
+  "pb": 3,
   "traits": [],
   "actions": [
    {
