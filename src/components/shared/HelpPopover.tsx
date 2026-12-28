@@ -56,6 +56,8 @@ export function HelpPopover({ concept, children, autoShow = true }: HelpPopoverP
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const autoShowedRef = useRef(false);
+  // True while the popover is open because it opened itself (not because the player pressed the ? button).
+  const [openedItself, setOpenedItself] = useState(false);
 
   // Auto-show on first render if not yet suppressed (dismissed < 3 times).
   // Intentional setState-in-effect: reads suppression state from an external
@@ -64,6 +66,7 @@ export function HelpPopover({ concept, children, autoShow = true }: HelpPopoverP
     if (autoShow && !autoShowedRef.current && !isSuppressed(concept)) {
       autoShowedRef.current = true;
       setOpen(true);
+      setOpenedItself(true);
     }
   }, [concept, autoShow]);
 
@@ -98,6 +101,7 @@ export function HelpPopover({ concept, children, autoShow = true }: HelpPopoverP
   }, [concept]);
 
   const toggle = useCallback(() => {
+    setOpenedItself(false);
     setOpen((prev) => {
       if (prev) {
         incrementDismissCount(concept);
@@ -122,6 +126,17 @@ export function HelpPopover({ concept, children, autoShow = true }: HelpPopoverP
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, dismiss]);
 
+  // A hint that opened itself goes away on the first key press anywhere (audit I-15), like the first click;
+  // a popover the player opened with the ? button stays until Escape, an outside click or the button.
+  useEffect(() => {
+    if (!open || !openedItself) return;
+    // Escape has its own handler above.
+    const handleAnyKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') dismiss();
+    };
+    document.addEventListener('keydown', handleAnyKey);
+    return () => document.removeEventListener('keydown', handleAnyKey);
+  }, [open, openedItself, dismiss]);
   // Close on outside click. The popover lives in a portal (outside the trigger's
   // DOM subtree), so "inside" means either the trigger button or the popover box.
   useEffect(() => {

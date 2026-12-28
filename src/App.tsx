@@ -972,7 +972,8 @@ function App() {
               waiting); the InstallHintBanner is a one-time, dismissible install
               hint. Both read context from the surrounding SWUpdateProvider. */}
           <UpdateBanner />
-          <InstallHintBanner />
+          {/* Not shown while a character is open (audit I-15): the Settings page keeps the Install App button. */}
+          {!readyCharacter && <InstallHintBanner />}
 
           {/* Stage B6: command palette (Ctrl/⌘+K) + keyboard-shortcuts overlay.
               Mounted inside the provider so the palette dispatches through the same

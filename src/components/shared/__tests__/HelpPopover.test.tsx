@@ -63,3 +63,25 @@ describe('HelpPopover autoShow={false}', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 });
+
+describe('HelpPopover first interaction (audit I-15)', () => {
+  it('a hint that opened itself closes on the first key press and counts one dismissal', () => {
+    render(<HelpPopover concept={CONCEPT}>Help text here.</HelpPopover>);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'a' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('1');
+  });
+  it('Escape counts one dismissal, not two', () => {
+    render(<HelpPopover concept={CONCEPT}>Help text here.</HelpPopover>);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('1');
+  });
+  it('a popover opened with the ? button ignores other keys', () => {
+    localStorage.setItem(STORAGE_KEY, '3');
+    render(<HelpPopover concept={CONCEPT}>Help text here.</HelpPopover>);
+    fireEvent.click(screen.getByRole('button', { name: /Help:/ }));
+    fireEvent.keyDown(document, { key: 'a' });
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+  });
+});
