@@ -116,8 +116,13 @@ describe('Pinned spells (UX report P18)', () => {
     expect(screen.queryByRole('region', { name: 'Pinned spells' })).toBeNull();
   });
 
-  it('labels the concentration tracker so it is not mistaken for Cast', () => {
+  it('hides the concentration tracker while a slot can cast the spell (audit I-11)', () => {
     renderCombatCard();
+    expect(screen.queryByRole('button', { name: /Track concentration on Fog Cloud/ })).toBeNull();
+  });
+  it('labels the concentration tracker so it is not mistaken for Cast', () => {
+    latest = { ...wizard(), spellcasting: { ...wizard().spellcasting!, slotsExpended: { 1: 4, 2: 2 } } };
+    render(<SpellcastingQuickCard character={latest} onChange={() => {}} />);
     expect(screen.getByRole('button', { name: 'Track concentration on Fog Cloud (cast another way)' })).toHaveTextContent(
       'Track concentration',
     );

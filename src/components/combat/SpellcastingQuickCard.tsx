@@ -9,7 +9,7 @@ import {
 import { setConcentrating } from '../../logic/concentration';
 import { knownSpellsByClass } from '../../logic/known-spells';
 import { combatGrantedSources } from '../../logic/granted-spells';
-import { pactSlots, setPactExpended, setSlotsExpended, slotLevels } from '../../logic/spell-slot-spend';
+import { pactSlots, planCast, setPactExpended, setSlotsExpended, slotLevels } from '../../logic/spell-slot-spend';
 import { isPinned, togglePinnedSpell } from '../../logic/pins';
 import { Card } from '../shared/Card';
 import { SectionHeader } from '../shared/SectionHeader';
@@ -60,6 +60,9 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
     if (!spell) return null;
     const concentratingHere = character.concentration?.spellId === id;
     const pinned = isPinned(character.pinnedSpells, id);
+    // Audit I-11: Track concentration is for a spell cast another way (a scroll, an item), where Cast is not available
+    // here. It shows when no slot can cast the spell, or to stop tracking. The Spells page keeps the toggle for every spell.
+    const showTrack = spell.concentration && (concentratingHere || planCast(character, spell.level).kind === 'none');
     return (
       <li key={id} className={styles.spell}>
         <span className={styles.spellName}>
@@ -71,7 +74,7 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
           {spell.ritual && <span className={styles.tag}>Ritual</span>}
           <CastSpellControl character={character} spellId={id} onChange={onChange} onNotify={onNotify} />
           <PinButton name={spell.name} pinned={pinned} onToggle={() => onChange(togglePinnedSpell(character, id))} />
-          {spell.concentration && (
+          {showTrack && (
             <button
               type="button"
               className={styles.concBtn}
@@ -186,7 +189,7 @@ export function SpellcastingQuickCard({ character, onChange, onNotify }: Spellca
       )}
       {isCaster && (
       <p className={styles.note}>
-        Cast spends a slot and starts Concentration for you. Use Track concentration only for a spell you cast another way.
+        Cast spends a slot and starts Concentration for you. For a spell you cast another way, switch Concentration on from the Spells page.
       </p>
       )}
       <p className={styles.note}>

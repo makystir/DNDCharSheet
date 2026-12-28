@@ -39,6 +39,11 @@ const wizard: Partial<Character> = {
   },
 };
 
+// The same Wizard with every slot spent, so no slot can cast a spell and Track concentration shows (audit I-11).
+const wizardNoSlots: Partial<Character> = {
+  ...wizard,
+  spellcasting: { ...wizard.spellcasting!, slotsExpended: { 1: 4, 2: 3, 3: 2 } },
+};
 describe('Combat status strip: conditions and resources (UX audit E2.3, E2.7)', () => {
   it('shows a chip for each active condition', () => {
     renderCombat({ conditions: [{ id: 'prone' }, { id: 'frightened' }] });
@@ -70,7 +75,7 @@ describe('Combat status strip: conditions and resources (UX audit E2.3, E2.7)', 
 
 describe('Combat spell list: track concentration (UX audit Summary-1, renamed in UX report P18)', () => {
   it('starts, swaps and stops Concentration with the shared logic and Toast text', () => {
-    const { latest, onNotify } = renderCombat(wizard);
+    const { latest, onNotify } = renderCombat(wizardNoSlots);
     expect(screen.queryByRole('button', { name: /Track concentration on Magic Missile/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Track concentration on Hold Person (cast another way)' }));
@@ -88,6 +93,14 @@ describe('Combat spell list: track concentration (UX audit Summary-1, renamed in
   });
 });
 
+describe('Combat spell list: quieter rows (audit I-11)', () => {
+  it('hides Track concentration while a slot can cast the spell, and keeps Stop tracking when tracking', () => {
+    const { latest } = renderCombat({ ...wizard, concentration: { spellId: 'web' } });
+    expect(screen.queryByRole('button', { name: /Track concentration on Hold Person/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop tracking concentration on Web' })).toBeInTheDocument();
+    expect(latest.current.concentration?.spellId).toBe('web');
+  });
+});
 describe('Exhaustion text agrees with the code (UX audit U2.5)', () => {
   // PHB 2024 "Exhaustion [Condition]": D20 Tests are reduced by 2 x level; Speed by 5 ft x level.
   it('does not claim the static totals are untouched, and the totals do apply it', () => {
