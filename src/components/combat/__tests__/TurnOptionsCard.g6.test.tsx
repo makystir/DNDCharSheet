@@ -85,14 +85,16 @@ describe('On your turn: feature rolls and class save DCs', () => {
   it('a use given back elsewhere (a rest) clears the spent state', () => {
     localStorage.clear();
     const base = make([{ id: 'cleric', level: 7 }]);
-    const { rerender } = render(<TurnOptionsCard character={base} onChange={vi.fn()} />);
+    const { rerender } = render(<TurnOptionsCard character={base} onChange={(next) => rerender(<TurnOptionsCard character={next} onChange={vi.fn()} />)} />);
     const row = screen.getByTestId('feature-roll-divine-spark');
     fireEvent.click(box(row));
-    rerender(<TurnOptionsCard character={{ ...base, resourcesSpent: { 'cleric.channel-divinity': 1 } } as Character} onChange={vi.fn()} />);
     expect(box(row)).toBeChecked();
     rerender(<TurnOptionsCard character={base} onChange={vi.fn()} />);
     expect(box(row)).not.toBeChecked();
-
+    // Another row (or the Resources card) spends the same resource later: this row must not look spent.
+    rerender(<TurnOptionsCard character={{ ...base, resourcesSpent: { 'cleric.channel-divinity': 1 } } as Character} onChange={vi.fn()} />);
+    expect(box(row)).not.toBeChecked();
+    expect(row).not.toHaveTextContent('Already spent for this use');
   });
   it('shows a Monk Focus DC row only for a Monk', () => {
     localStorage.clear();

@@ -179,6 +179,12 @@ export function FeatureRollRow({ character, entry, onChange }: FeatureRollRowPro
   // above it (a rest, or a use given back on the Resources card), the spent state no longer holds.
   const [spentAt, setSpentAt] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
+  // The count rose above the spent mark (rest, Resources card, Undo): forget the old spend so a later spend of
+  // the same resource by another row cannot make this row look spent.
+  if (spentAt !== null && left !== undefined && left > spentAt) {
+    setSpentAt(null);
+    setMsg('');
+  }
   const spent = spentAt !== null && left !== undefined && left <= spentAt;
   const spendUse = () => {
     if (!cost?.resource || left === undefined) return;
