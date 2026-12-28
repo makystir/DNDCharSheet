@@ -394,7 +394,7 @@ export function CommandPalette() {
             </>
           )}
           {state.view === 'detail' && state.selectedEntity && (
-            <DetailView entity={state.selectedEntity} onBack={handleBack} />
+            <DetailView entity={state.selectedEntity} onBack={handleBack} character={character} />
           )}
         </div>
 

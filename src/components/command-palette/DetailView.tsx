@@ -4,6 +4,10 @@ import type {
   ActionDisplayData,
   ConditionDisplayData,
 } from './searchIndex';
+import { SummonSpiritPanel } from '../shared/SummonSpiritPanel';
+import { summonSpiritForSpell } from '../../data/summon-spirits';
+import { spellAttackBreakdown, spellSaveDcBreakdown } from '../../logic/spellcasting';
+import type { Character } from '../../types/character';
 import styles from './DetailView.module.css';
 
 // ─── Props ───────────────────────────────────────────────────────────────────
@@ -11,6 +15,8 @@ import styles from './DetailView.module.css';
 interface DetailViewProps {
   entity: SearchResultEntry;
   onBack: () => void;
+  /** The open character, for the caster numbers a Summon spell's stat block uses. */
+  character?: Character;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -62,7 +68,7 @@ function ConditionDetail({ data }: { data: ConditionDisplayData }) {
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
-export function DetailView({ entity, onBack }: DetailViewProps) {
+export function DetailView({ entity, onBack, character }: DetailViewProps) {
   const { displayData } = entity.entity;
 
   function renderDetail() {
@@ -80,14 +86,25 @@ export function DetailView({ entity, onBack }: DetailViewProps) {
         return <ActionDetail data={displayData} />;
       case 'condition':
         return <ConditionDetail data={displayData} />;
-      case 'character-entity':
+      case 'character-entity': {
+        const spellId = displayData.entityType === 'spell' ? entity.entity.id.slice('character-spell-'.length) : undefined;
         return (
-          <dl className={styles.fieldList}>
-            {displayData.sections.map((s) => (
-              <Field key={s.label} label={s.label} value={s.text} />
-            ))}
-          </dl>
+          <>
+            <dl className={styles.fieldList}>
+              {displayData.sections.map((s) => (
+                <Field key={s.label} label={s.label} value={s.text} />
+              ))}
+            </dl>
+            {spellId && summonSpiritForSpell(spellId) && (
+              <SummonSpiritPanel
+                spellId={spellId}
+                spellAttack={character ? spellAttackBreakdown(character) : undefined}
+                spellSaveDc={character ? spellSaveDcBreakdown(character) : undefined}
+              />
+            )}
+          </>
         );
+      }
       case 'dm-entity':
         return (
           <dl className={styles.fieldList}>

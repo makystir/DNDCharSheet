@@ -8,6 +8,9 @@ import { Card } from '../../shared/Card';
 import { SectionHeader } from '../../shared/SectionHeader';
 import { SpellName } from '../../shared/SpellName';
 import { CastSpellControl } from '../../shared/CastSpellControl';
+import { SummonSpiritPanel } from '../../shared/SummonSpiritPanel';
+import { summonSpiritForSpell } from '../../../data/summon-spirits';
+import { spellAttackBreakdown, spellSaveDcBreakdown } from '../../../logic/spellcasting';
 import { PinButton } from '../../shared/PinButton';
 import { isPinned, pinnedFirst, togglePinnedSpell } from '../../../logic/pins';
 import styles from './KnownSpellsCard.module.css';
@@ -46,6 +49,11 @@ function SpellItem({
           <CastSpellControl character={character} spellId={id} onChange={onChange} onNotify={onNotify} />
           <PinButton name={spell?.name ?? id} pinned={isPinned(character.pinnedSpells, id)} onToggle={() => onChange(togglePinnedSpell(character, id))} />
         </span>
+      )}
+      {summonSpiritForSpell(id) && (
+        <div className={styles.summon}>
+          <SummonSpiritPanel spellId={id} spellAttack={spellAttackBreakdown(character)} spellSaveDc={spellSaveDcBreakdown(character)} />
+        </div>
       )}
     </li>
   );

@@ -199,9 +199,9 @@ export function resolveSummonSpirit(input: ResolveSummonInput): ResolvedSummonSp
           type: 'text',
           section: e.section,
           label,
-          text: e.text.replaceAll('{TYPE}', variant.label).replaceAll('{L}', String(level)).replaceAll('{DC}', input.spellSaveDc ? String(input.spellSaveDc.total) : 'your spell save DC'),
+          text: e.text.replaceAll('{TYPE}', variant.label).replaceAll('{L}', String(level)).replaceAll('{DCN}', input.spellSaveDc ? ` (${input.spellSaveDc.total})` : '').replaceAll('{DC}', input.spellSaveDc ? String(input.spellSaveDc.total) : 'your spell save DC'),
         };
-        if (e.text.includes('{DC}') && input.spellSaveDc) out.saveDc = input.spellSaveDc;
+        if ((e.text.includes('{DC}') || e.text.includes('{DCN}')) && input.spellSaveDc) out.saveDc = input.spellSaveDc;
         if (e.multiattack) {
           const attacks = Math.floor(level / 2);
           out.attacks = {

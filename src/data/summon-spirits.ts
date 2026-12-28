@@ -784,7 +784,7 @@ export const SUMMON_SPIRIT_BLOCKS: readonly SummonSpiritBlock[] = [
       { id: 'wasp', label: 'Wasp' },
     ],
     ac: { base: 11, printed: "11 + the spell's level" },
-    // The printed line reads "30 + 10 for each spell level" with no "above N", unlike the nine spirit blocks.
+    // Printed (owner confirmed from the page): "30 + 10 for each spell level", with no "above N" unlike the nine spirit blocks (70 at slot 4).
     hp: { base: 30, perLevel: 10, aboveLevel: 0, printed: '30 + 10 for each spell level' },
     speeds: [
       { mode: 'walk', feet: 40 },
@@ -836,7 +836,7 @@ export const SUMMON_SPIRIT_BLOCKS: readonly SummonSpiritBlock[] = [
         section: 'bonus-actions',
         name: 'Venomous Spew',
         only: ['centipede'],
-        text: "Constitution Saving Throw: DC {DC}, one creature the insect can see within 10 feet. Failure: The target has the Poisoned condition until the start of the insect's next turn.",
+        text: "Constitution Saving Throw: Your spell save DC{DCN}, one creature the insect can see within 10 feet. Failure: The target has the Poisoned condition until the start of the insect's next turn.",
       },
     ],
   },

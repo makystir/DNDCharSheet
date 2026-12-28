@@ -258,3 +258,55 @@ describe('display model for the shared stat block view', () => {
     expect(m.actions.find((a) => a.name === 'Fey Blade')!.derived.map((d) => d.label)).toEqual(['Damage']);
   });
 });
+
+describe('Giant Insect against the printed block (PHB 2024 p.279)', () => {
+  const gi = (v: string, l: number, withCaster = false) =>
+    resolveSummonSpirit({ blockId: 'giant-insect', variantId: v, spellLevel: l, ...(withCaster ? { spellAttack: attack, spellSaveDc: dc } : {}) });
+  const labels = (v: string) => gi(v, 4).entries.map((e) => e.label);
+  it('offers exactly the three printed forms', () => {
+    expect(summonSpiritForSpell('giant-insect')?.variants.map((x) => x.id)).toEqual(['centipede', 'spider', 'wasp']);
+  });
+  it('AC is 11 + level and HP is 30 + 10 per spell level (70 at slot 4)', () => {
+    expect(gi('wasp', 4).armorClass.total).toBe(15);
+    expect(gi('wasp', 4).hitPoints.total).toBe(70);
+    expect(gi('wasp', 9).hitPoints.total).toBe(120);
+  });
+  it('only the Wasp flies, Web Bolt is Spider only and Venomous Spew is Centipede only', () => {
+    expect(gi('wasp', 4).speed).toBe('40 ft.; Climb 40 ft.; Fly 40 ft.');
+    expect(gi('spider', 4).speed).toBe('40 ft.; Climb 40 ft.');
+    expect(gi('centipede', 4).speed).toBe('40 ft.; Climb 40 ft.');
+    expect(labels('spider')).toEqual(['Spider Climb', 'Multiattack', 'Poison Jab', 'Web Bolt (Spider Only)']);
+    expect(labels('wasp')).toEqual(['Spider Climb', 'Multiattack', 'Poison Jab']);
+    expect(labels('centipede')).toContain('Venomous Spew (Centipede Only)');
+  });
+  it('Multiattack is half the spell level rounded down', () => {
+    const attacks = (l: number) => gi('wasp', l).entries.find((e) => e.type === 'text' && e.label === 'Multiattack');
+    expect([4, 5, 6, 7, 9].map((l) => (attacks(l) as { attacks: Breakdown }).attacks.total)).toEqual([2, 2, 3, 3, 4]);
+  });
+  it('Poison Jab is 1d6 + 3 + level Piercing plus 1d4 Poison and Web Bolt is 1d10 + 3 + level Bludgeoning', () => {
+    const jab = gi('spider', 5).entries.find((e) => e.label === 'Poison Jab');
+    expect(jab).toMatchObject({ dice: '1d6', damageType: 'Piercing', extra: '1d4 Poison', reach: 'reach 10 ft.' });
+    expect(jab?.type === 'attack' && jab.flatDamage.total).toBe(8);
+    const web = gi('spider', 5).entries.find((e) => e.label.startsWith('Web Bolt'));
+    expect(web).toMatchObject({ dice: '1d10', damageType: 'Bludgeoning', reach: 'range 60 ft.' });
+    expect(web?.type === 'attack' && web.flatDamage.total).toBe(8);
+    expect(web?.type === 'attack' && web.rider).toContain("Speed is reduced to 0 until the start of the insect's next turn");
+  });
+  it('Venomous Spew reads Your spell save DC, 10 feet and Poisoned until the start of the insect\'s next turn', () => {
+    const spew = (withCaster: boolean) => gi('centipede', 4, withCaster).entries.find((e) => e.label.startsWith('Venomous Spew'));
+    const withDc = spew(true);
+    expect(withDc?.type === 'text' && withDc.text).toBe(
+      "Constitution Saving Throw: Your spell save DC (15), one creature the insect can see within 10 feet. Failure: The target has the Poisoned condition until the start of the insect's next turn.",
+    );
+    expect(withDc?.type === 'text' && withDc.section).toBe('bonus-actions');
+    expect(withDc?.type === 'text' && withDc.saveDc).toBe(dc);
+    const without = spew(false);
+    expect(without?.type === 'text' && without.text).toContain('Constitution Saving Throw: Your spell save DC, one creature');
+  });
+  it('scores, modifiers, saves, senses and languages match the print', () => {
+    const b = gi('wasp', 4);
+    expect(b.abilities.map((a) => [a.score, a.modifier, a.save])).toEqual([[17, 3, 3], [13, 1, 1], [15, 2, 2], [4, -3, -3], [14, 2, 2], [3, -4, -4]]);
+    expect(b.senses).toBe('Darkvision 60 ft., Passive Perception 12');
+    expect(b.languages).toBe('Understands the languages you know');
+  });
+});
