@@ -28,7 +28,7 @@ interface LastResult {
 
 /**
  * The six saving throws as one-tap rolls for the Combat page, as a compact row
- * of six chips (three per row on a phone). Each tile shows the
+ * of six chips (three per row only in a very narrow card). Each tile shows the
  * bonus (with its breakdown tooltip), flags what the character's conditions do to
  * that save (an automatic failure, or Disadvantage), and rolls through the shared
  * RollPrompt, which honors the manual-dice setting and adds the Exhaustion penalty.
@@ -90,8 +90,8 @@ export function SavesPanel({ character }: SavesPanelProps) {
                   {ABILITY_ABBR[ability]}
                 </MaybeContentTooltip>
                 {prof.proficient && (
-                  <span className={styles.prof} title="Proficient">
-                    Prof
+                  <span className={styles.prof} title="Proficient" aria-label="Proficient" role="img">
+                    &#9679;
                   </span>
                 )}
               </span>
@@ -105,9 +105,6 @@ export function SavesPanel({ character }: SavesPanelProps) {
               )}
               {!autoFail && fx.disadvantageFrom.length > 0 && (
                 <span className={styles.warn}>Disadvantage ({fx.disadvantageFrom.join(', ')})</span>
-              )}
-              {ability === 'con' && concentrating && (
-                <span className={styles.note}>Use for a Concentration check</span>
               )}
               <button
                 type="button"
@@ -123,7 +120,8 @@ export function SavesPanel({ character }: SavesPanelProps) {
       </div>
       </div>
 
-      <p className={styles.result} role="status" aria-live="polite" data-testid="save-result">
+      {concentrating && <p className={styles.note}>Use the Constitution save for a Concentration check.</p>}
+      <p className={last ? styles.result : styles.resultEmpty} role="status" aria-live="polite" data-testid="save-result">
         {last
           ? `${ABILITY_NAMES[last.ability]} save: ${last.total} (rolled ${last.natural}${
               last.mode === 'advantage' ? ', Advantage' : last.mode === 'disadvantage' ? ', Disadvantage' : ''

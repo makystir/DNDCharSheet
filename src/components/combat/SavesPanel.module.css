@@ -1,72 +1,64 @@
-﻿/* Three chips per row in a narrow card (a phone, or one of the Combat page's
-   two columns); all six in a row when the card is wide enough. */
+﻿/* One compact row of six chips (audit I-1, decision D-1). Three per row only in a very narrow card. */
 .gridWrap {
   container-type: inline-size;
 }
-
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
 }
-
-@container (min-width: 480px) {
+@container (max-width: 299px) {
   .grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-
 .tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  padding: 6px 4px;
+  padding: 4px 2px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
-
 .name {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
+  gap: 3px;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
-
 .prof {
-  font-size: 0.65rem;
+  font-size: 0.55rem;
   color: var(--accent-gold);
 }
-
 .bonus {
   font-family: var(--font-heading);
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   color: var(--accent-gold);
   font-variant-numeric: tabular-nums;
 }
-
 .warn {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-align: center;
+  overflow-wrap: anywhere;
   color: var(--accent-red, #e57373);
 }
-
 .note {
+  margin: 6px 0 0;
   font-size: 0.75rem;
-  text-align: center;
   color: var(--text-secondary);
 }
-
 .rollBtn {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 32px;
+  min-width: 32px;
   margin-top: auto;
-  padding: 0 10px;
+  padding: 0 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -76,10 +68,19 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-
+/* 44 px touch targets on a coarse pointer. */
+@media (pointer: coarse) {
+  .rollBtn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
 .result {
   min-height: 1.4em;
   margin: 10px 0 0;
   color: var(--text-primary);
   font-size: 0.95rem;
+}
+.resultEmpty {
+  margin: 0;
 }
