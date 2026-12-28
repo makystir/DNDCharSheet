@@ -14,6 +14,9 @@ import {
   isInFight,
   nextRound,
   recordInitiative,
+  TURN_CHIPS,
+  toggleTurnChip,
+  turnChipUsed,
 } from '../../logic/combat-round';
 import { Card } from '../shared/Card';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
@@ -39,6 +42,7 @@ const SOURCE_LABEL = {
  * "Next round" adds 1 to the round and counts down every timed condition and
  * effect; "Roll initiative" rolls through the shared RollPrompt (manual dice are
  * supported) and keeps the result. It never runs turns or an initiative order.
+ * It also holds the "Used this turn" reminder chips (audit I-2), so marking an action is one tap at the top.
  */
 export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -147,6 +151,21 @@ export function CombatRoundCard({ character, onChange }: CombatRoundCardProps) {
           )}
         </div>
       </div>
+      {/* Used this turn (audit I-2): reminder chips next to Next round. State is the same turn-chip state the Reactions list reads. */}
+      <div className={styles.used} role="group" aria-label="Used this turn">
+        {TURN_CHIPS.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={styles.usedChip}
+            aria-pressed={turnChipUsed(character, c.key)}
+            onClick={() => onChange(toggleTurnChip(character, c.key))}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <p className={styles.hint}>Tap what you used this turn. A reminder only: nothing is blocked, and Next round clears it.</p>
       <p className={styles.status} role="status" aria-live="polite" data-testid="round-status">
         {status}
       </p>

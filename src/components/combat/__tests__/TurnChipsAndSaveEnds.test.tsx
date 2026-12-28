@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { TurnOptionsCard } from '../TurnOptionsCard';
+import { CombatRoundCard } from '../CombatRoundCard';
 import { ActiveConditions } from '../ActiveConditions';
 import { CheckRollList } from '../../shell/CheckRollList';
 import { createCharacter } from '../../../storage/character-store';
@@ -24,9 +25,16 @@ describe('turn chips', () => {
   it('toggle, mark the Reaction list used, never disable anything, and clear on Next round', () => {
     render(
       <Harness initial={createCharacter('T')} onState={(n) => { latest = n; }}>
-        {(c, set) => <TurnOptionsCard character={c} onChange={set} />}
+        {(c, set) => (
+          <>
+            <CombatRoundCard character={c} onChange={set} />
+            <TurnOptionsCard character={c} onChange={set} />
+          </>
+        )}
       </Harness>,
     );
+    // The chips live on the Fight card (audit I-2), once.
+    expect(screen.getAllByRole('group', { name: 'Used this turn' })).toHaveLength(1);
     const group = screen.getByRole('group', { name: 'Used this turn' });
     const labels = within(group).getAllByRole('button').map((b) => b.textContent);
     expect(labels).toEqual(['Action', 'Bonus Action', 'Reaction', 'Move', 'Free Object Interaction']);

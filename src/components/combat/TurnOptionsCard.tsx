@@ -11,7 +11,6 @@ import {
 } from '../../logic/turn-options';
 import { classSaveDcs, featureRollsFor } from '../../logic/feature-rolls';
 import { ClassSaveDcs, FeatureRollList } from './FeatureRolls';
-import { TURN_CHIPS, toggleTurnChip, turnChipUsed } from '../../logic/combat-round';
 import { resolveClassFeatureTooltip } from '../../logic/tooltip-content';
 import { resolveSpellTooltip } from '../../logic/tooltip-content';
 import { SPELL_CATALOG } from '../../data/spells';
@@ -63,28 +62,8 @@ export function TurnOptionsCard({ character, onChange }: TurnOptionsCardProps) {
     <Card>
       <SectionHeader icon={ListChecks} title="On your turn" />
       <p className={styles.hint}>
-        On your turn you can move up to your Speed and take one action. You get a Bonus Action
-        only when a feature or spell gives you one, and one Reaction a round.
+        You can move up to your Speed, take one action and one Reaction a round. A Bonus Action needs a feature or spell. Mark what you used in the Fight card.
       </p>
-
-      <div className={styles.used} role="group" aria-label="Used this turn">
-        {TURN_CHIPS.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            className={styles.usedChip}
-            aria-pressed={turnChipUsed(character, c.key)}
-            onClick={() => onChange(toggleTurnChip(character, c.key))}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-      <p className={styles.hint}>
-        Tap what you have used this turn. It is only a reminder: nothing is blocked, and Next round clears it.
-        A Reaction you mark as used shows in the Reactions list.
-      </p>
-
       <section aria-labelledby="turn-actions">
         <h4 id="turn-actions" className={styles.heading}>
           Actions
