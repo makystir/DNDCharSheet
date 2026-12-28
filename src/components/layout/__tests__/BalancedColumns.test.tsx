@@ -45,9 +45,18 @@ describe('BalancedColumns', () => {
 describe('BalancedColumns.module.css', () => {
   const css = readFileSync(join(__dirname, '..', 'BalancedColumns.module.css'), 'utf8');
   it('is one column by default and two protected columns on a wide container', () => {
-    expect(css).toContain('@container (min-width: 700px)');
+    // Landscape 720px, portrait 800px: a portrait tablet (820px with the icon rail has 717px of page) stays one column.
+    expect(css).toMatch(/@media \(orientation: landscape\) \{\s*@container \(min-width: 720px\)/);
+    expect(css).toMatch(/@media \(orientation: portrait\) \{\s*@container \(min-width: 800px\)/);
+    expect(css).not.toContain('700px)');
     expect(css).toContain('column-count: 2');
     expect(css).toContain('break-inside: avoid');
     expect(css).not.toContain('column-span');
+  });
+  it('hides the Combat jump links at the same thresholds, so a one-column tablet keeps them', () => {
+    const combat = readFileSync(join(__dirname, '..', '..', 'pages', 'CombatPage.module.css'), 'utf8');
+    expect(combat).toMatch(/@media \(orientation: landscape\) \{\s*@container combat \(min-width: 720px\)/);
+    expect(combat).toMatch(/@media \(orientation: portrait\) \{\s*@container combat \(min-width: 800px\)/);
+    expect(combat).not.toContain('700px)');
   });
 });

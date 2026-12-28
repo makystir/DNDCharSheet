@@ -1,4 +1,4 @@
-﻿.root {
+.root {
   container-type: inline-size;
   min-width: 0;
 }
@@ -15,23 +15,49 @@
 }
 /* Wide page: CSS columns fill the first column, then the second, so the two end at about the same height.
    Nodes never move in the DOM, so keyboard focus and open or closed state survive a card changing column.
-   700px of page is a 1024px window with the sidebar open, and a tablet in portrait (820px) with the 56px icon rail,
-   whose page is 717px next to a desktop scrollbar. */
-@container (min-width: 700px) {
-  .columns {
-    display: block;
-    column-count: 2;
-    column-gap: 24px;
+   Two thresholds, both on the width of the page (the container), not the window:
+   - landscape: 720px. A 1024px window with the 240px sidebar open has 741px of page; below 720px one column.
+   - portrait: 800px. A tablet in portrait (820px) with the 56px icon rail has 717px of page (732px with overlay
+     scrollbars), 834px has 735 to 746px: all stay one column in the narrow order (Attacks first), so the main
+     Attack button is not pushed below Status. A 900px portrait window has 797 to 812px.
+   Keep the thresholds in step with the jump-link rule in CombatPage.module.css. */
+@media (orientation: landscape) {
+  @container (min-width: 720px) {
+    .columns {
+      display: block;
+      column-count: 2;
+      column-gap: 24px;
+    }
+    .item {
+      order: 0;
+      break-inside: avoid;
+      margin-bottom: 24px;
+    }
+    .itemSplittable {
+      break-inside: auto;
+    }
+    .itemSplittable h2 {
+      break-after: avoid;
+    }
   }
-  .item {
-    order: 0;
-    break-inside: avoid;
-    margin-bottom: 24px;
-  }
-  .itemSplittable {
-    break-inside: auto;
-  }
-  .itemSplittable h2 {
-    break-after: avoid;
+}
+@media (orientation: portrait) {
+  @container (min-width: 800px) {
+    .columns {
+      display: block;
+      column-count: 2;
+      column-gap: 24px;
+    }
+    .item {
+      order: 0;
+      break-inside: avoid;
+      margin-bottom: 24px;
+    }
+    .itemSplittable {
+      break-inside: auto;
+    }
+    .itemSplittable h2 {
+      break-after: avoid;
+    }
   }
 }

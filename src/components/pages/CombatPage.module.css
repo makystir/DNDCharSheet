@@ -57,11 +57,19 @@
 
 /* Wide page: the columns are balanced by BalancedColumns.
    The jump links are not needed there. */
-/* 700px of page: see BalancedColumns.module.css. */
-@container combat (min-width: 700px) {
-
-  .jump {
-    display: none;
+/* Same thresholds as BalancedColumns.module.css: 720px of page in landscape, 800px in portrait. */
+@media (orientation: landscape) {
+  @container combat (min-width: 720px) {
+    .jump {
+      display: none;
+    }
+  }
+}
+@media (orientation: portrait) {
+  @container combat (min-width: 800px) {
+    .jump {
+      display: none;
+    }
   }
 }
 /* The Add condition button at the top is for narrow pages and the tablet rail width (about 700 to 899px of page), where
