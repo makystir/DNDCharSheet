@@ -11,7 +11,7 @@ import { applyOverride } from '../spell-overrides.ts';
  */
 function parseSnippet(body: string) {
   const md = `## SPELL DESCRIPTIONS\n\nThe spells are presented in alphabetical order.\n\n${body}\n\n## THE MULTIVERSE\n`;
-  return parseSpellBlocks(md).map(applyOverride);
+  return parseSpellBlocks(md).map((spell) => applyOverride(spell));
 }
 
 function only(body: string) {

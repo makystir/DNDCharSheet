@@ -1,10 +1,10 @@
 {
-  "total": 389,
+  "total": 391,
   "byLevel": {
     "0": 34,
     "1": 64,
-    "2": 62,
-    "3": 51,
+    "2": 63,
+    "3": 52,
     "4": 41,
     "5": 48,
     "6": 34,
@@ -13,16 +13,16 @@
     "9": 16
   },
   "byClass": {
-    "sorcerer": 148,
-    "wizard": 241,
+    "sorcerer": 150,
+    "wizard": 242,
     "bard": 140,
     "warlock": 91,
-    "druid": 134,
-    "cleric": 116,
-    "ranger": 59,
-    "paladin": 49
+    "druid": 135,
+    "cleric": 117,
+    "ranger": 61,
+    "paladin": 51
   },
-  "flaggedCount": 35,
+  "flaggedCount": 86,
   "flagged": [
     {
       "id": "animal-friendship",
@@ -39,10 +39,38 @@
       ]
     },
     {
+      "id": "arcane-vigor",
+      "name": "Arcane Vigor",
+      "flags": [
+        "override:PHB 2024 p.244: OCR typo."
+      ]
+    },
+    {
       "id": "arms-of-hadar",
       "name": "Arms of Hadar",
       "flags": [
         "override:PHB 2024 p.243: two-column OCR scramble spliced Arms of Hadar's upcast line into its main sentence and stranded the tail; effect reconstructed verbatim in correct order."
+      ]
+    },
+    {
+      "id": "bigby-s-hand",
+      "name": "Bigby's Hand",
+      "flags": [
+        "override:PHB 2024 p.245: OCR dropped \"is\" and misread \"equal\"."
+      ]
+    },
+    {
+      "id": "blight",
+      "name": "Blight",
+      "flags": [
+        "override:PHB 2024 p.246: Blight repeated three of its sentences with OCR debris; de-duplicated."
+      ]
+    },
+    {
+      "id": "call-lightning",
+      "name": "Call Lightning",
+      "flags": [
+        "override:PHB 2024 p.249: the storm bonus die was misread ('idlO)'); the upcast sentence gives the same 1d10."
       ]
     },
     {
@@ -67,10 +95,38 @@
       ]
     },
     {
+      "id": "clairvoyance",
+      "name": "Clairvoyance",
+      "flags": [
+        "override:PHB 2024 p.253: OCR garble."
+      ]
+    },
+    {
+      "id": "cloudkill",
+      "name": "Cloudkill",
+      "flags": [
+        "override:PHB 2024 p.250: OCR typo."
+      ]
+    },
+    {
+      "id": "conjure-elemental",
+      "name": "Conjure Elemental",
+      "flags": [
+        "override:PHB 2024 p.255: OCR typos."
+      ]
+    },
+    {
       "id": "conjure-fey",
       "name": "Conjure Fey",
       "flags": [
         "override:PHB 2024 p.256: OCR glued the name \"CONJUREFEY\" -> \"Conjure Fey\"."
+      ]
+    },
+    {
+      "id": "darkvision",
+      "name": "Darkvision",
+      "flags": [
+        "override:PHB 2024 p.260: the Daylight spell text had been fused onto Darkvision; trimmed to Darkvision only."
       ]
     },
     {
@@ -81,10 +137,24 @@
       ]
     },
     {
+      "id": "detect-thoughts",
+      "name": "Detect Thoughts",
+      "flags": [
+        "override:PHB 2024 p.261: Detect Thoughts had a garbled sentence start; restored."
+      ]
+    },
+    {
+      "id": "disintegrate",
+      "name": "Disintegrate",
+      "flags": [
+        "override:PHB 2024 p.262: Disintegrate's text was replaced by an illustration caption (it sat in Dispel Evil and Good). The upcast die is smudged in the scan (reads '3' then a blur); 3d6 follows the 10d6 base and is on the owner list to confirm."
+      ]
+    },
+    {
       "id": "dispel-evil-and-good",
       "name": "Dispel Evil and Good",
       "flags": [
-        "possible-ocr-digit-glyph"
+        "override:PHB 2024 p.263: Dispel Evil and Good carried Disintegrate's text; restored."
       ]
     },
     {
@@ -92,6 +162,13 @@
       "name": "Divine Smite",
       "flags": [
         "possible-ocr-digit-glyph"
+      ]
+    },
+    {
+      "id": "drawmij-s-instant-summons",
+      "name": "Drawmij's Instant Summons",
+      "flags": [
+        "override:PHB 2024 p.266: OCR garble."
       ]
     },
     {
@@ -109,6 +186,27 @@
       ]
     },
     {
+      "id": "expeditious-retreat",
+      "name": "Expeditious Retreat",
+      "flags": [
+        "override:PHB 2024 p.269: removed a mangled Components echo from the effect text."
+      ]
+    },
+    {
+      "id": "false-life",
+      "name": "False Life",
+      "flags": [
+        "override:PHB 2024 p.270: OCR typo in the upcast heading."
+      ]
+    },
+    {
+      "id": "feign-death",
+      "name": "Feign Death",
+      "flags": [
+        "override:PHB 2024 p.271: removed an illustration caption from the effect text."
+      ]
+    },
+    {
       "id": "find-the-path",
       "name": "Find the Path",
       "flags": [
@@ -116,10 +214,45 @@
       ]
     },
     {
+      "id": "flame-strike",
+      "name": "Flame Strike",
+      "flags": [
+        "override:PHB 2024 p.272: OCR typos."
+      ]
+    },
+    {
+      "id": "forbiddance",
+      "name": "Forbiddance",
+      "flags": [
+        "override:PHB 2024 p.276: OCR typo."
+      ]
+    },
+    {
+      "id": "geas",
+      "name": "Geas",
+      "flags": [
+        "override:PHB 2024 p.277: Geas's opening paragraph sat in Gentle Repose; restored in book order."
+      ]
+    },
+    {
+      "id": "gentle-repose",
+      "name": "Gentle Repose",
+      "flags": [
+        "override:PHB 2024 p.277: Gentle Repose carried Geas's opening paragraph and OCR typos; restored."
+      ]
+    },
+    {
       "id": "giant-insect",
       "name": "Giant Insect",
       "flags": [
         "override:PHB 2024 p.279: Giant Insect's player-facing prose was spliced (\"...after yours. It\" cut from \"obeys your verbal commands...\") across its embedded stat block; restored the prose only + upcast, leaving the embedded stat block as the deferred OCR follow-up (not transcribed this pass)."
+      ]
+    },
+    {
+      "id": "glyph-of-warding",
+      "name": "Glyph of Warding",
+      "flags": [
+        "override:PHB 2024 p.278: Glyph of Warding began with a stray Giant Insect stat-block line; removed."
       ]
     },
     {
@@ -137,10 +270,18 @@
       ]
     },
     {
+      "id": "hunger-of-hadar",
+      "name": "Hunger of Hadar",
+      "flags": [
+        "override:PHB 2024 p.283: OCR typos."
+      ]
+    },
+    {
       "id": "ice-knife",
       "name": "Ice Knife",
       "flags": [
-        "possible-ocr-digit-glyph"
+        "possible-ocr-digit-glyph",
+        "override:PHB 2024 p.286: Ice Knife had OCR typos in its hit sentence (damage die 1d10)."
       ]
     },
     {
@@ -148,6 +289,13 @@
       "name": "Ice Storm",
       "flags": [
         "possible-ocr-digit-glyph"
+      ]
+    },
+    {
+      "id": "inflict-wounds",
+      "name": "Inflict Wounds",
+      "flags": [
+        "override:PHB 2024 p.288: OCR typos in the upcast sentence."
       ]
     },
     {
@@ -165,6 +313,13 @@
       ]
     },
     {
+      "id": "jallarzi-s-storm-of-radiance",
+      "name": "Jallarzi's Storm of Radiance",
+      "flags": [
+        "override:PHB 2024 p.288: OCR typo."
+      ]
+    },
+    {
       "id": "lightning-bolt",
       "name": "Lightning Bolt",
       "flags": [
@@ -179,6 +334,20 @@
       ]
     },
     {
+      "id": "magic-mouth",
+      "name": "Magic Mouth",
+      "flags": [
+        "override:PHB 2024 p.293: the Magic Weapon spell text had been fused onto Magic Mouth; trimmed to Magic Mouth only."
+      ]
+    },
+    {
+      "id": "meld-into-stone",
+      "name": "Meld Into Stone",
+      "flags": [
+        "override:PHB 2024 p.296: OCR typos."
+      ]
+    },
+    {
       "id": "mending",
       "name": "Mending",
       "flags": [
@@ -186,10 +355,59 @@
       ]
     },
     {
+      "id": "minor-illusion",
+      "name": "Minor Illusion",
+      "flags": [
+        "override:PHB 2024 p.297: Minor Illusion carried Mirror Image's duplicate paragraph and a misread 'intelligence' / 'what it is'; restored verbatim."
+      ]
+    },
+    {
       "id": "mirror-image",
       "name": "Mirror Image",
       "flags": [
-        "override:PHB 2024 p.297: OCR glued the name \"MIRRORIMAGE\" -> \"Mirror Image\"."
+        "override:PHB 2024 p.297-298: OCR glued the name \"MIRRORIMAGE\" -> \"Mirror Image\"; the duplicate-hit paragraph had been spliced into Minor Illusion, restored."
+      ]
+    },
+    {
+      "id": "mordenkainen-s-magnificent-mansion",
+      "name": "Mordenkainen's Magnificent Mansion",
+      "flags": [
+        "override:PHB 2024 p.298: removed an illustration caption from the middle of the effect text."
+      ]
+    },
+    {
+      "id": "otiluke-s-freezing-sphere",
+      "name": "Otiluke's Freezing Sphere",
+      "flags": [
+        "override:PHB 2024 p.302: OCR typos."
+      ]
+    },
+    {
+      "id": "planar-ally",
+      "name": "Planar Ally",
+      "flags": [
+        "override:PHB 2024 p.304: OCR typo."
+      ]
+    },
+    {
+      "id": "prestidigitation",
+      "name": "Prestidigitation",
+      "flags": [
+        "override:PHB 2024 p.306: Prestidigitation interleaved Prismatic Spray table rows and a caption; restored the six options in order."
+      ]
+    },
+    {
+      "id": "prismatic-spray",
+      "name": "Prismatic Spray",
+      "flags": [
+        "override:PHB 2024 p.306: Prismatic Spray repeated its opening paragraph and lost rays 1-5 and 8 to Prestidigitation; restored the full Prismatic Rays table."
+      ]
+    },
+    {
+      "id": "produce-flame",
+      "name": "Produce Flame",
+      "flags": [
+        "override:PHB 2024 p.307: Produce Flame carried the Prismatic Wall layer table from the next page; removed."
       ]
     },
     {
@@ -200,10 +418,39 @@
       ]
     },
     {
+      "id": "raise-dead",
+      "name": "Raise Dead",
+      "flags": [
+        "override:PHB 2024 p.309: Raise Dead's -4 penalty paragraph sat in Purify Food and Drink; restored."
+      ]
+    },
+    {
+      "id": "purify-food-and-drink",
+      "name": "Purify Food and Drink",
+      "flags": [
+        "override:PHB 2024 p.309: Purify Food and Drink carried Raise Dead's penalty paragraph; removed."
+      ]
+    },
+    {
+      "id": "rary-s-telepathic-bond",
+      "name": "Rary's Telepathic Bond",
+      "flags": [
+        "override:PHB 2024 p.310: Rary's Telepathic Bond lacked its second paragraph (it sat in Ray of Sickness); restored."
+      ]
+    },
+    {
+      "id": "ray-of-sickness",
+      "name": "Ray of Sickness",
+      "flags": [
+        "override:PHB 2024 p.310: Ray of Sickness carried Rary's Telepathic Bond text and lacked its upcast sentence; restored."
+      ]
+    },
+    {
       "id": "ray-of-frost",
       "name": "Ray of Frost",
       "flags": [
-        "possible-ocr-digit-glyph"
+        "possible-ocr-digit-glyph",
+        "override:PHB 2024 p.310: Ray of Frost is a cantrip; removed Ray of Sickness's upcast sentence that was spliced onto it."
       ]
     },
     {
@@ -228,10 +475,45 @@
       ]
     },
     {
+      "id": "sanctuary",
+      "name": "Sanctuary",
+      "flags": [
+        "override:PHB 2024 p.312: Sanctuary has no upcast; removed Scorching Ray's sentence spliced onto it."
+      ]
+    },
+    {
       "id": "searing-smite",
       "name": "Searing Smite",
       "flags": [
         "possible-ocr-digit-glyph"
+      ]
+    },
+    {
+      "id": "spare-the-dying",
+      "name": "Spare the Dying",
+      "flags": [
+        "override:PHB 2024 p.274: removed an illustration caption from the effect text."
+      ]
+    },
+    {
+      "id": "speak-with-dead",
+      "name": "Speak with Dead",
+      "flags": [
+        "override:PHB 2024 p.319: OCR typo."
+      ]
+    },
+    {
+      "id": "spiritual-weapon",
+      "name": "Spiritual Weapon",
+      "flags": [
+        "override:PHB 2024 p.318-319: Spiritual Weapon lost its attack, movement and upcast text at a page break (it landed in Steel Wind Strike); restored verbatim."
+      ]
+    },
+    {
+      "id": "steel-wind-strike",
+      "name": "Steel Wind Strike",
+      "flags": [
+        "override:PHB 2024 p.319: Steel Wind Strike carried Spiritual Weapon's text and lacked its own attack and damage; restored."
       ]
     },
     {
@@ -249,10 +531,45 @@
       ]
     },
     {
+      "id": "swift-quiver",
+      "name": "Swift Quiver",
+      "flags": [
+        "override:PHB 2024 p.325: the effect text was duplicated; removed the first, truncated copy."
+      ]
+    },
+    {
+      "id": "tasha-s-hideous-laughter",
+      "name": "Tasha's Hideous Laughter",
+      "flags": [
+        "override:PHB 2024 p.330: Tasha's Hideous Laughter's first sentence was garbled; restored (and 'about' -> 'above')."
+      ]
+    },
+    {
+      "id": "telekinesis",
+      "name": "Telekinesis",
+      "flags": [
+        "override:PHB 2024 p.326: OCR garble from an illustration credit; restored."
+      ]
+    },
+    {
       "id": "thorn-whip",
       "name": "Thorn Whip",
       "flags": [
         "possible-ocr-digit-glyph"
+      ]
+    },
+    {
+      "id": "transport-via-plants",
+      "name": "Transport via Plants",
+      "flags": [
+        "override:PHB 2024 p.334: OCR garble (\"using 5 feet of movement\")."
+      ]
+    },
+    {
+      "id": "vitriolic-sphere",
+      "name": "Vitriolic Sphere",
+      "flags": [
+        "override:PHB 2024 p.336-337: Vitriolic Sphere's save, damage and upcast text was replaced by Wall of Fire's tail; restored."
       ]
     },
     {
@@ -263,10 +580,52 @@
       ]
     },
     {
+      "id": "wall-of-fire",
+      "name": "Wall of Fire",
+      "flags": [
+        "override:PHB 2024 p.337: Wall of Fire ended mid-sentence and lost its upcast line; restored."
+      ]
+    },
+    {
+      "id": "wall-of-stone",
+      "name": "Wall of Stone",
+      "flags": [
+        "override:PHB 2024 p.337: OCR dropped a hyphen."
+      ]
+    },
+    {
       "id": "wall-of-thorns",
       "name": "Wall of Thorns",
       "flags": [
         "possible-ocr-digit-glyph"
+      ]
+    },
+    {
+      "id": "witch-bolt",
+      "name": "Witch Bolt",
+      "flags": [
+        "override:PHB 2024 p.340: OCR typo."
+      ]
+    },
+    {
+      "id": "word-of-recall",
+      "name": "Word of Recall",
+      "flags": [
+        "override:PHB 2024 p.340: OCR typo."
+      ]
+    },
+    {
+      "id": "daylight",
+      "name": "Daylight",
+      "flags": [
+        "override:PHB 2024 p.260: Daylight heading was fused into Darkvision by OCR; declared explicitly."
+      ]
+    },
+    {
+      "id": "magic-weapon",
+      "name": "Magic Weapon",
+      "flags": [
+        "override:PHB 2024 p.293: Magic Weapon heading was fused into Magic Mouth by OCR; declared explicitly."
       ]
     }
   ]

@@ -25,6 +25,7 @@ import {
   type SpellSchool,
 } from './spell-extract.ts';
 import { applyOverride } from './spell-overrides.ts';
+import { EXTRA_SPELLS } from './spell-fixes.ts';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(SCRIPT_DIR, '..');
@@ -96,7 +97,7 @@ export function buildCatalog(markdown: string): {
   report: ReconcileReport;
   parsed: ParsedSpell[];
 } {
-  const parsed = parseSpellBlocks(markdown).map(applyOverride);
+  const parsed = [...parseSpellBlocks(markdown).map((spell) => applyOverride(spell, { strict: true })), ...EXTRA_SPELLS];
   const records = parsed.map(toCatalogRecord);
   records.sort((a, b) => (a.level - b.level) || a.name.localeCompare(b.name));
 

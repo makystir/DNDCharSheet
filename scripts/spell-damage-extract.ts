@@ -73,6 +73,8 @@ const CANTRIP_TIERS = new RegExp(
 // Higher-slot or cantrip text that adds projectiles (Magic Missile, Scorching Ray, Eldritch Blast).
 const PROJECTILE_COUNT = /\b(?:one (?:more|additional)|creates (?:\w+ )?)\s*(?:dart|ray|beam)s?\b|\b(?:two|three|four) beams\b/i;
 const CONDITIONAL_SELF_DAMAGE = /\bexpels you and deals\b/i;
+// Prismatic Spray: each target is struck by ONE ray chosen by a d8 roll (PHB 2024 p.306, Prismatic Rays table), so the table's damage lines are alternatives, not a sum.
+const RANDOM_RAY_TABLE = /\bconsulting the Prismatic Rays table\b/i;
 function diceCount(dice: string): number {
   return Number(dice.split('d')[0]);
 }
@@ -135,6 +137,11 @@ export function extractSpellDamage(spells: readonly SpellInput[]): ExtractionRes
     // The stated damage is dealt to the caster only when the stone is damaged, not by casting the spell.
     if (CONDITIONAL_SELF_DAMAGE.test(mainText)) {
       fail('the stated damage is conditional (dealt to the caster if the stone is destroyed), not from casting');
+      continue;
+    }
+    // The ray (and so the damage type) is picked per target by a d8 roll; the table rows are alternatives.
+    if (RANDOM_RAY_TABLE.test(mainText)) {
+      fail('each target is hit by one ray chosen by a d8 roll (Prismatic Rays table); not modelled');
       continue;
     }
     const entry: SpellDamageEntry = {

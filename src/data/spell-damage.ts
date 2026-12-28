@@ -61,6 +61,11 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
     hits: [{ dice: '6d10', type: 'Force' }],
     cite: 'PHB 2024 "Spell Descriptions": Blade Barrier',
   },
+  'blight': {
+    hits: [{ dice: '8d8', type: 'Necrotic' }],
+    upcast: { perSlotLevel: '1d8', fromLevel: 5 },
+    cite: 'PHB 2024 "Spell Descriptions": Blight',
+  },
   'blinding-smite': {
     hits: [{ dice: '3d8', type: 'Radiant' }],
     upcast: { perSlotLevel: '1d8', fromLevel: 4 },
@@ -148,9 +153,10 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
     hits: [{ dice: '4d6', type: 'Force' }],
     cite: 'PHB 2024 "Spell Descriptions": Dimension Door',
   },
-  'dispel-evil-and-good': {
+  'disintegrate': {
     hits: [{ dice: '10d6+40', type: 'Force' }],
-    cite: 'PHB 2024 "Spell Descriptions": Dispel Evil and Good',
+    upcast: { perSlotLevel: '3d6', fromLevel: 7 },
+    cite: 'PHB 2024 "Spell Descriptions": Disintegrate',
   },
   'dissonant-whispers': {
     hits: [{ dice: '3d6', type: 'Psychic' }],
@@ -341,6 +347,7 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
   },
   'ray-of-sickness': {
     hits: [{ dice: '2d8', type: 'Poison' }],
+    upcast: { perSlotLevel: '1d8', fromLevel: 2 },
     cite: 'PHB 2024 "Spell Descriptions": Ray of Sickness',
   },
   'sacred-flame': {
@@ -381,6 +388,10 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
     hits: [{ dice: '1d8', type: 'Radiant' }],
     cantripScaling: { atLevels: [5, 11, 17], dicePerStep: '1d8' },
     cite: 'PHB 2024 "Spell Descriptions": Starry Wisp',
+  },
+  'steel-wind-strike': {
+    hits: [{ dice: '6d10', type: 'Force' }],
+    cite: 'PHB 2024 "Spell Descriptions": Steel Wind Strike',
   },
   'storm-of-vengeance': {
     hits: [{ dice: '2d6', type: 'Thunder' }, { dice: '10d6', type: 'Lightning' }, { dice: '4d6', type: 'Acid' }, { dice: '2d6', type: 'Bludgeoning' }, { dice: '1d6', type: 'Cold' }],
@@ -438,6 +449,7 @@ export const SPELL_DAMAGE: Record<string, SpellDamageData> = {
   },
   'wall-of-fire': {
     hits: [{ dice: '5d8', type: 'Fire' }],
+    upcast: { perSlotLevel: '1d8', fromLevel: 5 },
     cite: 'PHB 2024 "Spell Descriptions": Wall of Fire',
   },
   'web': {
@@ -476,7 +488,6 @@ export const SPELL_DAMAGE_UNPARSED: SpellDamageUnparsedEntry[] = [
   { spellId: 'alter-self', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
   { spellId: 'armor-of-agathys', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
   { spellId: 'bigby-s-hand', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
-  { spellId: 'blight', reason: 'more than one higher-level sentence' },
   { spellId: 'chromatic-orb', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
   { spellId: 'conjure-celestial', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'conjure-elemental', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
@@ -489,20 +500,22 @@ export const SPELL_DAMAGE_UNPARSED: SpellDamageUnparsedEntry[] = [
   { spellId: 'enlarge-reduce', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
   { spellId: 'flame-blade', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
   { spellId: 'flame-strike', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
+  { spellId: 'glyph-of-warding', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
   { spellId: 'hunger-of-hadar', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'jallarzi-s-storm-of-radiance', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'lightning-arrow', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'magic-missile', reason: 'each dart, ray or beam deals the stated dice and the projectile count scales; not modelled' },
   { spellId: 'meld-into-stone', reason: 'the stated damage is conditional (dealt to the caster if the stone is destroyed), not from casting' },
   { spellId: 'melf-s-acid-arrow', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
+  { spellId: 'prismatic-spray', reason: 'each target is hit by one ray chosen by a d8 roll (Prismatic Rays table); not modelled' },
   { spellId: 'scorching-ray', reason: 'each dart, ray or beam deals the stated dice and the projectile count scales; not modelled' },
   { spellId: 'shillelagh', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
   { spellId: 'sorcerous-burst', reason: 'damage dice are stated without a fixed damage type (type chosen or not named)' },
   { spellId: 'spirit-guardians', reason: 'upcast dice apply to one of several damage hits; which one is not stated plainly' },
-  { spellId: 'steel-wind-strike', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
+  { spellId: 'spiritual-weapon', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
   { spellId: 'toll-the-dead', reason: 'cantrip upgrade text is not the plain "increases by NdM when you reach levels 5, 11, 17" form' },
   { spellId: 'true-strike', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
-  { spellId: 'vitriolic-sphere', reason: 'scaling text mentions damage but no "NdM <Type> damage" is stated' },
+  { spellId: 'vitriolic-sphere', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'wall-of-ice', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'wall-of-thorns', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },
   { spellId: 'witch-bolt', reason: 'higher-level damage text is not a plain "increases by NdM for each slot level above N"' },

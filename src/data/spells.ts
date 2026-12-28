@@ -327,7 +327,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
-    effect: 'You create a sound or an image of an object within range that lasts for the duration. See the descriptions below for the effects of each. The illusion ends if you cast this spell again.\n\nIf a creature takes a Study action to examine the sound or image, the creature can determine that it is an illusion with a successful intelligence (Investigation) check against your spel! save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature Sound. If you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else\'s voice, a lion\'s roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends.\n\nEach time a creature hits you with an attack roll during the spell\'s duration, roll a d6 for each of your remaining duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is hit instead of you, and the duplicate is destroyed. The duplicates otherwise ignore all other damage and effects. The spell ends when all three duplicates are destroyed.\n\nImage. If you create an image of an object-such as a chair, muddy footprints, or a small chest-it must be no larger than a 5-foot Cube. The image can\'t create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, since things can pass through it.',
+    effect: 'You create a sound or an image of an object within range that lasts for the duration. See the descriptions below for the effects of each. The illusion ends if you cast this spell again.\n\nIf a creature takes a Study action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature.\n\nSound. If you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else\'s voice, a lion\'s roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends.\n\nImage. If you create an image of an object—such as a chair, muddy footprints, or a small chest—it must be no larger than a 5-foot Cube. The image can\'t create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, since things can pass through it.',
     description: 'You create a sound or an image of an object within range that lasts for the duration. See the descriptions below for the effects of each. The illusion ends if…',
   },
   {
@@ -357,7 +357,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
-    effect: 'You create a magical effect within range. Choose the effect from the options below. If you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time.\n\nSensory Effect. You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor.\n\nFire Play. You instantaneously light or snuff out a candle, a torch, or a small campfire.\n\nClean or Soil. You instantaneously clean or soil an object no larger than 1 cubic foot.\n\nA OWARF HAD AN UNFORTUNATE ENCOUNTER WITH THE INDIGO RAY OF PRISMATIC SPRAY.\n\n## PRISMATIC RAYS\n\n## 1d8 Ray\n\n- 1 Red. Failed Save: 12d6 Fire damage. Successful Save: Half as much damage.\n- 2 Orange. Failed Save: 12d6 Acid damage. Successful Save: Half as much damage.\n- 3 Yellow. Failed Save: 12d6 Lightning damage. Successful Save: Half as much damage.\n- 4 Green. Failed Save: 12d6 Poison damage. Successful Save: Half as much damage.\n\nMinor Sensation. You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour.\n\n- 5 Blue. Failed Save: 12d6 Cold damage. Successful Save: Half as much damage.\n\nMagic Mark. You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour.\n\nMinor Creation. You create a nonmagical trinket or an illusory image that can fit in your hand. It lasts until the end of your next turn. A trinket can deal no damage and has no monetary worth.',
+    effect: 'You create a magical effect within range. Choose the effect from the options below. If you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time.\n\nSensory Effect. You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor.\n\nFire Play. You instantaneously light or snuff out a candle, a torch, or a small campfire.\n\nClean or Soil. You instantaneously clean or soil an object no larger than 1 cubic foot.\n\nMinor Sensation. You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour.\n\nMagic Mark. You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour.\n\nMinor Creation. You create a nonmagical trinket or an illusory image that can fit in your hand. It lasts until the end of your next turn. A trinket can deal no damage and has no monetary worth.',
     description: 'You create a magical effect within range. Choose the effect from the options below. If you cast this spell multiple times, you can have up to three of its…',
   },
   {
@@ -372,7 +372,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['druid'],
-    effect: 'A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again.\n\nUntil the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage.\n\nCantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).\n\n## PRISMATIC LAYERS\n\n## Order Effects\n\n- 1 Red. Failed Save: 12d6 Fire damage. Successful Save: Half as much damage. Additional Effects: Nonmagical ranged attacks can\'t pass through this layer, which is destroyed if it takes at least 25 Cold damage.\n- 2 Orange. Failed Save: 12d6 Acid damage. Successful Save: Half as much damage. Additional Effects: Magical ranged attacks can\'t pass through this layer, which is destroyed by a strong wind (such as the one created by Gust of Wind).\n- 3 Yellow. Failed Save: 12d6 Lightning damage. Successful Save: Half as much damage. Additional Effects: The layer is destroyed if it takes at least 60 Force damage.\n- 4 Green. Failed Save: 12d6 Poison damage. Successful Save: Half as much damage. Additional Effects: A Passwall spell, or another spell of equal or greater level that can open a portal on a solid surface, destroys this layer.\n- 5 Blue. Failed Save: 12d6 Cold damage. Successful Save: Half as much damage. Additional Effects: The layer is destroyed if it takes at least 25 Fire damage.\n- 6 Indigo. Failed Save: The target has the Restrained condition and makes a Constitution saving throw at the end of each of its turns. If it successfully saves three times, the condition ends. If it fails three times, it has the Petrified condition until it is freed by an effect like the Greater Restoration spell. The successes and failures needn\'t be consecutive; keep track of both until the target collects three of a kind. Additional Effects: Spells can\'t be cast through this layer, which is destroyed by Bright Light shed by the Daylight spell.\n- 7 Violet. Failed Save: The target has the Blinded condition and makes a Wisdom saving throw at the start of your next turn. On a successful save, the condition ends. On a failed save, the condition ends, and the creature teleports to another plane of existence (DM\'s choice). Additional Effects: This layer is destroyed by Dispel Magic.',
+    effect: 'A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again.\n\nUntil the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage.\n\nCantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).',
     description: 'A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright…',
   },
   {
@@ -387,7 +387,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'A frigid beam of blue-white light streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 1d8 Cold damage, and its Speed is reduced by 10 feet until the start of your next turn.\n\nCantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).\n\nUsing a Higher-Level Spell Slot. The damage increases by ld8 for each spell slot level above 1.',
+    effect: 'A frigid beam of blue-white light streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 1d8 Cold damage, and its Speed is reduced by 10 feet until the start of your next turn.\n\nCantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).',
     description: 'A frigid beam of blue-white light streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 1d8 Cold damage,…',
   },
   {
@@ -477,7 +477,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['cleric', 'druid'],
-    effect: 'Choose a creature within range that has O Hit Points and isn\'t dead. The creature becomes Stable. Cantrip Upgrade. The range doubles when you reach levels 5 (30 feet), 11 (60 feet), and 17 (120 feet).\n\nA HUMAN DRUID USES SPEAK WITH ANIMALS TO CHAT WITH HIS BEST BEAR FRIENO.',
+    effect: 'Choose a creature within range that has O Hit Points and isn\'t dead. The creature becomes Stable. Cantrip Upgrade. The range doubles when you reach levels 5 (30 feet), 11 (60 feet), and 17 (120 feet).',
     description: 'Choose a creature within range that has O Hit Points and isn\'t dead. The creature becomes Stable. Cantrip Upgrade. The range doubles when you reach levels 5…',
   },
   {
@@ -972,8 +972,8 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['sorcerer', 'warlock', 'wizard'],
-    effect: 'Comnerents:V.S\n\nYou take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.',
-    description: 'Comnerents:V.S You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.',
+    effect: 'You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.',
+    description: 'You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.',
   },
   {
     id: 'faerie-fire',
@@ -1002,8 +1002,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'You gain 2d4 + 4 Temporary Hit Points.\n\nUsing a fiigher-Level Spell Slot. You gain 5 additional Temporary Hit Points for each spell slot level above 1.',
-    description: 'You gain 2d4 + 4 Temporary Hit Points. Using a fiigher-Level Spell Slot. You gain 5 additional Temporary Hit Points for each spell slot level above 1.',
+    effect: 'You gain 2d4 + 4 Temporary Hit Points.\n\nUsing a Higher-Level Spell Slot. You gain 5 additional Temporary Hit Points for each spell slot level above 1.',
+    description: 'You gain 2d4 + 4 Temporary Hit Points. Using a Higher-Level Spell Slot. You gain 5 additional Temporary Hit Points for each spell slot level above 1.',
   },
   {
     id: 'feather-fall',
@@ -1197,8 +1197,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['druid', 'sorcerer', 'wizard'],
-    effect: 'You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. O a hit, the target takes ld10 Piercing damage. Hit niss, the shard then explodes. The target and each creature within 5 feet of it must succeed on a Dexterity saving throw or take 2d6 Cold damage.\n\nUsing a Higher-Level Spell Slot. The Cold damage increases by 1d6 for each spell slot level above 1.',
-    description: 'You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. O a hit, the target takes ld10 Piercing…',
+    effect: 'You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Piercing damage. Hit or miss, the shard then explodes. The target and each creature within 5 feet of it must succeed on a Dexterity saving throw or take 2d6 Cold damage.\n\nUsing a Higher-Level Spell Slot. The Cold damage increases by 1d6 for each spell slot level above 1.',
+    description: 'You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Piercing…',
   },
   {
     id: 'identify',
@@ -1242,7 +1242,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['cleric'],
-    effect: 'A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one.\n\nUsing a Higher-Level Spell Siot. The damage increases by 1d10 for each speßl slot level above 1.',
+    effect: 'A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 1.',
     description: 'A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one. Using a…',
   },
   {
@@ -1332,8 +1332,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: true,
     classes: ['cleric', 'druid', 'paladin'],
-    effect: 'You remove poison and rot from nonmagical food and drink in a 5-foot-radius Sphere centered on a point within range.\n\nComing back from the dead is an ordeal. The target takes a -4 penalty to D20 Tests. Every time the target finishes a Long Rest, the penalty is reduced by 1 until it becomes O.',
-    description: 'You remove poison and rot from nonmagical food and drink in a 5-foot-radius Sphere centered on a point within range. Coming back from the dead is an ordeal.…',
+    effect: 'You remove poison and rot from nonmagical food and drink in a 5-foot-radius Sphere centered on a point within range.',
+    description: 'You remove poison and rot from nonmagical food and drink in a 5-foot-radius Sphere centered on a point within range.',
   },
   {
     id: 'ray-of-sickness',
@@ -1347,7 +1347,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn.\n\nUntil the spell ends, the targets can communicate telepathically through the bond whether or not they share a language. The communication is possible over any distance, though it can\'t extend to other planes of existence.',
+    effect: 'You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 1.',
     description: 'You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the…',
   },
   {
@@ -1362,7 +1362,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['cleric'],
-    effect: 'You ward a creature within range. Until the spell ends, any creature who targets the warded creature with an attack roll or a damaging spell must succeed on a Wisdom saving throw or either choose a new target or lose the attack or spell. This spell doesn\'t protect the warded creature from areas of effect. The spell ends if the warded creature makes an attack roll, casts a spell, or deals damage.\n\nUsing a Higher-Level Spell Slot. You create one additional ray for each spell slot level above 2.',
+    effect: 'You ward a creature within range. Until the spell ends, any creature who targets the warded creature with an attack roll or a damaging spell must succeed on a Wisdom saving throw or either choose a new target or lose the attack or spell. This spell doesn\'t protect the warded creature from areas of effect. The spell ends if the warded creature makes an attack roll, casts a spell, or deals damage.',
     description: 'You ward a creature within range. Until the spell ends, any creature who targets the warded creature with an attack roll or a damaging spell must succeed on a…',
   },
   {
@@ -1467,8 +1467,8 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['bard', 'warlock', 'wizard'],
-    effect: 'Dneee e e oe et e yo e hin range makes a Wisdom saving throw. On a failed save, it has the Prone and Incapacitated conditions for the duration. During that time, it laughs uncontrollably if it\'s capable of laughter, and it can\'t end the Prone condition on itself.\n\nAt the end of each of its turns and each time it takes damage, it makes another Wisdom saving throw. The target has Advantage on the save if the save is triggered by damage. On a successful save, the spell ends.\n\nUsing a Higher-Level Spell Slot. You can target one additional creature for each spell slot level about 1.',
-    description: 'Dneee e e oe et e yo e hin range makes a Wisdom saving throw. On a failed save, it has the Prone and Incapacitated conditions for the duration. During that…',
+    effect: 'One creature of your choice that you can see within range makes a Wisdom saving throw. On a failed save, it has the Prone and Incapacitated conditions for the duration. During that time, it laughs uncontrollably if it\'s capable of laughter, and it can\'t end the Prone condition on itself.\n\nAt the end of each of its turns and each time it takes damage, it makes another Wisdom saving throw. The target has Advantage on the save if the save is triggered by damage. On a successful save, the spell ends.\n\nUsing a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.',
+    description: 'One creature of your choice that you can see within range makes a Wisdom saving throw. On a failed save, it has the Prone and Incapacitated conditions for the…',
   },
   {
     id: 'tenser-s-floating-disk',
@@ -1542,7 +1542,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['sorcerer', 'warlock', 'wizard'],
-    effect: 'A beam of crackling energy lances toward a creature within range, forming a sustained arc of lightning between you and the target. Make a ranged spell attack against it. On a hit, the target takes 2d12 Lightningdamage.\n\nOn each of your subsequent turns, you can take a Bonus Action to deal 1d12 Lightning damage to the target automatically, even if the first attack missed.\n\nThe spell ends if the target is ever outside the spell\'s range or if it has Total Cover from you.\n\nUsing a Higher-Level Spell Slot. The initial damage increases by 1d12 for each spell slot level above 1.',
+    effect: 'A beam of crackling energy lances toward a creature within range, forming a sustained arc of lightning between you and the target. Make a ranged spell attack against it. On a hit, the target takes 2d12 Lightning damage.\n\nOn each of your subsequent turns, you can take a Bonus Action to deal 1d12 Lightning damage to the target automatically, even if the first attack missed.\n\nThe spell ends if the target is ever outside the spell\'s range or if it has Total Cover from you.\n\nUsing a Higher-Level Spell Slot. The initial damage increases by 1d12 for each spell slot level above 1.',
     description: 'A beam of crackling energy lances toward a creature within range, forming a sustained arc of lightning between you and the target. Make a ranged spell attack…',
   },
   {
@@ -1632,7 +1632,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'You tap into your life force to heal yourself. Roll one or two of your unexpended Hit Point Dice, and regain a number of Hit Points equal to the roll\'s total plus your spellcasting ability modifier. Those dice are then expended.\n\nUsing a Higher-Level Spell Slot. The number of unexpended Hit Dice you can rolì increases by one for each spell slot level above 2.',
+    effect: 'You tap into your life force to heal yourself. Roll one or two of your unexpended Hit Point Dice, and regain a number of Hit Points equal to the roll\'s total plus your spellcasting ability modifier. Those dice are then expended.\n\nUsing a Higher-Level Spell Slot. The number of unexpended Hit Dice you can roll increases by one for each spell slot level above 2.',
     description: 'You tap into your life force to heal yourself. Roll one or two of your unexpended Hit Point Dice, and regain a number of Hit Points equal to the roll\'s total…',
   },
   {
@@ -1816,21 +1816,6 @@ export const SPELL_CATALOG = [
     description: 'For the duration, a willing creature you touch has Darkvision with a range of 150 feet.',
   },
   {
-    id: 'daylight',
-    name: 'Daylight',
-    level: 3,
-    school: 'evocation',
-    castingTime: 'Action',
-    range: '60 feet',
-    components: { verbal: true, somatic: true },
-    duration: '1 hour',
-    concentration: false,
-    ritual: false,
-    classes: ['cleric', 'druid', 'paladin', 'ranger', 'sorcerer'],
-    effect: 'For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight\'s area is Bright Light and sheds Dim Light for an additional 60 feet.\n\nAlternatively, you cast the spell on an object that isn\'t being worn or carried, causing the sunlight to fill a 60-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the sunlight.\n\nIf any of this spell\'s area overlaps with an area of Darkness created by a spell of level 3 or lower, that other spell is dispelled.',
-    description: 'For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight\'s area is Bright Light and sheds Dim…',
-  },
-  {
     id: 'detect-thoughts',
     name: 'Detect Thoughts',
     level: 2,
@@ -1842,7 +1827,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['bard', 'sorcerer', 'wizard'],
-    effect: 'You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.\n\nSense Thoughts. You sense the presence of thoughts within 30 feet of yourself that belong to creatures that know languages or are telepathic. You don\'t read the thoughts, but you know that a thinking creature is present.\n\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.\n\nRead Thoughts. Target one creature you can see within 30 feet of yourself or one creature within 30 feet of yourself that you detected with the Sense Thoughts option. You learn what is most on the target\'s mind right now. If the target doesn\'t know any languages and isn\'t telepathic, you learn nothing.\n\nAsa ett r n nty to probe deeper into the target\'s mind. If you probe deeper, the target makes a Wisdom saving throw. On a failed save, you discern the target\'s reasoning, emotions, and something that looms large in its mind (such as a worry, love, or hate). On a successful save, the spell ends. Either way, the target knows that you are probing into its mind, and until you shift your attention away from the target\'s mind, the target can take an action on its turn to make an Intelligence (Arcana) check against your spell save DC, ending the spell on a success.',
+    effect: 'You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.\n\nSense Thoughts. You sense the presence of thoughts within 30 feet of yourself that belong to creatures that know languages or are telepathic. You don\'t read the thoughts, but you know that a thinking creature is present.\n\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.\n\nRead Thoughts. Target one creature you can see within 30 feet of yourself or one creature within 30 feet of yourself that you detected with the Sense Thoughts option. You learn what is most on the target\'s mind right now. If the target doesn\'t know any languages and isn\'t telepathic, you learn nothing.\n\nAs a Magic action on your next turn, you can try to probe deeper into the target\'s mind. If you probe deeper, the target makes a Wisdom saving throw. On a failed save, you discern the target\'s reasoning, emotions, and something that looms large in its mind (such as a worry, love, or hate). On a successful save, the spell ends. Either way, the target knows that you are probing into its mind, and until you shift your attention away from the target\'s mind, the target can take an action on its turn to make an Intelligence (Arcana) check against your spell save DC, ending the spell on a success.',
     description: 'You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns. Sense Thoughts. You sense…',
   },
   {
@@ -1977,8 +1962,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: true,
     classes: ['cleric', 'paladin', 'wizard'],
-    effect: 'You give a verbal command to a creature that you can see within range, ordering it to carry out some service or refrain from an action or a course of activity as you decide. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target automatically succeeds if it can\'t understand your command.\n\nYou touch a corpse or other remains. For the duration, the target is protected from decay and can\'t become Undead.\n\nThe spell also effectively extends the time limit on raising the target from the dead, since days spent under the influence of this spell don\'t count against the time limit of speils svch as Raise Dead.',
-    description: 'You give a verbal command to a creature that you can see within range, ordering it to carry out some service or refrain from an action or a course of activity…',
+    effect: 'You touch a corpse or other remains. For the duration, the target is protected from decay and can\'t become Undead.\n\nThe spell also effectively extends the time limit on raising the target from the dead, since days spent under the influence of this spell don\'t count against the time limit of spells such as Raise Dead.',
+    description: 'You touch a corpse or other remains. For the duration, the target is protected from decay and can\'t become Undead. The spell also effectively extends the time…',
   },
   {
     id: 'gust-of-wind',
@@ -2143,7 +2128,7 @@ export const SPELL_CATALOG = [
     ritual: false,
     classes: ['paladin', 'ranger', 'sorcerer', 'wizard'],
     effect: 'You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls and damage rolls. The spell ends early if you cast it again.\n\nUsing a Higher-Level Spell Slot. The bonus increases to +2 with a level 3-5 spell slot. The bonus increases to +3 with a level 6+ spell slot.',
-    description: 'You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls and damage rolls. The spell…',
+    description: 'You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls and damage rolls. The spell ends early…',
   },
   {
     id: 'melf-s-acid-arrow',
@@ -2187,7 +2172,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
-    effect: 'Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it\'s impossible to track which image is real.\n\n-- A creature is unaffected by this spell if it has the Blinded condition, Blindsight, or Truesight.',
+    effect: 'Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it\'s impossible to track which image is real.\n\nEach time a creature hits you with an attack roll during the spell\'s duration, roll a d6 for each of your remaining duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is hit instead of you, and the duplicate is destroyed. The duplicates otherwise ignore all other damage and effects. The spell ends when all three duplicates are destroyed.\n\nA creature is unaffected by this spell if it has the Blinded condition, Blindsight, or Truesight.',
     description: 'Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so…',
   },
   {
@@ -2442,8 +2427,8 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['cleric'],
-    effect: 'You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration.',
-    description: 'You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration.',
+    effect: 'You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier.\n\nAs a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for every slot level above 2.',
+    description: 'You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your…',
   },
   {
     id: 'suggestion',
@@ -2622,7 +2607,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['druid'],
-    effect: 'A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius.\n\nWhen you cast the spell, choose a point you can see under the cloud. A lightning bolt shoots from the cloud to that point. Each creature within 5 feet of that point makes a Dexterity saving throw, taking 3d10 Lightning damage on a failed save or half as much damage on a successful one.\n\nUntil the spell ends, you can take a Magic action to call down lightning in that way again, targeting the same point or a different one.\n\nIf you\'re outdoors in a storm when you cast this spell, the spell gives you control over that storm instead of creating a new one. Under such conditions, the spell\'s damage increases by idlO).\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d10 for each spelì slot level above 3.',
+    effect: 'A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius.\n\nWhen you cast the spell, choose a point you can see under the cloud. A lightning bolt shoots from the cloud to that point. Each creature within 5 feet of that point makes a Dexterity saving throw, taking 3d10 Lightning damage on a failed save or half as much damage on a successful one.\n\nUntil the spell ends, you can take a Magic action to call down lightning in that way again, targeting the same point or a different one.\n\nIf you\'re outdoors in a storm when you cast this spell, the spell gives you control over that storm instead of creating a new one. Under such conditions, the spell\'s damage increases by 1d10.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 3.',
     description: 'A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius.…',
   },
   {
@@ -2637,8 +2622,8 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['bard', 'cleric', 'sorcerer', 'wizard'],
-    effect: 'You create an Invisible sensorwihin range in a location familiar to you (a plaee yana have visited or seen before) or in an obvious location that is unfamiliar to you (such as behind a door, around a corner, or in a grove of trees). The intangible, invulnerable sensor remains in place for the duration.\n\nA creature that sees the sensor (such as a creature benefiting from See Invisibility or Truesight) sees a luminous orb about the size of your fist.\n\nWhen you cast the spell, choose seeing or hearing. You can use the chosen sense through the sensor as if you were in its space. As a Bonus Action, you can switch between seeing and hearing.',
-    description: 'You create an Invisible sensorwihin range in a location familiar to you (a plaee yana have visited or seen before) or in an obvious location that is…',
+    effect: 'You create an Invisible sensor within range in a location familiar to you (a place you have visited or seen before) or in an obvious location that is unfamiliar to you (such as behind a door, around a corner, or in a grove of trees). The intangible, invulnerable sensor remains in place for the duration.\n\nA creature that sees the sensor (such as a creature benefiting from See Invisibility or Truesight) sees a luminous orb about the size of your fist.\n\nWhen you cast the spell, choose seeing or hearing. You can use the chosen sense through the sensor as if you were in its space. As a Bonus Action, you can switch between seeing and hearing.',
+    description: 'You create an Invisible sensor within range in a location familiar to you (a place you have visited or seen before) or in an obvious location that is…',
   },
   {
     id: 'conjure-animals',
@@ -2716,6 +2701,21 @@ export const SPELL_CATALOG = [
     description: 'You radiate a magical aura in a 30-foot Emanation. While in the aura, you and your allies each deal an extra 1d4 Radiant damage when hitting with a weapon or…',
   },
   {
+    id: 'daylight',
+    name: 'Daylight',
+    level: 3,
+    school: 'evocation',
+    castingTime: 'Action',
+    range: '60 feet',
+    components: { verbal: true, somatic: true },
+    duration: '1 hour',
+    concentration: false,
+    ritual: false,
+    classes: ['cleric', 'druid', 'paladin', 'ranger', 'sorcerer'],
+    effect: 'For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight\'s area is Bright Light and sheds Dim Light for an additional 60 feet.\n\nAlternatively, you cast the spell on an object that isn\'t being worn or carried, causing the sunlight to fill a 60-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the sunlight.\n\nIf any of this spell\'s area overlaps with an area of Darkness created by a spell of level 3 or lower, that other spell is dispelled.',
+    description: 'For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight\'s area is Bright Light and sheds Dim Light for an…',
+  },
+  {
     id: 'dispel-magic',
     name: 'Dispel Magic',
     level: 3,
@@ -2772,7 +2772,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: true,
     classes: ['bard', 'cleric', 'druid', 'wizard'],
-    effect: 'You touch a willing creature and put it into a cataleptic state that is indistinguishable from death.\n\nFor the duration, the target appears dead to outward inspection and to spells used to determine the target\'s status. The target has the Blinded and Incapacitated conditions, and its Speed is O.\n\nThe target also has Resistance to all damage except Psychic damage, and it has Immunity to the Poisoned condition.\n\nSPIRITS SUMMONED BY FIND FAMILIAR TAKE FORMS INSPIREO BY THE MAGES WHO CONJURE THEM.',
+    effect: 'You touch a willing creature and put it into a cataleptic state that is indistinguishable from death.\n\nFor the duration, the target appears dead to outward inspection and to spells used to determine the target\'s status. The target has the Blinded and Incapacitated conditions, and its Speed is O.\n\nThe target also has Resistance to all damage except Psychic damage, and it has Immunity to the Poisoned condition.',
     description: 'You touch a willing creature and put it into a cataleptic state that is indistinguishable from death. For the duration, the target appears dead to outward…',
   },
   {
@@ -2832,8 +2832,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'cleric', 'wizard'],
-    effect: '## BONUS ACTIONS\n\nVenomous Spew (Centipede Only). Constitution Saving Throw: Your spell save DC, one creature the insect can see within 1º feet. Failure: The target has the Poisoned condition untii the start of the insect\'s next turn.\n\nYou inscribe a glyph that later unleashes a magical effect. You inscribe it either on a surface (such as a table or a section of floor) or within an object that can be closed (such as a book or chest) to conceal the glyph. The glyph can cover an area no larger than 10 feet in diameter. If the surface or object is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.\n\nThe glyph is nearly imperceptible and requires a successful Wisdom (Perception) check against your spell save DC to notice.\n\nWhen you inscribe the glyph, you set its trigger and choose whether it\'s an explosive rune or a spell glyph, as explained below.\n\nSet the Trigger. You decide what triggers the glyph when you cast the spell. For glyphs inscribed on a surface, common triggers include touching or stepping on the glyph, removing another object covering it, or approaching within a certain distance of it. For glyphs inscribed within an object, common triggers include opening that object or seeing the glyph. Once a glyph is triggered, this spell ends.\n\nYou can refine the trigger so that only creatures of certain types activate it (for example, the glyph could be set to affect Aberrations). You can also set conditions for creatures that don\'t trigger the glyph, such as those who say a certain password.\n\nExplosive Rune. When triggered, the glyph erupts with magical energy in a 20-foot-radius Sphere centered on the glyph. Each creature in the area makes a Dexterity saving throw. A creature takes 5d8 Acid, Cold, Fire, Lightning, or Thunder damage (your choice when you create the glyph) on a failed save or half as much damage on a successful one.\n\nSpell Glyph. You can store a prepared spell of level 3 or lower in the glyph by casting it as part of creating the glyph. The spell must target a single creature or an area. The spell being stored has no immediate effect when cast in this way.\n\nWhen the glyph is triggered, the stored spell takes effect. If the spell has a target, it targets the creature that triggered the glyph. If the spell affects an area, the area is centered on that creature. If the spell summons Hostile creatures or creates harmful objects or traps, they appear as close as possible to the intruder and attack it. If the spell requires Concentration, it lasts until the end of its full duration.\n\nUsing a Higher-Level Spell Slot. The damage of an explosive rune increases by 1d8 for each spell slot level above 3. If you create a spell glyph, you can store any spell of up to the same level as the spell slot you use for the Glyph of Warding.',
-    description: '## BONUS ACTIONS Venomous Spew (Centipede Only). Constitution Saving Throw: Your spell save DC, one creature the insect can see within 1º feet. Failure: The…',
+    effect: 'You inscribe a glyph that later unleashes a magical effect. You inscribe it either on a surface (such as a table or a section of floor) or within an object that can be closed (such as a book or chest) to conceal the glyph. The glyph can cover an area no larger than 10 feet in diameter. If the surface or object is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered.\n\nThe glyph is nearly imperceptible and requires a successful Wisdom (Perception) check against your spell save DC to notice.\n\nWhen you inscribe the glyph, you set its trigger and choose whether it\'s an explosive rune or a spell glyph, as explained below.\n\nSet the Trigger. You decide what triggers the glyph when you cast the spell. For glyphs inscribed on a surface, common triggers include touching or stepping on the glyph, removing another object covering it, or approaching within a certain distance of it. For glyphs inscribed within an object, common triggers include opening that object or seeing the glyph. Once a glyph is triggered, this spell ends.\n\nYou can refine the trigger so that only creatures of certain types activate it (for example, the glyph could be set to affect Aberrations). You can also set conditions for creatures that don\'t trigger the glyph, such as those who say a certain password.\n\nExplosive Rune. When triggered, the glyph erupts with magical energy in a 20-foot-radius Sphere centered on the glyph. Each creature in the area makes a Dexterity saving throw. A creature takes 5d8 Acid, Cold, Fire, Lightning, or Thunder damage (your choice when you create the glyph) on a failed save or half as much damage on a successful one.\n\nSpell Glyph. You can store a prepared spell of level 3 or lower in the glyph by casting it as part of creating the glyph. The spell must target a single creature or an area. The spell being stored has no immediate effect when cast in this way.\n\nWhen the glyph is triggered, the stored spell takes effect. If the spell has a target, it targets the creature that triggered the glyph. If the spell affects an area, the area is centered on that creature. If the spell summons Hostile creatures or creates harmful objects or traps, they appear as close as possible to the intruder and attack it. If the spell requires Concentration, it lasts until the end of its full duration.\n\nUsing a Higher-Level Spell Slot. The damage of an explosive rune increases by 1d8 for each spell slot level above 3. If you create a spell glyph, you can store any spell of up to the same level as the spell slot you use for the Glyph of Warding.',
+    description: 'You inscribe a glyph that later unleashes a magical effect. You inscribe it either on a surface (such as a table or a section of floor) or within an object…',
   },
   {
     id: 'haste',
@@ -2862,7 +2862,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['warlock'],
-    effect: 'You open a gateway to the Far Realm, a region infested with unspeakable horrors. A 20-foot-radius Sphere of Darkness appears, centered on a point with range and lasting for the duration. The Sphere is Difficult Terrain, and it is filled with strange whispers and slurping noises, which can be heard up to 30 feet away. No light, magical or otherwise, can illuminate the area, and creatures fully within it have the Blinded condition.\n\nAny creature that starts its tur in the area takes 2d6 Cold damage. Any creature that ends its turn there must cceed on a Dexterity saving throw or take 2d6 Acid damage from otherworldly tentacles.\n\nUsing a Higher-Level Spell Slot. The Cold or Acid damage (your choice) increases by 1d6 for each spell slot level above 3.',
+    effect: 'You open a gateway to the Far Realm, a region infested with unspeakable horrors. A 20-foot-radius Sphere of Darkness appears, centered on a point with range and lasting for the duration. The Sphere is Difficult Terrain, and it is filled with strange whispers and slurping noises, which can be heard up to 30 feet away. No light, magical or otherwise, can illuminate the area, and creatures fully within it have the Blinded condition.\n\nAny creature that starts its turn in the area takes 2d6 Cold damage. Any creature that ends its turn there must succeed on a Dexterity saving throw or take 2d6 Acid damage from otherworldly tentacles.\n\nUsing a Higher-Level Spell Slot. The Cold or Acid damage (your choice) increases by 1d6 for each spell slot level above 3.',
     description: 'You open a gateway to the Far Realm, a region infested with unspeakable horrors. A 20-foot-radius Sphere of Darkness appears, centered on a point with range…',
   },
   {
@@ -2982,7 +2982,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: true,
     classes: ['cleric', 'druid', 'ranger'],
-    effect: 'You step into a stone object or surface large enough to fully contain your body, merging yourself and your equipment with the stone for the duration. You must touch the stone to do so. Nothing of your presence remains visible or otherwise detectable by nonmagical senses.\n\nWhile merged with the store, you can\'t see what occurs outside it, and any Wisdo (Perception) checks you make to hear sound: outside it are made with Disadvantage. You remain aware of the passage of time and can cast spells on yourself while merged in the stone. You can use 5 feet of movement to leave the stone where you entered it, which ends the spell. You otherwise can\'t move.\n\nMinor physical damage to the stone doesn\'t harm you, but its partial destruction or a change in its shape (to the extent that you no longer fit within it) expels you and deals 6d6 Force damage to you. The stone\'s complete destruction (or transmutation into a different substance) expels you and deals 50 Force damage to you. If expelled, you move into an unoccupied space closest to where you first entered and have the Prone condition.',
+    effect: 'You step into a stone object or surface large enough to fully contain your body, merging yourself and your equipment with the stone for the duration. You must touch the stone to do so. Nothing of your presence remains visible or otherwise detectable by nonmagical senses.\n\nWhile merged with the stone, you can\'t see what occurs outside it, and any Wisdom (Perception) checks you make to hear sounds outside it are made with Disadvantage. You remain aware of the passage of time and can cast spells on yourself while merged in the stone. You can use 5 feet of movement to leave the stone where you entered it, which ends the spell. You otherwise can\'t move.\n\nMinor physical damage to the stone doesn\'t harm you, but its partial destruction or a change in its shape (to the extent that you no longer fit within it) expels you and deals 6d6 Force damage to you. The stone\'s complete destruction (or transmutation into a different substance) expels you and deals 50 Force damage to you. If expelled, you move into an unoccupied space closest to where you first entered and have the Prone condition.',
     description: 'You step into a stone object or surface large enough to fully contain your body, merging yourself and your equipment with the stone for the duration. You must…',
   },
   {
@@ -3132,7 +3132,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'cleric', 'wizard'],
-    effect: 'You grant the semblance of life to a corpse of your choice within range, allowing it to answer questions you pose. The corpse must have a mouth, and this spell fails if the deceased creature was Undead when it died. The spell also fails if the corpse was the target of this spell within the past 10 days.\n\nUntil the speii ends, you can ask the corpse up to five questions. The corpse knows only what it knew in life, including the languages it knew. Answers are usually brief, cryptic, or repetitive, and the corpse is under no compulsion to offer a truthful answer if you are antagonistic toward it or it recognizes you as an enemy. This spell doesn\'t return the creature\'s soul to its body, only its animating spirit. Thus, the corpse can\'t learn new information, doesn\'t comprehend anything that has happened since it died, and can\'t speculate about future events.',
+    effect: 'You grant the semblance of life to a corpse of your choice within range, allowing it to answer questions you pose. The corpse must have a mouth, and this spell fails if the deceased creature was Undead when it died. The spell also fails if the corpse was the target of this spell within the past 10 days.\n\nUntil the spell ends, you can ask the corpse up to five questions. The corpse knows only what it knew in life, including the languages it knew. Answers are usually brief, cryptic, or repetitive, and the corpse is under no compulsion to offer a truthful answer if you are antagonistic toward it or it recognizes you as an enemy. This spell doesn\'t return the creature\'s soul to its body, only its animating spirit. Thus, the corpse can\'t learn new information, doesn\'t comprehend anything that has happened since it died, and can\'t speculate about future events.',
     description: 'You grant the semblance of life to a corpse of your choice within range, allowing it to answer questions you pose. The corpse must have a mouth, and this…',
   },
   {
@@ -3357,7 +3357,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['druid', 'sorcerer', 'warlock', 'wizard'],
-    effect: 'A creature that you can see within range makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one. A Plant creature automatically fails the save. da a a aon a successful one. A Plant creature automatically fails the save.\n\nAlternatively, target a nonmagical plant that isn\'t a creature, such as a tree or shrub. It doesn\'t make a save; it simply withers and dies. Alternatively, target a nonmagical plant that isn\'t a creature, such as a tree or shrub. It doesn\'t make a save; it simply withers and dies.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.',
+    effect: 'A creature that you can see within range makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one. A Plant creature automatically fails the save.\n\nAlternatively, target a nonmagical plant that isn\'t a creature, such as a tree or shrub. It doesn\'t make a save; it simply withers and dies.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.',
     description: 'A creature that you can see within range makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful…',
   },
   {
@@ -3882,8 +3882,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'You point at a location within range, and a glowing, 1-foot-diameter ball of acid streaks there and or ends its turn there. The other side of the wall deals no damage.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.',
-    description: 'You point at a location within range, and a glowing, 1-foot-diameter ball of acid streaks there and or ends its turn there. The other side of the wall deals…',
+    effect: 'You point at a location within range, and a glowing, 1-foot-diameter ball of acid streaks there and explodes in a 20-foot-radius Sphere. Each creature in that area makes a Dexterity saving throw. On a failed save, a creature takes 10d4 Acid damage and another 5d4 Acid damage at the end of its next turn. On a successful save, a creature takes half the initial damage only.\n\nUsing a Higher-Level Spell Slot. The initial damage increases by 2d4 for each spell slot level above 4.',
+    description: 'You point at a location within range, and a glowing, 1-foot-diameter ball of acid streaks there and explodes in a 20-foot-radius Sphere. Each creature in that…',
   },
   {
     id: 'wall-of-fire',
@@ -3897,7 +3897,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['druid', 'sorcerer', 'wizard'],
-    effect: 'You create a wall of fire on a solid surface within range. You can make the wall up to 60 feet long, 20 feet high, and 1 foot thick, or a ringed wall up to 20 feet in diameter, 20 feet high, and 1 foot thick. The wall is opaque and lasts for the duration.\n\nWhen the wall appears, each creature in its area makes a Dexterity saving throw, taking 5d8 Fire damage on a failed save or half as much damage on a successful one.\n\nOne side of the wall, selected by you when you cast this spell, deals 5d8 Fire damage to each creature that ends its turn within 10 feet of that side or inside the wall. A creature takes the same damage when it enters the wall for the first time on a turn',
+    effect: 'You create a wall of fire on a solid surface within range. You can make the wall up to 60 feet long, 20 feet high, and 1 foot thick, or a ringed wall up to 20 feet in diameter, 20 feet high, and 1 foot thick. The wall is opaque and lasts for the duration.\n\nWhen the wall appears, each creature in its area makes a Dexterity saving throw, taking 5d8 Fire damage on a failed save or half as much damage on a successful one.\n\nOne side of the wall, selected by you when you cast this spell, deals 5d8 Fire damage to each creature that ends its turn within 10 feet of that side or inside the wall. A creature takes the same damage when it enters the wall for the first time on a turn or ends its turn there. The other side of the wall deals no damage.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 4.',
     description: 'You create a wall of fire on a solid surface within range. You can make the wall up to 60 feet long, 20 feet high, and 1 foot thick, or a ringed wall up to 20…',
   },
   {
@@ -3972,7 +3972,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at your command, mimicking the movements of your own hand.\n\nThe hand an object that has AC 20 and Hit Points equai to your Hit Point maximum. If it drops to 0 Hit Points, the spell ends. The hand doesn\'t occupy its space.\n\nWhen you cast the spell and as a Bonus Action on your later turns, you can move the hand up to 60 feet and then cause one of the following effects:\n\nClenched Fist. The hand strikes a target within 5 feet of it. Make a melee spell attack. On a hit, the target takes 5d8 Force damage.\n\nForceful Hand. The hand attempts to push a Huge or smaller creature within 5 feet of it. The target must succeed on a Strength saving throw, or the hand pushes the target up to 5 feet plus a number of feet equal to five times your spellcasting ability modifier. The hand moves with the target, remaining within 5 feet of it.\n\nGrasping Hand. The hand attempts to grapple a Huge or smaller creature within 5 feet of it. The target must succeed on a Dexterity saving throw, or the target has the Grappled condition, with an escape DC equal to your spell save DC. While the hand grapples the target, you can take a Bonus Action to cause the hand to crush it, dealing Bludgeoning damage to the target equal to 4d6 plus your spellcasting ability modifier.\n\nInterposing Hand. The hand grants you Half Cover against attacks and other effects that originate from its space or that pass through it. In addition, its space counts as Difficult Terrain for your enemies.\n\nUsing a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d8 and the damage of the Grasping Hand increases by 2d6 for each spell slot level above 5.',
+    effect: 'You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at your command, mimicking the movements of your own hand.\n\nThe hand is an object that has AC 20 and Hit Points equal to your Hit Point maximum. If it drops to 0 Hit Points, the spell ends. The hand doesn\'t occupy its space.\n\nWhen you cast the spell and as a Bonus Action on your later turns, you can move the hand up to 60 feet and then cause one of the following effects:\n\nClenched Fist. The hand strikes a target within 5 feet of it. Make a melee spell attack. On a hit, the target takes 5d8 Force damage.\n\nForceful Hand. The hand attempts to push a Huge or smaller creature within 5 feet of it. The target must succeed on a Strength saving throw, or the hand pushes the target up to 5 feet plus a number of feet equal to five times your spellcasting ability modifier. The hand moves with the target, remaining within 5 feet of it.\n\nGrasping Hand. The hand attempts to grapple a Huge or smaller creature within 5 feet of it. The target must succeed on a Dexterity saving throw, or the target has the Grappled condition, with an escape DC equal to your spell save DC. While the hand grapples the target, you can take a Bonus Action to cause the hand to crush it, dealing Bludgeoning damage to the target equal to 4d6 plus your spellcasting ability modifier.\n\nInterposing Hand. The hand grants you Half Cover against attacks and other effects that originate from its space or that pass through it. In addition, its space counts as Difficult Terrain for your enemies.\n\nUsing a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d8 and the damage of the Grasping Hand increases by 2d6 for each spell slot level above 5.',
     description: 'You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at…',
   },
   {
@@ -4002,7 +4002,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'You create a 20-foot-radius Sphere of yellow-green fog centered on a point within range. The fog lasts for the duration or until strong wind (such as the one created by Gust of Wind) disperses it, ending the spell. Its area is Heavily Obscured.\n\nEach creature in the Sphere makes a Constitution saving throw, taking 5d8 Poison damage on a failed save or half as much damage on a successful one. A creature must also make this save when the Sphere moves into its sace and when it enters the Sphere or ends its turn there. A creature makes this save only once per turn.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.\n\nThe Sphere moves 10 feet away from you at the start of each of your turns.',
+    effect: 'You create a 20-foot-radius Sphere of yellow-green fog centered on a point within range. The fog lasts for the duration or until strong wind (such as the one created by Gust of Wind) disperses it, ending the spell. Its area is Heavily Obscured.\n\nEach creature in the Sphere makes a Constitution saving throw, taking 5d8 Poison damage on a failed save or half as much damage on a successful one. A creature must also make this save when the Sphere moves into its space and when it enters the Sphere or ends its turn there. A creature makes this save only once per turn.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.\n\nThe Sphere moves 10 feet away from you at the start of each of your turns.',
     description: 'You create a 20-foot-radius Sphere of yellow-green fog centered on a point within range. The fog lasts for the duration or until strong wind (such as the one…',
   },
   {
@@ -4062,7 +4062,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['druid', 'wizard'],
-    effect: 'You conjure a Large, intangible spirit from the Elemental Planes that appears in an unoccupied space within range. Choose the spirit\'s element, which determines its damage type: air (Lightning), earth (Thunder), fire (Fire), or water (Cold). The spirit lasts for the duration.\n\nWhenever a creature you can see enters the spirit\'s space or starts its turn within 5 feet of the spirit, you can force that creature to make a Dexterity saving throw if the spirit has no creature Restrained. On failed save, the target takes 8d8 damage of the spirit\'s type, and the target has the Restrained condition until the spet! ends. At the start of each of its turns, the Restrained target repeats the save. On a failed save, the target takes 4d8 damage of the spirit\'s type. On a successful save, the target isn\'t Restrained by the spiri.\n\nUsing a Higher-Level Speil Slot. T\'he damage increases by 2d8 for each spell slot leve! above 5.',
+    effect: 'You conjure a Large, intangible spirit from the Elemental Planes that appears in an unoccupied space within range. Choose the spirit\'s element, which determines its damage type: air (Lightning), earth (Thunder), fire (Fire), or water (Cold). The spirit lasts for the duration.\n\nWhenever a creature you can see enters the spirit\'s space or starts its turn within 5 feet of the spirit, you can force that creature to make a Dexterity saving throw if the spirit has no creature Restrained. On failed save, the target takes 8d8 damage of the spirit\'s type, and the target has the Restrained condition until the spell ends. At the start of each of its turns, the Restrained target repeats the save. On a failed save, the target takes 4d8 damage of the spirit\'s type. On a successful save, the target isn\'t Restrained by the spirit.\n\nUsing a Higher-Level Spell Slot. The damage increases by 2d8 for each spell slot level above 5.',
     description: 'You conjure a Large, intangible spirit from the Elemental Planes that appears in an unoccupied space within range. Choose the spirit\'s element, which…',
   },
   {
@@ -4152,7 +4152,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['cleric', 'paladin'],
-    effect: 'For the duration, Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against you. You can end the spell early by using either of the following special functions.\n\nYou launch a green ray at a target you can see within range. The target can be a creature, a nonmagical object, or a creation of magical force, such as the wall created by Wall of Force.\n\nA creature targeted by this spell makes a Dexterity saving throw. On a failed save, the target takes 10d6 + 40 Force damage. If this damage reduces it to O Hit Points, it and everything nonmagical it is wearing and carrying are disintegrated into gray dust. The target can be revived only by a True Resurrection or a Wish spell.\n\nBreak Enchantment. As a Magic action, you touch a creature that is possessed by or has the Charmed or Frightened condition from one or more creatures of the types above. The target is no longer possessed, Charmed, or Frightened by such creatures.\n\nDismissal. As a Magic action, you target one creature you can see within 5 feet of you that has one of the creature types above. The target must succeed on a Charisma saving throw or be sent back to its home plane if it isn\'t there already. If they aren\'t on their home plane, Undead are sent to the Shadowfell, and Fey are sent to the Feywild.\n\nThis spell automatically disintegrates a Large or smaller nonmagical object or a creation of magical force. If such a target is Huge or larger, this spell disintegrates a O-foot-Cube portion of it.\n\nUsing a Higàer-Level Spell Slot. The damage increases by 3o for each spell slot level above 6.',
+    effect: 'For the duration, Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against you. You can end the spell early by using either of the following special functions.\n\nBreak Enchantment. As a Magic action, you touch a creature that is possessed by or has the Charmed or Frightened condition from one or more creatures of the types above. The target is no longer possessed, Charmed, or Frightened by such creatures.\n\nDismissal. As a Magic action, you target one creature you can see within 5 feet of you that has one of the creature types above. The target must succeed on a Charisma saving throw or be sent back to its home plane if it isn\'t there already. If they aren\'t on their home plane, Undead are sent to the Shadowfell, and Fey are sent to the Feywild.',
     description: 'For the duration, Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against you. You can end the spell early by using either…',
   },
   {
@@ -4197,8 +4197,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['cleric'],
-    effect: 'A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foothigh Cylinder centered on a point within range makes a Dexterity saving throw, taking 5d6 Fire damage and 5d6 Radiant damage on a failed save or half as much damage on a successful one.\n\nUsing a Higher-Level Spell Slot. The Fire damage and the Radiant damage increase by 1d6 for each spell slot lavel above 5.',
-    description: 'A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foothigh Cylinder centered on a point within range makes a…',
+    effect: 'A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foot-high Cylinder centered on a point within range makes a Dexterity saving throw, taking 5d6 Fire damage and 5d6 Radiant damage on a failed save or half as much damage on a successful one.\n\nUsing a Higher-Level Spell Slot. The Fire damage and the Radiant damage increase by 1d6 for each spell slot level above 5.',
+    description: 'A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foot-high Cylinder centered on a point within range makes a…',
   },
   {
     id: 'geas',
@@ -4212,8 +4212,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'cleric', 'druid', 'paladin', 'wizard'],
-    effect: 'While Charmed, the creature takes 5d10 Psychic damage if it acts in a manner directly counter to your command. It takes this damage no more than once each day.\n\nA Remove Curse, Greater Restoration, or Wish spell ends this spell.\n\nYou can issue any command you choose, short of an activity that would result in certain death. Should you issue a suicidal command, the spell ends.\n\nUsing a Higher-Level Spell Slot. If you use a level 7 or 8 spell slot, the duration is 365 days. If you use a level 9 spell slot, the spell lasts until it is ended by one of the spells mentioned above.',
-    description: 'While Charmed, the creature takes 5d10 Psychic damage if it acts in a manner directly counter to your command. It takes this damage no more than once each…',
+    effect: 'You give a verbal command to a creature that you can see within range, ordering it to carry out some service or refrain from an action or a course of activity as you decide. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target automatically succeeds if it can\'t understand your command.\n\nWhile Charmed, the creature takes 5d10 Psychic damage if it acts in a manner directly counter to your command. It takes this damage no more than once each day.\n\nYou can issue any command you choose, short of an activity that would result in certain death. Should you issue a suicidal command, the spell ends.\n\nA Remove Curse, Greater Restoration, or Wish spell ends this spell.\n\nUsing a Higher-Level Spell Slot. If you use a level 7 or 8 spell slot, the duration is 365 days. If you use a level 9 spell slot, the spell lasts until it is ended by one of the spells mentioned above.',
+    description: 'You give a verbal command to a creature that you can see within range, ordering it to carry out some service or refrain from an action or a course of activity…',
   },
   {
     id: 'greater-restoration',
@@ -4287,7 +4287,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['warlock', 'wizard'],
-    effect: 'You unleash a storm of flashing light and raging thunder in a 10-foot-radius, 40-foot-high Cylinder centered on a point you can see within range. While in this area, creatures have the Blinded and Deafened conditions, and they can\'t cast spells with a Verbal component.\n\nWhen the storm appears, each creature in it makes a Constitution saving throw, taking 2d10 Radiant damage and 2d10 Thunder damage on a failed save or half as much damage on a successful one. A creature also makes this save when it enters the spell\'s area for the first time on a turn or ends its turn there. A creature makes this save only once perturn.\n\nUsing a Higher-Level Spell Slot. The Radiant and Thunder damage increase by 1d10 for each spell slot level above 5.',
+    effect: 'You unleash a storm of flashing light and raging thunder in a 10-foot-radius, 40-foot-high Cylinder centered on a point you can see within range. While in this area, creatures have the Blinded and Deafened conditions, and they can\'t cast spells with a Verbal component.\n\nWhen the storm appears, each creature in it makes a Constitution saving throw, taking 2d10 Radiant damage and 2d10 Thunder damage on a failed save or half as much damage on a successful one. A creature also makes this save when it enters the spell\'s area for the first time on a turn or ends its turn there. A creature makes this save only once per turn.\n\nUsing a Higher-Level Spell Slot. The Radiant and Thunder damage increase by 1d10 for each spell slot level above 5.',
     description: 'You unleash a storm of flashing light and raging thunder in a 10-foot-radius, 40-foot-high Cylinder centered on a point you can see within range. While in…',
   },
   {
@@ -4392,7 +4392,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'cleric', 'paladin'],
-    effect: 'With a touch, you revive a dead creature if it has been dead no longer than 10 days and it wasn\'t Undead when it died.\n\nThe creature returns to life with 1 Hit Point. This spell also neutralizes any poisons that affected the creature at the time of death.\n\nThis spell closes all mortal wounds, but it doesn\'t restore missing body parts. If the creature is lacking body parts or organs integral for its survival—its head, for instance—the spell automatically fails.',
+    effect: 'With a touch, you revive a dead creature if it has been dead no longer than 10 days and it wasn\'t Undead when it died.\n\nThe creature returns to life with 1 Hit Point. This spell also neutralizes any poisons that affected the creature at the time of death.\n\nThis spell closes all mortal wounds, but it doesn\'t restore missing body parts. If the creature is lacking body parts or organs integral for its survival—its head, for instance—the spell automatically fails.\n\nComing back from the dead is an ordeal. The target takes a -4 penalty to D20 Tests. Every time the target finishes a Long Rest, the penalty is reduced by 1 until it becomes 0.',
     description: 'With a touch, you revive a dead creature if it has been dead no longer than 10 days and it wasn\'t Undead when it died. The creature returns to life with 1 Hit…',
   },
   {
@@ -4407,7 +4407,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: true,
     classes: ['bard', 'wizard'],
-    effect: 'You forge a telepathic link among up to eight willing creatures of your choice within range, psychically linking each creature to all the others for the duration. Creatures that can\'t communicate in any languages aren\'t affected by this spell.',
+    effect: 'You forge a telepathic link among up to eight willing creatures of your choice within range, psychically linking each creature to all the others for the duration. Creatures that can\'t communicate in any languages aren\'t affected by this spell.\n\nUntil the spell ends, the targets can communicate telepathically through the bond whether or not they share a language. The communication is possible over any distance, though it can\'t extend to other planes of existence.',
     description: 'You forge a telepathic link among up to eight willing creatures of your choice within range, psychically linking each creature to all the others for the…',
   },
   {
@@ -4467,8 +4467,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['ranger', 'wizard'],
-    effect: 'You flourish the weapon used in the casting and then vanish to strike like the wind. Choose up to five creatures you can see within range. Make a\n\nThe force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for every slot level above 2.\n\nAs a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it.',
-    description: 'You flourish the weapon used in the casting and then vanish to strike like the wind. Choose up to five creatures you can see within range. Make a The force…',
+    effect: 'You flourish the weapon used in the casting and then vanish to strike like the wind. Choose up to five creatures you can see within range. Make a melee spell attack against each target. On a hit, a target takes 6d10 Force damage. You then teleport to an unoccupied space you can see within 5 feet of one of the targets.',
+    description: 'You flourish the weapon used in the casting and then vanish to strike like the wind. Choose up to five creatures you can see within range. Make a melee spell…',
   },
   {
     id: 'summon-celestial',
@@ -4512,7 +4512,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['ranger'],
-    effect: 'When you cast the spell and as a Bonus Action until it ends, you can make two attacks with a weapon that fires Arrows or Bolts, such as a Longbow or a Light Crossbow. The spell magically creates the ammunition needed for each attack. Each Arrow or Bolt created by the spell deals damage like a nonmagical piece of ammunition of its kind and disinteWhen you cast the spell and as a Bonus Action until it ends, you can make two attacks with a weapon that fires Arrows or Bolts, such as a Longbow or a Light Crossbow. The spell magically creates the ammunition needed for each attack. Each Arrow or Bolt created by the spell deals damage like a nonmagical piece of ammunition of its kind and disintegrates immediately after it hits or misses.',
+    effect: 'When you cast the spell and as a Bonus Action until it ends, you can make two attacks with a weapon that fires Arrows or Bolts, such as a Longbow or a Light Crossbow. The spell magically creates the ammunition needed for each attack. Each Arrow or Bolt created by the spell deals damage like a nonmagical piece of ammunition of its kind and disintegrates immediately after it hits or misses.',
     description: 'When you cast the spell and as a Bonus Action until it ends, you can make two attacks with a weapon that fires Arrows or Bolts, such as a Longbow or a Light…',
   },
   {
@@ -4542,7 +4542,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'You gain the ability to move or manipulate creatures or objects by thought. When you cast the spell and as a Magic action on your later turns before the spell ends, you can exert your will on one creature or object that you can see within range, causing the appropriate effect below. You can affect the same target round after round or choose a new one at any TASHA USEST SWHSVI time If you switch targets, the prior target is no longer affected by the spell.\n\nCreature. You can try to move a Huge or smaller creature. The target must succeed on a Strength saving throw, or you move it up to 30 feet in any direction within the spell\'s range. Until the end of your next turn, the creature has the Restrained condition, and if you lift it into the air, it is suspended there. It falls at the end of your next turn unless you use this option on it again and it fails the save.\n\nObject. You can try to move a Huge or smaller object. If the object isn\'t being worn or carried, you automatically move it up to 30 feet in any direction within the spell\'s range.\n\nIf the object is worn or carried by a creature, that creature must succeed on a Strength saving throw, or you pull the object away and move it up to 30 feet in any direction within the spell\'s range.\n\nYou can exert fne control on objects with your telekinetic grip, such as manipulating a simple tool, opening a door or a container, stowing or retrieving an item from an open container, or pouring the contents from a vial.',
+    effect: 'You gain the ability to move or manipulate creatures or objects by thought. When you cast the spell and as a Magic action on your later turns before the spell ends, you can exert your will on one creature or object that you can see within range, causing the appropriate effect below. You can affect the same target round after round or choose a new one at any time. If you switch targets, the prior target is no longer affected by the spell.\n\nCreature. You can try to move a Huge or smaller creature. The target must succeed on a Strength saving throw, or you move it up to 30 feet in any direction within the spell\'s range. Until the end of your next turn, the creature has the Restrained condition, and if you lift it into the air, it is suspended there. It falls at the end of your next turn unless you use this option on it again and it fails the save.\n\nObject. You can try to move a Huge or smaller object. If the object isn\'t being worn or carried, you automatically move it up to 30 feet in any direction within the spell\'s range.\n\nIf the object is worn or carried by a creature, that creature must succeed on a Strength saving throw, or you pull the object away and move it up to 30 feet in any direction within the spell\'s range.\n\nYou can exert fine control on objects with your telekinetic grip, such as manipulating a simple tool, opening a door or a container, stowing or retrieving an item from an open container, or pouring the contents from a vial.',
     description: 'You gain the ability to move or manipulate creatures or objects by thought. When you cast the spell and as a Magic action on your later turns before the spell…',
   },
   {
@@ -4602,7 +4602,7 @@ export const SPELL_CATALOG = [
     concentration: true,
     ritual: false,
     classes: ['druid', 'sorcerer', 'wizard'],
-    effect: 'A nonmagical wall of solid stone springs into existence at a point you choose within range. The wall is 6 inches thick and is composed of ten 10-foot-by10-foot panels. Each panel must be contiguous with another panel. Alternatively, you can create 10-footby-20-foot panels that are only 3 inches thick.\n\nIf the wall cuts through a creature\'s space when it appears, the creature is pushed to one side of the wall (you choose which side). If a creature would be surrounded on all sides by the wall (or the wall and another solid surface), that creature can make a Dexterity saving throw. On a success, it can use its Reaction to move up to its Speed so that it is no longer enclosed by the wall.\n\nIf you create a span greater than 20 feet in length, you must halve the size of each panel to create supports. You can crudely shape the wall to create battlements and the like.\n\nThe wall can have any shape you desire, though it can\'t occupy the same space as a creature or object. The wall doesn\'t need to be vertical or rest on a firm foundation. It must, however, merge with and be solidly supported by existing stone. Thus, you can use this spell to bridge a chasm or create a ramp.\n\nThe wall is an object made of stone that can be damaged and thus breached. Each panel has AC 15 and 30 Hit Points per inch of thickness, and it has Immunity to Poison and Psychic damage. Reducing a panel to O Hit Points destroys it and might cause connected panels to collapse at the DM\'s discretion.\n\nIf you maintain your Concentration on this spell for its full duration, the wall becomes permanent and can\'t be dispelled. Otherwise, the wall disappears when the spell ends.',
+    effect: 'A nonmagical wall of solid stone springs into existence at a point you choose within range. The wall is 6 inches thick and is composed of ten 10-foot-by10-foot panels. Each panel must be contiguous with another panel. Alternatively, you can create 10-foot-by-20-foot panels that are only 3 inches thick.\n\nIf the wall cuts through a creature\'s space when it appears, the creature is pushed to one side of the wall (you choose which side). If a creature would be surrounded on all sides by the wall (or the wall and another solid surface), that creature can make a Dexterity saving throw. On a success, it can use its Reaction to move up to its Speed so that it is no longer enclosed by the wall.\n\nIf you create a span greater than 20 feet in length, you must halve the size of each panel to create supports. You can crudely shape the wall to create battlements and the like.\n\nThe wall can have any shape you desire, though it can\'t occupy the same space as a creature or object. The wall doesn\'t need to be vertical or rest on a firm foundation. It must, however, merge with and be solidly supported by existing stone. Thus, you can use this spell to bridge a chasm or create a ramp.\n\nThe wall is an object made of stone that can be damaged and thus breached. Each panel has AC 15 and 30 Hit Points per inch of thickness, and it has Immunity to Poison and Psychic damage. Reducing a panel to O Hit Points destroys it and might cause connected panels to collapse at the DM\'s discretion.\n\nIf you maintain your Concentration on this spell for its full duration, the wall becomes permanent and can\'t be dispelled. Otherwise, the wall disappears when the spell ends.',
     description: 'A nonmagical wall of solid stone springs into existence at a point you choose within range. The wall is 6 inches thick and is composed of ten…',
   },
   {
@@ -4737,8 +4737,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'A TIEFLING CLERIC CAST DISPEL EVIN AND GOOD TO EXPEL AN EVIL SPIRIT FROM A POSSESSED INNOCENT.',
-    description: 'A TIEFLING CLERIC CAST DISPEL EVIN AND GOOD TO EXPEL AN EVIL SPIRIT FROM A POSSESSED INNOCENT.',
+    effect: 'You launch a green ray at a target you can see within range. The target can be a creature, a nonmagical object, or a creation of magical force, such as the wall created by Wall of Force.\n\nA creature targeted by this spell makes a Dexterity saving throw. On a failed save, the target takes 10d6 + 40 Force damage. If this damage reduces it to 0 Hit Points, it and everything nonmagical it is wearing and carrying are disintegrated into gray dust. The target can be revived only by a True Resurrection or a Wish spell.\n\nThis spell automatically disintegrates a Large or smaller nonmagical object or a creation of magical force. If such a target is Huge or larger, this spell disintegrates a 10-foot-Cube portion of it.\n\nUsing a Higher-Level Spell Slot. The damage increases by 3d6 for each spell slot level above 6.',
+    description: 'You launch a green ray at a target you can see within range. The target can be a creature, a nonmagical object, or a creation of magical force, such as the…',
   },
   {
     id: 'drawmij-s-instant-summons',
@@ -4752,7 +4752,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: true,
     classes: ['wizard'],
-    effect: 'You touch the sapphire used in the casting and an object weighing 10 pounds or less whose longest dimension is 6 feet or less. The spell leaves an Invisible mark on that object and invisibly ines the object\'s name on the sapphire. Each time you cast this spell, you must use a different sapphire.\n\nIf another creature is holding or carrying the object, crushing the sapphire doesn\'t transport it, but instead you learn who that creature is and where that creature is currently located.\n\nThereafter, you can take a Magic action to speak the object\'s name and crush the sapphire. The object instantly appears in your hand regardless of physical or planar distances, and the spell ends.',
+    effect: 'You touch the sapphire used in the casting and an object weighing 10 pounds or less whose longest dimension is 6 feet or less. The spell leaves an Invisible mark on that object and invisibly inscribes the object\'s name on the sapphire. Each time you cast this spell, you must use a different sapphire.\n\nIf another creature is holding or carrying the object, crushing the sapphire doesn\'t transport it, but instead you learn who that creature is and where that creature is currently located.\n\nThereafter, you can take a Magic action to speak the object\'s name and crush the sapphire. The object instantly appears in your hand regardless of physical or planar distances, and the spell ends.',
     description: 'You touch the sapphire used in the casting and an object weighing 10 pounds or less whose longest dimension is 6 feet or less. The spell leaves an Invisible…',
   },
   {
@@ -4812,7 +4812,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: true,
     classes: ['cleric'],
-    effect: 'You create a ward against magical travel that protects up to 40,000 square feet of floor space to a height of 30 feet above the floor. For the duration, creatures can\'t teleport into the area or use portals, such as those created by the Gate spell, to enter the area. The spell proofs the area against planar travel, and therefore prevents creatures from accessing the area by way of the Astral Plane, the Ethereal Plane, the Feywild, the Shadowfell, or the Plane Shift spell.\n\nIn addition, the spell damages types of creatures that you choose when you cast it. Choose one or more of the following: Aberrations, Celestials, Elementals, Fey, Fiends, and Undead. When a creature of a chosen type enters the spell\'s area for the first time on a turn or ends its turn there, the creature takes 5d10 Radiant or Necrotic damage (your choice when you cast this spell).\n\nYou can designate a password whevi you cast the spell. A creature that speaks the password as it enters the area takes no damage from the spell.\n\nThe spell\'s area can\'t overlap with the area of another Forbiddance spell. If you cast Forbiddance every day for 30 days in the same location, the spell lasts until it is dispelled, and the Material components are consumed on the last casting.',
+    effect: 'You create a ward against magical travel that protects up to 40,000 square feet of floor space to a height of 30 feet above the floor. For the duration, creatures can\'t teleport into the area or use portals, such as those created by the Gate spell, to enter the area. The spell proofs the area against planar travel, and therefore prevents creatures from accessing the area by way of the Astral Plane, the Ethereal Plane, the Feywild, the Shadowfell, or the Plane Shift spell.\n\nIn addition, the spell damages types of creatures that you choose when you cast it. Choose one or more of the following: Aberrations, Celestials, Elementals, Fey, Fiends, and Undead. When a creature of a chosen type enters the spell\'s area for the first time on a turn or ends its turn there, the creature takes 5d10 Radiant or Necrotic damage (your choice when you cast this spell).\n\nYou can designate a password when you cast the spell. A creature that speaks the password as it enters the area takes no damage from the spell.\n\nThe spell\'s area can\'t overlap with the area of another Forbiddance spell. If you cast Forbiddance every day for 30 days in the same location, the spell lasts until it is dispelled, and the Material components are consumed on the last casting.',
     description: 'You create a ward against magical travel that protects up to 40,000 square feet of floor space to a height of 30 feet above the floor. For the duration,…',
   },
   {
@@ -4947,7 +4947,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['sorcerer', 'wizard'],
-    effect: 'A frigid globe streaks from you to a point of your choice within range, where it explodes in a 60-foot-radius Sphere. Each creature in that area makes a Constitution saving throw, taking 10d6 Cold damage on failed save or half as much damage on a successful one.\n\nIf the gloõe strikes a body of water, it freezes the water to a cepth of 6 inches over an area 30 feet square. This ice lasts for 1 minute. Creatures that were swimming on the surface of frozen water are trapped in the ice and have the Restrained condition. A trapped creature can take an action to make a Strength (Athletics) check against your spell save DC to break free.\n\nYou can refrain from firing the globe after completing the spell\'s casting. If you do so, a globe about the size of a sling bullet, cool to the touch, appears in your hand. At any time, you or a creature you give the globe to can throw the globe (to a range of 40 feet) or hurl it with a sling (to the sling\'s normal range). It shatters on impact, with the same effect as a normal casting of the spell. You can also set the globe down without shattering it. After 1 minute, if the globe hasn\'t already shattered, it explodes.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 6.',
+    effect: 'A frigid globe streaks from you to a point of your choice within range, where it explodes in a 60-foot-radius Sphere. Each creature in that area makes a Constitution saving throw, taking 10d6 Cold damage on failed save or half as much damage on a successful one.\n\nIf the globe strikes a body of water, it freezes the water to a depth of 6 inches over an area 30 feet square. This ice lasts for 1 minute. Creatures that were swimming on the surface of frozen water are trapped in the ice and have the Restrained condition. A trapped creature can take an action to make a Strength (Athletics) check against your spell save DC to break free.\n\nYou can refrain from firing the globe after completing the spell\'s casting. If you do so, a globe about the size of a sling bullet, cool to the touch, appears in your hand. At any time, you or a creature you give the globe to can throw the globe (to a range of 40 feet) or hurl it with a sling (to the sling\'s normal range). It shatters on impact, with the same effect as a normal casting of the spell. You can also set the globe down without shattering it. After 1 minute, if the globe hasn\'t already shattered, it explodes.\n\nUsing a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 6.',
     description: 'A frigid globe streaks from you to a point of your choice within range, where it explodes in a 60-foot-radius Sphere. Each creature in that area makes a…',
   },
   {
@@ -4977,8 +4977,8 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['cleric'],
-    effect: 'You beseech an otherworldiy entity for aid. The being must be known to you: a god, a demon prince, or some other being of cosmic power. That entity sends a Celestial, an Elemental, or a Fiend loyal to it to aid you, making the creature appear in an unoccupied space within range. If you know a specific creature\'s name, you can speak that name when you cast this spell to request that creature, though you might get a different creature anyway (DM\'s choice).\n\nWhen the creature appears, it is under no compulsion to behave a particular way. You can ask it to perform a service in exchange for payment, but it isn\'t obliged to do so. The requested task could range from simple (fly us across the chasm, or help us fight a battle) to complex (spy on our enemies, or protect us during our foray into the dungeon). You must be able to communicate with the creature to bargain for its services.\n\nPayment can take a variety of forms. A Celestial might require a sizable donation of gold or magic items to an allied temple, while a Fiend might demand a living sacrifice or a gift of treasure. Some creatures might exchange their service for a quest undertaken by you.\n\nA task that can be measured in minutes requires a payment worth 100 GP per minute. A task measured in hours requires 1,000 GP per hour. And a task measured in days (up to 10 days) requires 10,000 GP per day. The DM can adjust these payments based on the circumstances under which you cast the spell. If the task is aligned with the creature\'s ethos, the payment might be halved or even waived. Nonhazardous tasks typically require only half the suggested payment, while especially dangerous tasks might require a greater gift. Creatures rarely accept tasks that seem suicidal.\n\nAfter the creature completes the task, or when the agreed-upon duration of service expires, the creature returns to its home plane after reporting back to you if possible. If you are unable to agree on a price for the creature\'s service, the creature immediately returns to its home plane.',
-    description: 'You beseech an otherworldiy entity for aid. The being must be known to you: a god, a demon prince, or some other being of cosmic power. That entity sends a…',
+    effect: 'You beseech an otherworldly entity for aid. The being must be known to you: a god, a demon prince, or some other being of cosmic power. That entity sends a Celestial, an Elemental, or a Fiend loyal to it to aid you, making the creature appear in an unoccupied space within range. If you know a specific creature\'s name, you can speak that name when you cast this spell to request that creature, though you might get a different creature anyway (DM\'s choice).\n\nWhen the creature appears, it is under no compulsion to behave a particular way. You can ask it to perform a service in exchange for payment, but it isn\'t obliged to do so. The requested task could range from simple (fly us across the chasm, or help us fight a battle) to complex (spy on our enemies, or protect us during our foray into the dungeon). You must be able to communicate with the creature to bargain for its services.\n\nPayment can take a variety of forms. A Celestial might require a sizable donation of gold or magic items to an allied temple, while a Fiend might demand a living sacrifice or a gift of treasure. Some creatures might exchange their service for a quest undertaken by you.\n\nA task that can be measured in minutes requires a payment worth 100 GP per minute. A task measured in hours requires 1,000 GP per hour. And a task measured in days (up to 10 days) requires 10,000 GP per day. The DM can adjust these payments based on the circumstances under which you cast the spell. If the task is aligned with the creature\'s ethos, the payment might be halved or even waived. Nonhazardous tasks typically require only half the suggested payment, while especially dangerous tasks might require a greater gift. Creatures rarely accept tasks that seem suicidal.\n\nAfter the creature completes the task, or when the agreed-upon duration of service expires, the creature returns to its home plane after reporting back to you if possible. If you are unable to agree on a price for the creature\'s service, the creature immediately returns to its home plane.',
+    description: 'You beseech an otherworldly entity for aid. The being must be known to you: a god, a demon prince, or some other being of cosmic power. That entity sends a…',
   },
   {
     id: 'programmed-illusion',
@@ -5052,7 +5052,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['druid'],
-    effect: 'This spell creates a magical link between a Large or larger inanimate plant within range and another plant, at any distance, on the same plane of existence. You must have seen or touched the destination plant at least once before. For the duration, any creature can step into the targe plant and exit from the destination plant by usingeet of movement.',
+    effect: 'This spell creates a magical link between a Large or larger inanimate plant within range and another plant, at any distance, on the same plane of existence. You must have seen or touched the destination plant at least once before. For the duration, any creature can step into the target plant and exit from the destination plant by using 5 feet of movement.',
     description: 'This spell creates a magical link between a Large or larger inanimate plant within range and another plant, at any distance, on the same plane of existence.…',
   },
   {
@@ -5127,7 +5127,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['cleric'],
-    effect: 'You and up to five willing creatures within 5 feet of you instantly teleport to a previously designated sanctuary. You and any creatures that teleport with you appear in the nearest unoccupied space to the spot you designated when you prepared your sanctuary (see below). If you cast this spell without first preparing a sanctuary, the spell has no effect.\n\nYou must designate a location, such as a temple, as a sancttary by casting this spell there.',
+    effect: 'You and up to five willing creatures within 5 feet of you instantly teleport to a previously designated sanctuary. You and any creatures that teleport with you appear in the nearest unoccupied space to the spot you designated when you prepared your sanctuary (see below). If you cast this spell without first preparing a sanctuary, the spell has no effect.\n\nYou must designate a location, such as a temple, as a sanctuary by casting this spell there.',
     description: 'You and up to five willing creatures within 5 feet of you instantly teleport to a previously designated sanctuary. You and any creatures that teleport with…',
   },
   {
@@ -5262,7 +5262,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'wizard'],
-    effect: 'You conjure a shimmering door in range that lasts for the duration. The door leads to an extradimensional dwelling and is 5 feet wide and 10 feet tall. You and any creature you designate when you cast the spell can enter the extradimensional dwelling as long as the door remains open. You can open or close it (no action required) if you are within 30 feet of it. While closed, the door is imperceptible.\n\nBeyond the door is a magnificent foyer with numerous chambers beyond. The dwelling\'s atmosphere is clean, fresh, and warm.\n\nYou can create any floor plan you like for the dwelling, but it can\'t exceed 50 contiguous 10-foot Cubes. The place is furnished and decorated as you choose. It contains sufficient food to serve a ninecourse banquet for up to 100 people. Furnishings and other objects created by this spell dissipate into smoke if removed from it.\n\nTHE WIZARO MORDENKAINEN WELCOMES GUESTS TO HIS MAGICAL DWELLING, MORDENKAINEN\'S MAGNIFICENT MANSION.\n\nA staff of 100 near-transparent servants attends all who enter. You determine the appearance of these servants and their attire. They are invulnerable and obey your commands. Each servant can perform tasks that a human could perform, but they can\'t attack or take any action that would directly harm another creature. Thus the servants can fetch things, clean, mend, fold clothes, light fires, serve food, pour wine, and so on. The servants can\'t leave the dwelling.\n\nWhen the spell ends, any creatures or objects left inside the extradimensional space are expelled into the unoccupied spaces nearest to the entrance.',
+    effect: 'You conjure a shimmering door in range that lasts for the duration. The door leads to an extradimensional dwelling and is 5 feet wide and 10 feet tall. You and any creature you designate when you cast the spell can enter the extradimensional dwelling as long as the door remains open. You can open or close it (no action required) if you are within 30 feet of it. While closed, the door is imperceptible.\n\nBeyond the door is a magnificent foyer with numerous chambers beyond. The dwelling\'s atmosphere is clean, fresh, and warm.\n\nYou can create any floor plan you like for the dwelling, but it can\'t exceed 50 contiguous 10-foot Cubes. The place is furnished and decorated as you choose. It contains sufficient food to serve a ninecourse banquet for up to 100 people. Furnishings and other objects created by this spell dissipate into smoke if removed from it.\n\nA staff of 100 near-transparent servants attends all who enter. You determine the appearance of these servants and their attire. They are invulnerable and obey your commands. Each servant can perform tasks that a human could perform, but they can\'t attack or take any action that would directly harm another creature. Thus the servants can fetch things, clean, mend, fold clothes, light fires, serve food, pour wine, and so on. The servants can\'t leave the dwelling.\n\nWhen the spell ends, any creatures or objects left inside the extradimensional space are expelled into the unoccupied spaces nearest to the entrance.',
     description: 'You conjure a shimmering door in range that lasts for the duration. The door leads to an extradimensional dwelling and is 5 feet wide and 10 feet tall. You…',
   },
   {
@@ -5322,7 +5322,7 @@ export const SPELL_CATALOG = [
     concentration: false,
     ritual: false,
     classes: ['bard', 'sorcerer', 'wizard'],
-    effect: 'Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table. Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table.\n\n- 6 Indigo. Failed Save: The target has the Restrained condition and makes a Constitution saving throw at the end of each of its turns. If it successfully saves three times, the condition ends. If it fails three times, it has the Petrified condition until it is freed by an effect like the Greater Restoration spell. The successes and failures needn\'t be consecutive; keep track of both until the target collects three of a kind.\n- 7 Violet. Failed Save: The target has the Blinded condition and makes a Wisdom saving throw at the start of your next turn. On a successful save, the condition ends. On a failed save, the condition ends, and the creature teleports to another plane of existence (DM\'s choice).\n- 8 Special. The target is struck by two rays. Roll twice, rerolling any 8.',
+    effect: 'Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table.\n- 1 Red. Failed Save: 12d6 Fire damage. Successful Save: Half as much damage.\n- 2 Orange. Failed Save: 12d6 Acid damage. Successful Save: Half as much damage.\n- 3 Yellow. Failed Save: 12d6 Lightning damage. Successful Save: Half as much damage.\n- 4 Green. Failed Save: 12d6 Poison damage. Successful Save: Half as much damage.\n- 5 Blue. Failed Save: 12d6 Cold damage. Successful Save: Half as much damage.\n- 6 Indigo. Failed Save: The target has the Restrained condition and makes a Constitution saving throw at the end of each of its turns. If it successfully saves three times, the condition ends. If it fails three times, it has the Petrified condition until it is freed by an effect like the Greater Restoration spell. The successes and failures needn\'t be consecutive; keep track of both until the target collects three of a kind.\n- 7 Violet. Failed Save: The target has the Blinded condition and makes a Wisdom saving throw at the start of your next turn. On a successful save, the condition ends. On a failed save, the condition ends, and the creature teleports to another plane of existence (DM\'s choice).\n- 8 Special. The target is struck by two rays. Roll twice, rerolling any 8.',
     description: 'Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which…',
   },
   {

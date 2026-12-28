@@ -11,6 +11,7 @@
 
 import type { ParsedSpell } from './spell-extract.ts';
 import { slugify } from './spell-extract.ts';
+import { SPELL_FIX_OVERRIDES } from './spell-fixes.ts';
 
 /** A correction keyed by the parser-produced id (pre-override). */
 export interface SpellOverride {
@@ -18,6 +19,12 @@ export interface SpellOverride {
   name?: string;
   /** Field patches, applied over the parsed values. */
   patch?: Partial<Omit<ParsedSpell, 'name' | 'flags'>>;
+  /**
+   * Exact-text replacements applied to the effect after any patch. Each anchor
+   * must occur in the effect or generation throws, so a source change cannot
+   * silently skip a fix.
+   */
+  effectEdits?: readonly (readonly [from: string, to: string])[];
   /** Why this override exists, with a PHB citation. */
   reason: string;
 }
@@ -29,6 +36,7 @@ export interface SpellOverride {
  * slugify), so that is the key; the override restores the real name.
  */
 export const SPELL_OVERRIDES: Record<string, SpellOverride> = {
+  ...SPELL_FIX_OVERRIDES,
   // PHB 2024 p.294 (Spell Descriptions: Mending, Level 0 Transmutation). The
   // source Components echo ("V, S, M (two lodestones)") was OCR-mangled to
   // "ponerter V. S M (tve lodesteres)" and leaked into the effect prose (and so
@@ -98,7 +106,12 @@ export const SPELL_OVERRIDES: Record<string, SpellOverride> = {
   // PHB 2024 p.297: Mirror Image (Level 2 Illusion).
   mirrorimage: {
     name: 'Mirror Image',
-    reason: 'PHB 2024 p.297: OCR glued the name "MIRRORIMAGE" -> "Mirror Image".',
+    patch: {
+      effect:
+        "Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it's impossible to track which image is real.\n\nEach time a creature hits you with an attack roll during the spell's duration, roll a d6 for each of your remaining duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is hit instead of you, and the duplicate is destroyed. The duplicates otherwise ignore all other damage and effects. The spell ends when all three duplicates are destroyed.\n\nA creature is unaffected by this spell if it has the Blinded condition, Blindsight, or Truesight.",
+    },
+    reason:
+      'PHB 2024 p.297-298: OCR glued the name "MIRRORIMAGE" -> "Mirror Image"; the duplicate-hit paragraph had been spliced into Minor Illusion, restored.',
   },
   // Mixed-case OCR mangling of the name; title-casing recovers it but the slug
   // of the raw mixed-case form is the override key. Cited to the PHB entry.
@@ -326,7 +339,7 @@ export const SPELL_OVERRIDES: Record<string, SpellOverride> = {
 };
 
 /** Apply the override for a parsed spell, returning the corrected record. */
-export function applyOverride(spell: ParsedSpell): ParsedSpell {
+export function applyOverride(spell: ParsedSpell, options?: { strict?: boolean }): ParsedSpell {
   const key = slugify(spell.name);
   const override = SPELL_OVERRIDES[key];
   if (!override) return spell;
@@ -341,5 +354,15 @@ export function applyOverride(spell: ParsedSpell): ParsedSpell {
     name: override.name ?? spell.name,
     flags: [...baseFlags, `override:${override.reason}`],
   };
+  if (override.effectEdits) {
+    for (const [from, to] of override.effectEdits) {
+      if (!corrected.effect.includes(from)) {
+        // Strict (generator) runs fail loudly; unit-test fixtures with short text skip absent anchors.
+        if (!options?.strict) continue;
+        throw new Error('spell override ' + key + ': effect edit anchor not found: ' + JSON.stringify(from));
+      }
+      corrected.effect = corrected.effect.split(from).join(to);
+    }
+  }
   return corrected;
 }

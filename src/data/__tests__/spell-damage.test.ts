@@ -14,7 +14,7 @@ describe('spell damage data', () => {
   it('has damaging spells and a recorded unparsed list', () => {
     expect(Object.keys(SPELL_DAMAGE).length).toBeGreaterThan(80);
     // Recorded count of spells whose damage text is not unambiguous (never guessed).
-    expect(SPELL_DAMAGE_UNPARSED.length).toBe(33);
+    expect(SPELL_DAMAGE_UNPARSED.length).toBe(34);
   });
 
   it('every entry refers to a catalog spell with valid dice and damage types', () => {
