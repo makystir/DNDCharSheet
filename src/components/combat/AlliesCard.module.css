@@ -113,3 +113,25 @@
   font: inherit;
 }
 
+
+/* Nobody tracked: one slim line instead of a card (audit I-1, decision D-1). */
+.emptyLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.emptyLine a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--accent-gold);
+}
+@media (pointer: coarse) {
+  .emptyLine a {
+    min-height: 44px;
+  }
+}

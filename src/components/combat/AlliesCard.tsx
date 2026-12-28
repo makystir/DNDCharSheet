@@ -120,15 +120,15 @@ export function AlliesCard({ character, onChange }: AlliesCardProps) {
     // Nobody is tracked at all: say where to add one (the Companions nav item is hidden until then).
     if (hasCompanionRecords(character)) return null;
     return (
-      <Card>
-        <SectionHeader icon={PawPrint} title="Allies" />
-        <p className={styles.links} data-testid="allies-empty">
+      <p className={styles.emptyLine} data-testid="allies-empty">
+        <PawPrint size={14} aria-hidden="true" />
+        <span>
           No companions.{' '}
           <a href={COMPANIONS_HASH} title={ADD_COMPANION_TEXT}>
             Add one
           </a>
-        </p>
-      </Card>
+        </span>
+      </p>
     );
   }
   const creatures = allies.filter((a) => a.tab === 'creatures');
