@@ -215,7 +215,7 @@ function extraPlan(
   const baseLabel = tier ? `Base (${spell.level === 0 ? `character level ${tier.fromLevel}+` : `level ${tier.fromLevel}+ slot`})` : 'Base';
   const specs: ExtraHitSpec[] = [
     { label: data.label, dice: data.flat ? `${baseDice}+${data.flat}` : baseDice, type, upcast: data.upcast, later: false },
-    ...(data.moreHits ?? []).map((h) => ({ ...h, later: h.later === true })),
+    ...(data.moreHits ?? []).map((h) => ({ ...h, type: h.type === 'same' ? type : h.type, later: h.later === true })),
   ];
   const build = (spec: ExtraHitSpec, first: boolean) => {
     const parts: DamagePart[] = [{ label: first ? baseLabel : 'Base', dice: spec.dice }];

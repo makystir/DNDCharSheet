@@ -140,7 +140,7 @@ describe('replacement dice by level', () => {
 });
 
 describe('spells kept as text only, with the reason', () => {
-  it.each(['prismatic-spray', 'bigby-s-hand', 'conjure-elemental', 'hunger-of-hadar', 'armor-of-agathys', 'true-strike', 'alter-self', 'enlarge-reduce', 'meld-into-stone'])(
+  it.each(['prismatic-spray', 'bigby-s-hand', 'hunger-of-hadar', 'armor-of-agathys', 'true-strike', 'alter-self', 'enlarge-reduce', 'meld-into-stone'])(
     '%s has no roll',
     (id) => {
       expect(hasSpellDamage(id)).toBe(false);

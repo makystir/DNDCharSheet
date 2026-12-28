@@ -365,8 +365,9 @@ export const SPELL_FIX_OVERRIDES: Record<string, SpellOverride> = {
       ["isn't Restrained by the spiri.", "isn't Restrained by the spirit."],
       ["Speil Slot. T'he", 'Spell Slot. The'],
       ['leve! above', 'level above'],
+      ['On failed save, the target takes 8d8', 'On a failed save, the target takes 8d8'],
     ],
-    reason: 'PHB 2024 p.255: OCR typos.',
+    reason: 'PHB 2024 p.255: OCR typos and a missing word (a) against the printed text.',
   },
   'flame-strike': {
     effectEdits: [

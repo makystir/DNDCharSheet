@@ -36,7 +36,8 @@ export interface ExtraMoreHit {
   /** Names the roll, e.g. 'Creatures within 10 feet'. */
   label: string;
   dice: string;
-  type: DamageType;
+  /** 'same' uses the type of the first roll (the one the player picked from 	ypeChoices). */
+  type: DamageType | 'same';
   upcast?: { perSlotLevel: string; fromLevel: number };
   /** True when the damage comes later (a later turn, or another trigger), so it is listed and not rolled with the cast. */
   later?: boolean;
@@ -74,6 +75,19 @@ export interface ExtraSpellDamage {
   cite: string;
 }
 
+
+/**
+ * Conjure Elemental (PHB 2024, level 5): the printed upcast line says only "The damage increases by 2d8 for each
+ * spell slot level above 5" and does not say which of its two amounts (8d8 on the first failed save, 4d8 on each
+ * repeat save) grows. The owner decided on 'both' (an interpretation of the book). To read it as the first amount
+ * only, change this one constant to 'first'; the data, the roll, the 'Later:' text and the tests all follow it.
+ */
+export const CONJURE_ELEMENTAL_UPCAST_APPLIES_TO: 'both' | 'first' = 'both';
+const CONJURE_ELEMENTAL_UPCAST = { perSlotLevel: '2d8', fromLevel: 6 };
+export const CONJURE_ELEMENTAL_NOTE =
+  'The book says the damage increases by 2d8 per slot level above 5 and does not say which amount; the app applies it to both.';
+export const CONJURE_ELEMENTAL_NOTE_FIRST_ONLY =
+  'The book says the damage increases by 2d8 per slot level above 5 and does not say which amount; the app applies it to the first amount only.';
 export const SPELL_DAMAGE_EXTRA: Record<string, ExtraSpellDamage> = {
   // PHB 2024 "Spell Descriptions": Eldritch Blast (L12805-12813). 1d10 Force per beam; two beams at level 5,
   // three at level 11, four at level 17; a separate attack roll for each beam.
@@ -262,7 +276,27 @@ export const SPELL_DAMAGE_EXTRA: Record<string, ExtraSpellDamage> = {
     how: 'Extra damage added to one of your attacks when it hits a creature in the Emanation. It has no attack roll or saving throw of its own.',
     cite: 'PHB 2024 "Spell Descriptions": Conjure Minor Elementals',
   },
-  // Delayed Blast Fireball: Dexterity save, base 12d6 Fire (half on a success); base +1d6 per slot level above 7; grows 1d6 each time your turn ends.
+  // Conjure Elemental: Dexterity save. 8d8 on a failed save (the target is also Restrained); the Restrained target repeats the save at the
+  // start of each of its turns and takes 4d8 on a failure. The type is the spirit's element: air Lightning, earth Thunder, fire Fire, water Cold.
+  // The upcast (2d8 per slot level above 5) applies as CONJURE_ELEMENTAL_UPCAST_APPLIES_TO says (see the note above it).
+  'conjure-elemental': {
+    dice: '8d8',
+    typeChoices: ['Lightning', 'Thunder', 'Fire', 'Cold'],
+    label: 'First failed save',
+    upcast: CONJURE_ELEMENTAL_UPCAST,
+    moreHits: [
+      {
+        label: 'Each repeat failed save, at the start of the Restrained target\'s turn',
+        dice: '4d8',
+        type: 'same',
+        ...(CONJURE_ELEMENTAL_UPCAST_APPLIES_TO === 'both' ? { upcast: CONJURE_ELEMENTAL_UPCAST } : {}),
+        later: true,
+      },
+    ],
+    how: 'Dexterity saving throw against your spell save DC (no damage on a success). The element sets the type: air Lightning, earth Thunder, fire Fire, water Cold.',
+    note: CONJURE_ELEMENTAL_UPCAST_APPLIES_TO === 'both' ? CONJURE_ELEMENTAL_NOTE : CONJURE_ELEMENTAL_NOTE_FIRST_ONLY,
+    cite: 'PHB 2024 "Spell Descriptions": Conjure Elemental',
+  },  // Delayed Blast Fireball: Dexterity save, base 12d6 Fire (half on a success); base +1d6 per slot level above 7; grows 1d6 each time your turn ends.
   'delayed-blast-fireball': {
     dice: '12d6',
     type: 'Fire',
