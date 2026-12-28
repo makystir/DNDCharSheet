@@ -39,6 +39,7 @@ import { MAX_PINNED_SPELLS, MAX_PINNED_WEAPONS, sanitizePinnedIds } from '../log
 import { sanitizePlayerNotes } from '../logic/player-notes';
 import { sanitizePlayerBastion } from '../logic/bastion-sanitize';
 import { sanitizeAttuned } from '../logic/attunement';
+import { sanitizeMagicFields } from '../logic/magic-item-effects';
 import { getPortraitStore } from './portrait-store';
 import { blobToBase64, isValidPortraitDataUrl } from './portrait-codec';
 import { collectCompanionPortraits, sanitizeCompanionPortraitMap } from './companion-portraits';
@@ -276,6 +277,7 @@ export function importFromJSON(json: string): ImportResult {
   if (playerNotes) migrated.character.playerNotes = playerNotes;
   else delete migrated.character.playerNotes;
   sanitizeAttuned(migrated.character.inventory);
+  sanitizeMagicFields(migrated.character.inventory);
   // The player's own Bastion (O29) is additive-optional and untrusted: bounded shapes, dropped when not an object.
   const bastion = sanitizePlayerBastion(migrated.character.bastion);
   if (bastion) migrated.character.bastion = bastion;

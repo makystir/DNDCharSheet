@@ -16,6 +16,7 @@ import type { Breakdown } from './breakdown';
 import { classSaveProficiencies, resolveClass } from './classes';
 import { exhaustionLevelOf, withExhaustion } from './conditions';
 import { effectiveAbilityScores, featGrantedSaves } from './feats';
+import { magicSaveComponents, withMagicComponents } from './magic-item-effects';
 
 /** The saving-throw modifier: abilityMod + (proficient ? PB : 0). */
 export function savingThrowModifier(
@@ -118,15 +119,20 @@ export function allSavingThrowBreakdowns(
   const exhaustionLevel = exhaustionLevelOf(character);
   const classGranted = classSaveProficiencies(character);
   const featGranted = featGrantedSaves(character);
+  // Ring and Cloak of Protection, Robe of Stars, Stone of Good Luck, Staff of Power (DMG 2024 chapter 7).
+  const magicSaves = magicSaveComponents(character);
   const result = {} as Record<Ability, Breakdown>;
   for (const ability of ABILITIES) {
     const proficient = character.saveProficiencies?.[ability] ?? false;
-    const base = savingThrowBreakdown(
-      effectiveAbilityScores(character),
-      character.level,
-      ability,
-      proficient,
-      classGranted[ability] ?? featGranted[ability],
+    const base = withMagicComponents(
+      savingThrowBreakdown(
+        effectiveAbilityScores(character),
+        character.level,
+        ability,
+        proficient,
+        classGranted[ability] ?? featGranted[ability],
+      ),
+      magicSaves,
     );
     result[ability] = includeExhaustion ? withExhaustion(base, exhaustionLevel) : base;
   }

@@ -28,6 +28,7 @@ import type { ClassId } from '../data/classes';
 import { getClass } from '../data/classes';
 import { abilityModifier, proficiencyBonus } from './abilities';
 import type { Breakdown } from './breakdown';
+import { magicSpellAttackComponents, magicSpellDcComponents, withMagicComponents } from './magic-item-effects';
 import { exhaustionLevelOf, withExhaustion } from './conditions';
 import { trackedEffects } from './combat-effects';
 import { INNATE_SORCERY_FEATURE_ID } from '../data/feature-active';
@@ -114,6 +115,7 @@ export function spellSaveDcBreakdown(character: Character): Breakdown | undefine
     { label: 'Base', value: 8 },
     { label: 'Proficiency', value: pb },
     { label: `${ABILITY_NAMES[ability]} mod`, value: mod },
+    ...magicSpellDcComponents(character, resolveClass(character)?.id),
   ];
   // PHB 2024 p.140 Sorcerer "Innate Sorcery": while active, the spell save DC of your Sorcerer
   // spells increases by 1. The toggle is the tracked effect started from the Resources card.
@@ -140,13 +142,17 @@ export function spellAttackBreakdown(character: Character): Breakdown | undefine
   const mod = abilityModifier(effectiveAbilityScores(character)[ability]);
   // A spell attack roll is a D20 Test: Exhaustion (PHB 2024 L21024) is its own component.
   const breakdown = withExhaustion(
-    {
-      total: pb + mod,
-      components: [
-        { label: 'Proficiency', value: pb },
-        { label: `${ABILITY_NAMES[ability]} mod`, value: mod },
-      ],
-    },
+    withMagicComponents(
+      {
+        total: pb + mod,
+        components: [
+          { label: 'Proficiency', value: pb },
+          { label: `${ABILITY_NAMES[ability]} mod`, value: mod },
+        ],
+      },
+      // Staff of Power, Staff of the Magi, Wand of the War Mage, Rod of the Pact Keeper, Robe of the Archmagi, Talismans (DMG 2024 chapter 7).
+      magicSpellAttackComponents(character),
+    ),
     exhaustionLevelOf(character),
   );
   // PHB 2024 p.140 Innate Sorcery: Advantage on the attack rolls of your Sorcerer spells (not a number).

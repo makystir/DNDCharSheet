@@ -19,7 +19,7 @@ import { alreadyGrantedText, proficienciesAlreadyGranted, replacementLabel, repl
 import type { MulticlassPick } from '../../../logic/multiclass-picks';
 import { applyLessonsFeat, LESSONS_INVOCATION_ID, lessonsFeatOptions, pendingLessons } from '../../../logic/invocation-feats';
 import { getFeat } from '../../../data/feats';
-import { effectiveAbilityScores } from '../../../logic/feats';
+import { featAbilityScores } from '../../../logic/feats';
 import { FeatAllocationDialog } from '../../shared/FeatAllocationDialog';
 import { applyInvocationCantrip, invocationCantripHint, invocationCantripOptions, isCantripInvocation, pendingInvocationCantrips } from '../../../logic/invocation-params';
 import { getClass } from '../../../data/classes';
@@ -130,7 +130,7 @@ function LessonsFeatPick({ character, onChange, name, entry }: { character: Char
       </button>
       {open && feat && (
         <FeatAllocationDialog
-          effectiveBefore={effectiveAbilityScores(character)}
+          effectiveBefore={featAbilityScores(character)}
           feat={feat}
           slotLevel={0}
           character={character}

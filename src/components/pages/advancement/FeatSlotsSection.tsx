@@ -7,7 +7,7 @@ import {
   applyFeat,
   removeFeat,
   featSlotAssignments,
-  effectiveAbilityScores,
+  featAbilityScores,
 } from '../../../logic/feats';
 import { featSlotLevels } from '../../../logic/advancement';
 import { pendingSlotFeatPicks } from '../../../logic/slot-feat-picks';
@@ -78,7 +78,7 @@ export function FeatSlotsSection({ character, onChange, now = Date.now }: FeatSl
 
   const slotLevels = featSlotLevels(character);
   const assignments = featSlotAssignments(character, slotLevels);
-  const effectiveBefore = effectiveAbilityScores(character);
+  const effectiveBefore = featAbilityScores(character);
 
   if (slotLevels.length === 0) {
     return (
@@ -99,7 +99,7 @@ export function FeatSlotsSection({ character, onChange, now = Date.now }: FeatSl
     const feat = getFeat(featId);
     const inc = feat?.abilityIncrease;
     // A fixed increase (e.g. Actor +1 Cha) that is already at its cap would be
-    // silently clamped by effectiveAbilityScores. Route it through the
+    // silently clamped by featAbilityScores. Route it through the
     // allocation dialog in that case so the player sees the cap note (and can
     // cancel) before applying, matching the feedback the ASI/choose-one paths
     // give. PHB 2024 "Ability Score Improvement" cap (max 20).
@@ -226,7 +226,7 @@ export function FeatSlotsSection({ character, onChange, now = Date.now }: FeatSl
 
       {completing !== null && completingFeat !== undefined && (
         <FeatAllocationDialog
-          effectiveBefore={effectiveAbilityScores(withoutCompleting)}
+          effectiveBefore={featAbilityScores(withoutCompleting)}
           character={withoutCompleting}
           feat={completingFeat}
           slotLevel={completing.level}

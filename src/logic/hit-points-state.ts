@@ -52,6 +52,7 @@
  *    (effectiveConditionIds) and never written to `character.conditions`.
  *    Only knockOut() writes it.
  */
+import { magicHpComponents, withMagicComponents } from './magic-item-effects';
 import type { Character, DeathSaveState } from '../types/character';
 import { CONDITIONS, getCondition, type ConditionId } from '../data/conditions';
 import type { Breakdown, BreakdownComponent } from './breakdown';
@@ -187,6 +188,12 @@ function wholeSigned(value: number | undefined): number {
 
 /** Hit Point maximum breakdown for a character (same inputs as the Combat page). */
 export function characterHitPointMaxBreakdown(character: Character): Breakdown {
+  // DMG 2024 Berserker Axe: while attuned, Hit Point maximum increases by 1 for each level.
+  const magic = magicHpComponents(character, character.level);
+  const base = characterHitPointMaxBreakdownBase(character);
+  return magic.length === 0 ? base : withMagicComponents(base, magic);
+}
+function characterHitPointMaxBreakdownBase(character: Character): Breakdown {
   const species = resolveSpecies(character);
   const hpPerLevel = species?.traits.find((t) => t.mechanics?.hpPerLevel)?.mechanics?.hpPerLevel;
   const scores = effectiveAbilityScores(character);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Ability, Character } from '../../../types/character';
 import { ABILITY_ABBR, ABILITY_NAMES } from '../../../types/character';
 import type { BackgroundData } from '../../../data/backgrounds';
-import { effectiveAbilityScores } from '../../../logic/feats';
+import { featAbilityScores } from '../../../logic/feats';
 import { isBackgroundAbilityAllocationValid } from '../../../logic/backgrounds';
 import type { BackgroundAbilityAllocation } from '../../../logic/backgrounds';
 import { setBackgroundAbilities } from '../../../logic/origin-sheet-edits';
@@ -27,7 +27,7 @@ export function BackgroundAbilitiesEditor({ character, background, onChange }: B
     Object.fromEntries(saved.map((a) => [a.ability, a.amount])),
   );
   // The scores without this background's increase: the base the allocation is capped against.
-  const before = effectiveAbilityScores(setBackgroundAbilities(character, [], 0));
+  const before = featAbilityScores(setBackgroundAbilities(character, [], 0));
   const allocation: BackgroundAbilityAllocation[] = background.abilities
     .filter((a) => (draft[a] ?? 0) > 0)
     .map((ability) => ({ ability, amount: draft[ability] as number }));

@@ -19,6 +19,7 @@
 import type { Character, InventoryItem } from '../types/character';
 import type { Breakdown } from './breakdown';
 import { allClasses } from './classes';
+import { effectDefFor } from '../data/magic-item-effects';
 
 /** PHB 2024 p.217 "No More Than Three Items". */
 export const BASE_ATTUNEMENT_LIMIT = 3;
@@ -40,13 +41,16 @@ export function attunementLimitBreakdown(character: Character): Breakdown {
 
 /** True when the item text says it requires attunement (DM codes write "Requires attunement ..."), or it is already tracked. */
 export function itemNeedsAttunement(item: InventoryItem): boolean {
-  return item.attuned === true || /\brequires attunement\b/i.test(item.notes ?? '');
+  if (item.attuned === true || /\brequires attunement\b/i.test(item.notes ?? '')) return true;
+  // A modelled magic item (data/magic-item-effects.ts) says in its data whether it needs Attunement.
+  return effectDefFor(item.magicItemId, item.magicVariant)?.attunement === true;
 }
 
 /** The requirement as the item text words it ("Requires attunement by a Paladin"), or null. */
 export function attunementRequirement(item: InventoryItem): string | null {
   const m = /requires attunement[^.\n]*/i.exec(item.notes ?? '');
-  return m ? m[0].trim() : null;
+  if (m) return m[0].trim();
+  return effectDefFor(item.magicItemId, item.magicVariant)?.attunement === true ? 'Requires attunement' : null;
 }
 
 export function attunedItems(character: Pick<Character, 'inventory'>): InventoryItem[] {

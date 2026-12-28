@@ -45,6 +45,7 @@ import { HouseRuleIndicator } from '../combat/HouseRuleIndicator';
 import { Stepper } from '../shared/Stepper';
 import { LootCard } from './LootCard';
 import { AttunementCard } from './AttunementCard';
+import { MagicItemControls } from './MagicItemControls';
 import { attuneBlockMessage, attuneBlockedReason, attunementLimitBreakdown, setItemAttuned } from '../../logic/attunement';
 import styles from './InventoryPage.module.css';
 export interface InventoryPageProps {
@@ -463,6 +464,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                       <X size={16} aria-hidden="true" />
                     </button>
                   </div>
+                  <MagicItemControls character={character} item={item} name={itemName(item)} onChange={onChange} />
                 </div>
               );
             })}
@@ -555,6 +557,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                   >
                     <X size={16} aria-hidden="true" />
                   </button>
+                  <MagicItemControls character={character} item={item} name={itemName(item)} onChange={onChange} />
                   {isCustom(item) && isEquipped && (
                     <p className={styles.armorNote} data-testid="custom-armor-note">
                       Custom armor has no catalog stats, so it does not set your AC. To use its AC, enter an Armor Class override on
@@ -647,6 +650,7 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
                       <X size={16} aria-hidden="true" />
                     </button>
                   </div>
+                  <MagicItemControls character={character} item={item} name={itemName(item)} onChange={onChange} />
                 </div>
               );
             })}

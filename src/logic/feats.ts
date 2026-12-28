@@ -30,6 +30,7 @@ import { clampLevel } from './abilities';
 import { allClasses, classProficiencies, entrySubclass } from './classes';
 import { anySpellcaster, spellcastingClasses } from './spellcasting';
 import { versatileSelection } from './origin-feats';
+import { applyMagicAbilityScores } from './magic-item-effects';
 import { invalidFeatSpellPicks } from './feat-spell-rules';
 import { invalidWeaponMasterPick, WEAPON_MASTER_FEAT_ID } from './weapon-master';
 import { invalidElementalAdeptPick } from './elemental-adept';
@@ -84,7 +85,7 @@ function capForFeat(feat: FeatData | undefined): number {
  * This is the seam every derived engine reads so feat/Epic-Boon increases
  * propagate to modifiers, saves, skills, AC, HP, Initiative, and spellcasting.
  */
-export function effectiveAbilityScores(character: Character): AbilityScores {
+export function featAbilityScores(character: Character): AbilityScores {
   const result: AbilityScores = { ...character.abilities };
   for (const selection of characterFeats(character)) {
     const increases = selection.abilityIncreases;
@@ -103,6 +104,14 @@ export function effectiveAbilityScores(character: Character): AbilityScores {
   return result;
 }
 
+/**
+ * The ability scores every derived number reads: base + feat increases (`featAbilityScores`), then magic items
+ * that set or raise a score (data/magic-item-effects.ts; Amulet of Health, Belt of Giant Strength, Ioun Stones).
+ * Places that check the feat cap of 20 or a feat prerequisite use `featAbilityScores` instead.
+ */
+export function effectiveAbilityScores(character: Character): AbilityScores {
+  return applyMagicAbilityScores(character, featAbilityScores(character)).scores;
+}
 /**
  * The breakdown behind one effective ability score: Base + each feat source =
  * total, with the APPLIED increase per source (so components always sum to the
@@ -137,6 +146,10 @@ export function abilityScoreBreakdown(character: Character, ability: Ability): B
     }
   }
 
+  const magic = applyMagicAbilityScores(character, { ...character.abilities, [ability]: running });
+  for (const step of magic.steps[ability]) components.push({ label: step.label, value: step.applied });
+  running = magic.scores[ability];
+  if (magic.orderNotes[ability]) clampNotes.push(magic.orderNotes[ability] as string);
   const breakdown: Breakdown = { total: running, components };
   if (clampNotes.length > 0) breakdown.note = clampNotes.join(' ');
   return breakdown;
@@ -429,7 +442,7 @@ export function canTakeFeat(character: Character, featId: string): CanTakeFeatRe
 
   // PHB 2024: an ability-score minimum, checked against EFFECTIVE scores.
   if (prereq?.abilityMin) {
-    const scores = effectiveAbilityScores(character);
+    const scores = featAbilityScores(character);
     for (const ability of ABILITIES) {
       const min = prereq.abilityMin[ability];
       if (min !== undefined && scores[ability] < min) {
@@ -440,7 +453,7 @@ export function canTakeFeat(character: Character, featId: string): CanTakeFeatRe
 
   // PHB 2024: "A or B 13+" — at least one listed ability must reach the minimum.
   if (prereq?.abilityAnyOf) {
-    const scores = effectiveAbilityScores(character);
+    const scores = featAbilityScores(character);
     const { abilities, min } = prereq.abilityAnyOf;
     if (!abilities.some((a) => scores[a] >= min)) return { ok: false, reason: 'ability' };
   }

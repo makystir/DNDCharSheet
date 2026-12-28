@@ -21,6 +21,7 @@
 import { getArmor } from '../data/armor';
 import type { Character } from '../types/character';
 import { attunedItems, attunementLimitBreakdown } from './attunement';
+import { magicEffectViews } from './magic-item-effects';
 import { armorTrainings } from './feats';
 
 export interface DanglingNote {
@@ -54,7 +55,24 @@ export function danglingStateNotes(character: Character): DanglingNote[] {
     });
   }
 
-  const inventory = character.inventory ?? [];
+  // Magic items (data/magic-item-effects.ts) that are worn or equipped but whose Attunement is missing: the item
+  // works only while attuned (PHB 2024 p.217 "Attunement"), so its numbers are not counted yet.
+  const seen = new Set<string>();
+  for (const view of magicEffectViews(character)) {
+    if (view.active || seen.has(view.itemId) || (view.reason !== 'not-attuned' && view.reason !== 'prerequisite')) continue;
+    seen.add(view.itemId);
+    notes.push({
+      id: `magic-item-attunement:${view.itemId}`,
+      label: `Attune to ${view.name}`,
+      reason:
+        view.reason === 'not-attuned'
+          ? `${view.name} needs Attunement before its effect counts; tick Attuned on Inventory once you have attuned to it`
+          : `${view.name} needs Attunement by a class you do not have, so its effect does not count`,
+      citation: 'PHB 2024 p.217 "Attunement"',
+      stateKey: `magic-attune|${view.itemId}|${view.reason}`,
+      anchor: 'attunement',
+    });
+  }  const inventory = character.inventory ?? [];
   const equipped = character.equipped;
   const trainings = armorTrainings(character);
   const wornArmor = equipped?.armorItemId ? inventory.find((i) => i.id === equipped.armorItemId) : undefined;

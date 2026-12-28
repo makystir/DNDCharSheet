@@ -51,6 +51,7 @@ import { abilityModifier } from './abilities';
 import type { Breakdown } from './breakdown';
 import { resolveClasses } from './classes';
 import { armorTrainings, characterFeats, effectiveAbilityScores } from './feats';
+import { magicAcEffects, type MagicAc } from './magic-item-effects';
 
 /** Unarmored base AC: 10 + Dexterity modifier (PHB 2024 "Armor Class"). */
 export function baseArmorClass(dexMod: number): number {
@@ -191,6 +192,8 @@ export interface ArmorClassOptions {
    * while it isn't wearing armor. Absent = no such feature.
    */
   mageArmorSource?: string;
+  /** Magic item effects on AC (logic/magic-item-effects.ts): flat bonuses named by item, and the Robe of the Archmagi base (DMG 2024 chapter 7). */
+  magicAc?: MagicAc;
 }
 
 /**
@@ -209,7 +212,7 @@ export interface ArmorClassOptions {
  * stacking/superseding legible).
  */
 // PHB 2024 "Armor" (L9589-9646) + "Armor Class" / "Only One Base AC" (L2106-2110).
-export function armorClassBreakdown(
+function armorClassCore(
   scores: AbilityScores,
   acOverride?: number,
   options: ArmorClassOptions = {},
@@ -322,6 +325,29 @@ export function armorClassBreakdown(
   // armor is worn the base AC becomes 13 + Dex. "Only One Base AC": use it only
   // when it beats the Unarmored Defense (or plain 10 + Dex) base.
   const otherBase = udActive && ud !== undefined ? 10 + abilityModifier(scores[ud.ability]) : 10;
+  // DMG 2024 Robe of the Archmagi: while no armor is worn the base AC is 15 + Dex. "Only One Base AC" (PHB):
+  // it is used only when it beats the other base.
+  const robe = options.magicAc?.robe;
+  if (robe !== undefined) {
+    const mageBase = options.mageArmorSource !== undefined ? 13 : 0;
+    if (robe.base > Math.max(otherBase, mageBase)) {
+      notes.push(
+        `${robe.name} sets the base AC to ${robe.base} + Dex while no armor is worn (DMG 2024 "Robe of the Archmagi"); only one base AC applies, so the other base is set aside`,
+      );
+      return {
+        total: robe.base + dexMod + shieldBonus,
+        components: [
+          { label: `Base (${robe.name})`, value: robe.base },
+          { label: 'Dex mod', value: dexMod },
+          { label: 'Shield', value: shieldBonus },
+          ...defenseRow,
+          { label: 'Other', value: 0 },
+        ],
+        note: notes.join('; '),
+      };
+    }
+    notes.push(`${robe.name} (base ${robe.base} + Dex) is not used: another base AC is as high (PHB "Only One Base AC")`);
+  }
   if (options.mageArmorSource !== undefined && 13 > otherBase) {
     notes.push(
       `Mage Armor (${options.mageArmorSource}) sets the base AC to 13 + Dex while no armor is worn and ends if you don armor (PHB "Mage Armor"); only one base AC applies`,
@@ -380,6 +406,33 @@ export function armorClassBreakdown(
 }
 
 /**
+ * The Armor Class with a breakdown (see armorClassCore). Magic item bonuses are added as labelled components
+ * before the 'Other' row: each names its item and shows 0 when it does not count (not attuned, not worn, needs no
+ * armor). A manual override supersedes them, so nothing is counted twice.
+ */
+export function armorClassBreakdown(
+  scores: AbilityScores,
+  acOverride?: number,
+  options: ArmorClassOptions = {},
+): Breakdown {
+  const core = armorClassCore(scores, acOverride, options);
+  const magic = options.magicAc;
+  if (magic === undefined) return core;
+  if (acOverride !== undefined && Number.isFinite(acOverride)) {
+    const listed = magic.components.some((m) => m.value !== 0) || magic.robe !== undefined;
+    return listed
+      ? { ...core, note: [core.note, 'Magic item bonuses are not added on top of a manual override.'].filter(Boolean).join('; ') }
+      : core;
+  }
+  const flat = magic.components.reduce((n, m) => n + m.value, 0);
+  const noteParts = [core.note, ...magic.notes].filter((n): n is string => n !== undefined && n !== '');
+  if (magic.components.length === 0) return noteParts.length > 0 ? { ...core, note: noteParts.join('; ') } : core;
+  const other = core.components.findIndex((c) => c.label === 'Other');
+  const components = [...core.components];
+  components.splice(other >= 0 ? other : components.length, 0, ...magic.components);
+  return { total: core.total + flat, components, ...(noteParts.length > 0 ? { note: noteParts.join('; ') } : {}) };
+}
+/**
  * The character's Armor Class breakdown, assembled from the character's own
  * state: effective ability scores (base + feat increases), the manual override,
  * the equipped armour/shield resolved through the inventory and armour catalog,
@@ -407,6 +460,7 @@ export function characterArmorClassBreakdown(character: Character): Breakdown {
     armor,
     shield,
     wornArmorIgnoredName,
+    magicAc: magicAcEffects(character),
     unarmoredDefense: unarmoredDefenseFor(character),
     trainings: armorTrainings(character),
     // PHB 2024 "Defense" Fighting Style feat (level-0 grant or ASI feat).

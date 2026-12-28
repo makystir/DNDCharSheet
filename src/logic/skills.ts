@@ -14,6 +14,7 @@
  * components, including zero contributors (calculated-totals steering).
  */
 
+import { magicCheckComponents, withMagicComponents } from './magic-item-effects';
 import type {
   AbilityScores,
   Ability,
@@ -243,6 +244,7 @@ export function allSkillBreakdowns(
       granted[skill.id] = existing === undefined ? extra : `${existing} / ${extra}`;
     }
   }
+  const magicChecks = magicCheckComponents(character);
   const result = {} as Record<SkillId, Breakdown>;
   for (const skill of SKILLS) {
     const base = skillModifierBreakdown(
@@ -255,7 +257,8 @@ export function allSkillBreakdowns(
       })(),
       granted[skill.id],
     );
-    const withOrders = withOrderSkillBonuses(base, character, skill.id);
+    // Stone of Good Luck: +1 to ability checks (DMG 2024 chapter 7).
+    const withOrders = withMagicComponents(withOrderSkillBonuses(base, character, skill.id), magicChecks);
     result[skill.id] = includeExhaustion ? withExhaustion(withOrders, exhaustionLevel) : withOrders;
   }
   return result;

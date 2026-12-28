@@ -29,6 +29,7 @@
  *
  * Not modelled here: Sneak Attack, Smite, monsters and target HP.
  */
+import { magicWeaponBonus } from './magic-item-effects';
 import {
   ABILITY_NAMES,
   type Ability,
@@ -221,6 +222,8 @@ export interface AttackBonusInput {
   pactCharisma?: number;
   /** Sacred Weapon (Oath of Devotion): a labelled attack-roll component for the imbued weapon (see logic/sacred-weapon.ts). */
   sacredWeapon?: BreakdownComponent;
+  /** A magic weapon's bonus (DMG 2024 chapter 7), named by the item. */
+  magicWeapon?: BreakdownComponent;
 }
 
 export interface AttackBonus {
@@ -244,6 +247,7 @@ export function attackBonusBreakdown(input: AttackBonusInput): AttackBonus {
     components.push({ label: 'Archery (Fighting Style)', value: input.weapon.range === 'ranged' ? 2 : 0 });
   }
   if (input.sacredWeapon) components.push(input.sacredWeapon);
+  if (input.magicWeapon) components.push(input.magicWeapon);
   components.push({ label: 'Magic / other', value: input.attackBonus ?? 0 });
   return { ability, abilityMod: mod, breakdown: sum(components) };
 }
@@ -916,6 +920,8 @@ export function weaponAttackProfile(
   const martial = martialArtsStatus(character);
   const martialArts = martial.active && isMonkWeapon(weapon);
   const sacred = sacredWeaponAttackComponent(character, item.id, weapon);
+  // DMG 2024 Weapon +1/+2/+3 and the named weapons: the bonus applies to attack and damage rolls made with this weapon only.
+  const magicBonus = magicWeaponBonus(character, item);
   const attack = attackBonusBreakdown({
     weapon,
     scores: effectiveAbilityScores(character),
@@ -927,6 +933,7 @@ export function weaponAttackProfile(
     archery: hasFeat(character, 'archery'),
     ...(pact ? { pactCharisma: abilityModifier(effectiveAbilityScores(character).cha) } : {}),
     ...(sacred ? { sacredWeapon: sacred } : {}),
+    ...(magicBonus ? { magicWeapon: magicBonus.attack } : {}),
   });
   const { components: extraComponents, notes: extraNotes } = weaponDamageEffects(character, item, weapon, attack.ability, options, pact);
   if (isSacredWeapon(character, item.id, weapon) && sacredWeaponActive(character)) {
@@ -940,7 +947,7 @@ export function weaponAttackProfile(
     thrown: options.thrown,
     kind: options.kind,
     damageBonus: item.damageBonus,
-    extraComponents,
+    extraComponents: magicBonus ? [magicBonus.damage, ...extraComponents] : extraComponents,
     extraNotes,
     twoWeaponFighting: hasFeat(character, 'two-weapon-fighting'),
     martialArtsDie: martialArts ? martial.die : undefined,

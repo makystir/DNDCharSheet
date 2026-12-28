@@ -4,7 +4,7 @@
  * Applies a 2024 background to a character through the audited A6b
  * effective-score layer: the background's Origin feat plus the chosen ability
  * allocation are recorded as a single FeatSelection on advancement.feats[] (so
- * effectiveAbilityScores sums the increases and the BASE `abilities` is never
+ * featAbilityScores sums the increases and the BASE `abilities` is never
  * mutated). The two skill proficiencies are merged (expertise preserved), the
  * tool proficiency + choices are recorded on the additive-optional
  * `backgroundSelection` field, and the equipment choice is resolved into
@@ -17,7 +17,7 @@
 
 import type { Ability, Character, FeatSelection, InventoryItem, SkillId } from '../types/character';
 import { BACKGROUND_CATALOG, getBackground, type BackgroundData, type BackgroundId } from '../data/backgrounds';
-import { applyFeat, effectiveAbilityScores } from './feats';
+import { applyFeat, featAbilityScores } from './feats';
 import { resolveEquipment, resolveEquipmentRandom, type ResolvedItem } from './equipment-resolver';
 import { applyCurrencyDelta, ZERO_CURRENCY, type CurrencyAmount } from './currency';
 import type { RNG } from './random';
@@ -288,5 +288,5 @@ export function applyBackground(
 export function effectiveScoresBeforeBackground(
   character: Character,
 ): Partial<Record<Ability, number>> {
-  return effectiveAbilityScores(character);
+  return featAbilityScores(character);
 }

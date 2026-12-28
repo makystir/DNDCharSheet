@@ -28,6 +28,7 @@ import { exhaustionLevelOf } from './conditions';
 import { owlAspectActive } from './class-choice-effects';
 import { classSpeedComponents } from './class-speed';
 import { effectiveAbilityScores } from './feats';
+import { inactiveReasonText, magicSpeedViews, type InactiveReason } from './magic-item-effects';
 
 /** The default walking speed shown when no species is selected, in feet. */
 const DEFAULT_SPEED_FT = 30;
@@ -114,7 +115,21 @@ export function speedBreakdown(character: Character): Breakdown {
     exhaustionLevelOf(character),
   );
 
-  return assembleSpeed(base, penalties, note);
+  // DMG 2024 Boots of Striding and Springing: "Your Speed becomes 30 feet unless your Speed is higher, and your
+  // Speed isn't reduced by ... wearing Heavy Armor." The Strength shortfall penalty comes only from Heavy armor, so
+  // it is dropped while the boots work. Exhaustion still applies (the book does not say it is ignored).
+  const bootViews = magicSpeedViews(character);
+  let kept = penalties;
+  for (const v of bootViews) {
+    if (v.active && v.effect.t === 'speed-min') {
+      const lift = Math.max(0, v.effect.feet - base.reduce((n, c) => n + c.value, 0));
+      base = [...base, { label: `${v.name} (raises Speed to ${v.effect.feet} ft)`, value: lift }];
+      kept = kept.filter((p) => !p.label.startsWith('Armor Strength requirement'));
+    } else {
+      base = [...base, { label: `${v.name} (${inactiveReasonText(v.reason as InactiveReason)})`, value: 0 }];
+    }
+  }
+  return assembleSpeed(base, kept, note);
 }
 
 /**

@@ -692,6 +692,15 @@ export interface InventoryItem {
    * count and the limit reminder live in logic/attunement.ts.
    */
   attuned?: boolean;
+  /**
+   * The magic item catalog id (data/magic-items.ts or data/dmg-magic-items.ts) this item is, so its effects on
+   * derived numbers apply (data/magic-item-effects.ts). Absent = no effect. Additive-optional; no `_v` bump.
+   */
+  magicItemId?: string;
+  /** The printed variant of that item ("+2", "fire", "strength"). Absent = none. Additive-optional. */
+  magicVariant?: string;
+  /** Worn or held (wondrous items, rings, staffs and the like). Only `true` is stored. Additive-optional. */
+  worn?: boolean;
 }
 
 /**

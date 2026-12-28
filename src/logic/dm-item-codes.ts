@@ -18,7 +18,8 @@
 import type { InventoryItem } from '../types/character';
 import { MAGIC_ITEMS, type MagicItem } from '../data/magic-items';
 import { DMG_MAGIC_ITEMS, type DmgMagicItem } from '../data/dmg-magic-items';
-import type { ResolvedMagicItem } from './magic-item-resolve';
+import { splitName, type ResolvedMagicItem } from './magic-item-resolve';
+import { effectDefFor, hasEffects } from '../data/magic-item-effects';
 import { isGzipSupported } from './gzip';
 import { decodeSharePayload, encodeSharePayload } from './share-codec';
 
@@ -207,10 +208,27 @@ export function inventoryItemFromCode(p: ItemCodePayload, id: string): Inventory
   const kind: InventoryItem['kind'] = pv.category === 'Armor' ? 'armor' : pv.category === 'Weapon' ? 'weapon' : 'equipment';
   const kindText = pv.typeDetail ? `${pv.category} (${pv.typeDetail})` : pv.category;
   const notes = `${kindText}, ${pv.rarity}. ${pv.attunement}.\n${pv.description}\nSource: ${pv.source}`;
-  return { id, kind, name: pv.name, quantity: 1, notes };
+  // A catalog item with a modelled effect (data/magic-item-effects.ts) is linked, so it counts once it is worn or
+  // equipped and attuned. The printed variant ("fire", "+2", "Strength") is kept when it matches a modelled one.
+  const found = lookupItem(p);
+  const link: Pick<InventoryItem, 'magicItemId' | 'magicVariant'> = {};
+  if (found && hasEffects(found.id)) {
+    link.magicItemId = found.id;
+    const printed = splitName(p.name || found.name).variant;
+    const variant = printed === null ? undefined : normalizeVariant(printed);
+    if (variant !== undefined && effectDefFor(found.id, variant)) link.magicVariant = variant;
+  }
+  return { id, kind, name: pv.name, quantity: 1, notes, ...link };
 }
 
 /** Add the item to the character's inventory; the rest of the sheet is untouched. */
 export function addItemFromCode<C extends { inventory?: InventoryItem[] }>(character: C, p: ItemCodePayload, id: string): C {
   return { ...character, inventory: [...(character.inventory ?? []), inventoryItemFromCode(p, id)] };
+}
+
+/** "Frost or stone" -> "frost", "Strength" -> "strength", "+2" -> "+2": the key used by the effect data. */
+function normalizeVariant(printed: string): string {
+  const v = printed.trim().toLowerCase();
+  const first = /^(hill|frost|stone|fire|cloud|storm|agility|fortitude|insight|intellect|leadership|strength|protection)\b/.exec(v);
+  return first ? first[1] : v;
 }

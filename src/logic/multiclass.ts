@@ -21,7 +21,7 @@
 import type { Ability, Character } from '../types/character';
 import type { ClassData, ClassId } from '../data/classes';
 import { getClass } from '../data/classes';
-import { effectiveAbilityScores } from './feats';
+import { featAbilityScores } from './feats';
 import { allClasses } from './classes';
 
 /** The RAW minimum score for a multiclass primary-ability prereq (PHB L2082). */
@@ -87,7 +87,7 @@ export function canMulticlassInto(
   const newClass = getClass(newClassId);
   if (!newClass) return { ok: true }; // unknown id: nothing to enforce.
 
-  const scores = effectiveAbilityScores(character);
+  const scores = featAbilityScores(character);
 
   // PHB L2082: 13+ in the primary ability of the NEW class AND every CURRENT
   // class. Collect the union of failing abilities across all of those shapes.
@@ -113,7 +113,7 @@ export function canMulticlassInto(
 export function multiclassPrerequisiteFailures(character: Character): Ability[] {
   const held = allClasses(character);
   if (held.length < 2) return [];
-  const scores = effectiveAbilityScores(character);
+  const scores = featAbilityScores(character);
   const failing = new Set<Ability>();
   for (const entry of held) {
     const data = getClass(entry.id);

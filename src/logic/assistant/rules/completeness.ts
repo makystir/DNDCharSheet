@@ -78,6 +78,7 @@ export function buttonLabel(item: CompletenessItem): string {
   if (id === 'background-feat-picks') return 'Choose feat picks';
   if (id.startsWith('species-') || id.startsWith('background-')) return 'Open Personal Details';
   if (id === 'dangling:attunement-over-limit') return 'Review Attunement';
+  if (id.startsWith('dangling:magic-item-attunement:')) return 'Open Attunement';
   if (id === 'dangling:armor-untrained' || id === 'dangling:shield-untrained') return 'Review worn armor';
   if (item.fix.page === 'inventory') return 'Open Inventory';
   return 'Fix this';
