@@ -1,4 +1,4 @@
-﻿// jsdom does not lay out CSS columns, so these tests cover the DOM order, the narrow-order values and the
+// jsdom does not lay out CSS columns, so these tests cover the DOM order, the narrow-order values and the
 // CSS text only. Column balancing itself is checked by hand in a browser (see the task's hand-check.md).
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
@@ -45,7 +45,7 @@ describe('BalancedColumns', () => {
 describe('BalancedColumns.module.css', () => {
   const css = readFileSync(join(__dirname, '..', 'BalancedColumns.module.css'), 'utf8');
   it('is one column by default and two protected columns on a wide container', () => {
-    expect(css).toContain('@container (min-width: 720px)');
+    expect(css).toContain('@container (min-width: 700px)');
     expect(css).toContain('column-count: 2');
     expect(css).toContain('break-inside: avoid');
     expect(css).not.toContain('column-span');

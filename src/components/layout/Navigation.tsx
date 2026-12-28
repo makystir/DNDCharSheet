@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   PanelLeftClose,
   PanelLeftOpen,
@@ -73,11 +73,13 @@ function NavBadge({ count }: { count: number | undefined }) {
   );
 }
 
-function getInitialCollapsed(): boolean {
+/** The saved sidebar choice: true or false once the player used the toggle, null when they never did. */
+function getSavedCollapsed(): boolean | null {
   try {
-    return localStorage.getItem('nav-collapsed') === 'true';
+    const v = localStorage.getItem('nav-collapsed');
+    return v === null ? null : v === 'true';
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -115,8 +117,12 @@ export function Navigation({
   assistantOwedBreakdown,
   onOpenDungeonMaster,
 }: NavigationProps) {
-  const [collapsed, setCollapsed] = useState(getInitialCollapsed);
+  const [savedCollapsed, setSavedCollapsed] = useState(getSavedCollapsed);
   const isMobile = useMediaQuery('(max-width: 767px)');
+  // A tablet in portrait (about 820 px, up to 1024 px) or a window up to 900 px gets the 56 px icon rail so Combat has room for two columns. A saved choice
+  // from the collapse toggle wins at every width (G5 design note).
+  const isCompactWidth = useMediaQuery('(max-width: 900px), (max-width: 1024px) and (orientation: portrait)');
+  const collapsed = savedCollapsed ?? isCompactWidth;
   const activeItemRef = useRef<HTMLButtonElement>(null);
   // Stage B8: opens the Character Assistant panel (badge-bearing trigger below).
   const { open: openAssistant } = useAssistantContext();
@@ -137,16 +143,14 @@ export function Navigation({
   }
 
   const toggleCollapsed = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('nav-collapsed', String(next));
-      } catch {
-        // Private browsing or storage full — ignore
-      }
-      return next;
-    });
-  }, []);
+    const next = !collapsed;
+    setSavedCollapsed(next);
+    try {
+      localStorage.setItem('nav-collapsed', String(next));
+    } catch {
+      // Private browsing or storage full — ignore
+    }
+  }, [collapsed]);
 
   // Auto-scroll the active item into view on mobile (scrollable bar).
   useEffect(() => {

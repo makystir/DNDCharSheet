@@ -25,6 +25,13 @@
   z-index: 100;
 }
 
+/* Tablet in portrait and narrow window (the same widths that get the icon rail in Navigation.tsx): less side padding, so the content next to the 56 px icon rail is 732 px at 820 px wide (G5). */
+@media (max-width: 900px), (max-width: 1024px) and (orientation: portrait) {
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
 @media (min-width: 1400px) {
   .container {
     max-width: 1200px;

@@ -15,8 +15,9 @@
 }
 /* Wide page: CSS columns fill the first column, then the second, so the two end at about the same height.
    Nodes never move in the DOM, so keyboard focus and open or closed state survive a card changing column.
-   720px of page is about a 1024px window with the sidebar open. */
-@container (min-width: 720px) {
+   700px of page is a 1024px window with the sidebar open, and a tablet in portrait (820px) with the 56px icon rail,
+   whose page is 717px next to a desktop scrollbar. */
+@container (min-width: 700px) {
   .columns {
     display: block;
     column-count: 2;
