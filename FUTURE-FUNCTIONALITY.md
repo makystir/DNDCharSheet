@@ -219,3 +219,22 @@ Source: `.agents/tasks/followup-program/resolution-log.md`. Done there: Summon s
 - **Summon block display.** The Summon stat block shows in the Spells page only, not in the sidebar or command palette spell details. Phantom Steed, Animate Objects and the Conjure spells use Monster Manual blocks and have none.
 - **Spell Change timing.** Magic Initiate picks can be changed at any time, not only on gaining a level (owner decision earlier).
 - **Conjure Celestial healing** (4d12 plus modifier) is not rolled.
+
+## In-session play program: deferred, skipped and open items
+Source: `.agents/tasks/in-session-audit/report.md` and `.agents/tasks/in-session-program/` (resolution-log.md, final-report.md, hand-check.md). Shipped: I-1 (pinned row, compact Saves, slim Allies, folded single-pool Resources), I-2, I-3, I-4, I-5, I-6 (a and b), I-8, I-9, I-10, I-11, I-12 (icon rail and Add a condition button), I-15 items marked do or consider-cheap. Not built:
+- **Swap weapons and shield on Combat (I-7, D-6).** Skipped on purpose by the owner. Inventory still owns equipping, so drawing a bow means leaving Combat.
+- **Tappable resource chips in the strip (I-13, D-7).** Skipped on purpose. The chips stay display only.
+- **Mode before the roll (I-14).** Skipped on purpose. Advantage and Disadvantage are still chosen with the reroll chips after the first roll. Revisit if the hand check (E-3) shows confusion.
+- **Heroic Inspiration grant in Quick tools (I-15).** Skipped (rare).
+- **A "Cast from Summary or Combat" pointer on Spells > Prepared and Add spells (I-15).** Not built.
+- **DM icon rail.** The DM shell has its own navigation (Prep, Run, Look up, Manage, campaign chip) and keeps its 220 px sidebar at every width, so a DM on a portrait tablet still has about 600 px of content. A DM rail needs its own design for the group headings and the campaign chip.
+- **Bottom bar for tablets.** Rejected for now: phone mode starts at 767 px and about 60 places depend on it. Revisit only if the icon rail without labels fails the tablet hand check.
+- **Labels under the rail icons.** Would need 72 px or more and would drop the 820 px page below the two-column width.
+- **Wizard column balance.** At 1366 and 1024 wide the Wizard's Attacks card now falls in the left column below Status (main Attack at about y 1750 to 1870) and the column gap is 36 to 37%, above the accepted 27 to 32%. Pinning a weapon puts Attack at y 401. Options if it matters: start Attacks in the second column (about 48% gap for the Wizard) or accept it, since a Wizard's main action is Cast (now at y 796).
+- **Folding a Paladin's Lay On Hands.** A points pool is never folded to the one-line Resources card, so a character whose only counter is a pool still shows the full card.
+- **Pinned row when nothing is pinned.** Today a one-line hint with Dismiss (saved on the device, applies to every character). Alternative: hide the row entirely.
+- **Track concentration on spell rows.** Now shown only when no slot can cast the spell or while tracking. A scroll or item cast with slots left is tracked from the Spells page. Alternative: show it on every Concentration row again.
+- **End fight clears the ammunition count.** The confirmation says so when ammunition was fired. Alternative: only rests clear it.
+- **Install banner while a character is open.** Hidden there; Settings still has the Install App section.
+- **Rule note for the lowest-slot Cast.** The lowest-slot Cast default follows PHB 2024 "Spell Slots" and "Using a Higher-Level Spell Slot" (a slot of the spell's level is the base cast; higher is a choice). The PHB does not rank a Spellcasting slot against a Pact Magic slot of the same level; the app keeps Spellcasting first.
+- **Audit E-1 to E-13.** Items that need a person at a table (turn chip use, instant death wording, legibility at arm's length, tooltips on touch, one-handed reach, offline on iPad, summons) are in `hand-check.md`.
