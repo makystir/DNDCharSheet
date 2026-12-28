@@ -34,6 +34,10 @@ describe('ShortcutsHelp overlay', () => {
     expect(screen.getByText('Open search')).toBeInTheDocument();
   });
 
+  it('documents the Ctrl/Cmd+Z undo shortcut', () => {
+    render(<ShortcutsHelp onClose={vi.fn()} />);
+    expect(screen.getByText('Undo the last change (not while typing in a field)')).toBeInTheDocument();
+  });
   it('calls onClose on the close button, backdrop, and Escape', () => {
     const onClose = vi.fn();
     render(<ShortcutsHelp onClose={onClose} />);

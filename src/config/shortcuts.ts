@@ -47,6 +47,8 @@ const PAGE_SHORTCUTS: KeyboardShortcut[] = NAV_ITEMS.map((item) => ({
 const GLOBAL_SHORTCUTS: KeyboardShortcut[] = [
   // Ctrl/Cmd+K → toggles the command palette (see useCommandPalette.ts).
   { keys: 'Ctrl / ⌘ + K', description: 'Open search' },
+  // Ctrl/Cmd+Z undoes the last recorded change (App.tsx keydown handler; stack depth 10, same as the Undo toast).
+  { keys: 'Ctrl / \u2318 + Z', description: 'Undo the last change (not while typing in a field)' },
   { keys: '?', description: 'Show this list of shortcuts (not while typing in a field)' },
 ];
 
