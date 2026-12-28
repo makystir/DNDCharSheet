@@ -99,7 +99,7 @@ Full status for every id is in .agents/tasks/player-gap-analysis/resolution.md.
 - **Save ends on tracked effects (O36).** Conditions only for now.
 - **Palette quick-rule entries (O14).** There is no separate quick-rule index.
 - **Ritual Caster feat spells and Quick Ritual (O06).**
-- **Spell damage for the 33 unparsed spells and healing spells (O32).** Spells where the caster picks the type, with non-plain upcast wording, with scan-damaged text, or with projectile count or conditional damage (Magic Missile, Scorching Ray, Eldritch Blast, Meld Into Stone) show text only. The lists and reasons are in src/data/spell-damage.ts.
+- **Spell damage for the unparsed spells and healing spells (O32).** Superseded: 19 of them now roll (see the follow-up section at the end). The 10 that stay text only are listed there.
 - **Table card in the DM Party paste and update flow (O17).** The card link is refused there; a full link is needed.
 - **Extract the Loot card Spend UI (O15).** The Buy dialog reuses its logic but not the component.
 - **Text size at Larger (O24).** Non-font px layouts were not browser-checked; fixed-width layouts may be tight.
@@ -209,3 +209,13 @@ Source: `.agents/tasks/attack-entries-audit/` (report, ambiguities, resolution l
 - **Chromatic Orb leaps.** The roller does not spot matching dice. It shows a reminder note.
 - **Pact of the Blade conjured weapon.** A conjured weapon must still be an inventory item.
 - **2014 Aasimar traits** (Radiant Soul, Radiant Consumption) are not in the 2024 Player's Handbook and are not built.
+
+## Follow-up program (after the rules pass): what is left
+Source: `.agents/tasks/followup-program/resolution-log.md`. Done there: Summon stat blocks, magic item effects, 19 spell damage rolls, Level Up Spell change note, Adventuring Gear, hand count warning, Climb and Swim Speeds. Still open:
+- **Spells that stay text only (10).** Prismatic Spray (d8 ray table), Bigby's Hand (two alternative effects), Conjure Elemental (the book does not say which of its two damage amounts grows by 2d8), Hunger of Hadar (Cold or Acid choice control), Armor of Agathys (fixed damage), True Strike, Alter Self, Enlarge/Reduce, Meld into Stone (not damage from casting).
+- **Magic items not modelled.** Boots of Speed (timed toggle), Cloak of Displacement, Periapts, Ring and Armor of Resistance, Armor of Invulnerability (a chosen Resistance, not a number), Ioun Stone of Mastery (+1 Proficiency Bonus), Potion of Giant Strength, Manuals and Tomes, Arrow-Catching Shield, Cloak of the Manta Ray, Wraps of Unarmed Power, Bracers of Archery, Dwarven Thrower and other attunement-by-species items, the quarterstaff bonus of Staff of Power and Staff of the Magi.
+- **Magic item gaps.** Stone of Good Luck does not add to Initiative or raw ability checks. Item ability scores do not count for feat or multiclass prerequisites or the cap of 20 (the books do not say). Multiclass casters use the primary class's spell attack and save DC for Summon blocks.
+- **Speeds.** Temporary Climb, Swim and Fly Speeds (Monk Stride of the Elements, Spider Climb), and magic item speeds (Slippers of Spider Climbing, Mariner's Armor, Ring of Elemental Command). The wizard Review step and the DM Party card do not list movement types.
+- **Summon block display.** The Summon stat block shows in the Spells page only, not in the sidebar or command palette spell details. Phantom Steed, Animate Objects and the Conjure spells use Monster Manual blocks and have none.
+- **Spell Change timing.** Magic Initiate picks can be changed at any time, not only on gaining a level (owner decision earlier).
+- **Conjure Celestial healing** (4d12 plus modifier) is not rolled.
