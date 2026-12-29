@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Download, X } from 'lucide-react';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { readIosEnvironment, shouldShowIosInstallHint } from '../../logic/ios-install';
@@ -72,12 +72,35 @@ export function InstallPromptControl({ canInstall, promptInstall }: InstallPromp
 }
 
 /**
+ * C7: the hint is fixed to the bottom edge, so on the first-run page it covered the lower part of the
+ * content. While it is mounted, pad the bottom of the page by its height so the content can scroll clear of it.
+ */
+function useReserveBottomSpace() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const previous = document.body.style.paddingBottom;
+    const apply = () => {
+      document.body.style.paddingBottom = el.offsetHeight + 'px';
+    };
+    apply();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(apply);
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      document.body.style.paddingBottom = previous;
+    };
+  });
+  return ref;
+}/**
  * One-time, dismissible hint shown outside Settings when the app is installable
  * and the hint has not been dismissed before. Activating it triggers the browser
  * install prompt; dismissing it persists so it never returns.
  */
 export function InstallHintBanner() {
   const { canInstall, promptInstall } = useInstallPrompt();
+  const hintRef = useReserveBottomSpace();
   const [dismissed, setDismissed] = useState(() => isHintDismissed());
   // UX report P4: iOS/iPadOS never fires beforeinstallprompt, so explain the
   // manual route there (not shown when already running from the Home Screen).
@@ -98,7 +121,7 @@ export function InstallHintBanner() {
 
   if (showIos && !iosDismissed) {
     return (
-      <div className={styles.hint} role="status" aria-live="polite">
+      <div ref={hintRef} className={styles.hint} role="status" aria-live="polite">
         <span className={styles.hintMessage}>
           Install this app: tap the Share button in your browser, then Add to Home Screen. An
           installed app keeps your characters safer than a browser tab.
@@ -125,7 +148,7 @@ export function InstallHintBanner() {
   if (!canInstall || dismissed) return null;
 
   return (
-    <div className={styles.hint} role="status" aria-live="polite">
+    <div ref={hintRef} className={styles.hint} role="status" aria-live="polite">
       <span className={styles.hintMessage}>
         Install this app for quick offline access.
       </span>

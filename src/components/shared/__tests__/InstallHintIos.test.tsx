@@ -41,6 +41,20 @@ describe('InstallHintBanner on iOS (UX report P4)', () => {
     expect(screen.queryByText(/Add to Home Screen/i)).not.toBeInTheDocument();
   });
 
+  it('pads the bottom of the page by the hint height while shown, and restores it (C7)', () => {
+    setNavigator({
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+      platform: 'iPhone',
+      maxTouchPoints: 5,
+      standalone: false,
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(88);
+    render(<InstallHintBanner />);
+    expect(document.body.style.paddingBottom).toBe('88px');
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss install hint' }));
+    expect(document.body.style.paddingBottom).toBe('');
+  });
+
   it('stays hidden once running from the Home Screen', () => {
     setNavigator({
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
