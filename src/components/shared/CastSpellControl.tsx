@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { getSpell } from '../../data/spells';
-import { castSpell, castSpellAsRitual, canCastAsRitual, trackSpellEffect, type CastOutcome } from '../../logic/cast-spell';
+import { castSpell, castSpellAsRitual, castSpellAsQuickRitual, canCastAsRitual, canCastQuickRitual, trackSpellEffect, type CastOutcome } from '../../logic/cast-spell';
 import { castSlotOptions, planCast, type CastPlan, type SlotCastPlan } from '../../logic/spell-slot-spend';
 import { generateUUID } from '../../logic/uuid';
 import { SpellName } from './SpellName';
@@ -73,6 +73,11 @@ export function CastSpellControl({ character, spellId, onChange, onNotify }: Cas
     }
   };
 
+  const castQuickRitual = () => {
+    setPicking(false);
+    const out = castSpellAsQuickRitual(character, spellId);
+    if (out) finish(out);
+  };
   const castRitual = () => {
     setPicking(false);
     const out = castSpellAsRitual(character, spellId);
@@ -113,6 +118,17 @@ export function CastSpellControl({ character, spellId, onChange, onNotify }: Cas
           onClick={castRitual}
         >
           As ritual
+        </button>
+      )}
+      {canCastQuickRitual(character, spellId) && (
+        <button
+          type="button"
+          className={styles.castBtn}
+          aria-label={`Cast ${spell.name} with Quick Ritual`}
+          title="Ritual Caster feat: cast a prepared Ritual spell at its normal casting time with no spell slot, once until a Long Rest."
+          onClick={castQuickRitual}
+        >
+          Quick ritual
         </button>
       )}
       {blocked && (

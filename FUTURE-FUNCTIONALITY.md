@@ -61,7 +61,7 @@ Later groups of the DM program append anything else they defer here.
 - **Advantage or Disadvantage suggested for ability checks and skills.** Built: logic/check-conditions.ts suggests Disadvantage for Poisoned and Frightened, and shows Blinded and Deafened as notes. The Normal, Adv and Dis buttons stay for anything the table decides by hand.
 - **Reroll buttons for death saves and Concentration checks.** These two apply their result to the character the moment they roll (pips, ending Concentration), so a reroll would need to undo that result first. They offer Normal, Adv and Dis buttons before the roll instead, and the Undo toast covers a mis-tap.
 - **Recently cast spells.** Group 3 pins spells (the star) but does not keep a "recently cast" list. Pinning covers the same need for the turn-after-turn spells; a recents list could be added on the same pattern as the recent conditions if pins turn out not to be enough.
-- **Ritual casting.** The Ritual tag is already on a spell's row. A cast-as-ritual path (no slot, extra time) depends on which classes and features allow ritual casting, which has not been mapped, so Cast still always spends a slot.
+- **Ritual casting.** Built: As ritual (PHB 2024 "Rituals", any class, prepared Ritual spells; Wizard Ritual Adept from the spellbook) and Quick ritual (Ritual Caster feat). No open work.
 - **Sidekick death saves** (Companions page) still use the roll dialog.
 
 ## Player UX program: items deferred by Group 4
@@ -98,7 +98,7 @@ Full status for every id is in .agents/tasks/player-gap-analysis/resolution.md.
 - **Feature active chips beyond the Combat Resources card (O04).** Also on Class & Features rows and the Turn options card; per-turn Rage extension; features with no printed duration or that need untracked Focus Points.
 - **Save ends on tracked effects (O36).** Conditions only for now.
 - **Palette quick-rule entries (O14).** There is no separate quick-rule index.
-- **Ritual Caster feat spells and Quick Ritual (O06).**
+- **Ritual Caster feat spells and Quick Ritual (O06).** Built: the picks, the always-prepared spells and the Quick ritual button (once per Long Rest).
 - **Spell damage for the unparsed spells and healing spells (O32).** Superseded: 19 of them now roll (see the follow-up section at the end). The 10 that stay text only are listed there.
 - **Table card in the DM Party paste and update flow (O17).** The card link is refused there; a full link is needed.
 - **Extract the Loot card Spend UI (O15).** The Buy dialog reuses its logic but not the component.
@@ -113,7 +113,7 @@ Full status for every id is in .agents/tasks/wizard-audit/resolution.md.
 - **Sorcery Incarnate (SORC-13).** Activating Innate Sorcery for 2 Sorcery Points with no uses left is only described in the effect note.
 - **Blessed Warrior and Druidic Warrior recommendations (PALA-15, RANG-15).** Blessed Warrior and Druidic Warrior are now modelled on the Level Up Fighting Style card, whose cantrip picker tags Guidance and Sacred Flame (p.110) or Guidance and Starry Wisp (p.120) as Recommended. Still open: the Recommended tag on the Spells page pickers, the Eldritch Knight and Arcane Trickster table (data only until a level 3 picker exists), and replacing one of the two cantrips on gaining a Paladin or Ranger level (the picker lets you change them at any time instead).
 - **Arcane Recovery slot math (WIZA-15).** Choosing slots to recover stays a manual step.
-- **Ritual Caster feat (DRUI-16, PALA-14, RANG-14).** Always-prepared level 1 Ritual spells are still not modelled (already listed under O06).
+- **Ritual Caster feat (DRUI-16, PALA-14, RANG-14).** Built: always-prepared Ritual spells and Quick ritual.
 - **Dwarf Poison and Goliath Powerful Build save advantage (SPEC-05).** There is no advantage engine to apply them.
 - **Species and feat spells outside the Spells page (SPEC-03).** The Combat spellcasting quick card, Overview spellcasting, Overview Now and the print layout still read class spells only.
 - **Starting level (FLOW-33), alignment prompt (FLOW-30) and appearance tables (FLOW-31).** FLOW-30 and FLOW-31 were skipped by the user. Starting level is deferred app-wide.
@@ -128,7 +128,7 @@ All inventory rows are built (.agents/tasks/missing-pickers/inventory.md). What 
 - **Fiendish Resilience change lock.** The book lets the pick change after a Short or Long Rest (PHB L7299-7301). The app records no Short Rest time, so the pick is never locked. Needs a Short Rest timestamp.
 - **Savant third spell at Wizard 3.** The book does not say whether the level 2 slots gained at Wizard 3 also grant a third free spell; the printed "Choose two" is used.
 - **Multiclass Weapon Master cap.** Weapon Master is a separate feat entry and does not touch the class mastery cap, so a class without Weapon Mastery gets no extra slot. The book is silent on how the two interact.
-- **Quick Ritual casting (Ritual Caster, O06).** The spell picks exist; casting from a book without preparing is still not modelled.
+- **Quick Ritual casting (Ritual Caster, O06).** Built (improvement program P4b).
 - **Per-use choices with no stored pick.** Rage of the Wilds animal, Divine Fury type, Starry Form constellation, Steps of the Fey effect, Wild Magic Surge effect, Elemental Epitome resistance and Divine Intervention spell are made at the table. No count or list in the book needs storing.
 - **Stale lines above.** The "Magic Initiate on the sheet (FEAT-05)" and High Elf swap wording in the Wizard audit section is superseded: both pickers now exist on the sheet.
 

@@ -5,6 +5,7 @@ import { CastSpellControl } from '../CastSpellControl';
 import { createCharacter } from '../../../storage/character-store';
 import type { Character } from '../../../types/character';
 import { trackedEffects } from '../../../logic/combat-effects';
+import { applyFeatSpellPicks } from '../../../logic/feat-spell-picks';
 
 function cleric(): Character {
   return {
@@ -57,5 +58,22 @@ describe('CastSpellControl timed effects and rituals', () => {
     expect(screen.queryByRole('group', { name: /Slot for/ })).toBeNull();
     expect(latest.spellcasting?.slotsExpended).toBeUndefined();
     expect(notify.mock.calls[0]![0]).toContain('+10 minutes');
+  });
+});
+describe('Quick Ritual button (Ritual Caster feat, PHB 2024 p.206)', () => {
+  it('appears for a prepared Ritual spell, spends no slot, and is gone once the use is spent', () => {
+    const RC = { featId: 'ritual-caster', level: 4, abilityIncreases: { wis: 1 } };
+    const base = { ...cleric(), advancement: { feats: [RC] } } as unknown as Character;
+    const start = applyFeatSpellPicks(base, RC, { cantrips: [], level1: ['alarm', 'detect-magic'] as never });
+    const notify = vi.fn();
+    function H() {
+      const [c, setC] = useState<Character>(start);
+      return <CastSpellControl character={c} spellId="detect-magic" onChange={(n) => { latest = n; setC(n); }} onNotify={notify} />;
+    }
+    render(<H />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cast Detect Magic with Quick Ritual' }));
+    expect(latest.spellcasting?.slotsExpended).toBeUndefined();
+    expect(notify.mock.calls[0]![0]).toContain('Quick Ritual');
+    expect(screen.queryByRole('button', { name: /with Quick Ritual/ })).toBeNull();
   });
 });

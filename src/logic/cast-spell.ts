@@ -64,13 +64,51 @@ export function trackSpellEffect(character: Character, offer: TrackOffer, id: st
  * count as prepared too.
  */
 export function canCastAsRitual(character: Character, spellId: string): boolean {
+  if (isPreparedRitual(character, spellId)) return true;
   const spell = getSpell(spellId);
   if (!spell || !spell.ritual) return false;
-  if (knownSpellsByClass(character).some((c) => c.prepared.includes(spellId as SpellId))) return true;
-  if (grantedSpellSources(character).some((s) => s.origin === 'feat' && s.alwaysPrepared && s.spells.includes(spellId as SpellId))) return true;
   return wizardBookIds(character, 'wizard', character.spellcasting?.byClass?.wizard?.spellbook ?? []).some((id) => id === spellId);
 }
 
+/** A Ritual-tagged spell the character has prepared (class list, Pact of the Tome or an always-prepared feat spell). */
+function isPreparedRitual(character: Character, spellId: string): boolean {
+  const spell = getSpell(spellId);
+  if (!spell || !spell.ritual) return false;
+  if (knownSpellsByClass(character).some((c) => c.prepared.includes(spellId as SpellId))) return true;
+  return grantedSpellSources(character).some((s) => s.origin === 'feat' && s.alwaysPrepared && s.spells.includes(spellId as SpellId));
+}
+/** The Ritual Caster feat's Quick Ritual tracker that still has its use (feat:ritual-caster[@n].quick-ritual), if any. */
+function quickRitualTracker(character: Character): string | undefined {
+  return characterResources(character).find((s) => /^feat:ritual-caster(@\d+)?\.quick-ritual$/.test(s.id) && s.remaining > 0)?.id;
+}
+/** True when Quick Ritual can cast this spell now: a prepared Ritual spell and an unspent Quick Ritual use. */
+export function canCastQuickRitual(character: Character, spellId: string): boolean {
+  return isPreparedRitual(character, spellId) && quickRitualTracker(character) !== undefined;
+}
+/**
+ * PHB 2024 "Ritual Caster" feat (p.206), Quick Ritual: cast a prepared Ritual spell at its regular casting time
+ * rather than the extended time, with no spell slot, once until a Long Rest. Unlike the Wizard's Ritual Adept the
+ * spell must be prepared. Returns null when the spell or the unspent use is missing.
+ */
+export function castSpellAsQuickRitual(character: Character, spellId: string): CastOutcome | null {
+  const spell = getSpell(spellId);
+  const tracker = quickRitualTracker(character);
+  if (!spell || !tracker || !isPreparedRitual(character, spellId)) return null;
+  let next = spendResource(character, tracker);
+  let message = `Cast ${spell.name} with Quick Ritual (regular casting time, no spell slot; used until a Long Rest).`;
+  if (spell.concentration) {
+    const out = setConcentrating(next, spellId as SpellId, true);
+    next = out.character;
+    message = `${message} ${out.message}`;
+  }
+  next = appendEvent(next, {
+    category: 'combat',
+    type: 'spell-quick-ritual',
+    summary: `Cast ${spell.name} with Quick Ritual (no spell slot).`,
+    payload: { spellId, resourceId: tracker },
+  });
+  return { character: next, message, track: trackOfferFor(spellId) };
+}
 /**
  * Cast a spell as a Ritual: no slot, no upcast, 10 minutes longer. A spell that needs Concentration still
  * starts it, and the cast is written to the combat log. Returns null when the spell is not castable so.
