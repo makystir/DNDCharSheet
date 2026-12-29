@@ -56,7 +56,7 @@ export interface OriginSummary {
 }
 
 /** The `fix-<anchor>` each completeness item points at on the Overview, mapped to the block that owns it. */
-const ANCHOR_TO_BLOCK: Record<string, OriginBlockId> = {
+export const ANCHOR_TO_BLOCK: Record<string, OriginBlockId> = {
   'foundation-background': 'background',
   'background-abilities': 'abilities',
   'background-tool': 'tool',

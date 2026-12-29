@@ -165,7 +165,7 @@ const WIZARD_ONLY_ORIGIN_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /** The `fix-<anchor>` editor on Personal Details for each of those items (OriginChoicesCard). */
-const ORIGIN_ANCHORS: Record<string, string> = {
+export const ORIGIN_ANCHORS: Record<string, string> = {
   'creation-languages': 'languages',
   'species-versatile': 'versatile',
   'species-versatile-picks': 'versatile',
