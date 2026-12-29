@@ -96,7 +96,7 @@
 @media (pointer: coarse) {
   .edit,
   .done,
-  .chipTrigger {
+  .chipTip {
     min-height: 44px;
     min-width: 44px;
   }

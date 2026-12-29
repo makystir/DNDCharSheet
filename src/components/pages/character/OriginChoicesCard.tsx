@@ -1,4 +1,4 @@
-import { Compass } from 'lucide-react';
+﻿import { Compass } from 'lucide-react';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import type { Character } from '../../../types/character';

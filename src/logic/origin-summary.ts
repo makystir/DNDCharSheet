@@ -194,6 +194,8 @@ export function originSummary(character: Character): OriginSummary {
 }
 
 function titleCase(id: string): string {
+  // PHB 2024 Rogue (Thieves' Cant): the id has no apostrophe, the feature name does.
+  if (id === 'thieves-cant') return "Thieves' Cant";
   return id
     .split('-')
     .map((p) => (p.length > 0 ? p[0].toUpperCase() + p.slice(1) : p))

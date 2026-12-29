@@ -41,19 +41,24 @@ function contentFor(chip: OriginChip): TooltipContent | null {
 export function OriginChips({ chips }: { chips: OriginChip[] }) {
   return (
     <ul className={styles.chips}>
-      {chips.map((chip, i) => (
-        <li key={`${chip.text}-${i}`} className={styles.chip}>
-          {chip.tip?.kind === 'ability' ? (
-            <CalculatedValue label={chip.tip.label} breakdown={chip.tip.breakdown} className={styles.chipTrigger}>
-              {chip.text}
-            </CalculatedValue>
-          ) : (
-            <MaybeContentTooltip content={contentFor(chip)} className={styles.chipTrigger}>
-              {chip.text}
-            </MaybeContentTooltip>
-          )}
-        </li>
-      ))}
+      {chips.map((chip, i) => {
+        const isAbility = chip.tip?.kind === 'ability';
+        const content = isAbility ? null : contentFor(chip);
+        const triggerClass = isAbility || content ? `${styles.chipTrigger} ${styles.chipTip}` : styles.chipTrigger;
+        return (
+          <li key={`${chip.text}-${i}`} className={styles.chip}>
+            {chip.tip?.kind === 'ability' ? (
+              <CalculatedValue label={chip.tip.label} breakdown={chip.tip.breakdown} className={triggerClass}>
+                {chip.text}
+              </CalculatedValue>
+            ) : (
+              <MaybeContentTooltip content={content} className={triggerClass}>
+                {chip.text}
+              </MaybeContentTooltip>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
