@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { indexedDB } from 'fake-indexeddb';
-import { useCharacterManager } from '../useCharacterManager';
+import { useCharacterManager, PORTRAIT_PURGE_DELAY_MS } from '../useCharacterManager';
 import {
   createCharacter as storeCreateCharacter,
   saveCharacter,
   _resetDbForTests,
 } from '../../storage/character-store';
-import { _resetPortraitDbForTests } from '../../storage/portrait-store';
+import { _resetPortraitDbForTests, getPortraitStore } from '../../storage/portrait-store';
 
 beforeEach(async () => {
   _resetDbForTests();
@@ -147,5 +147,60 @@ describe('useCharacterManager: retire and restore (O23)', () => {
     });
     expect(result.current.activeCharacter?.id).toBe(only.id);
     expect(result.current.characters[0].retired).toBeUndefined();
+  });
+});
+
+async function storedPortrait(id: string): Promise<Blob | null> {
+  const r = await getPortraitStore().getPortraitBlob(id);
+  return r.ok ? r.value : null;
+}
+
+describe('useCharacterManager: undo a delete (C4)', () => {
+  it('Undo brings the character and its portrait back while the purge is pending', async () => {
+    const a = await saveCharacter(storeCreateCharacter('Alpha'));
+    await new Promise((r) => setTimeout(r, 2));
+    const b = await saveCharacter(storeCreateCharacter('Beta'));
+    await getPortraitStore().savePortrait(b.id, new Blob(['x'], { type: 'image/png' }));
+    const { result } = renderHook(() => useCharacterManager());
+    await waitFor(() => expect(result.current.activeId).toBe(b.id));
+    let undo: (() => Promise<void>) | null = null;
+    await act(async () => {
+      undo = await result.current.deleteCharacter(b.id);
+    });
+    expect(result.current.activeId).toBe(a.id);
+    expect(undo).not.toBeNull();
+    expect(await storedPortrait(b.id)).not.toBeNull(); // kept, not purged at once
+    await act(async () => {
+      await undo!();
+    });
+    expect(result.current.activeId).toBe(b.id);
+    expect(result.current.characters.map((c) => c.id)).toContain(b.id);
+    expect(await storedPortrait(b.id)).not.toBeNull();
+  });
+
+  it('purges the portrait after the delay and Undo then does nothing', async () => {
+    const a = await saveCharacter(storeCreateCharacter('Alpha'));
+    await new Promise((r) => setTimeout(r, 2));
+    const b = await saveCharacter(storeCreateCharacter('Beta'));
+    await getPortraitStore().savePortrait(b.id, new Blob(['x'], { type: 'image/png' }));
+    const { result } = renderHook(() => useCharacterManager());
+    await waitFor(() => expect(result.current.activeId).toBe(b.id));
+    let undo: (() => Promise<void>) | null = null;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await act(async () => {
+        undo = await result.current.deleteCharacter(b.id);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(PORTRAIT_PURGE_DELAY_MS + 200);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await storedPortrait(b.id)).toBeNull();
+    await act(async () => {
+      await undo!();
+    });
+    expect(result.current.characters.map((c) => c.id)).toEqual([a.id]);
   });
 });

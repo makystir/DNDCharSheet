@@ -900,7 +900,13 @@ function App() {
             }}
             onRenameCharacter={(id, name) => void renameCharacter(id, name)}
             onDuplicateCharacter={(id) => void duplicateCharacter(id)}
-            onDeleteCharacter={(id) => void deleteCharacter(id)}
+            onDeleteCharacter={(id) => {
+              const deletedName = characters.find((c) => c.id === id)?.name || 'Character';
+              // C4: the character can be brought back for a few seconds; its portraits are purged after about 10 s.
+              void deleteCharacter(id).then((undo) => {
+                if (undo) notify('Deleted ' + deletedName + '.', { label: 'Undo', onAction: () => void undo() });
+              });
+            }}
             onRetireCharacter={(id) => void retireCharacter(id)}
             onRestoreCharacter={(id) => void restoreCharacter(id)}
             triggerRef={activeTriggerRef}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Character } from '../types/character';
 import type { CharacterSummary } from '../storage/character-manager';
 import { addImportedCharacters, type ImportPayload } from '../storage/import-service';
@@ -10,10 +10,15 @@ import {
   switchCharacter as cmSwitch,
   duplicateCharacter as cmDuplicate,
   renameCharacter as cmRename,
-  deleteCharacter as cmDelete,
+  removeCharacterRecord as cmRemove,
+  purgeCharacterPortraits as cmPurge,
+  restoreRemovedCharacter as cmRestoreRemoved,
   setCharacterRetired as cmSetRetired,
   toSummary,
 } from '../storage/character-manager';
+
+/** C4: how long the portraits of a deleted character are kept so that Undo can bring the character back whole. */
+export const PORTRAIT_PURGE_DELAY_MS = 10_000;
 
 /**
  * Loading phase for the manager, mirroring the App's existing status machine:
@@ -22,6 +27,7 @@ import {
  *   - 'ready' with an active character,
  *   - 'error' if the initial load throws.
  */
+
 export type ManagerStatus = 'loading' | 'welcome' | 'ready' | 'error';
 
 export interface UseCharacterManagerResult {
@@ -39,7 +45,11 @@ export interface UseCharacterManagerResult {
   switchCharacter: (id: string) => Promise<void>;
   duplicateCharacter: (id: string) => Promise<void>;
   renameCharacter: (id: string, name: string) => Promise<void>;
-  deleteCharacter: (id: string) => Promise<void>;
+  /**
+   * Delete a character. The record goes at once; its portraits are purged after PORTRAIT_PURGE_DELAY_MS (C4).
+   * Resolves to an undo function that brings the character back until then, or null when nothing was deleted.
+   */
+  deleteCharacter: (id: string) => Promise<(() => Promise<void>) | null>;
   /** Hide a character from the switcher without deleting it (O23). The last active character cannot be retired. */
   retireCharacter: (id: string) => Promise<void>;
   /** Bring a retired character back into the switcher (O23). */
@@ -181,8 +191,37 @@ export function useCharacterManager(): UseCharacterManagerResult {
     [activeId],
   );
 
+  // C4: portraits of deleted characters wait here for PORTRAIT_PURGE_DELAY_MS, so an Undo can bring them back.
+  const pendingPurges = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const purgeNow = useCallback((id: string) => {
+    const timer = pendingPurges.current.get(id);
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    pendingPurges.current.delete(id);
+    void cmPurge(id);
+  }, []);
+  // Leaving the page inside the window must not leave orphaned portrait files behind.
+  useEffect(() => {
+    const pending = pendingPurges.current;
+    const flush = () => {
+      for (const id of [...pending.keys()]) purgeNow(id);
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, [purgeNow]);
+
   const deleteCharacter = useCallback(async (id: string) => {
-    const { deletedWasActive, nextActiveId } = await cmDelete(id);
+    const { deletedWasActive, nextActiveId, character } = await cmRemove(id);
+    if (!character) {
+      // Nothing was stored under this id; clean up any stray portraits at once.
+      await cmPurge(id);
+    } else {
+      const timer = setTimeout(() => purgeNow(id), PORTRAIT_PURGE_DELAY_MS);
+      pendingPurges.current.set(id, timer);
+    }
     const summaries = await listSummaries();
     setCharacters(summaries);
     if (deletedWasActive) {
@@ -201,7 +240,23 @@ export function useCharacterManager(): UseCharacterManagerResult {
         setStatus('welcome');
       }
     }
-  }, []);
+    if (!character) return null;
+    // Undo: stop the purge, put the record back and open it, so the player lands where they were.
+    return async () => {
+      const timer = pendingPurges.current.get(id);
+      if (timer === undefined) return; // The window has passed: the portraits are gone, so a restore would be partial.
+      clearTimeout(timer);
+      pendingPurges.current.delete(id);
+      await cmRestoreRemoved(character);
+      const loaded = deletedWasActive ? await cmSwitch(id) : null;
+      if (loaded) {
+        setActiveCharacter(loaded);
+        setActiveId(loaded.id);
+        setStatus('ready');
+      }
+      setCharacters(await listSummaries());
+    };
+  }, [purgeNow]);
 
   const retireCharacter = useCallback(
     async (id: string) => {

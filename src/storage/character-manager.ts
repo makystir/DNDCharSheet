@@ -264,19 +264,22 @@ export interface DeleteResult {
   nextActiveId: string;
 }
 
+/** Result of removing a record without purging its portraits (C4): the deleted character is kept so a delete can be undone. */
+export interface RemoveResult extends DeleteResult {
+  /** The record as it was stored, or null when no such character existed. */
+  character: Character | null;
+}
+
 /**
- * Deletes the character with `id` from the store AND cleans up its portrait.
- * If the deleted character was active, falls back to the next most-recently-
- * updated remaining character, or to no active character (welcome) when the
- * last one is deleted. The resolved next active id is persisted.
+ * First half of a delete (C4, undo for deleted characters): removes the record and repoints the active id, but
+ * leaves the portrait files in place so an Undo can bring the character back whole. Call `purgeCharacterPortraits`
+ * afterwards (the app waits about 10 seconds).
  */
-export async function deleteCharacter(id: string): Promise<DeleteResult> {
+export async function removeCharacterRecord(id: string): Promise<RemoveResult> {
   const wasActive = getActiveCharacterId() === id;
+  const character = await storeGetCharacter(id);
 
   await storeDeleteCharacter(id);
-  // Portrait cleanup (WFRP deleteCharacterFull parity). Degrades gracefully.
-  await getPortraitStore().deletePortrait(id);
-  await deleteCompanionPortraits(id);
 
   const remaining = await storeListCharacters();
   let nextActiveId = getActiveCharacterId();
@@ -284,5 +287,29 @@ export async function deleteCharacter(id: string): Promise<DeleteResult> {
     nextActiveId = remaining.length > 0 ? remaining[0].id : '';
     setActiveCharacterId(nextActiveId);
   }
-  return { deletedWasActive: wasActive, nextActiveId };
+  return { deletedWasActive: wasActive, nextActiveId, character };
+}
+
+/** Second half of a delete: removes the portrait and the companion portraits of a character. Degrades gracefully. */
+export async function purgeCharacterPortraits(id: string): Promise<void> {
+  // Portrait cleanup (WFRP deleteCharacterFull parity).
+  await getPortraitStore().deletePortrait(id);
+  await deleteCompanionPortraits(id);
+}
+
+/** Puts a removed character back (the Undo of a delete). Returns the saved record. */
+export async function restoreRemovedCharacter(character: Character): Promise<Character> {
+  return storeSaveCharacter(character);
+}
+
+/**
+ * Deletes the character with `id` from the store AND cleans up its portrait at once.
+ * If the deleted character was active, falls back to the next most-recently-
+ * updated remaining character, or to no active character (welcome) when the
+ * last one is deleted. The resolved next active id is persisted.
+ */
+export async function deleteCharacter(id: string): Promise<DeleteResult> {
+  const { deletedWasActive, nextActiveId } = await removeCharacterRecord(id);
+  await purgeCharacterPortraits(id);
+  return { deletedWasActive, nextActiveId };
 }
