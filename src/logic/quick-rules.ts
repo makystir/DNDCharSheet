@@ -22,6 +22,9 @@ import {
   resolveWeaponPropertyTooltip,
 } from './tooltip-content';
 import { CONDITIONS } from '../data/conditions';
+import { PACE_EFFECT, PACE_FEET_PER_MINUTE, PACE_LABEL, PACE_MILES_PER_DAY, PACE_MPH } from '../data/dmg-travel';
+import type { TravelPace } from '../data/dmg-travel';
+import { phbPageOfLine } from '../data/phb-pages';
 import { SITUATIONAL_RULES, type SituationalRule } from '../data/situational-rules';
 import type { MasteryProperty, WeaponProperty } from '../data/weapons';
 import { WEAPON_MASTERY_TEXT, WEAPON_PROPERTY_TEXT } from '../data/weapons';
@@ -44,9 +47,171 @@ export interface QuickRule {
 }
 
 const PHB = 'PHB';
+/** Source line for a PHB 2024 rules glossary entry; the printed page comes from the line of Docs/PlayersHandbook.md. */
+const glossary = (heading: string, line: number) => `PHB 2024 "${heading}" (${PHB} p. ${phbPageOfLine(line)})`;
+const PACES: readonly TravelPace[] = ['fast', 'normal', 'slow'];
 
-/** Rules with no tooltip elsewhere in the app, paraphrased from the PHB 2024. */
+/** The PHB 2024 actions that had no Quick rules entry (Disengage, Dodge, Influence, Magic, Ready, Search, Study, Utilize). */
+const ACTION_RULES: QuickRule[] = [
+  {
+    id: 'disengage',
+    group: 'Combat',
+    content: {
+      title: 'Disengage [Action]',
+      sections: [
+        { label: 'Rule', text: "Your movement doesn't provoke Opportunity Attacks for the rest of the current turn." },
+        { label: 'Source', text: glossary('Disengage [Action]', 20992) },
+      ],
+    },
+  },
+  {
+    id: 'dodge',
+    group: 'Combat',
+    content: {
+      title: 'Dodge [Action]',
+      sections: [
+        {
+          label: 'Rule',
+          text: 'Until the start of your next turn, any attack roll made against you has Disadvantage if you can see the attacker, and you make Dexterity saving throws with Advantage.',
+        },
+        { label: 'Lost when', text: 'You have the Incapacitated condition or your Speed is 0.' },
+        { label: 'Source', text: glossary('Dodge [Action]', 20996) },
+      ],
+    },
+  },
+  {
+    id: 'influence',
+    group: 'Combat',
+    content: {
+      title: 'Influence [Action]',
+      sections: [
+        {
+          label: 'Rule',
+          text: 'You urge a monster to do something. The DM decides whether it feels willing, unwilling or hesitant. Willing: no check, it does what it prefers. Unwilling: no check, it does not comply.',
+        },
+        {
+          label: 'Hesitant',
+          text: "You make an ability check, affected by the monster's attitude (Indifferent, Friendly or Hostile). The DM chooses the check; the default DC is 15 or the monster's Intelligence score, whichever is higher. On a success it does as urged. On a failure you wait 24 hours (or a duration the DM sets) before urging it the same way again.",
+        },
+        {
+          label: 'Which check',
+          text: 'Charisma (Deception): deceive a monster that understands you. Charisma (Intimidation): intimidate. Charisma (Performance): amuse. Charisma (Persuasion): persuade a monster that understands you. Wisdom (Animal Handling): gently coax a Beast or Monstrosity.',
+        },
+        { label: 'Source', text: glossary('Influence [Action]" and "Influence Checks', 21198) },
+      ],
+    },
+  },
+  {
+    id: 'magic-action',
+    group: 'Combat',
+    content: {
+      title: 'Magic [Action]',
+      sections: [
+        {
+          label: 'Rule',
+          text: 'You cast a spell that has a casting time of an action, or use a feature or magic item that requires a Magic action to be activated.',
+        },
+        {
+          label: 'Casting time of 1 minute or longer',
+          text: 'You take the Magic action on each turn of the casting and must maintain Concentration. If your Concentration is broken the spell fails, but you do not expend a spell slot.',
+        },
+        { label: 'Source', text: glossary('Magic [Action]', 21304) },
+      ],
+    },
+  },
+  {
+    id: 'ready',
+    group: 'Combat',
+    content: {
+      title: 'Ready [Action]',
+      sections: [
+        {
+          label: 'Rule',
+          text: 'You wait for a perceivable circumstance you choose, then act with a Reaction before the start of your next turn. Choose the action you will take in response, or to move up to your Speed.',
+        },
+        { label: 'When it happens', text: 'You can take your Reaction right after the trigger finishes, or ignore the trigger.' },
+        {
+          label: 'Readying a spell',
+          text: 'You cast it as normal (spending the slot and other resources) but hold its energy and release it with your Reaction. The spell must have a casting time of an action. Holding it needs Concentration up to the start of your next turn; if Concentration is broken the spell dissipates without effect.',
+        },
+        { label: 'Source', text: glossary('Ready [Action]', 21418) },
+      ],
+    },
+  },
+  {
+    id: 'search',
+    group: 'Combat',
+    content: {
+      title: 'Search [Action]',
+      sections: [
+        { label: 'Rule', text: "You make a Wisdom check to discern something that isn't obvious." },
+        {
+          label: 'Skill',
+          text: "Insight: a creature's state of mind. Medicine: a creature's ailment or cause of death. Perception: a concealed creature or object. Survival: tracks or food.",
+        },
+        { label: 'Source', text: glossary('Search [Action]', 21458) },
+      ],
+    },
+  },
+  {
+    id: 'study',
+    group: 'Combat',
+    content: {
+      title: 'Study [Action]',
+      sections: [
+        {
+          label: 'Rule',
+          text: 'You make an Intelligence check to study your memory, a book, a clue or another source of knowledge and call to mind an important piece of information about it.',
+        },
+        {
+          label: 'Skill',
+          text: 'Arcana: spells, magic items, eldritch symbols, magical traditions, planes of existence, and Aberrations, Constructs, Elementals, Fey and Monstrosities. History: historic events and people, ancient civilizations, wars, and Giants and Humanoids. Investigation: traps, ciphers, riddles and gadgetry. Nature: terrain, flora, weather, and Beasts, Dragons, Oozes and Plants. Religion: deities, religious hierarchies and rites, holy symbols, cults, and Celestials, Fiends and Undead.',
+        },
+        { label: 'Source', text: glossary('Study [Action]" and "Areas of Knowledge', 21593) },
+      ],
+    },
+  },
+  {
+    id: 'utilize',
+    group: 'Combat',
+    content: {
+      title: 'Utilize [Action]',
+      sections: [
+        {
+          label: 'Rule',
+          text: 'You normally interact with an object while doing something else, such as drawing a sword as part of the Attack action. When an object requires an action for its use, you take the Utilize action.',
+        },
+        { label: 'Source', text: glossary('Utilize [Action]', 21717) },
+      ],
+    },
+  },
+];
+/** Travel pace for the Movement group (backlog A9): the PHB 2024 table, from the same data the DM Travel page uses. */
+const TRAVEL_PACE_RULE: QuickRule = {
+  id: 'travel-pace',
+  group: 'Movement',
+  content: {
+    title: 'Travel Pace',
+    sections: [
+      {
+        label: 'Rule',
+        text: 'Outside combat a group moves at a Fast, Normal or Slow pace. If riding horses or other mounts, the group can move twice that distance for 1 hour, after which the mounts need a Short or Long Rest before they can move at that increased pace again.',
+      },
+      ...PACES.map((p) => ({
+        label: PACE_LABEL[p],
+        text: `${PACE_FEET_PER_MINUTE[p]} feet per minute, ${PACE_MPH[p]} miles per hour, ${PACE_MILES_PER_DAY[p]} miles per day. ${PACE_EFFECT[p]}`,
+      })),
+      {
+        label: 'Vehicles',
+        text: "Travelers in wagons, carriages or other land vehicles choose a pace as normal. Characters in a waterborne vessel are limited to the vessel's speed and do not choose a pace.",
+      },
+      { label: 'Source', text: glossary('Travel Pace', 811) },
+    ],
+  },
+};/** Rules with no tooltip elsewhere in the app, paraphrased from the PHB 2024. */
 const EXTRA: QuickRule[] = [
+  ...ACTION_RULES,
+  TRAVEL_PACE_RULE,
   {
     id: 'opportunity-attack',
     group: 'Combat',

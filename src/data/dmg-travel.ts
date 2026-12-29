@@ -37,8 +37,12 @@ export const TRAVEL_TERRAIN: readonly TravelTerrain[] = [
   { id: 'waterborne', name: 'Waterborne', maxPace: null, paceNote: WATERBORNE_NOTE, encounterDistance: '6d6 \u00d7 10 feet', foragingDc: 15, navigationDc: 10, searchDc: 15 },
 ];
 
-/** PHB 2024 "Travel Pace" table: miles per hour (the table's miles per day is that times 8 hours). */
+/** PHB 2024 "Travel Pace" table (printed p. 20): miles per hour. */
 export const PACE_MPH: Record<TravelPace, number> = { fast: 4, normal: 3, slow: 2 };
+/** PHB 2024 "Travel Pace" table: feet per minute. */
+export const PACE_FEET_PER_MINUTE: Record<TravelPace, number> = { fast: 400, normal: 300, slow: 200 };
+/** PHB 2024 "Travel Pace" table: miles per day as printed (Fast is 30, not 4 x 8 = 32, so these are not derived from miles per hour). */
+export const PACE_MILES_PER_DAY: Record<TravelPace, number> = { fast: 30, normal: 24, slow: 18 };
 
 export const PACE_LABEL: Record<TravelPace, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
 
