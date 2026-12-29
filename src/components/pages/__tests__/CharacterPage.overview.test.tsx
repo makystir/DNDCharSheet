@@ -133,6 +133,27 @@ describe('CharacterPage Overview order', () => {
     expect(titlesIn('overview-column-reference')).toEqual(['Abilities, saves and skills']);
   });
 
+  it('puts Origin choices after every other card and immediately before Allies and companions (DOM order is the reading and tab order at every width)', () => {
+    renderOverview({
+      ...createCharacter('Tess'),
+      species: { id: 'dwarf' },
+      backgroundSelection: { id: 'soldier' },
+      classes: [{ id: 'wizard', level: 5 }],
+      level: 5,
+    });
+    const origin = screen.getByRole('region', { name: 'Origin choices' });
+    const companions = screen.getByTestId('overview-companions-link');
+    // Wide two-column layout: the card is outside both column stacks, so it cannot sit beside them.
+    expect(screen.getByTestId('overview-grid')).not.toContainElement(origin);
+    // Origin choices directly precedes the Allies and companions line; narrow (one column) uses the same DOM order.
+    expect(origin.compareDocumentPosition(companions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const testId of ['overview-grid', 'overview-column-now', 'overview-column-reference']) {
+      expect(screen.getByTestId(testId).compareDocumentPosition(origin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    const card = origin.parentElement as HTMLElement;
+    expect(card.nextElementSibling).toBe(companions);
+    expect(card.previousElementSibling).toBe(screen.getByTestId('overview-grid'));
+  });
   it('renders no SRD status text anywhere on the Overview', () => {
     const hermit: Character = {
       ...createCharacter('Hermit'),

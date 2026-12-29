@@ -21,6 +21,7 @@ import { CollapsibleSection } from '../shared/CollapsibleSection';
 import { PersonalDetailsSection } from './character/PersonalDetailsSection';
 import type { Breakdown } from '../../logic/breakdown';
 import { OverviewAssistantLink } from './character/OverviewAssistantLink';
+import { OriginChoicesCard } from './character/OriginChoicesCard';
 import { OverviewCompanionsLink } from './character/OverviewCompanionsLink';
 import { OverviewVitals } from './character/OverviewVitals';
 import { OverviewRest } from './character/OverviewRest';
@@ -372,6 +373,8 @@ export function CharacterPage({
               </div>
             </div>
           </div>
+          {/* Origin choices: last card before Allies and companions (user request); an owed choice keeps its To do badge and an open editor. */}
+          <OriginChoicesCard character={character} onChange={onChange} />
           {/* Allies and companions: who is tracked, or where to add one (the Companions nav item hides until then). */}
           <OverviewCompanionsLink character={character} />
           {/* Player notes (UX report P27): collapsed until the player opens it. */}
