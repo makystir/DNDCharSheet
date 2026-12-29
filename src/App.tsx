@@ -46,6 +46,7 @@ import {
   SettingsSkeleton,
 } from './components/skeletons';
 import { PrintLayout } from './components/layout/PrintLayout';
+import { getPrintPortrait } from './logic/print-prefs';
 import { WelcomeScreen } from './components/creation/WelcomeScreen';
 import { SheetReadyCard } from './components/shared/SheetReadyCard';
 import { dismissSheetReady, isSheetReadyDismissed } from './logic/orientation';
@@ -1050,7 +1051,7 @@ function App() {
             for printing only, so it stays out of the a11y tree. */}
         {printing && status === 'ready' && !showWelcome && character && (
           <div className="print-only" aria-hidden="true">
-            <PrintLayout character={character} />
+            <PrintLayout character={character} portraitUrl={getPrintPortrait() && portraitURL ? portraitURL : undefined} />
           </div>
         )}
         {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} onShowWelcomeTips={() => setSheetReadyOpen(true)} />}

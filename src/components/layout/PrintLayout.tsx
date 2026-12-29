@@ -23,6 +23,8 @@ import styles from './PrintLayout.module.css';
 
 interface PrintLayoutProps {
   character: Character;
+  /** Object URL of the character portrait; shown on the printout only when given (Settings > Print, off by default). */
+  portraitUrl?: string;
 }
 
 function PageFooter({ name }: { name: string }) {
@@ -34,11 +36,7 @@ function PageFooter({ name }: { name: string }) {
   );
 }
 
-// TODO(follow-up): the print output does not yet include class-feature choices
-// (Metamagic, Eldritch Invocations, Battle Master Maneuvers, etc.) or spell levels
-// beside spell names. Deliberately left out for now; see
-// .agents/tasks/print-essentials/report.md ("Gaps deliberately left").
-export function PrintLayout({ character }: PrintLayoutProps) {
+export function PrintLayout({ character, portraitUrl }: PrintLayoutProps) {
   const data = buildPrintSheetData(character);
 
   return (
@@ -46,9 +44,14 @@ export function PrintLayout({ character }: PrintLayoutProps) {
       <div className={styles.page}>
         {/* Title */}
         <div className={styles.titleArea}>
-          <div className={styles.characterName}>{data.identity.name}</div>
-          <div className={styles.subtitle}>
-            {data.identity.species} · {data.identity.classAndLevel}
+          {portraitUrl && (
+            <img className={styles.portrait} src={portraitUrl} alt={`Portrait of ${data.identity.name || 'the character'}`} />
+          )}
+          <div>
+            <div className={styles.characterName}>{data.identity.name}</div>
+            <div className={styles.subtitle}>
+              {data.identity.species} · {data.identity.classAndLevel}
+            </div>
           </div>
         </div>
 
@@ -296,12 +299,12 @@ export function PrintLayout({ character }: PrintLayoutProps) {
                 {data.spells.cantrips.join(', ')}
               </div>
             )}
-            {data.spells.prepared.length > 0 && (
-              <div className={styles.textBlock}>
-                <span className={styles.hdrInline}>Prepared:</span>{' '}
-                {data.spells.prepared.join(', ')}
+            {data.spells.preparedByLevel.map((group) => (
+              <div key={group.level} className={styles.textBlock} data-testid={`print-prepared-level-${group.level}`}>
+                <span className={styles.hdrInline}>Prepared, level {group.level}:</span>{' '}
+                {group.names.join(', ')}
               </div>
-            )}
+            ))}
           </section>
         )}
 
@@ -344,6 +347,18 @@ export function PrintLayout({ character }: PrintLayoutProps) {
             {data.inventory.currency.map((c) => `${c.value} ${c.label}`).join(' · ')}
           </div>
         </section>
+
+        {/* Class-feature choices (Metamagic, Invocations, Maneuvers, Divine Order ...) */}
+        {data.classChoices.length > 0 && (
+          <section className={styles.sectionBox} aria-label="Class choices" data-section="class-choices">
+            <div className={styles.sectionTitle}>Class choices</div>
+            {data.classChoices.map((line) => (
+              <div key={line.label} className={styles.textBlock}>
+                <span className={styles.hdrInline}>{line.label}:</span> {line.value}
+              </div>
+            ))}
+          </section>
+        )}
 
         {/* Features & traits */}
         <section className={styles.sectionBox} aria-label="Features and traits">

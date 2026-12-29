@@ -160,3 +160,40 @@ describe('PrintLayout - empty placeholders', () => {
     expect(container.textContent).not.toContain('\uFFFD');
   });
 });
+describe('PrintLayout - C3 class choices, spell levels, portrait', () => {
+  it('prints class-feature choices by their on-screen names', () => {
+    const sorcerer: Character = {
+      ...makeWizard(),
+      classes: [{ id: 'sorcerer', level: 5 }],
+      classChoices: { 'sorcerer.metamagic': ['careful-spell', 'distant-spell'] },
+    };
+    render(<PrintLayout character={sorcerer} />);
+    const region = screen.getByRole('region', { name: 'Class choices' });
+    expect(region).toHaveTextContent('Metamagic options:');
+    expect(region).toHaveTextContent('Careful Spell, Distant Spell');
+  });
+
+  it('omits the Class choices section when no choices are held', () => {
+    render(<PrintLayout character={makeFighter()} />);
+    expect(screen.queryByRole('region', { name: 'Class choices' })).not.toBeInTheDocument();
+  });
+
+  it('groups prepared spells by spell level, lowest first', () => {
+    const wizard: Character = {
+      ...makeWizard(),
+      spellcasting: { byClass: { wizard: { cantrips: [], prepared: ['fireball', 'shield', 'magic-missile'], spellbook: [] } } },
+    } as Character;
+    render(<PrintLayout character={wizard} />);
+    expect(screen.getByTestId('print-prepared-level-1')).toHaveTextContent('Prepared, level 1: Shield, Magic Missile');
+    expect(screen.getByTestId('print-prepared-level-3')).toHaveTextContent('Fireball');
+    const levels = screen.getAllByTestId(/print-prepared-level-/).map((e) => e.getAttribute('data-testid'));
+    expect(levels).toEqual(['print-prepared-level-1', 'print-prepared-level-3']);
+  });
+
+  it('shows the portrait only when a portrait URL is given', () => {
+    const { rerender } = render(<PrintLayout character={makeFighter()} />);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    rerender(<PrintLayout character={makeFighter()} portraitUrl="blob:test" />);
+    expect(screen.getByRole('img', { name: 'Portrait of Aric the Bold' })).toHaveAttribute('src', 'blob:test');
+  });
+});

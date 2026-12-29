@@ -60,6 +60,8 @@ import {
   classProficiencies,
   hitDiceByDieType,
 } from '../../logic/classes';
+import { CLASS_CHOICE_GRANTS, parseInvocationEntry } from '../../logic/class-choices';
+import { choiceOptionViews } from '../../logic/class-choice-options';
 import { hitDiceAvailable } from '../../logic/rests';
 import { masteryChoices } from '../../logic/weapon-mastery';
 import { characterXp, levelingMode } from '../../logic/advancement';
@@ -168,6 +170,11 @@ export interface SpellClassRow {
   attackBonus: number;
 }
 
+/** Spell names that share one spell level (0 = cantrip). */
+export interface SpellLevelGroup {
+  level: number;
+  names: string[];
+}
 export interface SpellsSection {
   saveDc: number | undefined;
   attackBonus: number | undefined;
@@ -177,6 +184,8 @@ export interface SpellsSection {
   slots: SpellSlotRow[];
   cantrips: string[];
   prepared: string[];
+  /** Prepared spells grouped by spell level, lowest first (C3). */
+  preparedByLevel: SpellLevelGroup[];
   /**
    * Per-class spell DC / attack, one row per ACTIVE caster class (Stage M5).
    * Present (length >= 1) ONLY for a multiclass caster (2+ classes); undefined
@@ -229,6 +238,8 @@ export interface PrintSheetData {
   spells: SpellsSection | undefined;
   inventory: InventorySection;
   features: FeatureRow[];
+  /** Class-feature choices held (Metamagic, Invocations, Maneuvers, Divine Order ...), one line per group (C3). */
+  classChoices: LabelledLine[];
   conditions: string[];
 }
 
@@ -500,17 +511,33 @@ export function buildSpells(character: Character): SpellsSection | undefined {
     });
   let cantrips: string[];
   let prepared: string[];
+  let preparedIds: string[];
   if (isMulticlass) {
     const byClass = character.spellcasting?.byClass ?? {};
     const casterIds = perClassSummaries.map((s) => s.classId);
     cantrips = casterIds.flatMap((id) => spellNames(byClass[id]?.cantrips));
-    prepared = casterIds.flatMap((id) => spellNames(byClass[id]?.prepared));
+    preparedIds = casterIds.flatMap((id) => byClass[id]?.prepared ?? []);
+    prepared = spellNames(preparedIds);
   } else {
     const primaryId = primaryClass(character)?.id;
     const perClass = primaryId ? character.spellcasting?.byClass?.[primaryId] : undefined;
     cantrips = spellNames(perClass?.cantrips);
-    prepared = spellNames(perClass?.prepared);
+    preparedIds = [...(perClass?.prepared ?? [])];
+    prepared = spellNames(preparedIds);
   }
+  // C3: prepared spells grouped by spell level (PHB 2024 spell level 1-9; the level is on the spell record).
+  const preparedByLevel: SpellLevelGroup[] = [];
+  for (const id of preparedIds) {
+    const spell = getSpell(id);
+    if (!spell) continue;
+    let group = preparedByLevel.find((g) => g.level === spell.level);
+    if (!group) {
+      group = { level: spell.level, names: [] };
+      preparedByLevel.push(group);
+    }
+    group.names.push(spell.name as string);
+  }
+  preparedByLevel.sort((a, b) => a.level - b.level);
 
   // Cantrip / prepared COUNTS: the primary class's caps for a single-class
   // caster (unchanged). For a multiclass each class prepares as a single-classed
@@ -532,6 +559,7 @@ export function buildSpells(character: Character): SpellsSection | undefined {
     slots,
     cantrips,
     prepared,
+    preparedByLevel,
     perClass: perClassRows,
   };
 }
@@ -611,6 +639,26 @@ export function buildFeatures(character: Character): FeatureRow[] {
   return rows;
 }
 
+/**
+ * Class-feature choices the character holds (C3), one line per choice group, using the same
+ * names the Class Choices card shows. Groups with no picks are left out.
+ */
+export function buildClassChoices(character: Character): LabelledLine[] {
+  const lines: LabelledLine[] = [];
+  for (const grant of CLASS_CHOICE_GRANTS) {
+    const held = character.classChoices?.[grant.key] ?? [];
+    if (held.length === 0) continue;
+    const options = choiceOptionViews(character, grant.key);
+    const names = held.map((entry) => {
+      // Invocation entries are stored as `id#param` (formatInvocationEntry).
+      const { id, param } = grant.key === 'warlock.invocations' ? parseInvocationEntry(entry) : { id: entry, param: undefined };
+      const name = options.find((o) => o.id === id)?.name ?? getSpell(id)?.name ?? id;
+      return param ? `${name} (${getSpell(param)?.name ?? param})` : name;
+    });
+    lines.push({ label: grant.label, value: names.join(', ') });
+  }
+  return lines;
+}
 /** Active conditions (PHB names), plus Exhaustion when the level is above 0. */
 export function buildConditions(character: Character): string[] {
   const names = activeConditionIds(character).map((id) => conditionLabel(id));
@@ -645,6 +693,7 @@ export function buildPrintSheetData(character: Character): PrintSheetData {
     spells: buildSpells(character),
     inventory: buildInventory(character),
     features: buildFeatures(character),
+    classChoices: buildClassChoices(character),
     conditions: buildConditions(character),
   };
 }

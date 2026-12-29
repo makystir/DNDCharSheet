@@ -8,6 +8,7 @@ import { TEXT_SIZES, useTextSize, type TextSize } from '../../hooks/useTextSize'
 const TEXT_SIZE_LABELS: Record<TextSize, string> = { normal: 'Normal', large: 'Large', larger: 'Larger' };
 import { useRollingHouseRules } from '../../hooks/useRollingHouseRules';
 import { ROLLING_HOUSE_RULES, ROLLING_HOUSE_RULE_IDS } from '../../logic/house-rule-rolling';
+import { getPrintPortrait, setPrintPortrait } from '../../logic/print-prefs';
 import { resetOrientationTips } from '../../logic/orientation';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { Card } from '../shared/Card';
@@ -86,6 +87,7 @@ export function SettingsPage({
   const { enabled: rollingRules, setEnabled: setRollingRule } = useRollingHouseRules();
   const [confirmingCore, setConfirmingCore] = useState(false);
   const [tipsShown, setTipsShown] = useState(false);
+  const [printPortrait, setPrintPortraitState] = useState(getPrintPortrait);
 
   // PWA install affordance: only surface the "Install" card when the browser
   // signals the app is installable (and not already installed), so Settings
@@ -380,7 +382,7 @@ export function SettingsPage({
               <span className={styles.settingHint}>
                 Opens your browser's print dialog with a clean, read-only one-page
                 sheet (abilities, skills, saves, attacks, spells if a caster,
-                inventory, and features). Save as PDF or print to paper.
+                inventory, class choices, and features). Save as PDF or print to paper.
               </span>
             </span>
             <button
@@ -391,6 +393,26 @@ export function SettingsPage({
             >
               Print
             </button>
+          </div>
+          <div className={styles.settingRow}>
+            <span className={styles.settingLabel}>
+              <span className={styles.settingName}>Include the portrait</span>
+              <span className={styles.settingHint}>
+                Adds this character's portrait beside the name on the printout. Off by default to save ink.
+              </span>
+            </span>
+            <label className={styles.toggleControl}>
+              <input
+                type="checkbox"
+                checked={printPortrait}
+                aria-label="Include the portrait when printing"
+                onChange={(e) => {
+                  setPrintPortrait(e.target.checked);
+                  setPrintPortraitState(e.target.checked);
+                }}
+              />
+              <span>{printPortrait ? 'On' : 'Off'}</span>
+            </label>
           </div>
         </Card>
       </SettingsGroup>
