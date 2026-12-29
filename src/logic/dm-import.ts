@@ -48,3 +48,34 @@ export async function importCharacterFromText(input: string): Promise<ImportResu
   const validated = validateSharedPayload(decoded.json);
   return validated.ok ? validated : { ok: false, error: validated.error };
 }
+
+/**
+ * Every share link in a pasted message (A4, option 2): one per line, or several in one chat message.
+ * Only `#view/<code>` links count, so ordinary words in the message are ignored. Repeated links are
+ * read once. A single link, a bare code or file text gives fewer than two results, and the caller then
+ * uses the one-link path.
+ */
+export function extractShareLinks(input: string): string[] {
+  const found = new Set<string>();
+  const pattern = new RegExp(`#${VIEW_ROUTE_PREFIX}/([A-Za-z0-9_-]+)`, 'g');
+  for (const m of input.matchAll(pattern)) found.add(m[1]);
+  return [...found];
+}
+
+export interface ManyImportResult {
+  characters: Character[];
+  /** One message per link that could not be read, numbered by its place in the message. */
+  failures: string[];
+}
+
+/** Read each link on its own: one bad link never stops the others. */
+export async function importCharactersFromLinks(codes: string[]): Promise<ManyImportResult> {
+  const characters: Character[] = [];
+  const failures: string[] = [];
+  for (const [i, code] of codes.entries()) {
+    const r = await importCharacterFromText(code);
+    if (r.ok) characters.push(r.character);
+    else failures.push(`Link ${i + 1}: ${r.error}`);
+  }
+  return { characters, failures };
+}

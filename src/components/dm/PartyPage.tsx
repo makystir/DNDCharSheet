@@ -98,6 +98,23 @@ export function PartyPage({ dm, onNotify, onOpenCampaign }: PartyPageProps) {
     setDialog(null);
   };
 
+  // Several links from one message: each adds a member or updates the member of the same name, in one save.
+  const handleImportMany = (characters: Character[], failures: string[]) => {
+    let data = dm.data;
+    let added = 0;
+    let updated = 0;
+    for (const character of characters) {
+      const result = addImportedMember(data, campaign.id, { id: crypto.randomUUID(), character, now: Date.now() });
+      data = result.data;
+      if (result.outcome === 'added') added += 1;
+      else updated += 1;
+    }
+    dm.replace(data);
+    const parts = [`${updated} updated`, `${added} added`];
+    if (failures.length > 0) parts.push(`${failures.length} could not be read (${failures.join(' ')})`);
+    onNotify(`Party: ${parts.join(', ')}.`);
+    setDialog(null);
+  };
   const handleImport = (character: Character) => {
     if (dialog?.kind === 'refresh') {
       const target = campaign.party.find((m) => m.id === dialog.memberId);
@@ -203,6 +220,7 @@ export function PartyPage({ dm, onNotify, onOpenCampaign }: PartyPageProps) {
           initialManual={editing?.manual ? { name: editing.name, stats: editing.manual } : undefined}
           memberName={dialog.kind === 'refresh' ? campaign.party.find((m) => m.id === dialog.memberId)?.name : undefined}
           onImport={handleImport}
+          onImportMany={handleImportMany}
           onSaveManual={handleManual}
           onClose={() => setDialog(null)}
         />

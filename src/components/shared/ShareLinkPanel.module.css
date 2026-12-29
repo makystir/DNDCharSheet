@@ -66,3 +66,29 @@
   outline: 2px solid var(--accent-gold);
   outline-offset: 1px;
 }
+
+.labelField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.labelInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-input, transparent);
+  border: 1px solid var(--border, currentColor);
+  border-radius: 6px;
+}
+
+@media (pointer: coarse) {
+  .labelInput {
+    min-height: 44px;
+  }
+}

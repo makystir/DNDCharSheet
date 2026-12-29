@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Character } from '../../types/character';
 import type { DmManualStats } from '../../types/dm';
 import { DEFAULT_MANUAL_STATS } from '../../logic/dm-campaign';
-import { importCharacterFromText } from '../../logic/dm-import';
+import { extractShareLinks, importCharacterFromText, importCharactersFromLinks } from '../../logic/dm-import';
 import { AccessibleTabs } from '../shared/AccessibleTabs';
 import { panelIdFor, tabIdFor } from '../shared/tabIds';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
@@ -22,6 +22,8 @@ export interface AddMemberDialogProps {
   /** The member being refreshed (when `lockedTo` is import): named in the title and helper text. */
   memberName?: string;
   onImport: (character: Character) => void;
+  /** Several links pasted at once (add mode only): each is added, or updates the member of the same name. */
+  onImportMany?: (characters: Character[], failures: string[]) => void;
   onSaveManual: (name: string, stats: DmManualStats) => void;
   onClose: () => void;
 }
@@ -109,6 +111,7 @@ export function AddMemberDialog({
   initialManual,
   memberName,
   onImport,
+  onImportMany,
   onSaveManual,
   onClose,
 }: AddMemberDialogProps) {
@@ -145,6 +148,17 @@ export function AddMemberDialog({
   const submitImport = async () => {
     setBusy(true);
     setError(null);
+    const links = lockedTo === 'import' || !onImportMany ? [] : extractShareLinks(text);
+    if (links.length > 1) {
+      const many = await importCharactersFromLinks(links);
+      setBusy(false);
+      if (many.characters.length === 0) {
+        setError(many.failures.join(' '));
+        return;
+      }
+      onImportMany?.(many.characters, many.failures);
+      return;
+    }
     const result = await importCharacterFromText(text);
     setBusy(false);
     if (!result.ok) {
@@ -195,7 +209,7 @@ export function AddMemberDialog({
             <p className={styles.muted}>
               {lockedTo === 'import' && memberName
                 ? `This replaces ${memberName}'s party card with a fresh snapshot. Ask the player to open Settings, then Data & Backup, press Copy link for my DM, and send you the new link. Paste it here.`
-                : 'Ask the player to open Settings, then Data & Backup, press Copy link for my DM, and send you the link. Paste it here. The party card is a snapshot: to refresh it later, paste a new link. A character with the same name as an existing member updates that member.'}
+                : 'Ask the player to open Settings, then Data & Backup, press Copy link for my DM, and send you the link. Paste it here. The party card is a snapshot: to refresh it later, paste a new link. A character with the same name as an existing member updates that member. To update several players at once, paste all their links together, one per line or in one message.'}
             </p>
             <label className={styles.field}>
               <span className={styles.fieldLabel}>Share link, code, or exported character file text</span>

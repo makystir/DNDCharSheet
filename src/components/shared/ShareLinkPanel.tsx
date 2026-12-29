@@ -3,6 +3,7 @@ import { Link as LinkIcon } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { playerNotesOf } from '../../logic/player-notes';
 import { isGzipSupported } from '../../logic/gzip';
+import { cleanDmLabel, loadDmLabel, saveDmLabel, DM_LABEL_MAX } from '../../logic/dm-label';
 import { classifyLinkLength } from '../../logic/share-portrait';
 import {
   buildShareLink,
@@ -41,6 +42,14 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
   const [includeNotes, setIncludeNotes] = useState(true);
   const notesInLink = noteCount > 0 && includeNotes;
   const gzipOk = isGzipSupported();
+  // A4: the player's own reminder of who the link goes to. Only a label and a date, kept on this device.
+  const [dmLabel, setDmLabel] = useState(() => loadDmLabel(character.id));
+  const rememberSent = () => {
+    const next = { label: cleanDmLabel(dmLabel.label), sentAt: Date.now() };
+    setDmLabel(next);
+    saveDmLabel(character.id, next);
+  };
+  const saveLabel = () => saveDmLabel(character.id, { label: cleanDmLabel(dmLabel.label), sentAt: dmLabel.sentAt });
 
   const cached = (): BuiltShareLink | null =>
     built.current && built.current.for === character && built.current.notes === includeNotes ? built.current.link : null;
@@ -69,16 +78,31 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
     return 'The link is on the long side. If your DM has trouble opening it, use Save to file and send the file instead.';
   };
 
-  const doCopy = async () => {
+  const doCopy = async (send = false) => {
     setStatus({ kind: 'idle' });
     setBusy(true);
     try {
       const have = cached();
       // With nothing built yet, hand the clipboard a promise so the tap stays active while the link is made.
       const source = have ? have.href : build().then((l) => l.href);
+      if (send && typeof navigator.share === 'function') {
+        const href = await source;
+        try {
+          await navigator.share({ title: dmLabel.label.trim() === '' ? 'Character link' : `Character link for ${dmLabel.label.trim()}`, url: href });
+          rememberSent();
+          const note = await lengthNote(href);
+          setStatus(note ? { kind: 'warn', text: `Link shared. ${note}` } : { kind: 'ok', text: 'Link shared.' });
+          return;
+        } catch (e) {
+          // The player closed the share sheet: nothing was sent and nothing changes.
+          if (typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'AbortError') return;
+          // Any other refusal falls through to the copy route below.
+        }
+      }
       const { outcome, text } = await copyText(source);
       if (outcome === 'copied') {
         setShowLink(false);
+        rememberSent();
         const note = await lengthNote(text);
         setStatus(note ? { kind: 'warn', text: `Link copied. ${note}` } : { kind: 'ok', text: 'Link copied. Paste it to your DM.' });
       } else {
@@ -107,10 +131,30 @@ export function ShareLinkPanel({ character }: ShareLinkPanelProps) {
         </label>
       )}
       {noteCount > 0 && !includeNotes && <p className={styles.hint}>Your notes are left out of this link. They stay on your sheet and in your saved files.</p>}
+      <label className={styles.labelField}>
+        <span>My DM or campaign (a reminder only, kept on this device)</span>
+        <input
+          type="text"
+          className={styles.labelInput}
+          value={dmLabel.label}
+          maxLength={DM_LABEL_MAX}
+          placeholder="Your table or campaign name"
+          onChange={(e) => setDmLabel({ ...dmLabel, label: e.target.value })}
+          onBlur={saveLabel}
+        />
+      </label>
+      {dmLabel.sentAt !== null && (
+        <p className={styles.hint}>
+          Last sent{dmLabel.label.trim() === '' ? '' : ` to ${dmLabel.label.trim()}`}: {formatSnapshotDate(new Date(dmLabel.sentAt).toISOString())}. A new link is always built from the sheet as it is now.
+        </p>
+      )}
       <div className={styles.actions}>
-        <Button variant="primary" onClick={() => void doCopy()} disabled={busy || !gzipOk}>
+        <Button variant="primary" onClick={() => void doCopy(false)} disabled={busy || !gzipOk}>
           <LinkIcon size={16} aria-hidden="true" />
           {busy ? 'Building link…' : 'Copy link for my DM'}
+        </Button>
+        <Button variant="secondary" onClick={() => void doCopy(true)} disabled={busy || !gzipOk}>
+          Send to my DM
         </Button>
       </div>
       {!gzipOk && (

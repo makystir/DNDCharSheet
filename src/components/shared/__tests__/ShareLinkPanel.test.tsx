@@ -26,11 +26,11 @@ function domError(name: string): Error {
   return e;
 }
 
-describe('ShareLinkPanel: one Copy link for my DM button', () => {
-  it('has one action button, no Share sheet button, no short card option and no Copy as text', () => {
+describe('ShareLinkPanel: Copy link for my DM and Send to my DM', () => {
+  it('has the Copy and Send buttons, no Share sheet button, no short card option and no Copy as text', () => {
     stubNavigator({ share: vi.fn(), canShare: () => true, clipboard: { writeText: vi.fn() } });
     render(<ShareLinkPanel character={character} />);
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Copy link for my DM' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
     expect(screen.queryByRole('checkbox', { name: /Short card/i })).toBeNull();
@@ -134,5 +134,52 @@ describe('ShareLinkPanel: one Copy link for my DM button', () => {
     // The link was copied with the notes in it: nothing was dropped silently.
     expect(String(writeText.mock.calls[0][0]).length).toBeGreaterThanOrEqual(8000);
     expect(screen.getByLabelText(/Include my notes/)).toBeChecked();
+  });
+});
+
+describe('ShareLinkPanel: remembered DM label and Send to my DM (A4)', () => {
+  it('remembers the label and the send date, and shows them next time', async () => {
+    localStorage.clear();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ clipboard: { writeText } });
+    vi.stubGlobal('ClipboardItem', undefined);
+    const { unmount } = render(<ShareLinkPanel character={character} />);
+    fireEvent.change(screen.getByLabelText(/My DM or campaign/), { target: { value: 'Saturday group' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link for my DM' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Link copied.'));
+    unmount();
+    render(<ShareLinkPanel character={character} />);
+    expect(screen.getByLabelText(/My DM or campaign/)).toHaveValue('Saturday group');
+    expect(screen.getByText(/Last sent to Saturday group/)).toBeInTheDocument();
+  });
+  it('Send to my DM opens the share sheet with the link and remembers the send', async () => {
+    localStorage.clear();
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ share, clipboard: { writeText: vi.fn() } });
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send to my DM' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Link shared.'));
+    expect(String(share.mock.calls[0][0].url)).toContain('#view/');
+    expect(screen.getByText(/Last sent/)).toBeInTheDocument();
+  });
+  it('a closed share sheet sends nothing and records nothing', async () => {
+    localStorage.clear();
+    const share = vi.fn().mockRejectedValue(domError('AbortError'));
+    stubNavigator({ share, clipboard: { writeText: vi.fn() } });
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send to my DM' }));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send to my DM' })).not.toBeDisabled());
+    expect(screen.queryByText(/Last sent/)).toBeNull();
+  });
+  it('without a share sheet, Send to my DM copies the link', async () => {
+    localStorage.clear();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubNavigator({ clipboard: { writeText } });
+    vi.stubGlobal('ClipboardItem', undefined);
+    render(<ShareLinkPanel character={character} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send to my DM' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Link copied.'));
+    expect(writeText).toHaveBeenCalledTimes(1);
   });
 });
