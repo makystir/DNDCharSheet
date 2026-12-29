@@ -48,6 +48,7 @@
  * the ammunition unit regression test.
  */
 
+import { MOUNT_VEHICLE_ENTRIES } from './mounts-vehicles';
 /** What kind of equipment an entry is (drives resolver routing + UI grouping). */
 export type EquipmentKind = 'gear' | 'tool' | 'ammunition' | 'pack' | 'consumable';
 
@@ -1318,6 +1319,8 @@ export const EQUIPMENT_CATALOG: Record<string, EquipmentData> = {
     description: 'An Intelligence tool. Craft: Basic Poison. Utilize: detect a poisoned object (DC 10).',
     source: 'PHB 2024 Adventuring Gear table (Poisoner\'s Kit, 50 GP; weight 2 lb. read from an out-of-order OCR line, unverified)',
   },
+  // Mounts, tack and vehicles (B1): PHB 2024 "Mounts and Vehicles", pp. 229-230.
+  ...MOUNT_VEHICLE_ENTRIES,
 };
 
 /** All equipment as a flat array, in declaration order. */
