@@ -138,7 +138,7 @@
 /* ── Other gear (cards / list) ── */
 .gearGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   gap: 8px;
 }
 
@@ -178,8 +178,10 @@
 
 .gearControls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .qtyInput {
@@ -232,6 +234,13 @@
   background: var(--bg-secondary);
   border-color: var(--accent-gold);
   color: var(--text-primary);
+}
+@media (pointer: coarse) {
+  .deleteBtn,
+  .editBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* ── Custom item inline edit form (finding #2) ── */

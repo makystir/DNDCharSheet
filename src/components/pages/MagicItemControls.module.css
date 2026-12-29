@@ -6,14 +6,26 @@
   gap: 6px 12px;
   margin-top: 6px;
   font-size: 0.9rem;
+  min-width: 0;
+  max-width: 100%;
 }
 .field {
-  display: inline-flex;
+  flex: 1 1 12rem;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
+  min-width: 0;
+  max-width: 100%;
   color: var(--text-primary);
 }
+.field > span {
+  white-space: nowrap;
+}
 .select {
+  flex: 1 1 8rem;
+  width: 8rem;
+  min-width: 0;
   min-height: 32px;
   max-width: 100%;
   padding: 2px 6px;
