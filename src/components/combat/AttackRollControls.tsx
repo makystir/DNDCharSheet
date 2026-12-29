@@ -8,6 +8,7 @@ import { attackModeAdvice, attackNaturalNote, criticalRange, criticalRangeNote, 
 import { exhaustionLevelOf } from '../../logic/conditions';
 import { formatSigned } from '../../logic/breakdown';
 import { createDefaultRng } from '../../logic/random';
+import { bonusText } from '../../logic/one-tap-roll';
 import { getDiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { riderOptions, riderRollText, rollWeaponDamageWithRiders } from '../../logic/damage-riders';
 import type { RiderContext } from '../../logic/damage-riders';
@@ -134,7 +135,7 @@ export function AttackRollControls({
     setCrit(isCriticalFace(roll.natural, critRange));
     setDamageLine('');
     setRiderResult(null);
-    setAttackLine(`Attack: ${roll.total} (rolled ${roll.natural})${note ? `. ${note}` : ''}`);
+    setAttackLine(`Attack: ${roll.total} (rolled ${roll.natural}${bonusText(roll.bonus)})${note ? `. ${note}` : ''}`);
   };
 
   const roller = useD20Roller(handleAttack);
@@ -149,6 +150,7 @@ export function AttackRollControls({
         initialMode: advice.mode,
         hint: critNote ? `Tell your DM the total. ${critNote}; a natural 1 misses.` : 'Tell your DM the total. A natural 20 is a Critical Hit; a natural 1 misses.',
         critMin: critRange.min,
+        attack: true,
         notice: advice.notes.length > 0 ? advice.notes.join(' ') : undefined,
         confirmLabel: 'Done',
       },

@@ -4,12 +4,14 @@ import type { BreakdownComponent } from '../../logic/breakdown';
 import { d20FromFaces, d20TestBreakdown, rollD20, type D20Mode, type D20Roll } from '../../logic/dice';
 import { createDefaultRng, type RNG } from '../../logic/random';
 import { rollSummary, toRollPayload } from '../../logic/roll-log';
+import { bonusDetail, rollBonusDice } from '../../logic/bonus-dice';
 import { triggerRollHaptic } from '../../logic/haptics';
 import { useDiceEntryMode, type DiceEntryMode } from '../../hooks/useDiceEntryMode';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import type { RollEventPayload } from '../../types/character';
 import { RollResultDisplay } from './RollResultDisplay';
+import { useBonusDice } from './bonusDiceContext';
 import { DiceModeChip } from './DiceModeChip';
 import styles from './RollDialog.module.css';
 
@@ -22,6 +24,8 @@ export interface RollDialogProps {
   modifiers?: BreakdownComponent[];
   /** Optional DC (ability/save) or target AC (attack). */
   dc?: number;
+  /** True when this is an attack roll: only attacks can be a Critical Hit or fumble (PHB 2024 "Rolling 20 or 1"). */
+  attack?: boolean;
   /** Optional line of guidance shown above the die. */
   hint?: string;
   /** Optional extra content under the hint. */
@@ -69,6 +73,7 @@ export function RollDialog({
   exhaustionLevel,
   modifiers = [],
   dc,
+  attack,
   hint,
   notice,
   initialMode = 'normal',
@@ -90,6 +95,9 @@ export function RollDialog({
   // The effective DC: a caller-fixed `dc` takes precedence; otherwise the player
   // may type an optional DC/AC to compare against (empty = a flat roll).
   const [dcInput, setDcInput] = useState('');
+  // Bonus dice added by hand (Bless, Guidance, Bardic Inspiration) are rolled with the first roll of this dialog.
+  const bonusDice = useBonusDice();
+  const [bonusRolled, setBonusRolled] = useState<BreakdownComponent[] | null>(null);
 
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -106,9 +114,13 @@ export function RollDialog({
 
   const needsTwo = mode !== 'normal';
 
+  const takeBonus = () => {
+    if (bonusRolled === null) setBonusRolled(rollBonusDice(bonusDice.take(), source));
+  };
   const handleRoll = () => {
     setError('');
     if (!isManual) {
+      takeBonus();
       setRolled(rollD20(source, mode));
       return;
     }
@@ -122,10 +134,12 @@ export function RollDialog({
       );
       return;
     }
+    takeBonus();
     setRolled(d20FromFaces(needsTwo && b !== null ? [a, b] : [a], mode));
   };
 
-  const breakdown = rolled ? d20TestBreakdown(rolled.natural, exhaustionLevel, modifiers) : null;
+  const bonus = bonusRolled ?? [];
+  const breakdown = rolled ? d20TestBreakdown(rolled.natural, exhaustionLevel, [...modifiers, ...bonus]) : null;
 
   // A caller-fixed `dc` wins; otherwise use a typed whole-number DC if present.
   const typedDc = /^\s*\d+\s*$/.test(dcInput) ? Number.parseInt(dcInput, 10) : undefined;
@@ -135,14 +149,14 @@ export function RollDialog({
   // breakdown; stable per render once `rolled` is set.
   const payload: RollEventPayload | null =
     rolled && breakdown
-      ? toRollPayload({ label, natural: rolled.natural, total: breakdown.total, mode, dc: effectiveDc })
+      ? toRollPayload({ label, natural: rolled.natural, total: breakdown.total, mode, dc: effectiveDc, attack, detail: bonusDetail(bonus) })
       : null;
 
   const handleConfirm = () => {
     if (!rolled || !breakdown || !payload) return;
     // One roll-log path: the summary flags and the payload flags come from the
     // same resolved roll, so they can never disagree.
-    const summary = rollSummary({ label, natural: rolled.natural, total: breakdown.total, mode, dc: effectiveDc });
+    const summary = rollSummary({ label, natural: rolled.natural, total: breakdown.total, mode, dc: effectiveDc, attack, detail: bonusDetail(bonus) });
     triggerRollHaptic(summary.isCrit, summary.isFumble);
     onRoll(payload);
   };

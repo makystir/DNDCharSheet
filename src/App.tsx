@@ -51,6 +51,9 @@ import { SheetReadyCard } from './components/shared/SheetReadyCard';
 import { dismissSheetReady, isSheetReadyDismissed } from './logic/orientation';
 import { RollDialog } from './components/shared/RollDialog';
 import { RollLogContext } from './components/shared/rollLogContext';
+import { BonusDiceContext } from './components/shared/bonusDiceContext';
+import { HeroicInspirationContext, type HeroicInspirationApi } from './components/shared/heroicInspirationContext';
+import { useBonusDiceState } from './hooks/useBonusDiceState';
 import { useRollLogSink } from './hooks/useRollLogSink';
 import { useTextSize } from './hooks/useTextSize';
 import { VitalsBar } from './components/shell/VitalsBar';
@@ -436,6 +439,21 @@ function App() {
   }, [readyCharacter]);
   const getLatestCharacter = useCallback(() => latestCharacterRef.current, []);
   const rollLogSink = useRollLogSink(getLatestCharacter, handleChange);
+  // Bonus dice added by hand for the next d20 roll (improvement program A2): in memory, cleared when another character opens.
+  const { reset: resetBonusDice, ...bonusDiceApi } = useBonusDiceState();
+  const bonusDiceOwnerId = readyCharacter?.id;
+  useEffect(() => {
+    resetBonusDice();
+  }, [bonusDiceOwnerId, resetBonusDice]);
+  // Heroic Inspiration as the roller sees it (improvement program A1): spending clears the flag, Undo sets it again.
+  const heroicHeld = readyCharacter?.heroicInspiration === true;
+  const heroicApi = useMemo<HeroicInspirationApi>(() => {
+    const setFlag = (value: boolean) => {
+      const latest = getLatestCharacter();
+      if (latest) handleChange({ ...latest, heroicInspiration: value });
+    };
+    return { held: heroicHeld, spend: () => setFlag(false), restore: () => setFlag(true) };
+  }, [heroicHeld, getLatestCharacter, handleChange]);
 
   const clearRollHistory = useCallback(() => {
     if (readyCharacter) {
@@ -700,6 +718,8 @@ function App() {
       >
         <AssistantProvider>
         <RollLogContext.Provider value={rollLogSink}>
+        <BonusDiceContext.Provider value={bonusDiceApi}>
+        <HeroicInspirationContext.Provider value={heroicApi}>
         <div className={`${styles.app} screen-only`}>
           <a className="skip-link" href="#main-content">
             Skip to main content
@@ -1028,6 +1048,8 @@ function App() {
           </div>
         )}
         {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} onShowWelcomeTips={() => setSheetReadyOpen(true)} />}
+        </HeroicInspirationContext.Provider>
+        </BonusDiceContext.Provider>
         </RollLogContext.Provider>
         </AssistantProvider>
       </CommandPaletteProvider>

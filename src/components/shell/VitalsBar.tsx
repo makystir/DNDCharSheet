@@ -1,10 +1,12 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Brain, Heart, Shield, Sparkles, Wrench } from 'lucide-react';
+import { Brain, Heart, Plus, Shield, Sparkles, Wrench } from 'lucide-react';
 import type { Character } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
 import { characterHitPointMaxBreakdown, currentHpBreakdown } from '../../logic/hit-points-state';
 import { vitalsSummary } from '../../logic/vitals-summary';
+import { bonusDieText } from '../../logic/bonus-dice';
 import { CalculatedValue } from '../shared/CalculatedValue';
+import { useBonusDice } from '../shared/bonusDiceContext';
 import styles from './VitalsBar.module.css';
 
 export interface VitalsBarProps {
@@ -27,6 +29,7 @@ const HEIGHT_VAR = '--vitals-bar-height';
  */
 export function VitalsBar({ character, onOpenHp, onOpenActions, onChange }: VitalsBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
+  const { pending: bonusDice } = useBonusDice();
   const summary = useMemo(() => vitalsSummary(character), [character]);
   const ac = characterArmorClassBreakdown(character);
   const currentBreakdown = currentHpBreakdown(character);
@@ -108,6 +111,19 @@ export function VitalsBar({ character, onOpenHp, onOpenActions, onChange }: Vita
             <span className={styles.inspirationText} aria-hidden="true">
               Inspired
             </span>
+          </button>
+        )}
+        {bonusDice.length > 0 && (
+          // Improvement program A2: bonus dice added by hand wait here until the next d20 roll spends them.
+          <button
+            type="button"
+            className={styles.inspirationChip}
+            aria-label={`Bonus dice for your next roll: ${bonusDice.map(bonusDieText).join(', ')}. Open Quick tools to change them`}
+            data-testid="vitals-bonus-dice"
+            onClick={onOpenActions}
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span aria-hidden="true">{bonusDice.map((d) => `1d${d.sides}`).join(' ')}</span>
           </button>
         )}
         <button

@@ -53,8 +53,9 @@ describe('mirrorRoll', () => {
     expect(before.eventLog).toBeUndefined();
   });
 
-  it('flags a natural 20 as a crit in the summary', () => {
+  it('flags a natural 20 as a crit in the summary of an attack roll', () => {
     const payload: RollEventPayload = {
+      attack: true,
       name: 'Wild Magic d20',
       total: 20,
       natural: 20,

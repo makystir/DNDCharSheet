@@ -42,9 +42,10 @@ describe('critical faces', () => {
   it('resolveAttack, the roll log and the roll summary honour the range', () => {
     expect(resolveAttack([19], 'normal', 5, 0, 30).result).toBe('miss');
     expect(resolveAttack([19], 'normal', 5, 0, 30, 19).result).toBe('critical-hit');
-    expect(toRollPayload({ label: 'x', natural: 19, total: 24, mode: 'normal' }).isCrit).toBe(false);
-    expect(toRollPayload({ label: 'x', natural: 19, total: 24, mode: 'normal', critMin: 19 }).isCrit).toBe(true);
-    expect(rollSummary({ label: 'x', natural: 18, total: 23, mode: 'normal', critMin: 18 }).summary).toContain('crit!');
+    expect(toRollPayload({ label: 'x', natural: 19, total: 24, mode: 'normal', attack: true }).isCrit).toBe(false);
+    expect(toRollPayload({ label: 'x', natural: 19, total: 24, mode: 'normal', critMin: 19, attack: true }).isCrit).toBe(true);
+    expect(toRollPayload({ label: 'x', natural: 19, total: 24, mode: 'normal', critMin: 19 }).isCrit).toBe(false);
+    expect(rollSummary({ label: 'x', natural: 18, total: 23, mode: 'normal', critMin: 18, attack: true }).summary).toContain('crit!');
   });
   it('words the natural-die note for a lowered range', () => {
     expect(attackNaturalNote(20)).toBe('Natural 20: a Critical Hit (double the damage dice).');

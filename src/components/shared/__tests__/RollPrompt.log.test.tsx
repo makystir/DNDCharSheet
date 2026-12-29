@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { RollPrompt } from '../RollPrompt';
 import { RollLogContext } from '../rollLogContext';
 
-function renderPrompt(logRoll: () => void, exhaustionLevel = 0) {
+function renderPrompt(logRoll: () => void, exhaustionLevel = 0, attack = false) {
   const onResolve = vi.fn();
   render(
     <RollLogContext.Provider value={{ logRoll }}>
@@ -11,6 +11,7 @@ function renderPrompt(logRoll: () => void, exhaustionLevel = 0) {
         title="Strength saving throw"
         exhaustionLevel={exhaustionLevel}
         modifiers={[{ label: 'Strength modifier', value: 3 }]}
+        attack={attack}
         onResolve={onResolve}
         onClose={vi.fn()}
         diceEntryMode="manual"
@@ -40,15 +41,30 @@ describe('RollPrompt roll log (UX report P25)', () => {
     expect(onResolve).toHaveBeenCalledTimes(1);
   });
 
-  it('records Exhaustion in the total and flags a natural 1', () => {
+  it('records Exhaustion in the total and flags a natural 1 on an attack only', () => {
     const logRoll = vi.fn();
-    renderPrompt(logRoll, 1);
+    renderPrompt(logRoll, 1, true);
     fireEvent.change(screen.getByLabelText('Your d20 roll'), { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
     fireEvent.click(screen.getByRole('button', { name: 'Apply result' }));
     expect(logRoll).toHaveBeenCalledWith(expect.objectContaining({ natural: 1, total: 2, isFumble: true }));
   });
 
+  it('does not flag a natural 1 or 20 on a save (PHB 2024 "Rolling 20 or 1": attack rolls only)', () => {
+    for (const face of ['1', '20']) {
+      const logRoll = vi.fn();
+      const { unmount } = render(
+        <RollLogContext.Provider value={{ logRoll }}>
+          <RollPrompt title="Dexterity saving throw" exhaustionLevel={0} onResolve={vi.fn()} onClose={vi.fn()} diceEntryMode="manual" />
+        </RollLogContext.Provider>,
+      );
+      fireEvent.change(screen.getByLabelText('Your d20 roll'), { target: { value: face } });
+      fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Apply result' }));
+      expect(logRoll).toHaveBeenCalledWith(expect.objectContaining({ natural: Number(face), isCrit: false, isFumble: false }));
+      unmount();
+    }
+  });
   it('does not record a roll that is cancelled', () => {
     const logRoll = vi.fn();
     renderPrompt(logRoll);

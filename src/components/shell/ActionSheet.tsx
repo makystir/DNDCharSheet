@@ -6,6 +6,7 @@ import {
   History,
   Moon,
   NotebookPen,
+  Plus,
   CircleHelp,
   PawPrint,
   Share2,
@@ -20,6 +21,8 @@ import { Button } from '../shared/Button';
 import { DiceModeChip } from '../shared/DiceModeChip';
 import { RollHistoryPanel } from '../shared/RollHistoryPanel';
 import type { RollHistoryEntry } from '../shared/rollHistoryAdapter';
+import { useBonusDice } from '../shared/bonusDiceContext';
+import { BonusDieRow } from './BonusDieRow';
 import { CheckRollList } from './CheckRollList';
 import { SheetDialog } from './SheetDialog';
 import type { RestRequest } from './ShellRestHost';
@@ -78,6 +81,8 @@ export function ActionSheet({
 }: ActionSheetProps) {
   const [showHistory, setShowHistory] = useState(startOnHistory);
   const [showChecks, setShowChecks] = useState(startOnChecks && character !== undefined);
+  const bonusDice = useBonusDice();
+  const [showBonus, setShowBonus] = useState(bonusDice.pending.length > 0);
   const [showNote, setShowNote] = useState(startOnNote && onAddNote !== undefined);
   const [showMore, setShowMore] = useState(startOnHistory);
   const [noteDraft, setNoteDraft] = useState('');
@@ -134,6 +139,32 @@ export function ActionSheet({
             </div>
           )}
         </li>
+        {character && (
+          <li>
+            <button
+              type="button"
+              className={styles.action}
+              aria-expanded={showBonus}
+              aria-controls="action-sheet-bonus"
+              onClick={() => setShowBonus((v) => !v)}
+            >
+              <Plus size={20} aria-hidden="true" className={styles.actionIcon} />
+              <span className={styles.actionText}>
+                Bonus die
+                <span className={styles.actionHint}>
+                  {bonusDice.pending.length > 0
+                    ? `${bonusDice.pending.length} waiting for your next roll`
+                    : 'Bless, Guidance, Bardic Inspiration: add a die to your next roll'}
+                </span>
+              </span>
+            </button>
+            {showBonus && (
+              <div id="action-sheet-bonus" className={styles.noteBox}>
+                <BonusDieRow />
+              </div>
+            )}
+          </li>
+        )}
           {character && onAddNote && (
             <li>
               <button

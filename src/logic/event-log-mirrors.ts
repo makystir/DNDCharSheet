@@ -44,7 +44,10 @@ export function mirrorRoll(character: Character, payload: RollEventPayload): Cha
       total: payload.total,
       mode: payload.mode,
       dc: payload.dc,
+      attack: payload.attack,
+      critMin: payload.isCrit ? payload.natural : undefined,
     }).summary;
+    if (payload.detail) summary += ` (${payload.detail})`;
   } catch {
     // Fallback: never let a summary-formatting error break the roll write.
     summary = `${payload.name}: ${payload.total}`;

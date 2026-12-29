@@ -1075,6 +1075,8 @@ export interface RollEventPayload {
   isFumble: boolean;
   /** total >= dc when a dc is given; undefined for a flat roll. */
   passed?: boolean;
+  /** True for an attack roll, the only d20 roll that can be a Critical Hit or automatic miss (PHB 2024 "Rolling 20 or 1"). Absent on older entries. */
+  attack?: boolean;
   /**
    * What kind of roll this is. Absent means a d20 roll (every entry saved before
    * damage and Hit Die rolls were logged). For 'damage' and 'hit-die' `natural`

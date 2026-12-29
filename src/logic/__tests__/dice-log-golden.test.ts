@@ -66,6 +66,7 @@ describe('roll-log: rollSummary (golden ROLL_SUMMARY_CASES)', () => {
       total: c.total,
       mode: c.mode,
       dc: c.dc,
+      attack: c.attack,
     });
     expect(result.total).toBe(c.expect.total);
     expect(result.natural).toBe(c.expect.natural);
@@ -82,6 +83,7 @@ describe('roll-log: rollSummary (golden ROLL_SUMMARY_CASES)', () => {
       total: c.total,
       mode: c.mode,
       dc: c.dc,
+      attack: c.attack,
     });
     expect(payload.name).toBe(c.label);
     expect(payload.total).toBe(c.expect.total);

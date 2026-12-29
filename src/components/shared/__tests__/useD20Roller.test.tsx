@@ -7,7 +7,7 @@ import { describeRoll } from '../../../logic/one-tap-roll';
 import type { RollEventPayload } from '../../../types/character';
 import type { D20Mode } from '../../../logic/dice';
 
-function Harness({ initialMode = 'normal' as D20Mode }: { initialMode?: D20Mode }) {
+function Harness({ initialMode = 'normal' as D20Mode, attack = false }: { initialMode?: D20Mode; attack?: boolean }) {
   const [text, setText] = useState('');
   const roller = useD20Roller((roll, info) => setText(`${info.reroll ? 'again' : 'first'}: ${describeRoll(roll)}`));
   return (
@@ -15,7 +15,7 @@ function Harness({ initialMode = 'normal' as D20Mode }: { initialMode?: D20Mode 
       <button
         type="button"
         onClick={() =>
-          roller.start({ title: 'Perception check', exhaustionLevel: 0, modifiers: [{ label: 'Wisdom', value: 2 }], initialMode })
+          roller.start({ title: 'Perception check', exhaustionLevel: 0, modifiers: [{ label: 'Wisdom', value: 2 }], initialMode, attack })
         }
       >
         Roll it
@@ -67,6 +67,22 @@ describe('useD20Roller', () => {
     ]);
   });
 
+  // PHB 2024 "Rolling 20 or 1" (Docs/PlayersHandbook.md L466-L468): only an attack roll can be a Critical Hit or auto-miss.
+  it('logs a natural 20 and a natural 1 as plain numbers on a check, and flags them on an attack (regression)', () => {
+    for (const [attack, expected] of [[false, [false, false]], [true, [true, false]]] as const) {
+      const logged: RollEventPayload[] = [];
+      vi.spyOn(Math, 'random').mockReturnValue(0.99); // face 20
+      const { unmount } = render(
+        <RollLogContext.Provider value={{ logRoll: (p) => logged.push(p) }}>
+          <Harness attack={attack} />
+        </RollLogContext.Provider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Roll it' }));
+      expect([logged[0].isCrit, logged[0].isFumble]).toEqual(expected);
+      unmount();
+      vi.restoreAllMocks();
+    }
+  });
   it('opens the dialog for manual dice and hands back the typed die', () => {
     localStorage.setItem('dnd-dice-entry-mode', 'manual');
     render(<Harness />);

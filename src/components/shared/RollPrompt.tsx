@@ -7,7 +7,9 @@ import { useDiceEntryMode, type DiceEntryMode } from '../../hooks/useDiceEntryMo
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { toRollPayload } from '../../logic/roll-log';
+import { bonusDetail, rollBonusDice } from '../../logic/bonus-dice';
 import { CalculatedValue } from './CalculatedValue';
+import { useBonusDice } from './bonusDiceContext';
 import { useRollLog } from './rollLogContext';
 import { DiceModeChip } from './DiceModeChip';
 import styles from './RollPrompt.module.css';
@@ -21,6 +23,8 @@ export interface RollPromptResult {
   mode: D20Mode;
   /** d20 + modifiers + Exhaustion. */
   total: number;
+  /** Bonus dice (Bless, Guidance, Bardic Inspiration) rolled for this roll; already inside 	otal. */
+  bonus?: BreakdownComponent[];
 }
 
 export interface RollPromptProps {
@@ -39,6 +43,8 @@ export interface RollPromptProps {
   confirmLabel?: string;
   /** Lowest d20 face that is a Critical Hit, for the roll log (default 20). */
   critMin?: number;
+  /** True for an attack roll: only attacks can be a Critical Hit or fumble (PHB 2024 "Rolling 20 or 1"). */
+  attack?: boolean;
   onResolve: (result: RollPromptResult) => void;
   onClose: () => void;
   /** Override the persisted dice-entry preference (mainly for tests). */
@@ -82,6 +88,7 @@ export function RollPrompt({
   initialMode = 'normal',
   confirmLabel = 'Apply result',
   critMin,
+  attack,
   onResolve,
   onClose,
   diceEntryMode,
@@ -99,6 +106,9 @@ export function RollPrompt({
   const [rolled, setRolled] = useState<D20Roll | null>(null);
 
   const { logRoll } = useRollLog();
+  const bonusDice = useBonusDice();
+  // Bonus dice added by hand are rolled with the first roll of this prompt and kept if the player edits the result.
+  const [bonusRolled, setBonusRolled] = useState<BreakdownComponent[] | null>(null);
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, true);
@@ -114,9 +124,13 @@ export function RollPrompt({
 
   const needsTwo = mode !== 'normal';
 
+  const takeBonus = () => {
+    if (bonusRolled === null) setBonusRolled(rollBonusDice(bonusDice.take(), source));
+  };
   const handleRoll = () => {
     setError('');
     if (!isManual) {
+      takeBonus();
       setRolled(rollD20(source, mode));
       return;
     }
@@ -130,16 +144,18 @@ export function RollPrompt({
       );
       return;
     }
+    takeBonus();
     setRolled(d20FromFaces(needsTwo && b !== null ? [a, b] : [a], mode));
   };
 
-  const breakdown = rolled ? d20TestBreakdown(rolled.natural, exhaustionLevel, modifiers) : null;
+  const bonus = bonusRolled ?? [];
+  const breakdown = rolled ? d20TestBreakdown(rolled.natural, exhaustionLevel, [...modifiers, ...bonus]) : null;
 
   const handleConfirm = () => {
     if (!rolled || !breakdown) return;
     // UX report P25: every applied roll also goes to the roll log (the shell provides the sink).
-    logRoll(toRollPayload({ label: title, natural: rolled.natural, total: breakdown.total, mode, critMin }));
-    onResolve({ natural: rolled.natural, rolls: rolled.rolls, mode, total: breakdown.total });
+    logRoll(toRollPayload({ label: title, natural: rolled.natural, total: breakdown.total, mode, critMin, attack, detail: bonusDetail(bonus) }));
+    onResolve({ natural: rolled.natural, rolls: rolled.rolls, mode, total: breakdown.total, ...(bonus.length > 0 ? { bonus } : {}) });
   };
 
   const modeLabel = MODE_OPTIONS.find((o) => o.value === mode)?.label ?? 'Normal';

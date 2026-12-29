@@ -12,7 +12,7 @@ import { SectionHeader } from '../shared/SectionHeader';
 import { CalculatedValue } from '../shared/CalculatedValue';
 import { MaybeContentTooltip } from '../shared/ContentTooltip';
 import { useD20Roller } from '../shared/useD20Roller';
-import type { OneTapRoll } from '../../logic/one-tap-roll';
+import { bonusText, type OneTapRoll } from '../../logic/one-tap-roll';
 import styles from './SavesPanel.module.css';
 
 export interface SavesPanelProps {
@@ -24,6 +24,7 @@ interface LastResult {
   natural: number;
   total: number;
   mode: OneTapRoll['mode'];
+  bonus?: OneTapRoll['bonus'];
 }
 
 /**
@@ -45,7 +46,7 @@ export function SavesPanel({ character }: SavesPanelProps) {
   const concentrating = character.concentration !== undefined;
 
   const roller = useD20Roller((r, info) => {
-    setLast({ ability: info.key as Ability, natural: r.natural, total: r.total, mode: r.mode });
+    setLast({ ability: info.key as Ability, natural: r.natural, total: r.total, mode: r.mode, bonus: r.bonus });
   });
 
   // One tap rolls in the condition-suggested mode; manual dice open the dialog (UX report P6).
@@ -125,7 +126,7 @@ export function SavesPanel({ character }: SavesPanelProps) {
         {last
           ? `${ABILITY_NAMES[last.ability]} save: ${last.total} (rolled ${last.natural}${
               last.mode === 'advantage' ? ', Advantage' : last.mode === 'disadvantage' ? ', Disadvantage' : ''
-            })`
+            }${bonusText(last.bonus)})`
           : ''}
       </p>
 

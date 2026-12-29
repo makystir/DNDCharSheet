@@ -22,6 +22,15 @@ import type { RollEventPayload } from '../types/character';
 export interface ResolvedRoll {
   /** Lowest d20 face that is a Critical Hit (default 20; a Champion's Improved Critical lowers it). */
   critMin?: number;
+  /**
+   * True only for an attack roll. A natural 20 is a Critical Hit and a natural 1 an automatic miss for an attack
+   * roll only (PHB 2024 "Rolling 20 or 1", Docs/PlayersHandbook.md L466-L468); checks, saves and other d20 rolls
+   * never get the labels. Death Saving Throws have their own natural 1 / 20 effects (PHB 2024 "Death Saving
+   * Throws", L1169), which the Death Saves card applies.
+   */
+  attack?: boolean;
+  /** Display-only detail logged with the roll, e.g. the bonus dice added by hand ('Bless +3 (1d4)'). */
+  detail?: string;
   /** What was rolled, e.g. 'Stealth' or 'Longsword attack'. */
   label: string;
   /** The raw kept d20 face; nat-20/nat-1 are judged on this. */
@@ -65,9 +74,9 @@ function modeSuffix(mode: D20Mode): string {
  * (the em dash is U+2014; crit/fumble comes AFTER the DC clause).
  */
 export function rollSummary(input: ResolvedRoll): RollSummary {
-  const { label, natural, total, mode, dc, critMin = 20 } = input;
-  const isCrit = natural >= critMin;
-  const isFumble = natural === 1;
+  const { label, natural, total, mode, dc, critMin = 20, attack = false } = input;
+  const isCrit = attack && natural >= critMin;
+  const isFumble = attack && natural === 1;
   const passed = dc === undefined ? undefined : total >= dc;
 
   let summary = `${label}: ${total}${modeSuffix(mode)}`;
@@ -89,15 +98,17 @@ export function rollSummary(input: ResolvedRoll): RollSummary {
  * and the summary can never disagree.
  */
 export function toRollPayload(input: ResolvedRoll): RollEventPayload {
-  const { label, natural, total, mode, dc, critMin = 20 } = input;
+  const { label, natural, total, mode, dc, critMin = 20, attack = false, detail } = input;
   const payload: RollEventPayload = {
     name: label,
     total,
     natural,
     mode,
-    isCrit: natural >= critMin,
-    isFumble: natural === 1,
+    isCrit: attack && natural >= critMin,
+    isFumble: attack && natural === 1,
   };
+  if (attack) payload.attack = true;
+  if (detail) payload.detail = detail;
   if (dc !== undefined) {
     payload.dc = dc;
     payload.passed = total >= dc;

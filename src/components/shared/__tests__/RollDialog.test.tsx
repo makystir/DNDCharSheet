@@ -49,6 +49,7 @@ describe('RollDialog', () => {
         exhaustionLevel={0}
         modifiers={[{ label: 'Attack bonus', value: 7 }]}
         dc={16}
+        attack
         onRoll={onRoll}
         onClose={vi.fn()}
         diceEntryMode="manual"
@@ -64,5 +65,21 @@ describe('RollDialog', () => {
     expect(payload.total).toBe(27);
     expect(payload.isCrit).toBe(true);
     expect(payload.passed).toBe(true);
+  });
+  // PHB 2024 "Rolling 20 or 1" (Docs/PlayersHandbook.md L466-L468): the labels belong to attack rolls only.
+  it('shows a natural 20 and a natural 1 on a check as plain numbers (regression)', () => {
+    for (const face of ['20', '1']) {
+      const onRoll = vi.fn();
+      const { unmount } = render(
+        <RollDialog label="Stealth" exhaustionLevel={0} dc={15} onRoll={onRoll} onClose={vi.fn()} diceEntryMode="manual" />,
+      );
+      fireEvent.change(screen.getByLabelText('Your d20 roll'), { target: { value: face } });
+      fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+      expect(screen.queryByText('Critical!')).toBeNull();
+      expect(screen.queryByText('Fumble!')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Log roll' }));
+      expect(onRoll.mock.calls[0][0]).toMatchObject({ natural: Number(face), isCrit: false, isFumble: false });
+      unmount();
+    }
   });
 });

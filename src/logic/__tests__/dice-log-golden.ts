@@ -63,6 +63,8 @@ export interface RollSummaryCase {
   total: number;
   mode: D20Mode;
   dc?: number;
+  /** True for an attack roll: only attacks can be a Critical Hit or fumble (PHB 2024 "Rolling 20 or 1"). */
+  attack?: boolean;
   expect: {
     total: number;
     natural: number;
@@ -120,6 +122,7 @@ export const ROLL_SUMMARY_CASES: RollSummaryCase[] = [
     total: 27,
     mode: 'normal',
     dc: 16,
+    attack: true,
     expect: { total: 27, natural: 20, isCrit: true, isFumble: false, passed: true, summary: 'Longsword attack: 27 vs DC 16 — hit — crit!' },
   },
   {
@@ -130,6 +133,7 @@ export const ROLL_SUMMARY_CASES: RollSummaryCase[] = [
     total: 9,
     mode: 'normal',
     dc: 13,
+    attack: true,
     expect: { total: 9, natural: 1, isCrit: false, isFumble: true, passed: false, summary: 'Longbow attack: 9 vs DC 13 — miss — fumble!' },
   },
   {
@@ -139,6 +143,7 @@ export const ROLL_SUMMARY_CASES: RollSummaryCase[] = [
     natural: 20,
     total: 20,
     mode: 'normal',
+    attack: true,
     expect: { total: 20, natural: 20, isCrit: true, isFumble: false, passed: undefined, summary: 'Wild Magic d20: 20 — crit!' },
   },
   {
@@ -150,6 +155,26 @@ export const ROLL_SUMMARY_CASES: RollSummaryCase[] = [
     mode: 'normal',
     dc: 10,
     expect: { total: 10, natural: 10, isCrit: false, isFumble: false, passed: true, summary: 'Athletics: 10 vs DC 10 — hit' },
+  },
+  {
+    name: 'Natural 20 on an ability check or save is a plain number (no crit)',
+    cite: 'PHB 2024 "Rolling 20 or 1" (L466-L468): a natural 20 is a Critical Hit for an attack roll only',
+    label: 'Stealth',
+    natural: 20,
+    total: 25,
+    mode: 'normal',
+    dc: 15,
+    expect: { total: 25, natural: 20, isCrit: false, isFumble: false, passed: true, summary: 'Stealth: 25 vs DC 15 — hit' },
+  },
+  {
+    name: 'Natural 1 on an ability check or save is a plain number (no fumble)',
+    cite: 'PHB 2024 "Rolling 20 or 1" (L466-L468): a natural 1 misses automatically for an attack roll only',
+    label: 'Dexterity saving throw',
+    natural: 1,
+    total: 6,
+    mode: 'normal',
+    dc: 14,
+    expect: { total: 6, natural: 1, isCrit: false, isFumble: false, passed: false, summary: 'Dexterity saving throw: 6 vs DC 14 — miss' },
   },
 ];
 

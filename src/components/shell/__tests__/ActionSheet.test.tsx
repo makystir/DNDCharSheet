@@ -40,22 +40,23 @@ function topRows(): string[] {
 
 afterEach(() => localStorage.clear());
 describe('ActionSheet (Quick tools)', () => {
-  it('is named Quick tools and has five rows: Roll a check, Short rest, Long rest, Undo and More', () => {
+  it('is named Quick tools and has six rows: Roll a check, Bonus die, Short rest, Long rest, Undo and More', () => {
     renderSheet();
     const rows = topRows();
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(6);
     expect(rows[0]).toMatch(/^Roll a check/);
-    expect(rows[1]).toMatch(/^Short rest/);
-    expect(rows[2]).toMatch(/^Long rest/);
-    expect(rows[3]).toMatch(/^Undo last change/);
-    expect(rows[4]).toMatch(/^More/);
+    expect(rows[1]).toMatch(/^Bonus die/);
+    expect(rows[2]).toMatch(/^Short rest/);
+    expect(rows[3]).toMatch(/^Long rest/);
+    expect(rows[4]).toMatch(/^Undo last change/);
+    expect(rows[5]).toMatch(/^More/);
   });
 
-  it('shows Add a note on the first level, between Roll a check and Short rest, when a note handler is given (audit I-10)', () => {
+  it('shows Add a note on the first level, between Bonus die and Short rest, when a note handler is given (audit I-10)', () => {
     renderSheet({ onAddNote: () => true });
     const rows = topRows();
-    expect(rows).toHaveLength(6);
-    const starts = [/^Roll a check/, /^Add a note/, /^Short rest/, /^Long rest/, /^Undo last change/, /^More/];
+    expect(rows).toHaveLength(7);
+    const starts = [/^Roll a check/, /^Bonus die/, /^Add a note/, /^Short rest/, /^Long rest/, /^Undo last change/, /^More/];
     starts.forEach((re, i) => expect(rows[i]).toMatch(re));
     expect(screen.getByRole('button', { name: /^Add a note/ })).toBeInTheDocument();
   });
