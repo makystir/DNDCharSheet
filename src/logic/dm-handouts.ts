@@ -1,7 +1,7 @@
 /**
  * Text handouts and `HAND-` codes. A handout is the DM's own text (a letter, a rumour, a description) sent to a
- * player as a code in the share-codec envelope (gzip + base64url). The player pastes it on the Inventory page and it
- * is kept as a weightless custom item whose notes hold the text. Text only: images would not fit a code.
+ * player as a code in the share-codec envelope (gzip + base64url). The player pastes it in Redeem code on the Inventory page and it
+ * is added to their Notes (improvement program A7), or, if they choose, kept as a weightless custom item whose notes hold the text. Text only: images would not fit a code.
  * No rules are involved.
  */
 import type { InventoryItem } from '../types/character';

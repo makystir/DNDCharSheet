@@ -71,14 +71,14 @@ describe('DM Reference categories', () => {
 });
 
 describe('DM Treasure tabs', () => {
-  it('shows three tabs and More, and More opens the five other tools', () => {
+  it('shows three tabs and More, and More opens the six other tools', () => {
     seed();
     render(<Routed initial="treasure" />);
     const main = within(screen.getByRole('tablist', { name: 'Kind of treasure' })).getAllByRole('tab').map((t) => t.textContent);
     expect(main).toEqual(['Individual', 'Hoard', 'Quest reward', 'More']);
     fireEvent.click(screen.getByRole('tab', { name: 'More' }));
     const more = within(screen.getByRole('tablist', { name: 'More treasure tools' })).getAllByRole('tab').map((t) => t.textContent);
-    expect(more).toEqual(['Roll magic items', 'Gems and art', 'Custom items', 'Item tracker', 'Reference']);
+    expect(more).toEqual(['Roll magic items', 'Gems and art', 'Coin and gear codes', 'Custom items', 'Item tracker', 'Reference']);
     expect(screen.getByRole('tab', { name: 'More' })).toHaveAttribute('aria-selected', 'true');
   });
   it('names the Treasure and Reference magic item tabs differently', () => {

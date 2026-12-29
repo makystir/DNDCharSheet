@@ -76,11 +76,11 @@ describe('RedeemCodeBox: one box for every DM code (UX report P10)', () => {
     expect(screen.queryByTestId('item-preview')).toBeNull();
   });
 
-  it('names all four prefixes for text that is not a DM code', async () => {
+  it('names every prefix for text that is not a DM code', async () => {
     const { box } = setup();
     fireEvent.change(box, { target: { value: 'hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('ITEM-, CITEM-, HAND- or AWARD-');
+    expect(await screen.findByRole('alert')).toHaveTextContent('ITEM-, CITEM-, HAND-, AWARD-, COIN- or GEAR-');
   });
 
   it('drops the preview when the text is edited, so Add never uses a stale code', async () => {

@@ -77,23 +77,36 @@ describe('Redeeming item and handout codes from Inventory', () => {
     expect(sheet.get().inventory).toHaveLength(3);
   });
 
-  it('keeps a HAND- handout as a weightless item with the text in its notes', async () => {
+  it('keeps a HAND- handout as a weightless item with the text in its notes when the player picks Add as item', async () => {
     const enc = await encodeHandoutCode({ title: 'Torn letter', text: 'Beware the mill.' });
     if (!enc.ok) throw new Error(enc.error);
     const sheet = renderInventory();
     fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(await screen.findByTestId('item-preview')).toHaveTextContent('Beware the mill.');
-    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add as item' }));
     expect(sheet.get().inventory![1]).toMatchObject({ kind: 'equipment', name: 'Torn letter', weightLb: 0 });
     expect(sheet.get().inventory![1].notes).toContain('Beware the mill.');
   });
 
-  it('names all four prefixes when the text is not a DM code', async () => {
+  it('lands a HAND- handout in the Notes by default (A7)', async () => {
+    const enc = await encodeHandoutCode({ title: 'Torn letter', text: 'Beware the mill.' });
+    if (!enc.ok) throw new Error(enc.error);
+    const sheet = renderInventory();
+    const before = sheet.get().inventory?.length ?? 0;
+    fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: enc.code } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to Notes' }));
+    expect(sheet.get().playerNotes).toHaveLength(1);
+    expect(sheet.get().playerNotes![0].text).toBe('Torn letter\n\nBeware the mill.');
+    expect(sheet.get().inventory?.length ?? 0).toBe(before);
+    expect(screen.getByText('Torn letter added to your Notes.')).toBeTruthy();
+  });
+  it('names every prefix when the text is not a DM code', async () => {
     renderInventory();
     fireEvent.change(screen.getByLabelText('Paste a code from your DM'), { target: { value: 'hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('ITEM-, CITEM-, HAND- or AWARD-');
+    expect(await screen.findByRole('alert')).toHaveTextContent('ITEM-, CITEM-, HAND-, AWARD-, COIN- or GEAR-');
   });
 
   it('still reads an old ITEM- code after the custom codes were added (unchanged path)', async () => {

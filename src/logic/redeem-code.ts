@@ -1,22 +1,23 @@
 /**
- * The one "Paste a code from your DM" check (UX report P10). A DM hands out four kinds of code and the
+ * The one "Paste a code from your DM" check (UX report P10). A DM hands out six kinds of code and the
  * player should not have to know which box takes which: this reads the prefix, runs the matching
- * decoder and returns either a preview (an item or a handout to add, or an award to apply) or a plain
+ * decoder and returns either a preview (an item or a handout to add, an award to apply, coins to add or gear to add) or a plain
  * message. Nothing is changed here; the caller adds the item or applies the award after the player
  * confirms. No game rules are computed.
  */
 import type { InventoryItem } from '../types/character';
 import { decodeItemCode, inventoryItemFromCode, previewItem } from './dm-item-codes';
 import { customItemSummary, decodeCustomItemCode, inventoryItemFromCustom } from './dm-custom-codes';
-import { decodeHandoutCode, inventoryItemFromHandout } from './dm-handouts';
+import { decodeHandoutCode, inventoryItemFromHandout, type HandoutPayload } from './dm-handouts';
+import { decodeCoinCode, decodeGearCode, type CoinPayload, type GearPayload } from './dm-loot-codes';
 import { decodeAward, type ApplyOutcome, type AwardPayload } from './dm-awards';
 
-export type RedeemKind = 'item' | 'citem' | 'hand' | 'award';
+export type RedeemKind = 'item' | 'citem' | 'hand' | 'award' | 'coin' | 'gear';
 
-/** The four prefixes, as one phrase for messages. */
-export const REDEEM_PREFIXES_TEXT = 'ITEM-, CITEM-, HAND- or AWARD-';
+/** The six prefixes, as one phrase for messages. */
+export const REDEEM_PREFIXES_TEXT = 'ITEM-, CITEM-, HAND-, AWARD-, COIN- or GEAR-';
 
-/** Which kind of DM code the text is, judged by its prefix (case-insensitive); null when it is none of the four. */
+/** Which kind of DM code the text is, judged by its prefix (case-insensitive); null when it is none of the six. */
 export function redeemKind(text: string): RedeemKind | null {
   const t = text.trim().toUpperCase();
   // CITEM- is tested before ITEM- only for clarity; the two prefixes cannot both match.
@@ -24,10 +25,12 @@ export function redeemKind(text: string): RedeemKind | null {
   if (t.startsWith('ITEM-')) return 'item';
   if (t.startsWith('HAND-')) return 'hand';
   if (t.startsWith('AWARD-')) return 'award';
+  if (t.startsWith('COIN-')) return 'coin';
+  if (t.startsWith('GEAR-')) return 'gear';
   return null;
 }
 
-/** The message for text that is not a DM code, naming all four prefixes. */
+/** The message for text that is not a DM code, naming every prefix. */
 export function wrongCodeMessage(text: string): string {
   const t = text.trim();
   if (t.includes('#view/') || t.startsWith('{')) {
@@ -44,11 +47,15 @@ export interface ItemRedeemPreview {
   description: string;
   source: string;
   item: InventoryItem;
+  /** Set for a HAND- code: the box then offers Add to Notes (the default) as well as Add as item. */
+  handout?: HandoutPayload;
 }
 
 export type RedeemCheck =
   | { ok: true; kind: 'item'; preview: ItemRedeemPreview }
   | { ok: true; kind: 'award'; award: AwardPayload }
+  | { ok: true; kind: 'coin'; coin: CoinPayload }
+  | { ok: true; kind: 'gear'; gear: GearPayload }
   | { ok: false; error: string };
 
 /** Decode a pasted code. `newId` makes the id of the inventory entry an item or handout code would add. */
@@ -60,6 +67,14 @@ export async function checkRedeemCode(text: string, newId: () => string): Promis
   if (kind === 'award') {
     const d = await decodeAward(text);
     return d.ok ? { ok: true, kind: 'award', award: d.award } : { ok: false, error: d.error };
+  }
+  if (kind === 'coin') {
+    const d = await decodeCoinCode(text);
+    return d.ok ? { ok: true, kind: 'coin', coin: d.coin } : { ok: false, error: d.error };
+  }
+  if (kind === 'gear') {
+    const d = await decodeGearCode(text);
+    return d.ok ? { ok: true, kind: 'gear', gear: d.gear } : { ok: false, error: d.error };
   }
   if (kind === 'citem') {
     const d = await decodeCustomItemCode(text);
@@ -94,6 +109,7 @@ export async function checkRedeemCode(text: string, newId: () => string): Promis
         description: d.handout.text,
         source: 'Handout from your DM',
         item: inventoryItemFromHandout(d.handout, newId()),
+        handout: d.handout,
       },
     };
   }

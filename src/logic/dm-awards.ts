@@ -280,7 +280,8 @@ export function appliedAwardIds(character: Character): string[] {
   return raw.filter((x): x is string => typeof x === 'string' && ID_PATTERN.test(x));
 }
 
-function recordId(character: Character, id: string): Character {
+/** Remember a one-use code id on the sheet (also used by the COIN- and GEAR- codes in dm-loot-codes.ts). */
+export function recordAppliedId(character: Character, id: string): Character {
   const existing = appliedAwardIds(character);
   return {
     ...character,
@@ -336,7 +337,7 @@ export function applyAward(
     return { character, outcome: 'already-applied' };
   }
   if (award.kind === 'level' && clampLevel(character.level) >= award.amount) {
-    return { character: recordId(character, award.id), outcome: 'no-change' };
+    return { character: recordAppliedId(character, award.id), outcome: 'no-change' };
   }
   const blocker = awardBlocker(character, award);
   if (blocker !== null) return { character, outcome: blocker };
@@ -387,7 +388,7 @@ export function applyAward(
     });
   }
 
-  return { character: recordId(next, award.id), outcome: 'applied' };
+  return { character: recordAppliedId(next, award.id), outcome: 'applied' };
 }
 
 // ------------------------------------------------------------------ preview

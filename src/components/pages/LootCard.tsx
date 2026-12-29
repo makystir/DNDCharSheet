@@ -106,7 +106,7 @@ export function LootCard({ character, onChange, onSearchGear, redeemRequest, onR
       />
       {redeemOpen && (
         <div id="loot-redeem" className={styles.redeem}>
-          <RedeemCodeBox character={character} onChange={onChange} now={now} focusOnMount={focusBox} />
+          <RedeemCodeBox character={character} onChange={onChange} now={now} focusOnMount={focusBox} onCoinsGained={remember} />
           <button type="button" className={styles.closeBtn} onClick={() => setRedeemOpen(false)}>
             Close
           </button>

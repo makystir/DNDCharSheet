@@ -24,9 +24,9 @@ describe('redeemKind', () => {
 });
 
 describe('wrongCodeMessage', () => {
-  it('names all four prefixes', () => {
-    expect(wrongCodeMessage('hello')).toContain('ITEM-, CITEM-, HAND- or AWARD-');
-    expect(REDEEM_PREFIXES_TEXT).toBe('ITEM-, CITEM-, HAND- or AWARD-');
+  it('names every prefix', () => {
+    expect(wrongCodeMessage('hello')).toContain('ITEM-, CITEM-, HAND-, AWARD-, COIN- or GEAR-');
+    expect(REDEEM_PREFIXES_TEXT).toBe('ITEM-, CITEM-, HAND-, AWARD-, COIN- or GEAR-');
   });
   it('says so when the text is a share link or an export', () => {
     expect(wrongCodeMessage('https://x.test/#view/abc')).toMatch(/share link or export/);
@@ -38,10 +38,10 @@ describe('checkRedeemCode', () => {
   it('asks for a code when the text is empty', async () => {
     expect(await checkRedeemCode('   ', newId)).toEqual({ ok: false, error: 'Paste a code from your DM.' });
   });
-  it('routes plain text to the wrong-code message, naming all four prefixes', async () => {
+  it('routes plain text to the wrong-code message, naming every prefix', async () => {
     const r = await checkRedeemCode('hello', newId);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toContain('ITEM-, CITEM-, HAND- or AWARD-');
+    if (!r.ok) expect(r.error).toContain('ITEM-, CITEM-, HAND-, AWARD-, COIN- or GEAR-');
   });
   it('previews an ITEM- code and builds the inventory entry', async () => {
     const enc = await encodeItemCode(resolveMagicItem('Handy Haversack'));

@@ -57,7 +57,7 @@ describe('RedeemCodeBox: award codes', () => {
     await paste('');
     expect(await screen.findByRole('alert')).toHaveTextContent('Paste a code from your DM.');
     await paste('hello');
-    expect(await screen.findByText(/not a DM code.*ITEM-, CITEM-, HAND- or AWARD-/)).toBeInTheDocument();
+    expect(await screen.findByText(/not a DM code.*ITEM-, CITEM-, HAND-, AWARD-, COIN- or GEAR-/)).toBeInTheDocument();
     await paste('https://x.test/#view/abc');
     expect(await screen.findByText(/character share link/)).toBeInTheDocument();
     await paste('AWARD-@@@');
