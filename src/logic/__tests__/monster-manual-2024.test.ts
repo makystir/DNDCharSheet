@@ -113,8 +113,11 @@ describe('monsters.json CR, XP and proficiency bonus agree', () => {
     const n = cr.includes('/') ? 0 : Number(cr);
     return 2 + Math.floor((Math.max(n, 1) - 1) / 4);
   };
-  // The MM 2024 prints XP 8,000 (Archmage, CR 12) and XP 18,000 (Goristro, CR 19); the CR table gives 8,400 and 22,000. The app copies the printed value.
-  const PRINTED_XP_QUIRKS = ['Archmage', 'Goristro'];
+  // The MM 2024 prints XP 8,000 for the Archmage (CR 12, p.199, read from the page image); the CR table gives 8,400. The app copies the printed value. (Goristro was stored as CR 19; the page image, p.150, prints CR 17, XP 18,000, PB +6, which agrees with the CR table.)
+  const PRINTED_XP_QUIRKS = ['Archmage'];
+  it('stores the Goristro at CR 17 as printed on MM 2024 p.150 (regression: it was CR 19)', () => {
+    expect(raw.find((e) => e.name === 'Goristro')).toMatchObject({ cr: '17', xp: 18000, pb: 6 });
+  });
   it('has XP and PB matching the printed CR for every entry', () => {
     const bad = raw
       .filter((e) => !PRINTED_XP_QUIRKS.includes(e.name))

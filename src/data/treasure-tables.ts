@@ -2,17 +2,18 @@
  * Treasure tables from the Dungeon Master's Guide 2024, chapter 4 "Adventure
  * Rewards" and chapter 7 "Treasure" (Docs/DungeonMastersGuide.md).
  *
- * The Markdown copy is an OCR scan, and there is no DMG page image in Docs, so
- * every figure below was checked a second way:
+ * The Markdown copy is an OCR scan. The Individual and Hoard tables and the gemstone tables were checked
+ * against page images of Docs/Dungeon Masters Guide.pdf (printed pp. 120, 121 and 214; FEAT-005 audit), and
+ * every figure was also checked a second way:
  *  - Each Individual and Hoard row carries the average the book prints in
  *    parentheses. dm-treasure.test.ts checks that the dice really average to it.
  *  - Gem and art tables must hold exactly one entry per die face.
  *
- * READINGS TO CONFIRM against the printed book (the scan is unclear here):
+ * READINGS (page images read in the FEAT-005 audit):
  *  - Hoard CR 11-16 money: the scan prints "8d8 x 10,000 (36,000) GP", but 8d8
- *    averages 36, so 36,000 means x 1,000. The printed average is used.
- *  - Hoard CR 5-10 magic items: the scan prints "13". Read as "1d3", which sits
- *    between the rows either side (1d4-1 and 1d4).
+ *    averages 36, so 36,000 means x 1,000. The page image (p.121) prints the same "8d8 x 10,000 (36,000)", so the book's
+ *    own formula and average disagree; the printed average is used. Needs an owner or errata decision.
+ *  - Hoard CR 5-10 magic items: the scan prints "13"; the page image (p.121) prints 1d3. Confirmed.
  *  - Art object names had a few scan typos ("Slver evver", "jeweiry"), corrected
  *    to the obvious words.
  */
