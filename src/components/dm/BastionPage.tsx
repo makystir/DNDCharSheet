@@ -13,6 +13,7 @@ import type { DmBastion } from '../../types/dm';
 import type { DmApi } from './dmApi';
 import { BastionCard } from './BastionCard';
 import styles from './dm.module.css';
+import { CreateCampaignButton } from './CreateCampaignButton';
 interface BastionPageProps {
   dm: DmApi;
   onNotify: (text: string) => void;
@@ -29,6 +30,7 @@ export function BastionPage({ dm, onNotify, onOpenCampaign }: BastionPageProps) 
       <div className={styles.page}>
         <h1 className={styles.pageTitle}>Bastions</h1>
         <p className={styles.muted}>Create a campaign first.</p>
+        <CreateCampaignButton dm={dm} onNotify={onNotify} />
         <button type="button" className={styles.btn} onClick={onOpenCampaign}>
           Open campaign
         </button>

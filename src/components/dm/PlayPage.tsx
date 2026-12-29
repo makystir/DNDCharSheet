@@ -36,6 +36,7 @@ import { PlayScene } from './PlayScene';
 import type { PlaySearchHandle } from './PlaySearch';
 import dmStyles from './dm.module.css';
 import styles from './play.module.css';
+import { CreateCampaignButton } from './CreateCampaignButton';
 
 interface PlayPageProps {
   dm: DmApi;
@@ -162,6 +163,7 @@ export function PlayPage({ dm, onNotify, onOpenJournal, onOpenEncounter, onOpenL
         <h1 className={styles.title}>Play</h1>
         <p className={styles.empty}>Create a campaign first. The Play page searches and runs the places, people and threads of the open campaign.</p>
         <div className={dmStyles.row}>
+          <CreateCampaignButton dm={dm} onNotify={onNotify} className={dmStyles.btnPrimary} />
           <button type="button" className={dmStyles.btnPrimary} onClick={onOpenCampaign}>
             Open Campaign
           </button>

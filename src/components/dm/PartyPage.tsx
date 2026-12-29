@@ -24,6 +24,7 @@ import { PartyMemberCard } from './PartyMemberCard';
 import { LoyaltyCard } from './LoyaltyCard';
 import { rulesOf } from '../../logic/dm-rules';
 import styles from './dm.module.css';
+import { CreateCampaignButton } from './CreateCampaignButton';
 
 interface PartyPageProps {
   dm: DmApi;
@@ -69,6 +70,7 @@ export function PartyPage({ dm, onNotify, onOpenCampaign }: PartyPageProps) {
           <div className={styles.stack}>
             <p className={styles.muted}>Create a campaign first. The party belongs to a campaign.</p>
             <div className={styles.row}>
+              <CreateCampaignButton dm={dm} onNotify={onNotify} />
               <button type="button" className={styles.btnPrimary} onClick={onOpenCampaign}>
                 Go to Campaign
               </button>

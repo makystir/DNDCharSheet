@@ -60,6 +60,7 @@ import { XpAwardCard } from './XpAwardCard';
 import { formatNumber } from '../../logic/dm-format';
 import styles from './dm.module.css';
 import enc from './encounter.module.css';
+import { CreateCampaignButton } from './CreateCampaignButton';
 
 interface EncounterPageProps {
   dm: DmApi;
@@ -121,6 +122,7 @@ export function EncounterPage({ dm, onNotify, onOpenCampaign, onOpenPlay, onOpen
           <div className={styles.stack}>
             <p className={styles.muted}>Create a campaign first. Encounters belong to a campaign.</p>
             <div className={styles.row}>
+              <CreateCampaignButton dm={dm} onNotify={onNotify} />
               <button type="button" className={styles.btnPrimary} onClick={onOpenCampaign}>
                 Go to Campaign
               </button>

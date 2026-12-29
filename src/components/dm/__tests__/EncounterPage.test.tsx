@@ -53,6 +53,19 @@ describe('Encounter page', () => {
     expect(screen.getByText(/Create a campaign first/)).toBeInTheDocument();
   });
 
+  it('creates a campaign in one tap from a page that needs one (C2)', () => {
+    for (const page of ['encounter', 'party', 'journal', 'play'] as const) {
+      localStorage.clear();
+      const { unmount } = render(<Routed initial={page} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Create campaign' }));
+      expect(screen.queryByText(/Create a campaign first/)).not.toBeInTheDocument();
+      const saved = JSON.parse(localStorage.getItem(DM_DATA_KEY)!);
+      expect(saved.campaigns).toHaveLength(1);
+      expect(saved.campaigns[0].name).toBe('New campaign');
+      expect(saved.activeCampaignId).toBe(saved.campaigns[0].id);
+      unmount();
+    }
+  });
   it('creates an encounter and saves it', () => {
     seedCampaign();
     render(<Routed initial="encounter" />);

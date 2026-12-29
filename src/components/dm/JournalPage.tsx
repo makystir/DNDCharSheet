@@ -46,6 +46,7 @@ import { DmCommandRunner } from './DmCommandRunner';
 import { useDmCommand } from '../../hooks/useDmCommand';
 import styles from './dm.module.css';
 import jr from './journal.module.css';
+import { CreateCampaignButton } from './CreateCampaignButton';
 
 interface JournalPageProps {
   dm: DmApi;
@@ -154,6 +155,7 @@ export function JournalPage({ dm, onNotify, onOpenCampaign, initialNoteId, initi
           <div className={styles.stack}>
             <p className={styles.muted}>Create a campaign first. The journal belongs to a campaign.</p>
             <div className={styles.row}>
+              <CreateCampaignButton dm={dm} onNotify={onNotify} />
               <button type="button" className={styles.btnPrimary} onClick={onOpenCampaign}>
                 Go to Campaign
               </button>
