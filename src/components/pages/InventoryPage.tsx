@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Scale, Shield as ShieldIcon, Sword, Package, Pencil, X } from 'lucide-react';
 import type { Character, InventoryItem } from '../../types/character';
 import { characterArmorClassBreakdown } from '../../logic/armor-class';
-import { isUsableItem } from '../../logic/usable-items';
+import { isUsableItem, potionHealingOf, type PotionHealing } from '../../logic/usable-items';
+import { PotionHealingPanel } from './PotionHealingPanel';
 import { equippedHandCount, handCountWarning } from '../../logic/hand-count';
 import { withItemQuantity } from '../../logic/ammunition';
 import {
@@ -106,6 +107,8 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   // Why the last attunement attempt was refused (UX report P22), or null.
   const [attuneMessage, setAttuneMessage] = useState<string | null>(null);
+  // The Potion of Healing just used, waiting for its healing roll (improvement program A5).
+  const [potionUse, setPotionUse] = useState<{ key: number; potion: PotionHealing } | null>(null);
 
   const inventory = character.inventory ?? [];
   const equipped = character.equipped ?? {};
@@ -211,6 +214,8 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
   // -- Use an item (UX report P17): takes one from the stack; the item's effect is read in its text and applied by hand.
   // The last one leaves the list with the same Undo toast as Remove; a larger stack goes down by one (the shell's Undo toast covers it).
   const consumeItem = (item: InventoryItem) => {
+    const potion = potionHealingOf(item);
+    if (potion) setPotionUse((prev) => ({ key: (prev?.key ?? 0) + 1, potion }));
     if (item.quantity > 1) {
       setInventory(withItemQuantity(inventory, item.id, item.quantity - 1, 1));
     } else {
@@ -592,6 +597,15 @@ export function InventoryPage({ character, onChange, redeemRequest, onRedeemHand
             </div>
           }
         />
+        {potionUse && (
+          <PotionHealingPanel
+            key={potionUse.key}
+            character={character}
+            potion={potionUse.potion}
+            onChange={onChange}
+            onDismiss={() => setPotionUse(null)}
+          />
+        )}
         {gear.length === 0 ? (
           <EmptyState icon={Package} heading="No gear yet" description="Add gear to start your list." compact />
         ) : (
