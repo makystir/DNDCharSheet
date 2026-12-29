@@ -95,7 +95,7 @@ export function SettingsPage({
   // listeners for the same control.
   const { canInstall, promptInstall } = useInstallPrompt();
 
-  const setHouseRule = (key: 'variantEncumbrance' | 'allowIllegalMulticlass' | 'bonusFeatsAfter20' | 'retraining' | 'replacementProficiency' | 'bastions', on: boolean) =>
+  const setHouseRule = (key: 'variantEncumbrance' | 'allowIllegalMulticlass' | 'bonusFeatsAfter20' | 'retraining' | 'replacementProficiency' | 'bastions' | 'crafting', on: boolean) =>
     onChange({ ...character, houseRules: { ...character.houseRules, [key]: on } });
 
   const variantEncumbrance = character.houseRules?.variantEncumbrance ?? false;
@@ -105,6 +105,7 @@ export function SettingsPage({
   // On unless explicitly off (see HouseRules.replacementProficiency).
   const replacementProficiency = character.houseRules?.replacementProficiency !== false;
   const bastions = character.houseRules?.bastions ?? false;
+  const crafting = character.houseRules?.crafting ?? false;
   const sidekicks = sidekicksEnabled(character);
   const loyalty = loyaltyEnabled(character);
 
@@ -314,6 +315,14 @@ export function SettingsPage({
             label="Bastion"
             checked={bastions}
             onChange={(on) => setHouseRule('bastions', on)}
+          />
+          <RuleRow
+            name="Crafting"
+            hint="Adds a Crafting card on the Inventory page: materials and days for your gear, plus scroll costs."
+            source="PHB 2024 Crafting Equipment (p. 233). These are core rules; this switch only shows the card. Off by default."
+            label="Crafting"
+            checked={crafting}
+            onChange={(on) => setHouseRule('crafting', on)}
           />
 
           <CollapsibleSection title="Dice methods for new characters" storageKey="settings-creation-options" defaultExpanded={false}>

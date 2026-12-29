@@ -374,6 +374,8 @@ export interface HouseRules {
    * rule; the Bastion records the DM side uses). Off by default. Absent = off.
    */
   bastions?: boolean;
+  /** Shows the Crafting card on Inventory (PHB 2024 "Crafting Equipment", p. 233; core rules). Off by default. Absent = off. */
+  crafting?: boolean;
   /**
    * Replacement proficiency when a pick list is exhausted. When a picker's own list (a class skill list, a feat's
    * tool list, ...) has too few entries the character does not already have, the remaining required picks open
