@@ -46,7 +46,7 @@ Later groups of the DM program append anything else they defer here.
 
 ## Player UX program: items deferred by Group 1
 
-- **Undo for a deleted character.** The delete confirmation now says what is lost, but there is no Undo toast. Deleting removes the portrait files at once, so a safe undo needs deferred deletion (keep the record and portraits for a few seconds, then purge).
+- **Undo for a deleted character.** Built (improvement program, C4): the record goes at once, an Undo toast brings it back, and the portraits are purged after about 10 seconds.
 - **Sub-tab `aria-controls` and panel wrappers** on the Character, Spells and Companions pages. The tab bars are keyboard-operable now, but the tab content is not wrapped in `role="tabpanel"` elements the tabs could point to.
 - **Reorder pencil on the sub-tab bars.** It is shown permanently by an earlier decision (discoverability). The UX report suggests hiding it behind a long-press or a setting; that reverses the earlier choice, so it needs the user's decision.
 - **Tie the backup reminder to "not installed".** The reminder thresholds live in the Assistant engine; no new threshold was invented. Only worth doing if a number is agreed.
@@ -54,11 +54,11 @@ Later groups of the DM program append anything else they defer here.
 ## Player UX program: items deferred by Group 2
 - **Remember the last damage type in the HP sheet.** The vitals-bar HP sheet applies untyped damage with no Resistance, Vulnerability or Critical Hit (those stay on the Combat page's Damage options). Typed damage in the sheet needs a type picker and was left out to keep the sheet to one field and three buttons.
 - **Merge the Combat HP card's Heal and Temp HP inputs into one amount field.** The new HP sheet is the one-field form (P11). The Combat card keeps its separate inputs because its tests, damage preview and Damage options are built around them; collapsing it is a follow-up once the sheet has been used at the table.
-- **Pickable "Roll a check" list in the Actions sheet** (ability checks, saves and skills with their modifiers). Group 2's sheet opens the plain d20 roller; roll buttons on each skill and save belong to the one-tap rolling group (P6, P7).
-- **Roll log entries for Hit Die rolls.** Only d20 rolls are logged. Hit Die and HP-roll dice use their own dialogs and are not d20 results.
+- **Pickable "Roll a check" list in the Actions sheet.** Built in Group 3 (see below).
+- **Roll log entries for Hit Die rolls.** Built later (see the player improvements program below).
 ## Player UX program: items deferred by Group 3
 - **Done in Group 3: the pickable "Roll a check" list** listed under Group 2 above. The Actions sheet now lists every ability check, saving throw and skill with a one-tap Roll button.
-- **Advantage or Disadvantage suggested for ability checks and skills.** Saves and attacks start in the mode their conditions suggest. Ability checks and skills start Normal, because the app has no verified table of which conditions affect which checks (for example Poisoned and Frightened on ability checks). The Normal, Adv and Dis buttons cover the gap. Needs a rules pass against the Player's Handbook conditions text first.
+- **Advantage or Disadvantage suggested for ability checks and skills.** Built: logic/check-conditions.ts suggests Disadvantage for Poisoned and Frightened, and shows Blinded and Deafened as notes. The Normal, Adv and Dis buttons stay for anything the table decides by hand.
 - **Reroll buttons for death saves and Concentration checks.** These two apply their result to the character the moment they roll (pips, ending Concentration), so a reroll would need to undo that result first. They offer Normal, Adv and Dis buttons before the roll instead, and the Undo toast covers a mis-tap.
 - **Recently cast spells.** Group 3 pins spells (the star) but does not keep a "recently cast" list. Pinning covers the same need for the turn-after-turn spells; a recents list could be added on the same pattern as the recent conditions if pins turn out not to be enough.
 - **Ritual casting.** The Ritual tag is already on a spell's row. A cast-as-ritual path (no slot, extra time) depends on which classes and features allow ritual casting, which has not been mapped, so Cast still always spends a slot.
@@ -67,7 +67,7 @@ Later groups of the DM program append anything else they defer here.
 ## Player UX program: items deferred by Group 4
 - **One combined item search in the Loot card.** The card has a **Search gear** button that opens the Other Gear catalog. Weapons and armor are still searched from their own cards, because each has its own picker and its own equip rules. A single picker over all three catalogs is a larger change.
 - **Plus and minus steppers on each coin.** The Loot card uses a coin type, an amount and Gain or Spend, plus one-tap Recent buttons. A one-coin step per denomination was left out to keep the card short on a phone.
-- **Use on every piece of gear.** Use appears only on consumables: catalog gear marked Consumable, and a Potion or Scroll from a DM code. Ordinary gear that is spent (rations, torches, oil) still goes down by editing its quantity. Use never applies an item's effect, so healing is entered by hand.
+- **Use on every piece of gear.** Use appears only on consumables: catalog gear marked Consumable, and a Potion or Scroll from a DM code. Ordinary gear that is spent (rations, torches, oil) still goes down by editing its quantity. Use applies no item effect, except that a Potion of Healing rolls its printed healing and offers Apply to Hit Points (improvement program, A5); other healing is entered by hand.
 - **Undo toast for an applied award code.** An XP or level award is undone from the Advancement page (level undo), not from the shell Undo toast.
 - **Share button on the character management sheet.** Share is in the Actions sheet and in Settings. The management sheet lists every saved character and Share works on the active one, so it was not added there.
 - **A share link that is built before the tap.** The panel builds the link when you tap, keeps it for the same character, and asks for a second tap if Safari refuses the first. Building it ahead of time (while the panel is open) would make a single tap work on every browser, at the cost of compressing the character each time it changes. Revisit if the hand-check shows iPhone players hit the second tap often.
@@ -82,11 +82,11 @@ Later groups of the DM program append anything else they defer here.
 - **Scroll-to-top on phones.** Hidden on phones to keep only the bottom navigation and the vitals bar on screen. Tapping the active navigation item to scroll to the top was considered and not built.
 - **Combat HP card.** Its separate Heal and Temp HP inputs stay (see Group 2); the HP sheet is the one-field form.
 - **Reorder pencil on the tab bars (P19).** Still shown always, by an earlier decision; moving it behind a long-press reverses that decision and is left to the user.
-- **Undo toast for deleting a character (P20).** Deleting also removes portrait files, so a safe undo needs deferred deletion.
+- **Undo toast for deleting a character (P20).** Built (C4), see Group 1 above.
 
 ## Player UX program: items deferred in the final step
 - **DOM order of the Combat columns on phones (P12).** Only the visual order changes (Attacks, Spells, Resources, then Status); the DOM keeps Status first so keyboard and screen-reader order are unchanged on computers.
-- **Hit Die rolls in the roll log (P25).** Only d20 rolls are logged.
+- **Hit Die rolls in the roll log (P25).** Built later (see the player improvements program below).
 - **Open the full phone hand-check list** in .agents/tasks/player-ux-evaluation/resolution.md once a device is available; any failure there becomes a new item here.
 - **Starting level in the creation wizard:** a "Starting level" step with the PHB "Starting at Higher Levels" equipment and gold. Deferred because the wizard sets level 1 in several places and a higher-level path would duplicate the Level Up engine; use Level Up > Bring me to level for now.
 - **More damage riders:** Divine Smite as a rider on a weapon hit (it is a spell with a slot cost, so today it is cast and rolled from the spell), Frenzy (the die size is not readable in the checked-in PHB text), Warlock Lifedrinker and Sear Undead (need invocation or Turn Undead state). The chosen option for Blessed Strikes, Elemental Fury and Hunter's Prey is not stored, so those riders show with a "only if you chose" note and the player ticks them.
@@ -238,3 +238,5 @@ Source: `.agents/tasks/in-session-audit/report.md` and `.agents/tasks/in-session
 - **Install banner while a character is open.** Hidden there; Settings still has the Install App section.
 - **Rule note for the lowest-slot Cast.** The lowest-slot Cast default follows PHB 2024 "Spell Slots" and "Using a Higher-Level Spell Slot" (a slot of the spell's level is the base cast; higher is a choice). The PHB does not rank a Spellcasting slot against a Pact Magic slot of the same level; the app keeps Spellcasting first.
 - **Audit E-1 to E-13.** Items that need a person at a table (turn chip use, instant death wording, legibility at arm's length, tooltips on touch, one-handed reach, offline on iPad, summons) are in `hand-check.md`.
+## Backlog clean-up (improvement program, C5)
+The lines above were checked against the code: the built items were rewritten in place (undo for a deleted character, check advice for conditions, Hit Die rolls in the roll log, the Roll a check list, Potion of Healing use). Items the program is still to build (travel pace, ritual casting, mounts and crafting) stay listed under their own headings until their groups land.
