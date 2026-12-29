@@ -10,6 +10,7 @@ import { effectiveAbilityScores } from '../../logic/feats';
 import { describeRoll } from '../../logic/one-tap-roll';
 import { allSavingThrowBreakdowns } from '../../logic/saving-throws';
 import { allSkillBreakdowns } from '../../logic/skills';
+import { toolCheckRows } from '../../logic/tool-checks';
 import { checkAdvice } from '../../logic/check-conditions';
 import { useRecentChecks } from '../../hooks/useRecentChecks';
 import { CalculatedValue } from '../shared/CalculatedValue';
@@ -27,6 +28,8 @@ interface CheckRow {
   modifiers: BreakdownComponent[];
   /** Saving throws are not ability checks, so check advice does not apply to them. */
   save?: boolean;
+  /** What the tool lets you do and the DC (tool rows only). */
+  detail?: string;
 }
 
 /**
@@ -76,6 +79,18 @@ export function CheckRollList({ character }: { character: Character }) {
           shown: skillsShown[s.id],
           modifiers: skills[s.id].components,
         })),
+    },
+    // PHB 2024 "Tool Proficiency": ability modifier + Proficiency Bonus for a tool you are proficient with (logic/tool-checks.ts).
+    {
+      heading: 'Tools',
+      rows: toolCheckRows(character).map((r) => ({
+        key: r.key,
+        title: r.title,
+        name: r.name,
+        shown: r.shown,
+        modifiers: r.modifiers,
+        detail: `${ABILITY_NAMES[r.tool.ability]}. ${r.utilizeText}`,
+      })),
     },
   ];
   const needle = filter.trim().toLowerCase();
@@ -145,7 +160,10 @@ export function CheckRollList({ character }: { character: Character }) {
             <ul className={styles.rows}>
               {rows.map((r) => (
                 <li key={r.key} className={styles.row}>
-                  <span className={styles.name}>{r.name}</span>
+                  <span className={styles.name}>
+                    {r.name}
+                    {r.detail && <span className={styles.detail}>{r.detail}</span>}
+                  </span>
                   <span className={styles.bonus}>
                     <CalculatedValue label={r.title + ' bonus'} breakdown={r.shown}>
                       {formatSigned(r.shown.total)}

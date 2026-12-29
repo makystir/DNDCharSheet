@@ -69,3 +69,9 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
+
+.detail {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
