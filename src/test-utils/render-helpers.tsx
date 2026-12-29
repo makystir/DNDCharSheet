@@ -42,3 +42,9 @@ export function openMoreChoices(name?: RegExp): void {
     if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header);
   }
 }
+
+/** Opens an Origin choices block (the compact Overview card) by pressing its "Edit origin choices: <label>" button. */
+export function openOriginBlock(label: string): void {
+  const edit = screen.getByRole('button', { name: `Edit origin choices: ${label}` });
+  if (edit.getAttribute('aria-expanded') === 'false') fireEvent.click(edit);
+}

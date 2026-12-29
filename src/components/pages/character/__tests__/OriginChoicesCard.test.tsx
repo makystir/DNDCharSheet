@@ -9,7 +9,7 @@ import { characterCompleteness } from '../../../../logic/completeness';
 import { effectiveAbilityScores } from '../../../../logic/feats';
 import { toolProficiencyList } from '../../../../logic/tool-proficiencies';
 import { versatileSelection } from '../../../../logic/origin-feats';
-import { openMoreChoices } from '../../../../test-utils/render-helpers';
+import { openMoreChoices, openOriginBlock } from '../../../../test-utils/render-helpers';
 import { spellsForClass } from '../../../../data/spells';
 
 /** Holds the character in state so an edit reads back the way the sheet does. */
@@ -112,6 +112,9 @@ describe('OriginChoicesCard', () => {
   it('shows only the chosen languages when both are picked, and opens the fold with a To do badge while one is owed', () => {
     const elf: Character = { ...createCharacter('Elf'), species: { id: 'elf', elvenLineage: 'highElf', spellcastingAbility: 'int', keenSensesSkill: 'perception' } };
     const done = render(<Harness initial={{ ...elf, languages: { chosen: ['dwarvish', 'giant'] } }} />);
+    // Nothing is owed, so the editor is folded behind its Edit control (origin-choices compact layout).
+    expect(screen.queryByRole('button', { name: /^More languages/ })).toBeNull();
+    openOriginBlock('Languages');
     const header = screen.getByRole('button', { name: /^More languages/ });
     expect(header).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getAllByRole('checkbox', { name: /^(Dwarvish|Giant)$/ })).toHaveLength(2);

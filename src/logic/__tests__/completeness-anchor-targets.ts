@@ -1,4 +1,4 @@
-﻿import { readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 /**
  * Every fix anchor the completeness model emits must exist as an element id
@@ -13,7 +13,7 @@ export const TARGETS: { match: RegExp; file: string; marker: (anchor: string) =>
   { match: /^foundation-class$/, file: 'pages/CharacterPage.tsx', marker: (a) => `id="fix-${a}"` },
   { match: /^foundation-species$/, file: 'pages/character/PersonalDetailsSection.tsx', marker: (a) => `anchorId="fix-${a}"` },
   { match: /^personal-details$/, file: 'pages/character/PersonalDetailsSection.tsx', marker: (a) => `anchor="${a}"` },
-  { match: /^(languages|versatile|background-tool|background-feat|background-abilities|foundation-background)$/, file: 'pages/character/OriginChoicesCard.tsx', marker: (a) => `id="fix-${a}"` },
+  { match: /^(languages|versatile|background-tool|background-feat|background-abilities|foundation-background)$/, file: 'pages/character/OriginBlock.tsx', marker: () => 'id={foldId}' },
   { match: /^choices-pending$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^class-choices$/, file: 'pages/AdvancementPage.tsx', marker: (a) => `anchor="${a}"` },
   { match: /^feat-slots$/, file: 'pages/advancement/FeatSlotsSection.tsx', marker: (a) => `anchor="${a}"` },

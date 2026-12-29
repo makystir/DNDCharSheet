@@ -1,4 +1,6 @@
-﻿import { Compass } from 'lucide-react';
+import { Compass } from 'lucide-react';
+import { useId } from 'react';
+import type { ReactNode } from 'react';
 import type { Character } from '../../../types/character';
 import { BACKGROUND_LIST, getBackground } from '../../../data/backgrounds';
 import { Card } from '../../shared/Card';
@@ -9,9 +11,12 @@ import { VersatileFeatPicker } from '../../creation/VersatileFeatPicker';
 import { OriginFeatChoices } from '../../creation/OriginFeatChoices';
 import { BackgroundAbilitiesEditor } from './BackgroundAbilitiesEditor';
 import { backgroundToolName } from '../../../logic/backgrounds';
+import type { OriginBlockId } from '../../../logic/origin-summary';
+import { originSummary } from '../../../logic/origin-summary';
+import { OriginBlock } from './OriginBlock';
 import { speciesLanguageSuggestions } from '../../../logic/creation-guidance';
 import { LANGUAGES, knownLanguages } from '../../../logic/languages';
-import { backgroundFeatOwnChoices, originFeatHasPicks, sanitizeFeatChoices } from '../../../logic/origin-feats';
+import { backgroundFeatOwnChoices, sanitizeFeatChoices } from '../../../logic/origin-feats';
 import {
   choicesAsOriginPicks,
   chooseBackground,
@@ -40,58 +45,147 @@ interface OriginChoicesCardProps {
  *
  * No rule is computed here: counts, lists and caps come from logic/languages,
  * logic/origin-feats and logic/origin-sheet-edits.
+ *
+ * Compact layout: one row per block (logic/origin-summary) with its values as chips and one Edit control that opens the
+ * block's existing editor. A block with a choice owed is open and cannot be closed; the others are closed. Nothing is
+ * removed: the editors, the `fix-<anchor>` ids and the stored shapes are unchanged.
  */
 export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProps) {
+  const titleId = useId();
+  const summaryId = useId();
   const species = resolveSpecies(character);
   const background = getBackground(character.backgroundSelection?.id);
   const chosenLanguages = character.languages?.chosen ?? [];
-  const showLanguages = species !== undefined || chosenLanguages.length > 0;
-  const showVersatile = character.species?.id === 'human';
-  const showTool = background?.tool.category !== undefined && character.backgroundSelection !== undefined;
-  const showBackgroundFeat = background !== undefined && originFeatHasPicks(background.originFeatId);
-  // A sheet with no background offers the chooser (G-01); it grants no equipment, only the background's skills, tool and Origin feat.
-  const showChooser = background === undefined;
-  // The +2/+1 or +1/+1/+1 split is owed by every background (G-03), and editable any time.
-  const showAbilities = background !== undefined && character.backgroundSelection !== undefined;
-  if (!showLanguages && !showVersatile && !showTool && !showBackgroundFeat && !showChooser && !showAbilities) return null;
+  const summary = originSummary(character);
+  if (summary.blocks.length === 0) return null;
+  const block = (id: OriginBlockId) => summary.blocks.find((b) => b.id === id);
 
   const now = () => Date.now();
   const versatileFeat = character.species?.versatileFeat ?? '';
   const versatilePicks = choicesAsOriginPicks(sanitizeFeatChoices(character.species?.versatileFeatChoices));
   const backgroundPicks = choicesAsOriginPicks(backgroundFeatOwnChoices(character));
   const toolName = background ? backgroundToolName(background, character.backgroundSelection?.toolProficiency) : undefined;
+  const row = (id: OriginBlockId, testId: string, source: string | undefined, editor: ReactNode) => {
+    const b = block(id);
+    if (!b) return null;
+    return (
+      <OriginBlock key={id} summary={b} source={source} sessionKey={`${character.id}:${id}`} testId={testId}>
+        {editor}
+      </OriginBlock>
+    );
+  };
 
   return (
     <Card>
-      <SectionHeader icon={Compass} title="Origin choices" />
-      <p className={styles.intro}>
-        Choices your species and background offer at creation. Change them here at any time.
-      </p>
-      <div className={styles.editors}>
-        {showChooser && (
-          <div id="fix-foundation-background" tabIndex={-1} className={styles.editor} data-testid="origin-editor-background-choose">
-            <label htmlFor="origin-background-choose">Background</label>
-            <select
-              id="origin-background-choose"
-              value=""
-              onChange={(e) => {
-                if (e.target.value !== '') onChange(chooseBackground(character, e.target.value, now()));
-              }}
-            >
-              <option value="">Choose a background</option>
-              {BACKGROUND_LIST.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-            <p className={styles.cite}>
-              PHB 2024 &quot;Parts of a Background&quot;: two skills, a tool, an Origin feat and ability increases. Choosing one here adds no equipment.
-            </p>
-          </div>
-        )}
-        {showLanguages && (
-          <div id="fix-languages" tabIndex={-1} className={styles.editor} data-testid="origin-editor-languages">
+      <div role="region" aria-labelledby={titleId} aria-describedby={summaryId}>
+        <SectionHeader icon={Compass} title="Origin choices" titleId={titleId} />
+        <p id={summaryId} className={styles.summary} data-testid="origin-summary">
+          {summary.headline}
+        </p>
+        <div className={styles.editors}>
+          {block('background') &&
+            (background === undefined ? (
+              <OriginBlock
+                summary={block('background')!}
+                source={'PHB 2024 "Parts of a Background": two skills, a tool, an Origin feat and ability increases. Choosing one here adds no equipment.'}
+                sessionKey={`${character.id}:background`}
+                testId="origin-editor-background-choose"
+              >
+                <label htmlFor="origin-background-choose">Background</label>
+                <select
+                  id="origin-background-choose"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value !== '') onChange(chooseBackground(character, e.target.value, now()));
+                  }}
+                >
+                  <option value="">Choose a background</option>
+                  {BACKGROUND_LIST.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </OriginBlock>
+            ) : (
+              <OriginBlock summary={block('background')!} sessionKey={`${character.id}:background`} />
+            ))}
+          {background &&
+            row(
+              'abilities',
+              'origin-editor-background-abilities',
+              'PHB 2024 "Parts of a Background": increase one score by 2 and another by 1, or three scores by 1.',
+              <BackgroundAbilitiesEditor
+                key={JSON.stringify(character.backgroundSelection?.abilities ?? [])}
+                character={character}
+                background={background}
+                onChange={onChange}
+              />,
+            )}
+          {background &&
+            row(
+              'tool',
+              'origin-editor-background-tool',
+              'PHB 2024 "Backgrounds": a tool proficiency of your choice.',
+              <BackgroundToolPicker
+                background={background}
+                value={toolName ?? ''}
+                onChange={(tool) => onChange(setBackgroundTool(character, tool, now()))}
+                id="origin-background-tool"
+                unavailable={proficienciesAlreadyGranted(character, 'tool', ['background-tool'])}
+              />,
+            )}
+          {background &&
+            (block('originFeat')?.hasEditor ? (
+              row(
+                'originFeat',
+                'origin-editor-background-feat',
+                'PHB 2024 chapter 5 "Origin Feats": Crafter, Musician, Skilled and Magic Initiate picks.',
+                <OriginFeatChoices
+                  featId={background.originFeatId}
+                  source="background"
+                  picks={backgroundPicks}
+                  onChange={(next) => onChange(setBackgroundFeatPicks(character, next, now()))}
+                  unavailableSkills={proficienciesAlreadyGranted(character, 'skill', ['background-feat'])}
+                  unavailableTools={proficienciesAlreadyGranted(character, 'tool', ['background-feat'])}
+                  unavailableSpells={proficienciesAlreadyGranted(character, 'spell', ['background-feat'])}
+                  collapseSpells
+                  sessionKey={`${character.id}:origin-background`}
+                />,
+              )
+            ) : (
+              row('originFeat', 'origin-editor-background-feat', undefined, null)
+            ))}
+          {row(
+            'versatile',
+            'origin-editor-versatile',
+            'PHB 2024 "Human": Versatile gives an Origin feat of your choice.',
+            <>
+              <VersatileFeatPicker
+                value={versatileFeat}
+                onChange={(featId) => onChange(setVersatileFeat(character, featId))}
+                backgroundFeatId={background?.originFeatId}
+                backgroundName={background?.name}
+              />
+              {versatileFeat !== '' && (
+                <OriginFeatChoices
+                  featId={versatileFeat}
+                  source="Versatile"
+                  picks={versatilePicks}
+                  onChange={(next) => onChange(setVersatilePicks(character, next))}
+                  unavailableSkills={proficienciesAlreadyGranted(character, 'skill', ['versatile-feat'])}
+                  unavailableTools={proficienciesAlreadyGranted(character, 'tool', ['versatile-feat'])}
+                  unavailableSpells={proficienciesAlreadyGranted(character, 'spell', ['versatile-feat'])}
+                  collapseSpells
+                  sessionKey={`${character.id}:origin-versatile`}
+                />
+              )}
+            </>,
+          )}
+          {row(
+            'languages',
+            'origin-editor-languages',
+            'PHB 2024 "Choose Languages": Common plus two languages you roll or choose.',
             <LanguagePicker
               chosen={chosenLanguages}
               onChange={(next) => onChange(setCreationLanguages(character, next))}
@@ -101,73 +195,9 @@ export function OriginChoicesCard({ character, onChange }: OriginChoicesCardProp
               unavailable={proficienciesAlreadyGranted(character, 'language', ['creation-languages'])}
               collapseUnselected
               sessionKey={`${character.id}:languages`}
-            />
-            <p className={styles.cite}>PHB 2024 &quot;Choose Languages&quot;: Common plus two languages you roll or choose.</p>
-          </div>
-        )}
-        {showVersatile && (
-          <div id="fix-versatile" tabIndex={-1} className={styles.editor} data-testid="origin-editor-versatile">
-            <VersatileFeatPicker
-              value={versatileFeat}
-              onChange={(featId) => onChange(setVersatileFeat(character, featId))}
-              backgroundFeatId={background?.originFeatId}
-              backgroundName={background?.name}
-            />
-            {versatileFeat !== '' && (
-              <OriginFeatChoices
-                featId={versatileFeat}
-                source="Versatile"
-                picks={versatilePicks}
-                onChange={(next) => onChange(setVersatilePicks(character, next))}
-                unavailableSkills={proficienciesAlreadyGranted(character, 'skill', ['versatile-feat'])}
-                unavailableTools={proficienciesAlreadyGranted(character, 'tool', ['versatile-feat'])}
-                unavailableSpells={proficienciesAlreadyGranted(character, 'spell', ['versatile-feat'])}
-                collapseSpells
-                sessionKey={`${character.id}:origin-versatile`}
-              />
-            )}
-            <p className={styles.cite}>PHB 2024 &quot;Human&quot;: Versatile gives an Origin feat of your choice.</p>
-          </div>
-        )}
-        {showAbilities && background && (
-          <div id="fix-background-abilities" tabIndex={-1} className={styles.editor} data-testid="origin-editor-background-abilities">
-            <BackgroundAbilitiesEditor
-              key={JSON.stringify(character.backgroundSelection?.abilities ?? [])}
-              character={character}
-              background={background}
-              onChange={onChange}
-            />
-            <p className={styles.cite}>PHB 2024 &quot;Parts of a Background&quot;: increase one score by 2 and another by 1, or three scores by 1.</p>
-          </div>
-        )}
-        {showTool && background && (
-          <div id="fix-background-tool" tabIndex={-1} className={styles.editor} data-testid="origin-editor-background-tool">
-            <BackgroundToolPicker
-              background={background}
-              value={toolName ?? ''}
-              onChange={(tool) => onChange(setBackgroundTool(character, tool, now()))}
-              id="origin-background-tool"
-              unavailable={proficienciesAlreadyGranted(character, 'tool', ['background-tool'])}
-            />
-            <p className={styles.cite}>PHB 2024 &quot;Backgrounds&quot;: a tool proficiency of your choice.</p>
-          </div>
-        )}
-        {showBackgroundFeat && background && (
-          <div id="fix-background-feat" tabIndex={-1} className={styles.editor} data-testid="origin-editor-background-feat">
-            <OriginFeatChoices
-              featId={background.originFeatId}
-              source="background"
-              picks={backgroundPicks}
-              onChange={(next) => onChange(setBackgroundFeatPicks(character, next, now()))}
-              unavailableSkills={proficienciesAlreadyGranted(character, 'skill', ['background-feat'])}
-              unavailableTools={proficienciesAlreadyGranted(character, 'tool', ['background-feat'])}
-              unavailableSpells={proficienciesAlreadyGranted(character, 'spell', ['background-feat'])}
-              collapseSpells
-              sessionKey={`${character.id}:origin-background`}
-            />
-            <p className={styles.cite}>PHB 2024 chapter 5 &quot;Origin Feats&quot;: Crafter, Musician, Skilled and Magic Initiate picks.</p>
-          </div>
-        )}
+            />,
+          )}
+        </div>
       </div>
     </Card>
   );
