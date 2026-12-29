@@ -98,6 +98,11 @@ h3 {
   background: var(--accent-gold);
   color: var(--bg-primary);
   padding: 8px 16px;
+  /* C6: it measured 40 px high; the 44 px touch target rule applies to it too. */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
   border-radius: var(--radius-sm);
   z-index: 1000;
 }
