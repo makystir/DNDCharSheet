@@ -93,7 +93,7 @@ Later groups of the DM program append anything else they defer here.
 
 ## Player improvements program: deferred items (final log)
 Full status for every id is in .agents/tasks/player-gap-analysis/resolution.md.
-- **Travel pace in player Quick rules (O07).** No pace data exists in data/situational-rules.ts; add it with the PHB travel pace table.
+- **Travel pace in player Quick rules (O07).** Built (improvement program P4a): Fast, Normal and Slow with the printed feet per minute, miles per hour and miles per day.
 - **Inline dice chip on HpRollDialog and Combat tap-time rows (O02).** They follow the setting but have no chip of their own.
 - **Feature active chips beyond the Combat Resources card (O04).** Also on Class & Features rows and the Turn options card; per-turn Rage extension; features with no printed duration or that need untracked Focus Points.
 - **Save ends on tracked effects (O36).** Conditions only for now.
@@ -239,4 +239,21 @@ Source: `.agents/tasks/in-session-audit/report.md` and `.agents/tasks/in-session
 - **Rule note for the lowest-slot Cast.** The lowest-slot Cast default follows PHB 2024 "Spell Slots" and "Using a Higher-Level Spell Slot" (a slot of the spell's level is the base cast; higher is a choice). The PHB does not rank a Spellcasting slot against a Pact Magic slot of the same level; the app keeps Spellcasting first.
 - **Audit E-1 to E-13.** Items that need a person at a table (turn chip use, instant death wording, legibility at arm's length, tooltips on touch, one-handed reach, offline on iPad, summons) are in `hand-check.md`.
 ## Backlog clean-up (improvement program, C5)
-The lines above were checked against the code: the built items were rewritten in place (undo for a deleted character, check advice for conditions, Hit Die rolls in the roll log, the Roll a check list, Potion of Healing use). Items the program is still to build (travel pace, ritual casting, mounts and crafting) stay listed under their own headings until their groups land.
+The lines above were checked against the code: the built items were rewritten in place (undo for a deleted character, check advice for conditions, Hit Die rolls in the roll log, the Roll a check list, Potion of Healing use, travel pace, ritual casting). Mounts and crafting are built too (P4a).
+
+
+## Improvement program (P1 to P6): deferred, not built and open items
+Source: `.agents/tasks/improvement-program/` (resolution-log.md, hand-check.md). Built: A1 to A7, A9, B1, B2, B6, B7, C1 to C7, PNG icons. Not built:
+- **Player file sync (A8).** Deferred by the owner: build it only after the DM version of file auto-save has been tried in a real browser (File System Access API, Chromium only).
+- **State codes back to players (A10).** Deferred. A STATE- code would overwrite live sheet data (current HP, temporary HP, conditions), so it needs a DM builder from the Encounter, a player preview with before and after, a stale-code guard, Undo and conflict rules with the player's own edits and death saves. The owner chose one-way codes.
+- **DM welcome card folded to one line after the first page (second half of C2).** Left for an owner decision; only the one-tap Create campaign button is built.
+- **Heroic Inspiration reroll on damage dice and on typed-dice rolls (A1).** Only one-tap d20 rolls offer it.
+- **Spell Scroll Cast and a roll-log line for potion healing (A5).** Not built.
+- **Bane chip (A2).** The chips are +1d4 to +1d12 only.
+- **Tool Expertise and the Advantage a matching skill gives (A6).** The app stores Expertise for skills only.
+- **Stabling per day and Barding (B1).** Not catalogued: a service and an armor with no fixed row.
+- **Old roll-history entries (C1).** Entries logged before the change keep their old crit flag.
+- **Print rows for companions and notes (C3).** Not requested; not built.
+- **Several players with the same name in a multi-link paste (A4).** They merge into one member, as the single link does.
+- **Other sheet checks.** The Hoard CR 11-16 printed average (DMG p.121) and the Archmage XP (MM p.199) disagree with their formulas in the books; the app keeps the printed values (see resolution-log.md).
+- **Not built by owner decision:** the DM print, a Play and Encounter page merge, a Simple or Full presentation, any Play or Edit mode.
